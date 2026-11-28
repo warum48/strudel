@@ -72,7 +72,7 @@ Style notes: `docs/breakcore/README.en.md`.
 | `05-dissonant-hang.js` | 128 | 128 | 19 | 50 | play | Chemical-Brothers-style acid big beat in C minor: 909 kit + Apache/Amen/chops, 303 bass and lead, pulse echo, stabs, drone, siren/riser. Riffs alternate hang (db/gb) and return to c. |
 | `06-dissonant-hang-v2.js` | 128 | 128 | 19 | 51 | play | V2: different breaks behind a TEMPORARY `breakSel` audition switch (think / movement / eeloil / neworleans / squib / breaks125 / apache / amen). New minimal top riff — fewer notes, rhythmic repeats, b2/tritone/maj7 accents; the original dense riff returns only for the mid ACID BREAK. |
 | `07-dissonant-hang-v3.js` | 128 | 128 | 19 | 51 | play | V3: same temporary break switch, default break `movement`. Three riff stages — minimal intro, continuous driving 16th line for the body, original dense riff only on the mid ACID BREAK. |
-| `08-dissonant-hang-v4.js` | 128 | 128 | 20 | 52 | play | V4 from the v3 dump (HOLD, breakSel=4, sparser ACID_MAIN). Independent selectors: `bassStage` / `acidStage` / `soloStage` drive BASS_*, ACID_* and SOLO_* separately. Semantic phrase names (ACID_HANG/BREAK/MAIN, SOLO_HANG…SCREAM). Adds an MLK spoken-voice lane on STOP / ACID BREAK / FINAL DROP / OUTRO (slices 9/10/13/14, not the applause). |
+| `08-dissonant-hang-v4.js` | 128 | 128 | 22 | 53 | play | V4 from the v3 dump (HOLD, breakSel=4, sparser ACID_MAIN). Independent selectors: `bassStage` / `acidStage` / `soloStage` drive BASS_*, ACID_* and SOLO_* separately. Semantic phrase names (ACID_HANG/BREAK/MAIN/DARK, SOLO_HANG…SCREAM); ACID_DARK is selected in BIG BEAT GROOVE. MLK spoken voice on STOP / ACID BREAK / FINAL DROP / OUTRO, `voiceCut` A/B/C: 16 short slices (9/10/13/14), 8 long slices (5/6/7/6, shifted a beat, two bars), or the full un-sliced phrase once per two bars — never the applause. |
 
 Style notes: `docs/bigbeat/README.en.md` → `06-practice.en.md` → `07-variants.en.md`.
 
@@ -147,6 +147,7 @@ Style notes: `docs/minimal-techno/README.en.md`.
 |---|---:|---:|---:|---:|---|---|
 | `01-serpent-engine.js` | 145 | 192 | 19 | 90 | play | Full-on psytrance, one root, rolling 12-note bass, offbeat hats, 303, psy lead. |
 | `02-acid-euphoria.js` | 140 | 168 | 18 | 83 | play | Reference-driven psytrance: INTRO3 open hat, GROOVE acid 80→mid, pulse acid in BREAK, gallop in LIFT/drops, 4-chunk break melody, sparse LIFT melody, fat 3×A1 then A0 every 4 bars from intro, rare FX, dynamic cutoff. OUTRO = BREAK 2 + cutoff fade (0–0.2). |
+| `03-forest-spore.js` | 150 | 192 | 18 | 86 | play | Dark forest psytrance built from scratch (no samples/voices reused from other tracks): A phrygian dominant, one root, rolling bass, offbeat hats, dark 303, phrygian question–answer lead, synthesized forest textures (FM insect chirps, sine water drops, pink-noise canopy). |
 
 Style notes: `docs/psytrance/README.en.md`,
 `docs/psytrance/strudel-recipes.en.md` and `docs/psytrance/pitfalls.en.md`.

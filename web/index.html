@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <link rel="icon" type="image/svg+xml" href="/web/favicon.svg" />
 <link rel="llms" href="/llms.txt" />
+<script src="/web/features.js"></script>
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -778,6 +779,8 @@
   }
   .phrase-btn:hover { border-color: #4a5340; color: var(--accent); }
   .phrase-btn.on { border-color: var(--accent); color: var(--accent); }
+  /* dev-only UI: hidden in prod unless features.js enables the feature */
+  html[data-mode="prod"]:not(.feat-phrase) #phraseBtn { display: none !important; }
   #phrasePop {
     position: fixed; z-index: 70; display: none;
     width: 504px; max-width: 94vw; max-height: min(78vh, 760px);

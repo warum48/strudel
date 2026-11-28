@@ -15,6 +15,7 @@ None.
 - khmer/04-confluence — 108 BPM mix of 01–03, 12 rhythms, acid bass/arp with pace, strong reverb, mutes, no pads, docs/khmer.
 - techno/18-khmer-dub — 122 BPM dub techno + 18 Khmer percussion channels, Fm9→Abmaj9→Dbmaj9→Gbmaj9, full dub set + Moog lead/arp, native `TIMELINE`, shared delay/reverb, docs/dub-techno.
 - experimental/01-complex-bass — 160 BPM Buchla-style complex bass, 5 WT+FM pairs, 10 oscillators, 12 riffs, hardcore kick, dark wavetables, docs/experimental.
+- psytrance/03-forest-spore — 150 BPM dark forest psytrance built from scratch (no reused samples/voices): A phrygian dominant, one root, rolling bass, dark 303, phrygian lead, synthesized forest textures (FM insect chirps, sine water drops, pink-noise canopy).
 - Web panel: `// @mutes` row under scenes.
 - Big beat research: `docs/bigbeat/` (EN playbook + techniques + examples + arrangement + Strudel + 06 practice with step grids/scales/riffs + 07 variants with 10 characters/N+1 rule + sources), Big Beat section in `docs/references.en.md`.
 - Cross-genre practice atlas: 15 playable Strudel style cards, ten hard rules, depth matrix; thin genre READMEs link to it.

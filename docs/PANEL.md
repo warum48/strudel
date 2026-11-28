@@ -27,6 +27,27 @@ always `STRUDEL EXTENSION`.
 
 HELP in the top bar opens `web/help.html`.
 
+### Dev and prod features
+
+`web/features.js` decides the mode before the panel boots: local hosts
+(`localhost`, `127.0.0.1`, `::1`, `*.local`, private LAN IPs, `file://`) run in
+**dev**; every other host runs in **prod**. Dev-only features are the phrase
+editor and the section-details popup.
+
+To ship one to production, add its key to `PROD_FEATURES` in
+`web/features.js` — one line, no build step:
+
+```js
+const PROD_FEATURES = new Set(['phraseEditor'])
+// or both:
+const PROD_FEATURES = new Set(['phraseEditor', 'sectionDetails'])
+```
+
+`window.PANEL_MODE` (`'dev'` / `'prod'`) and
+`window.panelFeature('phraseEditor')` are available for debugging. In prod the
+phrase button is hidden by CSS and the section popup is not initialized until
+the feature is enabled.
+
 ## How it reads a track
 
 ### Instruments and sliders

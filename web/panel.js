@@ -1474,7 +1474,7 @@ function renderTimeline() {
       }
       renderTimeline();
       scrollEditorToLine(timelineLines[i]);
-      openSectionEditor(i);
+      if (panelFeature('sectionDetails')) openSectionEditor(i);
     });
     // Двойной клик — войти в HOLD на этой секции (если ещё не в нём).
     b.addEventListener('dblclick', (e) => {
@@ -3245,18 +3245,22 @@ const sectionValueLabel = (key) => {
   return { group: '', label: pretty(key), kind: 'other' };
 };
 
-initPhraseEditor({ getMirror: () => mirror, status: (t, e) => setStatus(t, e) });
-initSectionEditor({
-  getTimeline: () => timeline,
-  getSelected: () => timelineSel,
-  setSelected: (i) => { timelineSel = i; },
-  commit: commitTimeline,
-  lanes: () => TL_LANES,
-  labelFor: sectionValueLabel,
-  phrasesFor: phraseMapFor,
-  apply: applyTimeline,
-  status: (t, e) => setStatus(t, e),
-});
+if (panelFeature('phraseEditor')) {
+  initPhraseEditor({ getMirror: () => mirror, status: (t, e) => setStatus(t, e) });
+}
+if (panelFeature('sectionDetails')) {
+  initSectionEditor({
+    getTimeline: () => timeline,
+    getSelected: () => timelineSel,
+    setSelected: (i) => { timelineSel = i; },
+    commit: commitTimeline,
+    lanes: () => TL_LANES,
+    labelFor: sectionValueLabel,
+    phrasesFor: phraseMapFor,
+    apply: applyTimeline,
+    status: (t, e) => setStatus(t, e),
+  });
+}
 audioReady = boot().catch((e) => {
   console.error(e);
   setStatus(e.message, true);

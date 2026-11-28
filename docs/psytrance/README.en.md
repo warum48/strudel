@@ -285,6 +285,30 @@ reference starting points above remain the general recipe.
 
 Strudel recipes — `docs/psytrance/strudel-recipes.en.md`.
 
+### 03 — Forest Spore
+
+`tracks/psytrance/03-forest-spore.js` — 150 BPM, **A phrygian dominant**,
+192 bars, 18 tracks, 86 sliders. A dark forest-psy character built from
+scratch: no samples or voices reused from the other tracks.
+
+- **Key/harmony:** one root A, phrygian dominant (`a bb c# d e f g`); the b2
+  (Bb) and b7 (G) carry the darkness. Pad is a bare fifth `[a2,e3]` — no third,
+  so nothing clashes.
+- **Bass:** sub A1 sine + saw top (410 Hz, 24 dB, `distort` light) with the
+  12-note K-b-b-b roll; `bassVar` root/oct (a1×3 → a2 every 4th bar).
+- **Acid:** 16th ostinato on A with b2/b7, low base 120, `lpenv` 4.5, ladder,
+  clean. Starts already open in GROOVE — no long climb out of a closed filter.
+- **Forest textures (all synthesized):** `chirp` — FM sine blips (fmi/fmh +
+  bandpass, random pan) for insects; `drop` — resonant sine pings with long
+  echo (a→e→c#→e) for water; `canopy` — pink noise with a slow moving band for
+  the air. One white-noise lane (riser) only.
+- **Lead:** three question–answer motifs (`leadVar` serpent / wind / rolling)
+  on saw + detune, phrygian b2, slow filter automation.
+- **Arrangement:** INTRO 16 (kick+bass+drone+canopy) → GROOVE → LIFT →
+  GROOVE 2 → BREAK (forest only) → BUILD (roll+toms) → DROP → GROOVE 3 →
+  PEAK → PEAK 2 → BREAK 2 → OUTRO (no drums, the forest remains, cutoffs fade
+  dark). 4 groove modes drive hats/clap/shaker/rim.
+
 ## 12. Lessons / final checklist
 
 - One root; no chord progression or chord comping.

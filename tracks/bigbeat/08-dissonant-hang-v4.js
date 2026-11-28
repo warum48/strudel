@@ -4,7 +4,8 @@
 // / soloStage drive BASS_*, ACID_*, SOLO_* independently.
 // Phrases are renamed to semantic variants; an MLK spoken-voice lane is added
 // on STOP / ACID BREAK / FINAL DROP / OUTRO, using a different slice of the
-// voice than the hip-hop scratch (never the applause tail).
+// voice than the hip-hop scratch (never the applause tail). `voiceCut` A/B/Cs
+// the voice: 16 short slices, 8 long slices over two bars, or the full phrase.
 // Mini-notation only through m(...) (docs/pitfalls.en.md, Rule #1).
 const BPM = 128
 setcpm(BPM / 4) // one cycle = one 4/4 bar = 1875 ms
@@ -24,10 +25,13 @@ const UI = {
   switches: {
     // TEMPORARY: break audition. Pick one break for the mix later.
     breakSel: ['movement', 'think', 'eeloil', 'neworleans', 'squib', 'breaks125:0', 'breaks125:1', 'apache', 'amen'],
+    // A/B/C the MLK voice: 16 short slices, 8 long slices, or the full phrase.
+    voiceCut: ['short', 'long', 'full'],
   },
 }
 const play = slider(2, 0, 2, 1)
 const breakSel = slider(4, 0, 8, 1)
+const voiceCut = slider(0, 0, 2, 1)
 const wave = pure(2) // SQUARE
 const octave = pure(0) // 0
 const holdBar = slider(0, 0, 128, 1)
@@ -171,12 +175,13 @@ const instruments = {
 const { drums, low, keys, atmos, fx } = instruments
 
 // ── form: 128 bars ───────────────────────────────────────────────
-// bassStage / acidStage: 0 = hang, 1 = break, 2 = main.
+// bassStage: 0 = hang, 1 = break, 2 = main.
+// acidStage: 0 = hang, 1 = break, 2 = main, 3 = dark.
 // soloStage: 0..4 -> SOLO_HANG / PUSH / PEAK / ECHO / SCREAM.
 const TIMELINE = [
   { at: 0, len: 8, name: 'INTRO RIFF', values: { mode: 0, break: 0.25, amen: 0, chop: 0, kick: 0.5, snare: 0, clap: 0, hat: 0.35, oh: 0, rim: 0, perc: 0, sub: 0.5, bass: 0.5, acid: 0.6, ghost: 0.2, stab: 0, pad: 0.3, solo: 0, soloStage: 0, siren: 0.15, riser: 0, vinyl: 0.4, bassStage: 0, acidStage: 0, voice: 0 } },
   { at: 8, len: 8, name: 'BREAK + RIFF', values: { mode: 1, break: 0.85, amen: 0, chop: 0, kick: 0.9, snare: 0.8, clap: 0.4, hat: 0.75, oh: 0.4, rim: 0, perc: 0, sub: 0.8, bass: 0.85, acid: 0.9, ghost: 0.4, stab: 0.25, pad: 0.2, solo: 0, soloStage: 0, siren: 0.2, riser: 0, vinyl: 0.3, bassStage: 0, acidStage: 0, voice: 0 } },
-  { at: 16, len: 12, name: 'BIG BEAT GROOVE', values: { mode: 1, break: 1, amen: 0.3, chop: 0, kick: 1, snare: 1, clap: 0.8, hat: 1, oh: 0.7, rim: 0.2, perc: 0.3, sub: 1, bass: 1, acid: 1, ghost: 0.6, stab: 0.65, pad: 0, solo: 0, soloStage: 0, siren: 0, riser: 0, vinyl: 0.15, bassStage: 2, acidStage: 2, voice: 0 } },
+  { at: 16, len: 12, name: 'BIG BEAT GROOVE', values: { mode: 1, break: 1, amen: 0.3, chop: 0, kick: 1, snare: 1, clap: 0.8, hat: 1, oh: 0.7, rim: 0.2, perc: 0.3, sub: 1, bass: 1, acid: 1, ghost: 0.6, stab: 0.65, pad: 0, solo: 0, soloStage: 0, siren: 0, riser: 0, vinyl: 0.15, bassStage: 2, acidStage: 3, voice: 0 } },
   { at: 28, len: 6, name: 'BUILD 1', values: { mode: 2, break: 1, amen: 0.4, chop: 0.5, kick: 1, snare: 0.85, clap: 0.7, hat: 1.1, oh: 0.6, rim: 0.3, perc: 0.6, sub: 1, bass: 1, acid: 1.1, ghost: 0.7, stab: 0.75, pad: 0, solo: 0.3, soloStage: 0, siren: 0.7, riser: 1, vinyl: 0.15, bassStage: 2, acidStage: 2, voice: 0 } },
   { at: 34, len: 2, name: 'STOP', values: { mode: 1, break: 0, amen: 0, chop: 0, kick: 0, snare: 0, clap: 0, hat: 0, oh: 0, rim: 0, perc: 0, sub: 0, bass: 0, acid: 0.5, ghost: 0.4, stab: 1, pad: 0.35, solo: 0, soloStage: 0, siren: 0.5, riser: 0, vinyl: 0.15, bassStage: 2, acidStage: 2, voice: 0.8 } },
   { at: 36, len: 16, name: 'DROP 1', values: { mode: 1, break: 1, amen: 0.85, chop: 0.6, kick: 1, snare: 1, clap: 1, hat: 1.1, oh: 0.85, rim: 0.4, perc: 0.7, sub: 1, bass: 1, acid: 1.15, ghost: 0.8, stab: 0.9, pad: 0, solo: 0.8, soloStage: 1, siren: 0.75, riser: 0, vinyl: 0.1, bassStage: 2, acidStage: 2, voice: 0 } },
@@ -310,6 +315,14 @@ const ACID_MAIN = phrase([
   'gb3 gb3 db3 gb3 gb3 db3 db3 gb3 ab3 gb3 gb3 db3 bb3 gb3 db3 gb3',
 ])
 
+// Darker ACID_MAIN: b3 instead of c4 in bar 1, one rest in bar 4.
+const ACID_DARK = phrase([
+  'c3 c3 c3 db3 c3 c3 c3 b3 c3 c3 db3 c3 c3 c3 gb3 c3',
+  'db3 db3 db3 gb3 db3 ~ db3 ~ db3 bb3 db3 ~ ab3 db3 ~ db3',
+  'c3 c3 db3 c3 c3 ~ c4 c3 c3 db3 c3 ~ c3 gb3 c3 c3',
+  'gb3 gb3 db3 gb3 gb3 ~ db3 gb3 ab3 gb3 gb3 db3 bb3 gb3 db3 gb3',
+])
+
 const BASS_MAIN = phrase([
   'c2 c2 c2 c2 c2 c2 db2 c2 c2 c2 c2 c2 bb1 c2 c2 c2',
   'db2 db2 db2 db2 db2 db2 gb1 db2 db2 db2 db2 db2 ab1 db2 db2 db2',
@@ -373,9 +386,9 @@ const SOLO_SCREAM = solos([
 const bassStage = tlOr('bassStage', pure(0))
   .fmap((v) => Math.max(0, Math.min(2, Math.round(v))))
 const acidStage = tlOr('acidStage', pure(0))
-  .fmap((v) => Math.max(0, Math.min(2, Math.round(v))))
+  .fmap((v) => Math.max(0, Math.min(3, Math.round(v))))
 const BASS = bassStage.pick([note(BASS_HANG), note(BASS_BREAK), note(BASS_MAIN)])
-const ACID = acidStage.pick([note(ACID_HANG), note(ACID_BREAK), note(ACID_MAIN)])
+const ACID = acidStage.pick([note(ACID_HANG), note(ACID_BREAK), note(ACID_MAIN), note(ACID_DARK)])
 const SUB = BASS.ctranspose(-12)
 const STAB = note(STAB_POINTS)
 const MEL = note(MEL_PULSE)
@@ -548,8 +561,25 @@ $: s('crackle')
 // MLK spoken voice — second half of the excerpt (the hip-hop scratch uses
 // 8 slices at 0/3/4/7; this takes 16 slices at 9/10/13/14, never the applause).
 $: s('mlk2').slice(16, m('9 10 13 14')).clip(0.9).cut(30)
-  .gain(atmos.voice.vol.mul(tlOr('voice')))
+  .gain(atmos.voice.vol.mul(tlOr('voice')).mul(voiceCut.fmap((v) => (v === 0 ? 1 : 0))))
   .hpf(220).lpf(5600)
   .room(verb.mul(0.35)).roomsize(fx.reverb.size)
+  .label('atmos.voice')
+  .mask(gateOf('voice'))
+
+// MLK long cut — 8 slices (each twice as long), shifted a beat, two bars.
+$: s('mlk2').slice(8, m('5 6 7 6')).late(0.25).slow(2).clip(0.9).cut(31)
+  .gain(atmos.voice.vol.mul(tlOr('voice')).mul(voiceCut.fmap((v) => (v === 1 ? 1 : 0))))
+  .hpf(180).lpf(5200)
+  .room(verb.mul(0.4)).roomsize(fx.reverb.size)
+  .label('atmos.voice')
+  .mask(gateOf('voice'))
+
+
+// MLK full phrase — the un-sliced clip, once per two bars (the cleanest read).
+$: s('mlk2').slow(2).clip(1).cut(32)
+  .gain(atmos.voice.vol.mul(tlOr('voice')).mul(voiceCut.fmap((v) => (v === 2 ? 1 : 0))))
+  .hpf(140).lpf(7200)
+  .room(verb.mul(0.3)).roomsize(fx.reverb.size)
   .label('atmos.voice')
   .mask(gateOf('voice'))

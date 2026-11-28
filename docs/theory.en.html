@@ -58,6 +58,7 @@
   <a href="#filters">6. Filters and cutoff</a>
   <a href="#stack">7. stack, $:, and layers</a>
   <a href="#structure">8. Form: arrange and TIMELINE</a>
+  <a href="#phrase-add">8.1 Adding a phrase to a section selector</a>
   <a href="#granular">9. Granular: striate / chop</a>
   <a href="#space">10. Reverb, delay, jux</a>
   <a href="#kick">11. Kick: gaps, the "and" of 4, every/mask</a>
@@ -305,6 +306,46 @@ $: note(m('[d2,a2]')).s('sawtooth').lpf(cut)
   { at: 8, len: 16, name: 'DROP', values: { kick: 1, bass: 1 } },
 ]
 .gain(drums.kick.vol.mul(tlCurve('kick')))</code></pre>
+
+<h3 id="phrase-add">8.1 Adding a phrase to a section selector</h3>
+<p>
+  A phrase is a top-level <code>phrase([...])</code> / <code>solos([...])</code>
+  constant. The panel's section popup lists the phrases that a lane picks with
+  <code>.pick([...])</code>, in array order. To add another option:
+</p>
+<pre><code>// 1. declare the phrase (one line per bar, same notation as the others)
+const ACID_DARK = phrase([
+  'c3 c3 c3 db3 c3 ~ c4 c3 c3 db3 c3 ~ ab3 ~ gb3 ~',
+])
+
+// 2. add it to the lane's pick and widen the index clamp (0..3 now)
+const acidStage = tlOr('acidStage', pure(0))
+  .fmap((v) =&gt; Math.max(0, Math.min(3, Math.round(v))))
+const ACID = acidStage.pick([
+  note(ACID_HANG), note(ACID_BREAK), note(ACID_MAIN), note(ACID_DARK),
+])
+
+// 3. in a TIMELINE section's values, point at the new index
+acidStage: 3</code></pre>
+<ul>
+  <li>The constant must be top-level and exactly
+    <code>const NAME = phrase([...])</code> / <code>solos([...])</code>;
+    keep the role prefix (<code>ACID_</code>, <code>BASS_</code>, …) for the
+    phrase editor's grouping.</li>
+  <li>Add it to the <code>.pick([...])</code> of the lane(s) that selector
+    drives. In the example <code>acidStage</code> feeds only <code>ACID</code>,
+    so there is one pick. This is a note to step 2, not a fourth step: if one
+    key feeds several lanes (<code>const BASS = stage.pick([...])</code> and
+    <code>const ACID = stage.pick([...])</code>), add the new phrase to
+    <b>each</b> pick at the same index — otherwise the shared index means
+    different stages in different lanes.</li>
+  <li>Widen the <code>fmap</code> clamp, otherwise index 3 is clamped back to
+    the old maximum.</li>
+</ul>
+<p>
+  After Ctrl+Enter the section popup shows the new phrase in the selector;
+  choosing it writes that section's index and re-evaluates.
+</p>
 
 <h2 id="granular">9. Granular: striate / chop</h2>
 <pre><code>s('quote').striate(24)   // split into 24 grains per cycle

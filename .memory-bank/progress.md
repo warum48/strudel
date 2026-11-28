@@ -251,3 +251,14 @@
   16 = 1×, 4 = 4× slower, 32 = 2× faster; independent per bass). Sliders now
   206. verify: 18 tracks / 106 hits / 206 sliders; cpu 112/bar (75/s), ~150/s
   at max pace; doubles/gains/tension/modes/latch/live unchanged.
+
+## psytrance/03-forest-spore — dark forest psytrance from scratch
+- Built `tracks/psytrance/03-forest-spore.js`: 150 BPM, A phrygian dominant,
+  one root, 192 bars, 12 sections × 16, 18 lanes, 86 sliders, 4 groove modes.
+- No samples/voices reused from other tracks; forest textures synthesized:
+  `chirp` (FM sine blips + bandpass), `drop` (resonant sine pings + echo),
+  `canopy` (pink noise slow band). Shared samples labelled `.label('group.inst')`.
+- Gates: verify exit 0 (18 lanes/86 sliders), gains silent, cpu 16 worklets/bar
+  (10/s), doubles no collisions, levels lead above pad at DROP.
+- modes/latch N/A by design — same as 01/02 (one-root `play` transport, timeline
+  drives `mode`, no `harmony`). docs/TRACKS.md + psytrance README case study 03 added.

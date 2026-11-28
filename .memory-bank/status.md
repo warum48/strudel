@@ -2,7 +2,7 @@
 
 ## Current Phase
 Track library. Techno 01–18 (+ 17-v2), dnb 01–02, breakcore 01–02,
-IDM 01, Khmer 01–04 and Experimental 01 are green.
+IDM 01, Khmer 01–04, Experimental 01 and psytrance 01–03 are green.
 breakcore/01 exists in two variants (chop 4/8/16/32; 16th fragments with no pitch shift).
 breakcore/02 is 200 BPM stems/gabber in F phrygian: parallel dry/wet kick (909 + saturated
 band + noise click), metal ring from a tuned feedback delay, synthesized noise textures with
@@ -87,6 +87,9 @@ H-013 confirmed, gates green; `modes`/`latch` limitations noted in research.md.
 - khmer/04-confluence: verify ok (16 tracks, 79 sliders, 137 hits/bar), tension
   clean (13 deliberate tritones), modes 4/4, latch bar 8, gains silent, doubles
   no collisions, cpu 0/bar (16/bar, 7/s with acid), live eval ok.
+- psytrance/03-forest-spore: verify ok (18 tracks, 86 sliders), gains silent,
+  cpu 16 worklets/bar (10/s), doubles no collisions, levels lead above pad at
+  DROP, modes/latch N/A (same as 01/02 — one-root `play` transport, no harmony).
 - techno/18-khmer-dub: verify ok (19 tracks, 149 sliders, 111 hits on INTRO),
   tension clean, modes 4/4, latch bar 8, gains silent, doubles no collisions,
   cpu 0 on INTRO / 15 per bar (8/s) in DUB, live eval ok; panel timeline e2e:
@@ -116,6 +119,9 @@ H-013 confirmed, gates green; `modes`/`latch` limitations noted in research.md.
   pace, strong reverb, mutes, no pads, docs/khmer).
 - techno/18-khmer-dub (122 BPM dub techno + 18 Khmer percussion channels,
   Fm9→Abmaj9→Dbmaj9→Gbmaj9, full dub set + Moog lead/arp, shared delay/reverb, docs/dub-techno).
+- psytrance/03-forest-spore (150 BPM dark forest psytrance, A phrygian dominant,
+  one root, rolling bass, dark 303, phrygian lead, synthesized forest textures
+  FM chirps / sine drops / pink canopy, 12 sections, 4 groove modes).
 - Web panel: momentary pads (`// @pads`, keys 1–9), mute buttons (`// @mutes`),
   docs/breakcore + docs/idm + docs/khmer (RU + EN).
 - `docs/bigbeat/` — Big Beat playbook, techniques, annotated examples,

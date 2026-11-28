@@ -57,6 +57,7 @@
   <a href="#filters">6. Фильтры и катофф</a>
   <a href="#stack">7. stack, $: и слои</a>
   <a href="#structure">8. Форма: arrange и TIMELINE</a>
+  <a href="#phrase-add">8.1 Как добавить фразу в селектор секции</a>
   <a href="#granular">9. Грануляр: striate / chop</a>
   <a href="#space">10. Реверб, дилей, jux</a>
   <a href="#kick">11. Бочка: пропуски, «и» 4-й, every/mask</a>
@@ -276,6 +277,46 @@ note("c5 e5 g5").s("sawtooth").lpf(slider(3000, 300, 9000, 20))</code></pre>
   { at: 8, len: 16, name: 'DROP', values: { kick: 1, bass: 1 } },
 ]
 .gain(drums.kick.vol.mul(tlCurve('kick')))</code></pre>
+
+<h3 id="phrase-add">8.1 Как добавить фразу в селектор секции</h3>
+<p>
+  Фраза — это top-level <code>phrase([...])</code> / <code>solos([...])</code>.
+  В попапе секции видны фразы, которые лейн выбирает через
+  <code>.pick([...])</code>, в порядке массива. Чтобы добавить вариант:
+</p>
+<pre><code>// 1. объявить фразу (строка на такт)
+const ACID_DARK = phrase([
+  'c3 c3 c3 db3 c3 ~ c4 c3 c3 db3 c3 ~ ab3 ~ gb3 ~',
+])
+
+// 2. добавить в pick лейна и расширить clamp (теперь 0..3)
+const acidStage = tlOr('acidStage', pure(0))
+  .fmap((v) =&gt; Math.max(0, Math.min(3, Math.round(v))))
+const ACID = acidStage.pick([
+  note(ACID_HANG), note(ACID_BREAK), note(ACID_MAIN), note(ACID_DARK),
+])
+
+// 3. в values нужной секции указать новый индекс
+acidStage: 3</code></pre>
+<ul>
+  <li>Константа должна быть top-level и ровно
+    <code>const NAME = phrase([...])</code> / <code>solos([...])</code>;
+    префикс роли (<code>ACID_</code>, <code>BASS_</code>, …) сохранить — по нему
+    группирует редактор фраз.</li>
+  <li>Добавить её в <code>.pick([...])</code> лейна (или лейнов), которым
+    управляет этот селектор. В примере <code>acidStage</code> кормит только
+    <code>ACID</code> — pick один. Это примечание к шагу 2, не четвёртый шаг:
+    если один ключ кормит несколько лейнов (<code>const BASS =
+    stage.pick([...])</code> и <code>const ACID = stage.pick([...])</code>),
+    фразу нужно добавить в <b>каждый</b> pick на тот же индекс — иначе один
+    индекс будет значить разные стадии в разных лейнах.</li>
+  <li>Расширить <code>fmap</code>-clamp, иначе индекс 3 срежется до старого
+    максимума.</li>
+</ul>
+<p>
+  После Ctrl+Enter новая фраза появится в селекторе секции; выбор запишет
+  индекс и сразу пересчитает трек.
+</p>
 
 <h2 id="granular">9. Грануляр: striate / chop</h2>
 <pre><code>s('quote').striate(24)   // разбить на 24 гранулы за цикл
