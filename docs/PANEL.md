@@ -171,15 +171,16 @@ const SOLO_A = solos([ 'c4 ~ ~ c4 …', … ])
   in `localStorage` (`strudex:phraseSel`).
 - **Whole phrase, not one bar** — the grid shows every bar of the phrase side
   by side, with a `bar N` ruler above the step numbers and a heavier separator
-  at each bar start. Four 16-step bars fit on a wide screen; when the screen is
-  narrower than the grid, the body scrolls horizontally instead of squeezing
-  the cells. Longer phrases use the same rule: full width if it fits, otherwise
-  the widest the screen allows plus scroll.
+  at each bar start. Cells shrink to fit the editor width; at the 14px floor
+  they stop and the body scrolls horizontally. Longer phrases use the same rule.
 - **steps** — 8 or 16 per bar, applied to every bar. Downsampling keeps the
   first hit of each span; upsampling puts the original notes on the even steps
   and leaves the rest empty.
-- **Grid** — always two octaves (24 semitones), so the popup height does not
-  jump when the phrase changes. White and black keys are shaded, C rows get a
+- **Grid** — always three octaves (36 semitones), so the popup height does not
+  jump when the phrase changes. Width is the priority: cells are sized to fit
+  the editor width (never below 14px) and the leftover width goes to the key
+  column (never below 30px), so no empty gap stays on the right; height may
+  scroll. White and black keys are shaded, C rows get a
   heavier bottom line, every 4th column and every bar start a heavier left line.
   **oct − / +**, in the bottom bar under the keyboard, moves the visible window;
   it auto-centres on the phrase when a new phrase is picked, and the range label

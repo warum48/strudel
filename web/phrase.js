@@ -24,8 +24,9 @@ const PH_FLAT = ['c', 'db', 'd', 'eb', 'e', 'f', 'gb', 'g', 'ab', 'a', 'bb', 'b'
 const PH_BLACK = new Set([1, 3, 6, 8, 10]);
 const PH_ACCENT = /[*\/,<>()[\]{}]/;
 const PH_STORE_KEY = 'strudex:phraseSel';
-const PH_VIEW_SPAN = 24; // two octaves are always visible
-const PH_CELL = 18; // cell width/height; 4 bars of 16 steps still fit wide screens
+const PH_VIEW_SPAN = 36; // three octaves are always visible
+const PH_CELL_MIN = 14; // width-fit floor — past this the body scrolls
+const PH_KEY_MIN = 30; // key column floor; leftover width goes to the keys
 
 let phList = [];
 let phSel = null;
@@ -33,7 +34,7 @@ let phSteps = 16;
 let phWorkingBars = [];
 let phKey = '';
 let phAnchor = null;
-let phViewBase = 48; // lowest MIDI note of the visible two-octave window
+let phViewBase = 48; // lowest MIDI note of the visible three-octave window
 const phEdits = new Map();
 
 function phNoteMidi(tok) {
@@ -189,6 +190,7 @@ function phLoad(name) {
   phEnsureWorking();
   if (phSel.name !== prevName) phFitView();
   phRenderGrid();
+  phCenterScroll();
 }
 
 function phRebuildSelect() {
@@ -249,12 +251,13 @@ function phPhraseRange() {
   return { lo: Math.min(...set), hi: Math.max(...set) };
 }
 
-// Keep the window at a fixed two octaves so the popup never changes height.
+// Keep the window at a fixed three octaves so the popup never changes height,
+// and centre it on the phrase's own range so its notes stay in view.
 function phFitView() {
   const r = phPhraseRange();
   if (!r) return;
-  let base = Math.floor(r.lo / 12) * 12;
-  if (r.hi > base + PH_VIEW_SPAN - 1) base = Math.floor((r.hi - (PH_VIEW_SPAN - 1)) / 12) * 12;
+  const mid = (r.lo + r.hi) / 2;
+  const base = Math.round(mid - (PH_VIEW_SPAN - 1) / 2);
   phViewBase = Math.max(0, Math.min(120 - PH_VIEW_SPAN, base));
 }
 
@@ -283,6 +286,7 @@ function phToggleStep(barIndex, step, midi) {
 function phRenderGrid() {
   const body = $('phBody');
   if (!body) return;
+  const keptScroll = body.scrollTop;
   const octWrap = document.querySelector('#phrasePop .ph-oct');
   if (!phSel) {
     if (octWrap) octWrap.hidden = true;
@@ -369,6 +373,7 @@ function phRenderGrid() {
   table.appendChild(tb);
   body.innerHTML = '';
   body.appendChild(table);
+  body.scrollTop = keptScroll;
   $('phHint').textContent = `${phSel.name} · ${bars} bar${bars === 1 ? '' : 's'} · ${phSteps} steps/bar`;
   const range = phPhraseRange();
   const outside = !!range && (range.lo < phViewBase || range.hi > phViewBase + PH_VIEW_SPAN - 1);
@@ -376,37 +381,47 @@ function phRenderGrid() {
   if (oct) {
     oct.textContent = `${phMidiLabel(phViewBase)}–${phMidiLabel(phViewBase + PH_VIEW_SPAN - 1)}`;
     oct.classList.toggle('off-screen', outside);
-    oct.title = outside ? 'some notes are outside the visible two octaves — use oct − / +' : '';
+    oct.title = outside ? 'some notes are outside the visible three octaves — use oct − / +' : '';
   }
   $('phApply').disabled = false;
-  phSize();
   phPlace();
 }
 
-// The popup hugs the full phrase grid; when the screen is narrower than the
-// grid, the body scrolls horizontally instead of squeezing the cells.
-function phSize() {
-  const el = $('phrasePop');
-  if (!el) return;
-  const bars = phSel ? phSel.bars.length : 1;
-  const tableW = 60 + bars * phSteps * PH_CELL + 2;
-  const w = Math.max(320, Math.min(window.innerWidth * 0.94, tableW + 22));
-  el.style.width = `${Math.round(w)}px`;
-}
-
+// The popup covers #root exactly. Width is the priority: cells are sized from
+// the available width and the leftover goes to the key column, so no black gap
+// stays on the right. At the 14px cell / 30px key floors the body scrolls.
 function phPlace() {
   const el = $('phrasePop');
-  const btn = phAnchor;
-  if (!el || !btn || !el.classList.contains('open')) return;
-  const r = btn.getBoundingClientRect();
-  const w = el.offsetWidth || 320;
-  const h = el.offsetHeight || 420;
-  let left = r.left - w - 8;
-  if (left < 8) left = Math.max(8, r.right - w);
-  let top = r.bottom + 6;
-  if (top + h > window.innerHeight - 8) top = Math.max(8, window.innerHeight - h - 8);
-  el.style.left = `${Math.round(left)}px`;
-  el.style.top = `${Math.round(top)}px`;
+  const root = $('root');
+  if (!el || !root || !el.classList.contains('open')) return;
+  const r = root.getBoundingClientRect();
+  el.style.left = `${Math.round(r.left)}px`;
+  el.style.top = `${Math.round(r.top)}px`;
+  el.style.width = `${Math.round(r.width)}px`;
+  el.style.height = `${Math.round(r.height)}px`;
+
+  const body = $('phBody');
+  if (!body) return;
+  const steps = (phSel ? phSel.bars.length : 1) * phSteps;
+  const innerW = Math.max(0, body.clientWidth - 2);
+  // Fit by width first, then plug the rest with the key column.
+  const cell = Math.max(PH_CELL_MIN, Math.floor((innerW - PH_KEY_MIN) / steps));
+  const keyW = Math.max(PH_KEY_MIN, innerW - steps * cell);
+  el.style.setProperty('--ph-cell', `${cell}px`);
+  el.style.setProperty('--ph-key-w', `${keyW}px`);
+}
+
+// The three-octave grid is taller than the editor area, so bring the phrase's
+// own rows into the visible part of the scrollable body after a render.
+function phCenterScroll() {
+  const body = $('phBody');
+  const r = phPhraseRange();
+  if (!body || !r) return;
+  const cell = parseFloat(getComputedStyle(body).getPropertyValue('--ph-cell')) || 18;
+  const mid = (r.lo + r.hi) / 2;
+  const row = PH_VIEW_SPAN - 1 - (mid - phViewBase);
+  const headH = 18 + cell; // bar-head row + step-head row
+  body.scrollTop = Math.max(0, headH + (row + 0.5) * cell - body.clientHeight / 2);
 }
 
 async function phApply() {
@@ -491,18 +506,6 @@ function ensurePhrasePop() {
   $('phOctDown').addEventListener('click', () => phViewShift(-1));
   $('phOctUp').addEventListener('click', () => phViewShift(1));
   window.addEventListener('resize', phPlace);
-  document.addEventListener('pointerdown', (e) => {
-    if (!el.classList.contains('open')) return;
-    if (el.contains(e.target)) return;
-    if (phAnchor && (e.target === phAnchor || phAnchor.contains(e.target))) return;
-    closePhraseEditor();
-  });
-  document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && el.classList.contains('open')) {
-      e.preventDefault();
-      closePhraseEditor();
-    }
-  });
   return el;
 }
 
@@ -524,6 +527,9 @@ function openPhraseEditor(btn) {
   } else {
     phRebuildSelect();
   }
+  // In the stacked layout #root can be scrolled out of view; bring it back so
+  // the popup that covers it is actually visible.
+  $('root')?.scrollIntoView({ block: 'nearest' });
   phPlace();
   $('phName')?.focus();
 }

@@ -783,11 +783,11 @@
   html[data-mode="prod"]:not(.feat-phrase) #phraseBtn { display: none !important; }
   #phrasePop {
     position: fixed; z-index: 70; display: none;
-    width: 504px; max-width: 94vw; max-height: min(78vh, 760px);
     padding: 10px; background: #151814; border: 1px solid #39402f;
     border-radius: 6px; box-shadow: 0 18px 44px rgba(0, 0, 0, 0.7);
     color: var(--text); font-size: 11px;
-    flex-direction: column; gap: 8px;
+    flex-direction: column; gap: 8px; overflow: hidden;
+    --ph-cell: 24px; --ph-key-w: 30px;
   }
   #phrasePop.open { display: flex; }
   #phrasePop .ph-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; flex: none; }
@@ -805,7 +805,7 @@
   #phrasePop .ph-empty { padding: 14px; color: var(--dim); }
   #phrasePop table.ph { border-collapse: separate; border-spacing: 0; table-layout: fixed; }
   #phrasePop th.ph-corner {
-    width: 60px; min-width: 60px; height: 36px; background: #12150f;
+    width: var(--ph-key-w, 30px); min-width: var(--ph-key-w, 30px); background: #12150f;
     border-bottom: 1px solid var(--line); border-right: 1px solid var(--line);
     position: sticky; left: 0; top: 0; z-index: 3;
     font-size: 9px; font-weight: normal; color: var(--dim);
@@ -818,7 +818,7 @@
   }
   #phrasePop th.ph-barhead:first-of-type { border-left: 1px solid #1d211a; }
   #phrasePop th.ph-step {
-    width: 18px; min-width: 18px; height: 18px; padding: 0;
+    width: var(--ph-cell, 24px); min-width: var(--ph-cell, 24px); height: var(--ph-cell, 24px); padding: 0;
     font-size: 8px; font-weight: normal; color: var(--dim);
     background: #12150f; border-bottom: 1px solid var(--line);
     border-left: 1px solid #1d211a; position: sticky; top: 18px; z-index: 2;
@@ -826,7 +826,7 @@
   #phrasePop th.ph-step.ph-4 { border-left: 2px solid #3a4231; color: #9aa58c; }
   #phrasePop th.ph-step.ph-bar { border-left: 2px solid #566044; }
   #phrasePop td.ph-key {
-    width: 60px; min-width: 60px; height: 18px; padding: 0 5px;
+    width: var(--ph-key-w, 30px); min-width: var(--ph-key-w, 30px); height: var(--ph-cell, 24px); padding: 0 5px;
     font-size: 9px; text-align: right; white-space: nowrap;
     border-bottom: 1px solid #1d211a; border-right: 1px solid var(--line);
     position: sticky; left: 0; z-index: 1;
@@ -835,7 +835,7 @@
   #phrasePop td.ph-key.black { background: #0f120d; color: #a6af99; }
   #phrasePop td.ph-key.ph-c { font-weight: 700; }
   #phrasePop td.ph-slot {
-    width: 18px; min-width: 18px; height: 18px; padding: 0;
+    width: var(--ph-cell, 24px); min-width: var(--ph-cell, 24px); height: var(--ph-cell, 24px); padding: 0;
     border-bottom: 1px solid #1d211a; border-left: 1px solid #1d211a;
   }
   #phrasePop td.ph-slot.ph-4 { border-left: 2px solid #3a4231; }
