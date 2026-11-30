@@ -132,13 +132,45 @@ const CONTENT = {
 
 let lang = 'en';
 
-const FALLBACK_TRACKS = [
-  '/tracks/01-dnb-live.js',
-  '/tracks/02-dnb-live-v2.js',
-  '/tracks/03-dnb-live-v3.js',
-  '/tracks/04-dnb-live-v4.js',
-  '/tracks/breakcore/01-rinse-slices.js',
+// Right side of the intro is data-driven. Each column has its own visible
+// label (spaces are fine) and `tracks` are the rows: objects with a `path`
+// plus optional `title` / `genre` overrides. Anything from /api/tracks that
+// is not listed here is appended automatically to a "More" column.
+const TRACK_GROUPS = {
+  columns: [
+    {
+      label: 'Selected',
+      tracks: [
+        { path: '/tracks/_selected/00-jazzy-breaks.js' },
+        { path: '/tracks/_selected/01-mekong-sunrise.js' },
+        { path: '/tracks/_selected/02-bodhi.js' },
+        { path: '/tracks/_selected/03-cold-rooms.js' },
+        { path: '/tracks/_selected/04-ein-fest.js' },
+        { path: '/tracks/_selected/05-bright-road.js' },
+      ],
+    },
+  ],
+};
+
+const MAX_AUTO_TRACKS = 6;
+
+const EXCLUDED_TRACKS = new Set(['/tracks/_selected/new-track.js']);
+
+// Green → yellow → orange → red → pink → purple → blue. The middle stops keep
+// the shades the intro used before; only the first one is the green accent.
+const TRACK_PALETTE = [
+  [179, 216, 13],
+  [224, 205, 48],
+  [232, 134, 58],
+  [224, 86, 86],
+  [230, 90, 160],
+  [157, 107, 230],
+  [82, 104, 255],
 ];
+
+const FALLBACK_TRACKS = TRACK_GROUPS.columns.flatMap((col) =>
+  (col.tracks || []).map((row) => row.path),
+);
 
 const STYLE = `
   body.intro-open #sampleProg { display: none !important; }
@@ -363,13 +395,38 @@ const STYLE = `
     letter-spacing: 0.22em;
     text-transform: uppercase;
   }
-  .se-intro .se-tracks {
+  .se-intro .se-groups {
+    flex: 1;
+    min-height: 0;
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    gap: 12px;
+    overflow: auto;
+  }
+  .se-intro .se-group {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+  }
+  .se-intro .se-group-label {
+    flex: none;
+    margin-bottom: 8px;
+    padding: 0 2px;
+    color: #9aa58d;
+    font-size: 9.5px;
+    letter-spacing: 0.18em;
+    line-height: 1.2;
+    text-transform: uppercase;
+  }
+  .se-intro .se-group-list {
     flex: 1;
     min-height: 0;
     display: flex;
     flex-direction: column;
     gap: 9px;
-    overflow: auto;
+    overflow-y: auto;
   }
   .se-intro .se-track {
     flex: 1 1 0;
@@ -381,29 +438,17 @@ const STYLE = `
     min-height: 62px;
     padding: 12px 16px;
     text-align: left;
-    background: #171b14;
-    border: 1px solid #2b3226;
+    background: var(--track-bg, #171b14);
+    border: 1px solid var(--track-border, #2b3226);
     border-radius: 3px;
     color: #e8e8e8;
     cursor: pointer;
     transition: border-color 0.12s ease, background 0.12s ease;
   }
   .se-intro .se-track:hover {
-    background: #1c2316;
-    border-color: #b3d80d;
+    background: var(--track-bg-hover, #1c2316);
+    border-color: var(--track-color, #b3d80d);
   }
-  .se-intro .se-track.c0 { background: rgba(125, 135, 118, 0.10); border-color: rgba(125, 135, 118, 0.40); }
-  .se-intro .se-track.c0:hover { background: rgba(125, 135, 118, 0.20); border-color: #b3d80d; }
-  .se-intro .se-track.c1 { background: rgba(224, 205, 48, 0.10); border-color: rgba(224, 205, 48, 0.40); }
-  .se-intro .se-track.c1:hover { background: rgba(224, 205, 48, 0.20); border-color: #e0cd30; }
-  .se-intro .se-track.c2 { background: rgba(232, 134, 58, 0.10); border-color: rgba(232, 134, 58, 0.40); }
-  .se-intro .se-track.c2:hover { background: rgba(232, 134, 58, 0.20); border-color: #e8863a; }
-  .se-intro .se-track.c3 { background: rgba(230, 90, 160, 0.10); border-color: rgba(230, 90, 160, 0.40); }
-  .se-intro .se-track.c3:hover { background: rgba(230, 90, 160, 0.20); border-color: #e65aa0; }
-  .se-intro .se-track.c4 { background: rgba(157, 107, 230, 0.10); border-color: rgba(157, 107, 230, 0.40); }
-  .se-intro .se-track.c4:hover { background: rgba(157, 107, 230, 0.20); border-color: #9d6be6; }
-  .se-intro .se-track.c5 { background: rgba(82, 104, 255, 0.12); border-color: rgba(82, 104, 255, 0.48); }
-  .se-intro .se-track.c5:hover { background: rgba(82, 104, 255, 0.24); border-color: #5268ff; }
   .se-intro .se-track-title {
     display: -webkit-box;
     max-width: 100%;
@@ -421,7 +466,7 @@ const STYLE = `
     letter-spacing: 0.18em;
     text-transform: uppercase;
   }
-  .se-intro .se-tracks-note {
+  .se-intro .se-groups-note {
     padding: 6px 2px;
     color: #7d8776;
     font-size: 11px;
@@ -451,7 +496,12 @@ const STYLE = `
       border-left: 0;
       border-top: 1px solid #262b22;
     }
-    .se-intro .se-tracks { overflow: visible; }
+    .se-intro .se-groups {
+      grid-auto-flow: row;
+      grid-auto-columns: auto;
+      overflow: visible;
+    }
+    .se-intro .se-group-list { overflow: visible; }
     .se-intro .se-track { flex: none; }
   }
 
@@ -471,38 +521,151 @@ function fallbackGenre(path) {
   return parts[0].replace(/^\d+-/, '').split('-')[0] || 'track';
 }
 
-async function tracksWithMeta() {
-  let list = FALLBACK_TRACKS;
+function parseHeader(src) {
+  const lines = src
+    .split('\n')
+    .slice(0, 12)
+    .map((line) => line.replace(/^\/\/\s?/, '').trim())
+    .filter((line) => line && /[A-Za-z0-9]/.test(line) && !/^[═=\-*_~#\s]+$/.test(line));
+
+  for (const line of lines) {
+    const parts = line.split('·').map((v) => v.trim()).filter(Boolean);
+    if (parts.length < 2) continue;
+    if (parts[1].toLowerCase() === 'strudel') continue;
+    return {
+      title: parts[1],
+      genre: parts.length >= 3 ? `${parts[0]} · ${parts[2]}` : parts[0],
+    };
+  }
+  return null;
+}
+
+async function trackMeta(path) {
+  let title = fallbackTitle(path);
+  let genre = fallbackGenre(path);
+  try {
+    const res = await fetch(path, { cache: 'no-store' });
+    if (res.ok) {
+      const header = parseHeader(await res.text());
+      if (header) {
+        title = header.title;
+        genre = header.genre;
+      }
+    }
+  } catch {}
+  return { title, genre };
+}
+
+async function loadTrackGroups() {
+  let all = [];
   try {
     const res = await fetch('/api/tracks');
     if (res.ok) {
-      const all = await res.json();
-      if (Array.isArray(all) && all.length) {
-        const featured = '/tracks/bigbeat/04-acid-breaks-v4.js';
-        const rest = all.filter((p) => p !== featured);
-        list = all.includes(featured) ? [...rest.slice(0, 5), featured] : rest.slice(0, 6);
+      const data = await res.json();
+      if (Array.isArray(data)) {
+        all = data.filter((p) => typeof p === 'string' && !EXCLUDED_TRACKS.has(p));
       }
     }
   } catch {}
 
-  return Promise.all(
-    list.map(async (path) => {
-      let title = fallbackTitle(path);
-      let genre = fallbackGenre(path);
-      try {
-        const res = await fetch(path, { cache: 'no-store' });
-        if (res.ok) {
-          const src = await res.text();
-          const first = (src.split('\n')[0] ?? '').replace(/^\/\/\s*/, '').trim();
-          const parts = first.split('·').map((v) => v.trim()).filter(Boolean);
-          if (parts.length >= 2) title = parts[1];
-          if (parts.length >= 3) genre = `${parts[0]} · ${parts[2]}`;
-          else if (parts.length >= 1) genre = parts[0];
-        }
-      } catch {}
-      return { path, title, genre };
+  if (!all.length) all = FALLBACK_TRACKS;
+
+  const groups = TRACK_GROUPS.columns.map((col) => ({
+    label: col.label,
+    rows: (Array.isArray(col.tracks) ? col.tracks : [])
+      .filter((row) => row && typeof row.path === 'string')
+      .map((row) => ({ ...row })),
+  }));
+
+  const known = new Set(groups.flatMap((group) => group.rows.map((row) => row.path)));
+  const unlisted = all.filter((path) => !known.has(path));
+  const selectedExtras = unlisted.filter((path) => path.includes('/_selected/'));
+  const otherExtras = unlisted
+    .filter((path) => !path.includes('/_selected/'))
+    .slice(0, MAX_AUTO_TRACKS);
+
+  if (selectedExtras.length && groups.length) {
+    groups[0].rows.push(...selectedExtras.map((path) => ({ path })));
+  }
+  if (otherExtras.length) {
+    groups.push({ label: 'More', rows: otherExtras.map((path) => ({ path })) });
+  }
+
+  const rows = groups.flatMap((group) => group.rows);
+  await Promise.all(
+    rows.map(async (row) => {
+      const meta = await trackMeta(row.path);
+      row.title = row.title || meta.title;
+      row.genre = row.genre || meta.genre;
     }),
   );
+
+  return groups;
+}
+
+function samplePalette(palette, t) {
+  const clamped = Math.min(1, Math.max(0, t));
+  const pos = clamped * (palette.length - 1);
+  const i = Math.min(palette.length - 2, Math.floor(pos));
+  const local = pos - i;
+  const from = palette[i];
+  const to = palette[i + 1];
+  return from.map((v, c) => Math.round(v + (to[c] - v) * local));
+}
+
+function renderTrackGroups(trackList, groups) {
+  trackList.textContent = '';
+
+  // Cell order is row-major: 1-2 / 3-4 / 5-6, not 1-4 / 2-3 / 3-6.
+  const rowCount = groups.reduce((max, group) => Math.max(max, group.rows.length), 0);
+  const cellOrder = new Map();
+  let total = 0;
+  for (let row = 0; row < rowCount; row++) {
+    for (let col = 0; col < groups.length; col++) {
+      if (row < groups[col].rows.length) cellOrder.set(`${col}:${row}`, total++);
+    }
+  }
+
+  groups.forEach((group, col) => {
+    const column = document.createElement('div');
+    column.className = 'se-group';
+
+    const label = document.createElement('div');
+    label.className = 'se-group-label';
+    label.textContent = group.label;
+
+    const list = document.createElement('div');
+    list.className = 'se-group-list';
+
+    group.rows.forEach((row, rowIdx) => {
+      const order = cellOrder.get(`${col}:${rowIdx}`) ?? 0;
+      const t = total > 1 ? order / (total - 1) : 0;
+      const [r, g, b] = samplePalette(TRACK_PALETTE, t);
+
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'se-track';
+      btn.dataset.path = row.path;
+      btn.style.setProperty('--track-color', `rgb(${r}, ${g}, ${b})`);
+      btn.style.setProperty('--track-bg', `rgba(${r}, ${g}, ${b}, 0.10)`);
+      btn.style.setProperty('--track-bg-hover', `rgba(${r}, ${g}, ${b}, 0.20)`);
+      btn.style.setProperty('--track-border', `rgba(${r}, ${g}, ${b}, 0.42)`);
+
+      const title = document.createElement('span');
+      title.className = 'se-track-title';
+      title.textContent = row.title;
+
+      const genre = document.createElement('span');
+      genre.className = 'se-track-genre';
+      genre.textContent = row.genre;
+
+      btn.append(title, genre);
+      list.appendChild(btn);
+    });
+
+    column.append(label, list);
+    trackList.appendChild(column);
+  });
 }
 
 function mount() {
@@ -536,8 +699,8 @@ function mount() {
       </section>
       <aside class="se-right">
         <div class="se-right-cap">Pick a track</div>
-        <div class="se-tracks" id="seTracks">
-          <div class="se-tracks-note">loading…</div>
+        <div class="se-groups" id="seTracks">
+          <div class="se-groups-note">loading…</div>
         </div>
       </aside>
     </div>`;
@@ -725,29 +888,7 @@ function mount() {
   renderPage();
   next.focus();
 
-  tracksWithMeta().then((tracks) => {
-    trackList.textContent = '';
-    tracks.forEach((t, i) => {
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      // last slot is always c5 (blue-violet); featured bigbeat also lands there
-      const isFeatured = t.path === '/tracks/bigbeat/04-acid-breaks-v4.js';
-      const colorIdx = isFeatured ? 5 : i;
-      btn.className = i < 6 ? `se-track c${colorIdx}` : 'se-track';
-      btn.dataset.path = t.path;
-
-      const title = document.createElement('span');
-      title.className = 'se-track-title';
-      title.textContent = t.title;
-
-      const genre = document.createElement('span');
-      genre.className = 'se-track-genre';
-      genre.textContent = t.genre;
-
-      btn.append(title, genre);
-      trackList.appendChild(btn);
-    });
-  });
+  loadTrackGroups().then((groups) => renderTrackGroups(trackList, groups));
 }
 
 mount();
