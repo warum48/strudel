@@ -5,7 +5,7 @@
 // (one line) — no build step, no other change:
 //
 //   const PROD_FEATURES = new Set(['phraseEditor'])
-//   const PROD_FEATURES = new Set(['phraseEditor', 'sectionDetails'])
+//   const PROD_FEATURES = new Set(['phraseEditor', 'sectionDetails', 'drumEditor'])
 //
 (() => {
   const PROD_FEATURES = new Set([
@@ -30,7 +30,7 @@
   window.PANEL_FEATURES = {
     mode,
     prod: [...PROD_FEATURES],
-    devOnly: ['phraseEditor', 'sectionDetails'],
+    devOnly: ['phraseEditor', 'sectionDetails', 'drumEditor'],
   }
   window.panelFeature = feature
 
@@ -38,4 +38,5 @@
   root.dataset.mode = mode
   root.classList.toggle('feat-phrase', feature('phraseEditor'))
   root.classList.toggle('feat-section', feature('sectionDetails'))
+  root.classList.toggle('feat-drums', feature('drumEditor'))
 })()

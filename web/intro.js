@@ -139,7 +139,7 @@ let lang = 'en';
 const TRACK_GROUPS = {
   columns: [
     {
-      label: 'Selected',
+      label: 'Chill out',
       tracks: [
         { path: '/tracks/_selected/00-jazzy-breaks.js' },
         { path: '/tracks/_selected/01-mekong-sunrise.js' },
@@ -147,12 +147,25 @@ const TRACK_GROUPS = {
         { path: '/tracks/_selected/03-cold-rooms.js' },
         { path: '/tracks/_selected/04-ein-fest.js' },
         { path: '/tracks/_selected/05-bright-road.js' },
+        { path: '/tracks/_selected/05-bright-road.js' },
+      ],
+    },
+    {
+      label: 'Dancehall',
+      tracks: [
+        { path: '/tracks/_selected/00-jazzy-breaks.js' },
+        { path: '/tracks/_selected/01-mekong-sunrise.js' },
+        { path: '/tracks/_selected/02-bodhi.js' },
+        { path: '/tracks/_selected/03-cold-rooms.js' },
+        { path: '/tracks/_selected/04-ein-fest.js' },
+        //{ path: '/tracks/_selected/05-bright-road.js' },
+        //{ path: '/tracks/_selected/05-bright-road.js' },
       ],
     },
   ],
 };
 
-const MAX_AUTO_TRACKS = 6;
+const MAX_AUTO_TRACKS = 0;// 6;
 
 const EXCLUDED_TRACKS = new Set(['/tracks/_selected/new-track.js']);
 
@@ -577,18 +590,14 @@ async function loadTrackGroups() {
       .map((row) => ({ ...row })),
   }));
 
+  // Explicit `tracks` lists are authoritative: a commented-out row stays out.
+  // Only non-curated tracks can be appended automatically to "More".
   const known = new Set(groups.flatMap((group) => group.rows.map((row) => row.path)));
-  const unlisted = all.filter((path) => !known.has(path));
-  const selectedExtras = unlisted.filter((path) => path.includes('/_selected/'));
-  const otherExtras = unlisted
-    .filter((path) => !path.includes('/_selected/'))
+  const extras = all
+    .filter((path) => !known.has(path) && !path.includes('/_selected/'))
     .slice(0, MAX_AUTO_TRACKS);
-
-  if (selectedExtras.length && groups.length) {
-    groups[0].rows.push(...selectedExtras.map((path) => ({ path })));
-  }
-  if (otherExtras.length) {
-    groups.push({ label: 'More', rows: otherExtras.map((path) => ({ path })) });
+  if (extras.length) {
+    groups.push({ label: 'More', rows: extras.map((path) => ({ path })) });
   }
 
   const rows = groups.flatMap((group) => group.rows);

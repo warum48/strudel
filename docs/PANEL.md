@@ -32,21 +32,19 @@ HELP in the top bar opens `web/help.html`.
 `web/features.js` decides the mode before the panel boots: local hosts
 (`localhost`, `127.0.0.1`, `::1`, `*.local`, private LAN IPs, `file://`) run in
 **dev**; every other host runs in **prod**. Dev-only features are the phrase
-editor and the section-details popup.
+editor, the groove editor and the section-details popup.
 
 To ship one to production, add its key to `PROD_FEATURES` in
 `web/features.js` — one line, no build step:
 
 ```js
-const PROD_FEATURES = new Set(['phraseEditor'])
-// or both:
-const PROD_FEATURES = new Set(['phraseEditor', 'sectionDetails'])
+const PROD_FEATURES = new Set(['phraseEditor', 'drumEditor', 'sectionDetails'])
 ```
 
 `window.PANEL_MODE` (`'dev'` / `'prod'`) and
 `window.panelFeature('phraseEditor')` are available for debugging. In prod the
-phrase button is hidden by CSS and the section popup is not initialized until
-the feature is enabled.
+phrase and drum buttons are hidden by CSS and the section popup is not
+initialized until the feature is enabled.
 
 ## How it reads a track
 
@@ -193,6 +191,25 @@ const SOLO_A = solos([ 'c4 ~ ~ c4 …', … ])
   whitespace-separated bars; a phrase that uses mini-notation accents
   (`* / , <…>`) or non-note tokens is listed as `(unsupported)` and stays
   read-only.
+
+### Groove editor (drum grid)
+
+The drum button next to the piano button opens a grid for the track's
+`const grooves = { … }`. It lives in `web/drums.js`;
+`initDrumEditor({ getMirror, status })` wires it. Every drum is a row, every
+bar of its `m('…')` list is a group of 16 step columns, and bars of different
+lengths stay aligned to the same ruler (missing bars are disabled).
+
+- **Tokens** — `x`, `~`, velocities like `.65`, and repeats like `x*16` are
+  expanded to the 16-step grid. A click toggles that step between `x` and `~`;
+  other tokens survive until edited.
+- **Size** — the popup spans the editor width but takes only the height its
+  drums need: cells fit by width (never below 14px), leftover width goes to the
+  drum-name column (never below 56px), and the rest scrolls if the track has
+  many drums or bars.
+- **Apply** rewrites only the edited `m('…')` literals and evaluates the code,
+  like the phrase editor. Close only via the drum button or the popup's Close
+  button; a click outside or Escape leaves it open.
 
 ### Scenes, mutes, pads
 

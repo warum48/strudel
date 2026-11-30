@@ -44,6 +44,7 @@
 // Локальный бандл (см. tools/build-vendor.mjs): один инстанс core для паттернов,
 // codemirror и draw; никаких esm.sh в рантайме.
 import { initPhraseEditor, scanPhrases } from '/web/phrase.js';
+import { initDrumEditor } from '/web/drums.js';
 import { initSectionEditor, openSectionEditor, syncSectionEditor } from '/web/section.js';
 
 const V = await import('/web/vendor/strudel.js');
@@ -123,11 +124,17 @@ async function collectSampleUrls(src, isCurrent = () => true) {
     'https://strudel.b-cdn.net/tidal-drum-machines.json',
     ...[...src.matchAll(/\bsamples\(\s*['"]([^'"]+)['"]/g)].map((m) => m[1]),
   ])];
+  // `bubo:` is an engine alias: samples() rewrites it to a GitHub map before
+  // fetching, but fetchSampleMap does not. Translate here too, otherwise the
+  // preloader throws "URL scheme bubo is not supported" and skips the wavetables.
+  const mapUrl = (u) => (u.startsWith('bubo:')
+    ? `github:Bubobubobubobubo/dough-${u.slice('bubo:'.length)}`
+    : u);
   const maps = new Map();
   for (const u of mapUrls) {
     if (!isCurrent()) return [];
     try {
-      const [json, base] = await wa.fetchSampleMap(u);
+      const [json, base] = await wa.fetchSampleMap(mapUrl(u));
       const b = String(base || '').endsWith('/') ? String(base) : String(base || '') + '/';
       for (const [key, v] of Object.entries(json || {})) {
         if (key === '_base') continue;
@@ -589,6 +596,29 @@ function sliderArgStart(src, pos) {
   return i;
 }
 
+// The transpiler reads slider(value, min, max, step) from the AST, but a
+// negative literal is a UnaryExpression (`-2`), so `.value` / `.raw` are
+// undefined: the widget then reports value NaN and min 0. Read the four
+// numbers from the source instead — the panel must not depend on that quirk.
+const SLIDER_NUM = /^[+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?/;
+function sliderNumbers(src, pos) {
+  let i = src.indexOf('(', pos);
+  if (i < 0) return [];
+  i++;
+  const out = [];
+  while (out.length < 4) {
+    while (i < src.length && /\s/.test(src[i])) i++;
+    const m = SLIDER_NUM.exec(src.slice(i));
+    if (!m) break;
+    out.push(Number(m[0]));
+    i += m[0].length;
+    while (i < src.length && /\s/.test(src[i])) i++;
+    if (src[i] === ',') { i++; continue; }
+    break;
+  }
+  return out;
+}
+
 // Effective volumes for the eval that is about to start: muted / non-soloed
 // instruments begin at 0 instead of the document's base value.
 function computeInitOverrides(src) {
@@ -1041,27 +1071,36 @@ function buildKnobs() {
   if (sites.length !== ws.length) {
     console.warn(`panel: ${sites.length} slider( в тексте против ${ws.length} виджетов`);
   }
+  // Pair each call site with the widget by the value-argument offset the
+  // transpiler stamped into it, not by array index: a mismatch must never bind
+  // a widget to a foreign key (that is how values from another track end up on
+  // new instrument names). Index is only a fallback when both lists agree.
+  const byFrom = new Map(ws.map((w) => [w.from, w]));
   knobs = [];
-  const n = Math.min(sites.length, ws.length);
-  for (let i = 0; i < n; i++) {
-    const w = ws[i];
-    const path = sites[i].path;
+  for (let i = 0; i < sites.length; i++) {
+    const site = sites[i];
+    const w = byFrom.get(sliderArgStart(src, site.pos)) ??
+      (sites.length === ws.length ? ws[i] : null);
+    if (!w) continue;
+    const path = site.path;
     let name = path.length ? path[path.length - 1] : '';
     if (!name) {
-      const before = src.slice(Math.max(0, sites[i].pos - 48), sites[i].pos);
+      const before = src.slice(Math.max(0, site.pos - 48), site.pos);
       const m = /const\s+(\w+)\s*=\s*$/.exec(before);
       name = m ? m[1] : `slider_${i}`;
     }
+    const args = sliderNumbers(src, site.pos);
+    const value = args.length ? args[0] : Number(w.value);
     knobs.push({
-      idx: i,
+      idx: i, // index into scanSliders().sites — setKnob writes through it
       path,
       name,
       anchor: w.originalFrom ?? w.from,
-      min: w.min,
-      max: w.max,
-      step: w.step,
-      value: Number(w.value),
-      base: Number(w.value),   // последняя «человеческая» громкость; mute её не трогает
+      min: args.length > 1 ? args[1] : w.min,
+      max: args.length > 2 ? args[2] : w.max,
+      step: args.length > 3 ? args[3] : w.step,
+      value,
+      base: value,   // последняя «человеческая» громкость; mute её не трогает
     });
   }
   activityLanes = scanLanes(src, sites);
@@ -1794,6 +1833,7 @@ async function commitAutomationChange() {
   setStatus('applying automation…');
   try {
     await mirror.evaluate();
+    if (mirror.repl?.state?.evalError) throw mirror.repl.state.evalError;
     buildKnobs();
     setStatus('automation applied');
   } catch (e) {
@@ -2116,6 +2156,7 @@ async function applyTimeline() {
   setStatus('applying timeline…');
   try {
     await mirror.evaluate();
+    if (mirror.repl?.state?.evalError) throw mirror.repl.state.evalError;
     buildKnobs();
     setStatus('timeline applied');
     setSceneStatus('timeline applied');
@@ -2810,7 +2851,11 @@ async function loadTrack(p) {
   // даём CodeMirror разложить документ: evaluate() читает this.code, который
   // обновляет его же слушатель изменений
   await new Promise((r) => setTimeout(r, 0));
-  await play(); // выбор в меню — это жест пользователя, звук уже разрешён
+  try {
+    await play(); // выбор в меню — это жест пользователя, звук уже разрешён
+  } catch (err) {
+    dropStaleMixer(err);
+  }
 }
 
 async function boot() {
@@ -2954,6 +2999,15 @@ async function play() {
   if (!eq) buildMasterChain();
   setStatus('starting…');
   await mirror.evaluate();
+  // The engine swallows eval errors: evaluate() resolves and keeps the previous
+  // pattern (if any). Without this check the panel goes on to rebuild the mixer
+  // from the NEW text against the OLD widgets — values land on wrong knobs.
+  const evalError = mirror.repl?.state?.evalError;
+  if (evalError) {
+    playing = false;
+    $('play')?.classList.remove('on');
+    throw evalError;
+  }
   playing = true;
   $('play').classList.add('on');
   buildKnobs();
@@ -2983,6 +3037,15 @@ function stop() {
   setStatus(`${knobs.length} knobs · stopped`);
 }
 
+// A load replaces the document and stops the previous pattern. If the new code
+// throws, the old mixer must go too: its anchors point into the old text, so a
+// stale drag would rewrite an unrelated number in the new file.
+function dropStaleMixer(err) {
+  knobs = [];
+  render();
+  setStatus(err?.message || 'track did not evaluate', true);
+}
+
 $('play').addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); play().catch((err) => setStatus(err.message, true)); });
 $('stop').addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); stop(); });
 
@@ -3006,6 +3069,11 @@ async function importTrack(file) {
   stop();
   mirror.editor.dispatch({ changes: { from: 0, to: mirror.editor.state.doc.length, insert: code } });
   await mirror.evaluate();
+  const evalError = mirror.repl?.state?.evalError;
+  if (evalError) {
+    dropStaleMixer(evalError);
+    return;
+  }
   buildKnobs();
   showTrackInfo(track, editorCode());
   setSceneStatus(`track imported: ${file.name}`);
@@ -3038,7 +3106,9 @@ window.__strudelPickTrack = async (p) => {
   }
   sel.value = p;
   if (p === track) {
-    if (!playing) await play();
+    if (!playing) {
+      try { await play(); } catch { /* status is already set */ }
+    }
   } else {
     await loadTrack(p);
   }
@@ -3248,6 +3318,9 @@ const sectionValueLabel = (key) => {
 if (panelFeature('phraseEditor')) {
   initPhraseEditor({ getMirror: () => mirror, status: (t, e) => setStatus(t, e) });
 }
+if (panelFeature('drumEditor')) {
+  initDrumEditor({ getMirror: () => mirror, status: (t, e) => setStatus(t, e) });
+}
 if (panelFeature('sectionDetails')) {
   initSectionEditor({
     getTimeline: () => timeline,
@@ -3278,7 +3351,13 @@ window.strudex = {
     if (!mirror) throw new Error('engine not ready');
     const src = String(code);
     mirror.setCode(src);
-    await play();
+    try {
+      await play();
+    } catch (err) {
+      stop();
+      dropStaleMixer(err);
+      throw err;
+    }
     showTrackInfo(track, src);
     return true;
   },
