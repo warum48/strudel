@@ -165,7 +165,10 @@ try {
     // 64px = штатная ширина виджета; больше — значит CSS из трека применился
     console.log(`  ширина:      ${pick.w}px${pick.w > 64 ? ' (расширен из трека)' : ' (штатная)'}`);
 
-    const target = String(Math.min(Number(pick.max), Number(pick.ov || 0) + Number(pick.step || 0.01) * 55));
+    // Round the synthetic target: e.g. 0.634 + 0.001*55 = 0.6890000000000001,
+    // while the slider widget writes 0.689 back into the code. Without this the
+    // check reports a false desync (doc: docs/slider-bug.md).
+    const target = String(Number(Math.min(Number(pick.max), Number(pick.ov || 0) + Number(pick.step || 0.01) * 55).toFixed(6)));
     const drag = (val) =>
       b.evaluate(`(() => {
         const el = [...document.querySelectorAll('.cm-slider input')].find(e => e.from === ${pick.from});
