@@ -614,6 +614,26 @@ async function loadTrackGroups() {
   return groups;
 }
 
+// The list is fetched once: the intro's own render uses this.
+let groupsPromise = null;
+function introGroups() {
+  if (!groupsPromise) groupsPromise = loadTrackGroups();
+  return groupsPromise;
+}
+
+// The PLAYER's playlist is THIS array and nothing else: `TRACK_GROUPS` above,
+// flattened column by column (all of Chill out, then all of Dancehall) — the
+// order the array declares and the columns are laid out in. No /api/tracks, no
+// "More" extras, no metadata fetch, so a file that is not listed here can never
+// sneak into the set.
+export function introTrackOrder() {
+  return TRACK_GROUPS.columns.flatMap((col) =>
+    (col.tracks || [])
+      .map((row) => row && row.path)
+      .filter((path) => typeof path === 'string'),
+  );
+}
+
 function samplePalette(palette, t) {
   const clamped = Math.min(1, Math.max(0, t));
   const pos = clamped * (palette.length - 1);
@@ -899,7 +919,7 @@ function mount() {
   renderPage();
   next.focus();
 
-  loadTrackGroups().then((groups) => renderTrackGroups(trackList, groups));
+  introGroups().then((groups) => renderTrackGroups(trackList, groups));
 }
 
 mount();

@@ -23,16 +23,43 @@ always `STRUDEL EXTENSION`.
 - switches and scenes in a collapsible panel above the mixer, plus mutes and
   pads when the track declares them;
 - a horizontal timeline with sections, automation and LOOP / SONG / HOLD;
-- a small spectrum analyzer.
+- a small spectrum analyzer;
+- a lime hamburger opening an overlay studio menu with offline WAV export,
+  browser-saved tracks and strudel.cc-style share links.
 
 HELP in the top bar opens `web/help.html`.
+
+### Studio menu
+
+The lime `#appMenuBtn` opens `#appMenu`, a right-side sheet above every other
+layer with the same blurred backdrop as the intro warning. The old `#menuBtn`
+is untouched: on mobile both hamburgers are visible (lime = studio menu, plain
+= track dropdown). Tabs: **WAV export**, **Tracks**, **Share**; Escape or a
+backdrop click closes the sheet. `window.strudex.openMenu(tab)` opens a tab
+directly.
+
+The logic lives in four modules; `panel.js` only exposes a small `studioBridge`
+(getter/setter for the editor, transport, pattern/cps and audio reset):
+
+- `web/menu.js` — open/close/tabs;
+- `web/wav-export.js` — drives `wa.renderPatternAudio` (`OfflineAudioContext`),
+  polls progress, then rebuilds the live audio chain and resumes if it was
+  playing;
+- `web/saved-tracks.js` — a JSON list in `localStorage` key
+  `strudex:saved-tracks`, with new/save, duplicate, delete, import/export and
+  delete-all; clicking a row loads that code;
+- `web/share.js` — `core.code2hash()` puts the whole track into the URL
+  fragment, `hash2code()` restores it on boot. No server, no DB. A bare
+  fragment is a shared track; `#/tracks/...` still means a file. Shared code is
+  loaded but **not** auto-played (browser autoplay policy).
 
 ### Dev and prod features
 
 `web/features.js` decides the mode before the panel boots: local hosts
 (`localhost`, `127.0.0.1`, `::1`, `*.local`, private LAN IPs, `file://`) run in
 **dev**; every other host runs in **prod**. Dev-only features are the phrase
-editor, the groove editor and the section-details popup.
+editor, the groove editor, the section-details popup and the header PLAYER
+toggle.
 
 To ship one to production, add its key to `PROD_FEATURES` in
 `web/features.js` — one line, no build step:
@@ -220,6 +247,23 @@ lengths stay aligned to the same ruler (missing bars are disabled).
 - Instrument `mute: 'muteSkor'` links a channel to a mute group; G buttons are
   colored by group. If every mute is linked, the top `@mutes` row is hidden.
 - `// @pads pad1,pad2` — momentary pads, keys 1–9.
+
+### Player (dev only)
+
+The header **PLAYER** toggle turns the intro screen into a playlist. The set is
+`introTrackOrder()` in `web/intro.js` — `TRACK_GROUPS` flattened column by
+column (all of Chill out, then all of Dancehall), i.e. exactly the array the
+intro renders, in the order it declares. Nothing else can get in: no
+`/api/tracks`, no "More" extras, no fallback to the header track menu. While it
+is on, `timelineLoop` is off: a track that reaches its `TIMELINE` end is a cue,
+not a reason to stop, and `playerAdvance()` loads and starts the next file
+through the usual `__strudelPickTrack`. The list wraps around after the last
+track, and switching the player on from a file outside the list jumps to its
+first track. Turning the player off restores the loop state it replaced.
+
+It refuses to advance over unsaved edits (single autosave slot) — it pauses
+instead of raising the usual prompt in the middle of a set. Agent API:
+`window.strudex.player.{on,off,isOn,order,next}()`.
 
 ### Mixer details
 

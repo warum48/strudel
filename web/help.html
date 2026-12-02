@@ -93,6 +93,22 @@
   playing them works exactly like our own tracks.
 </p>
 
+<h2>Studio menu</h2>
+<p>
+  The lime hamburger in the header opens an overlay menu with three tabs.
+  <strong>WAV export</strong> renders the current pattern offline: press PLAY
+  once, pick a cycle range and download a 16-bit stereo WAV. <strong>Tracks</strong>
+  keeps a list of tracks in this browser (localStorage) — save, duplicate,
+  delete, import/export JSON, or click a row to load it. <strong>Share</strong>
+  generates a link with the whole track encoded in the URL fragment, the same
+  way strudel.cc does; no server is involved, and opening the link loads the
+  code (press PLAY to hear it).
+</p>
+<p>
+  On mobile the plain hamburger keeps the old track dropdown, so both icons are
+  visible: lime = studio menu, plain = track menu.
+</p>
+
 <h2>The track contract</h2>
 <p>A track that gets the full UI needs four things:</p>
 <ol>

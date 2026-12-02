@@ -30,7 +30,7 @@
   window.PANEL_FEATURES = {
     mode,
     prod: [...PROD_FEATURES],
-    devOnly: ['phraseEditor', 'sectionDetails', 'drumEditor'],
+    devOnly: ['phraseEditor', 'sectionDetails', 'drumEditor', 'player'],
   }
   window.panelFeature = feature
 
@@ -39,4 +39,5 @@
   root.classList.toggle('feat-phrase', feature('phraseEditor'))
   root.classList.toggle('feat-section', feature('sectionDetails'))
   root.classList.toggle('feat-drums', feature('drumEditor'))
+  root.classList.toggle('feat-player', feature('player'))
 })()

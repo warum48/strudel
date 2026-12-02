@@ -49,9 +49,11 @@ the electronic equivalent — do not announce it. See `/docs/rules.en.md`.
 | `play()` / `stop()` | Transport |
 | `getTrack()` | Currently loaded track path |
 | `getStatus()` | Status-line text (errors show up here) |
+| `openMenu(tab)` | Open the overlay studio menu: `wav`, `tracks` or `share` |
 
 UI ids if a real click is needed: `#track` (picker), `#newTrack`, `#play`,
-`#stop`, `#root` (editor), `#status`, `#help`.
+`#stop`, `#root` (editor), `#status`, `#help`, `#appMenuBtn` (lime studio
+menu), `#menuBtn` (mobile track dropdown), `#wavRun`, `#savedSave`, `#shareMake`.
 
 ## Track shape
 

@@ -66,6 +66,11 @@
   #hdrMenu { display: contents; }
   #track { order: -1; }
   #newTrack { order: -1; }
+  /* dev-only: plays the intro list end to end (see panel.js "PLAYER") */
+  #playerBtn { order: -1; padding: 6px 10px; font-size: 10px; letter-spacing: 0.08em; }
+  /* `button.on` is weaker than `button.ghost`, so the ghost button needs its own */
+  #playerBtn.on { background: var(--accent); border-color: var(--accent); color: #0d0f0c; font-weight: 700; }
+  html[data-mode="prod"]:not(.feat-player) #playerBtn { display: none !important; }
   .menu-btn {
     display: none;
     align-items: center;
@@ -250,6 +255,72 @@
   #unsaved button { font: inherit; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; padding: 7px 12px; }
   #unsaved #uDiscard { border-color: var(--warn); color: var(--warn); }
   #unsaved #uCancel { border-color: var(--line); color: var(--dim); }
+  /* ── overlay studio menu: lime hamburger, blurred backdrop, right sheet ── */
+  #appMenuBtn {
+    display: inline-flex;
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #0d0f0c;
+    font-weight: 700;
+    box-shadow: 0 0 0 1px rgba(179, 216, 13, 0.22);
+  }
+  #appMenuBtn:hover { background: var(--warn); border-color: var(--warn); }
+  #appMenu {
+    position: fixed;
+    inset: 0;
+    z-index: 13000;
+    display: flex;
+    justify-content: flex-end;
+    background: rgba(5, 7, 4, 0.74);
+    -webkit-backdrop-filter: blur(9px) saturate(0.85);
+    backdrop-filter: blur(9px) saturate(0.85);
+  }
+  #appMenu[hidden] { display: none; }
+  #appMenu .am-box {
+    width: min(620px, 94vw);
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    background: #151814;
+    border-left: 1px solid #39402f;
+    box-shadow: -24px 0 70px rgba(0, 0, 0, 0.65);
+  }
+  #appMenu .am-head {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 12px 14px; border-bottom: 1px solid var(--line);
+  }
+  #appMenu .am-title { color: var(--accent); font-size: 11px; letter-spacing: 0.16em; text-transform: uppercase; }
+  #appMenu .am-close { font-size: 18px; line-height: 1; padding: 2px 10px; }
+  #appMenu .am-tabs {
+    display: flex; gap: 4px; padding: 8px 12px 0; border-bottom: 1px solid var(--line);
+    overflow-x: auto; flex: none;
+  }
+  #appMenu .am-tabs button {
+    font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase;
+    padding: 7px 12px; border-radius: 3px 3px 0 0; color: var(--dim); background: transparent;
+  }
+  #appMenu .am-tabs button.on { color: #0d0f0c; background: var(--accent); border-color: var(--accent); font-weight: 700; }
+  #appMenu .am-body { flex: 1; min-height: 0; overflow: auto; padding: 14px; }
+  #appMenu [data-menu-panel] { display: flex; flex-direction: column; gap: 12px; }
+  #appMenu [data-menu-panel][hidden] { display: none; }
+  #appMenu .am-hint { color: var(--dim); font-size: 11px; margin: 0; }
+  #appMenu .am-grid { display: grid; grid-template-columns: 116px minmax(0, 1fr); gap: 8px 10px; align-items: center; }
+  #appMenu label { color: var(--dim); font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase; }
+  #appMenu input[type="text"], #appMenu input[type="number"], #appMenu select {
+    width: 100%; background: #11140f; color: var(--text); border: 1px solid var(--line);
+    border-radius: 3px; padding: 6px 8px; font: inherit; font-size: 12px;
+  }
+  #appMenu input:focus, #appMenu select:focus { outline: none; border-color: var(--accent); }
+  #appMenu .am-check { display: flex; align-items: center; gap: 8px; color: var(--text); font-size: 12px; text-transform: none; letter-spacing: 0; }
+  #appMenu .am-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+  #appMenu .am-actions button { font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase; padding: 7px 10px; }
+  #appMenu .am-run { background: var(--accent); border-color: var(--accent); color: #0d0f0c; font-weight: 700; }
+  #appMenu .am-run:disabled { opacity: 0.5; cursor: progress; }
+  #appMenu .am-list { display: flex; flex-direction: column; gap: 4px; border-top: 1px solid var(--line); padding-top: 8px; }
+  #appMenu .am-track { display: flex; align-items: center; justify-content: space-between; gap: 10px; text-align: left; background: transparent; border-color: var(--line); }
+  #appMenu .am-track.on { border-color: var(--accent); color: var(--accent); }
+  #appMenu .am-track small { color: var(--dim); font-size: 10px; white-space: nowrap; }
+  #appMenu .am-empty { color: var(--dim); padding: 14px 4px; font-size: 11px; }
   #samples:disabled { opacity: 0.55; cursor: progress; }
   /* свитчи/сцены — сворачиваемая панелька над микшером, чтобы не занимать
      середину микшера длинными рядами кнопок */
@@ -748,6 +819,7 @@
     #hdrMenu .spacer { display: none; }
     #hdrMenu #track { order: 0; max-width: none; width: 100%; }
     #hdrMenu #newTrack { order: 0; width: 100%; }
+    #hdrMenu #playerBtn { order: 0; width: 100%; }
     #hdrMenu #theme { width: 100%; }
     #hdrMenu #tools { flex-wrap: wrap; }
     #hdrMenu #samples, #hdrMenu #help { width: 100%; text-align: center; }
@@ -953,13 +1025,86 @@
     </div>
   </div>
 </div>
+
+<!-- ── overlay studio menu: WAV / TRACKS / SHARE ─────────────────── -->
+<div id="appMenu" hidden>
+  <aside class="am-box" role="dialog" aria-modal="true" aria-label="Studio menu">
+    <div class="am-head">
+      <span class="am-title">Studio menu</span>
+      <button type="button" id="appMenuClose" class="am-close" aria-label="close studio menu">×</button>
+    </div>
+    <nav class="am-tabs" aria-label="studio menu sections">
+      <button type="button" data-menu-tab="wav" class="on">WAV export</button>
+      <button type="button" data-menu-tab="tracks">Tracks</button>
+      <button type="button" data-menu-tab="share">Share</button>
+    </nav>
+    <div class="am-body">
+      <section data-menu-panel="wav">
+        <p class="am-hint">Offline render of the current pattern. Press PLAY once so the engine has a pattern, then pick a cycle range.</p>
+        <div class="am-grid">
+          <label for="wavName">File name</label>
+          <input id="wavName" type="text" placeholder="Leave empty to use current date" />
+          <label for="wavStart">Start cycle</label>
+          <input id="wavStart" type="number" min="0" step="0.25" value="0" />
+          <label for="wavEnd">End cycle</label>
+          <input id="wavEnd" type="number" min="0.25" step="0.25" value="8" />
+          <label for="wavRate">Sample rate</label>
+          <select id="wavRate">
+            <option value="44100">44100</option>
+            <option value="48000" selected>48000</option>
+            <option value="96000">96000</option>
+          </select>
+          <label for="wavPoly">Max polyphony</label>
+          <input id="wavPoly" type="number" min="1" step="1" value="1024" />
+          <span></span>
+          <label class="am-check"><input id="wavMulti" type="checkbox" checked /> Multi channel orbits</label>
+        </div>
+        <div class="am-actions"><button type="button" id="wavRun" class="am-run">Export to WAV</button></div>
+        <p class="am-hint" id="wavProgress"></p>
+      </section>
+
+      <section data-menu-panel="tracks" hidden>
+        <p class="am-hint">Tracks are saved in this browser. Click one to load it; the actions apply to the last loaded track.</p>
+        <div class="am-grid">
+          <label for="savedTitle">Track title</label>
+          <input id="savedTitle" type="text" placeholder="Optional - defaults to the first comment line" />
+        </div>
+        <div class="am-actions">
+          <button type="button" id="savedSave" class="am-run">Save</button>
+          <button type="button" id="savedDup">Duplicate</button>
+          <button type="button" id="savedDelete">Delete</button>
+          <button type="button" id="savedImport">Import</button>
+          <button type="button" id="savedExport">Export</button>
+          <button type="button" id="savedClear">Delete all</button>
+          <input id="savedFile" type="file" multiple accept=".js,.txt,.json,text/plain,text/javascript,application/json" hidden />
+        </div>
+        <input id="savedSearch" type="text" placeholder="Search..." aria-label="search saved tracks" />
+        <div id="savedList" class="am-list"></div>
+        <p class="am-hint" id="savedStatus"></p>
+      </section>
+
+      <section data-menu-panel="share" hidden>
+        <p class="am-hint">The whole track is encoded into the link itself - no server, no account. Anyone opening it gets the same code.</p>
+        <div class="am-actions">
+          <button type="button" id="shareMake" class="am-run">Generate link</button>
+          <button type="button" id="shareCopy">Copy</button>
+        </div>
+        <input id="shareUrl" type="text" readonly placeholder="Share link appears here" aria-label="share link" />
+        <p class="am-hint" id="shareStatus"></p>
+      </section>
+    </div>
+  </aside>
+</div>
+
 <header>
   <h1 id="title">…</h1>
   <span class="sub" id="sub"></span>
-  <button id="menuBtn" type="button" class="menu-btn" aria-label="menu" aria-expanded="false">☰</button>
+  <button id="appMenuBtn" type="button" class="menu-btn" aria-label="studio menu" aria-expanded="false">☰</button>
+  <button id="menuBtn" type="button" class="menu-btn" aria-label="track menu" aria-expanded="false">☰</button>
   <div id="hdrMenu">
     <select id="track" title="track (any file from tracks/)"></select>
     <button id="newTrack" type="button" class="ghost" title="load a blank starter track" aria-label="new track">+</button>
+    <button id="playerBtn" type="button" class="ghost" title="player — play the intro list one track after another" aria-pressed="false">PLAYER</button>
     <span class="spacer"></span>
     <span id="status">loading…</span>
     <select id="theme" title="editor color theme"></select>

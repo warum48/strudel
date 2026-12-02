@@ -46,6 +46,11 @@
 import { initPhraseEditor, scanPhrases } from '/web/phrase.js';
 import { initDrumEditor } from '/web/drums.js';
 import { initSectionEditor, openSectionEditor, syncSectionEditor } from '/web/section.js';
+import { initAppMenu, openAppMenu } from '/web/menu.js';
+import { initWavExport } from '/web/wav-export.js';
+import { initSavedTracks } from '/web/saved-tracks.js';
+import { initShare, readSharedCode } from '/web/share.js';
+import { introTrackOrder } from '/web/intro.js';
 
 const V = await import('/web/vendor/strudel.js');
 const cm = V.cm;
@@ -925,6 +930,15 @@ let automationLines = []; // line of each AUTOMATION entry
 let pendingSeek = null;
 const soloed = new Set();
 const muted = new Set();
+
+// ── PLAYER (dev only) ────────────────────────────────────────────
+// A playlist over the intro screen: the tracks load and start one after
+// another in the order they are shown there (same array — intro.js owns it).
+// A track ends where the panel already ends it with loop off (timelineTick),
+// so the player only has to say "next" instead of "stop".
+let playerOn = false;
+let playerSwitching = false;
+let playerLoopBefore = true; // loop state to restore when the player goes off
 
 // ── LIVE ACTIVITY: какие инструменты звучат прямо сейчас ─────────
 // Repl вешает на каждый `$:`-паттерн controls.id (`$1`, `$2`, … по порядку).
@@ -2132,6 +2146,11 @@ function timelineTick() {
   if (typeof now !== 'number' || !Number.isFinite(now)) return;
   const total = tlTotal();
   if (!timelineLoop && now >= total) {
+    // PLAYER: a finished track is not a reason to be silent — it is a cue.
+    if (playerOn) {
+      playerAdvance();
+      return;
+    }
     stop();
     timelineBar = total;
     updatePlayhead(total);
@@ -2829,9 +2848,10 @@ async function loadTrack(p) {
   soloed.clear();
   muted.clear();
   defaultMutesApplied = false;
-  timelineLoop = true;
+  // A new track loops unless the PLAYER is on: the player needs an end.
+  timelineLoop = !playerOn;
   pendingSeek = null;
-  $('tlLoop')?.classList.add('on');
+  $('tlLoop')?.classList.toggle('on', timelineLoop);
   timelineSel = -1;
   track = p;
   code = src;
@@ -2857,6 +2877,91 @@ async function loadTrack(p) {
     dropStaleMixer(err);
   }
 }
+
+// ── PLAYER: the intro screen as a playlist (dev only) ────────────
+// The playlist is the intro's curated array and NOTHING else (introTrackOrder
+// reads `TRACK_GROUPS` directly, row by row). No /api/tracks, no extras: a file
+// that is not on the welcome screen can never end up in the set.
+// While it is on, the timeline runs without loop: a finished track is the cue
+// for the next one. Turning the player off restores the loop state.
+function playerSupported() {
+  return typeof panelFeature === 'function' && panelFeature('player');
+}
+
+// The set, exactly as shown on the intro screen.
+function playerOrder() {
+  return introTrackOrder();
+}
+
+async function setPlayer(on) {
+  if (!playerSupported()) return;
+  playerOn = !!on;
+  const btn = $('playerBtn');
+  btn?.classList.toggle('on', playerOn);
+  btn?.setAttribute('aria-pressed', String(playerOn));
+  if (!playerOn) {
+    timelineLoop = playerLoopBefore;
+    $('tlLoop')?.classList.toggle('on', timelineLoop);
+    setStatus('player off');
+    return;
+  }
+  playerLoopBefore = timelineLoop;
+  timelineLoop = false;
+  $('tlLoop')?.classList.remove('on');
+  setStatus('player on — intro order');
+  const order = playerOrder();
+  if (!order.length) {
+    setStatus('player: intro list is empty', true);
+    return;
+  }
+  // The set starts at its own first track: if the panel is sitting on some
+  // other file (boot default, saved track, shared link), it is not part of it.
+  if (!order.includes(track)) {
+    playerSwitching = true;
+    try {
+      await window.__strudelPickTrack?.(order[0]);
+    } finally {
+      playerSwitching = false;
+    }
+    return;
+  }
+  if (!playing) await play().catch((err) => setStatus(err.message, true));
+}
+
+// Called from timelineTick when a track reaches its end.
+async function playerAdvance() {
+  if (!playerOn || playerSwitching) return;
+  playerSwitching = true;
+  try {
+    // The autosave slot is single: advancing would silently drop the edits.
+    // Pause instead of asking — a prompt in the middle of a set is worse.
+    if (isDirty()) {
+      setPlayer(false);
+      setStatus('player paused — unsaved changes');
+      return;
+    }
+    stop();
+    const order = playerOrder();
+    if (!order.length) {
+      setStatus('player: intro list is empty', true);
+      return;
+    }
+    const at = order.indexOf(track);
+    const next = at < 0 ? order[0] : order[(at + 1) % order.length]; // wraps
+    await window.__strudelPickTrack?.(next);
+  } catch (err) {
+    setStatus(err.message, true);
+  } finally {
+    playerSwitching = false;
+  }
+}
+
+$('playerBtn')?.addEventListener('click', (e) => {
+  e.preventDefault();
+  e.stopPropagation();
+  setPlayer(!playerOn).catch((err) => setStatus(err.message, true));
+});
+if (!playerSupported()) $('playerBtn')?.remove();
 
 async function boot() {
   setStatus('loading engine…');
@@ -3211,6 +3316,37 @@ function bindNewTrack() {
   });
 }
 
+// Bridge for the overlay modules: they drive the editor and audio through
+// this object instead of reaching into panel.js internals.
+const studioBridge = {
+  getCode: () => editorCode(),
+  getTrack: () => track,
+  getPattern: () => mirror?.repl?.state?.pattern ?? mirror?.state?.pattern,
+  getCps: () => mirror?.repl?.scheduler?.cps,
+  isPlaying: () => !!playing,
+  status: (text, err) => setStatus(text, err),
+  stop: () => stop(),
+  play: () => play(),
+  resetAudio: () => { ctx = null; masterGain = null; analyser = null; eq = null; },
+  setCode: async (src, label) => {
+    if (!mirror) throw new Error('engine not ready');
+    stop();
+    mirror.setCode(String(src));
+    // CodeMirror updates its document listener on the next tick.
+    await new Promise((r) => setTimeout(r, 0));
+    await play();
+    if (label) {
+      $('title').textContent = label;
+      $('trackPath').textContent = label.replace(/\.js$/i, '') + '.js';
+    }
+    writeAutosave(track, editorCode());
+  },
+};
+
+initAppMenu();
+initWavExport(studioBridge);
+initSavedTracks(studioBridge);
+initShare(studioBridge);
 bindPadKeys();
 bindSwitchPanel();
 bindVizToggle();
@@ -3339,11 +3475,25 @@ audioReady = boot().catch((e) => {
   setStatus(e.message, true);
 });
 
+// A bare base64 fragment is a shared track (track paths use #/tracks/...).
+// Load the code but do NOT auto-play: browsers without a user gesture can hang
+// on AudioContext.resume(), and play() itself awaits audioReady.
+audioReady.then(() => {
+  const shared = readSharedCode();
+  if (!shared || !mirror) return;
+  mirror.setCode(shared);
+  $('title').textContent = 'shared track';
+  $('trackPath').textContent = 'shared track.js';
+  writeAutosave(track, shared);
+  setStatus('shared track loaded — press PLAY');
+}).catch(() => {});
+
 // ── agent API: window.strudex ────────────────────────────────────
 // Stable entry points for a browser-driving AI. Documented in /llms.txt.
 window.strudex = {
   ready: () => audioReady,
   closeIntro: () => (window.__strudelCloseIntro ? window.__strudelCloseIntro() : true),
+  openMenu: (tab) => openAppMenu(tab),
   listTracks: async () => (await (await fetch('/api/tracks')).json()),
   getCode: () => mirror?.editor?.state?.doc?.toString() ?? '',
   setCode: async (code) => {
@@ -3363,6 +3513,13 @@ window.strudex = {
   },
   loadTrack: (p) => window.__strudelPickTrack(p),
   newTrack: () => window.__strudelPickTrack('/tracks/_selected/new-track.js'),
+  player: {
+    on: () => setPlayer(true),
+    off: () => setPlayer(false),
+    isOn: () => playerOn,
+    order: () => playerOrder(),
+    next: () => playerAdvance(),
+  },
   play: () => play(),
   stop: () => stop(),
   getTrack: () => track,
