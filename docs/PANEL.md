@@ -250,20 +250,29 @@ lengths stay aligned to the same ruler (missing bars are disabled).
 
 ### Player (dev only)
 
-The header **PLAYER** toggle turns the intro screen into a playlist. The set is
-`introTrackOrder()` in `web/intro.js` — `TRACK_GROUPS` flattened column by
-column (all of Chill out, then all of Dancehall), i.e. exactly the array the
+The header **PLAYER** toggle turns the intro screen into a playlist; **PREV** and
+**NEXT** next to it step through the same list by hand (they work with the
+player off too — it is just "load that track", and they wrap at both ends). The
+set is `introTrackOrder()` in `web/intro.js` — `TRACK_GROUPS` flattened column
+by column (all of Chill out, then all of Dancehall), i.e. exactly the array the
 intro renders, in the order it declares. Nothing else can get in: no
 `/api/tracks`, no "More" extras, no fallback to the header track menu. While it
 is on, `timelineLoop` is off: a track that reaches its `TIMELINE` end is a cue,
 not a reason to stop, and `playerAdvance()` loads and starts the next file
-through the usual `__strudelPickTrack`. The list wraps around after the last
-track, and switching the player on from a file outside the list jumps to its
-first track. Turning the player off restores the loop state it replaced.
+through the usual `__strudelPickTrack`. Switching the player on from a file
+outside the list jumps to its first track. Turning the player off restores the
+loop state it replaced.
 
-It refuses to advance over unsaved edits (single autosave slot) — it pauses
-instead of raising the usual prompt in the middle of a set. Agent API:
-`window.strudex.player.{on,off,isOn,order,next}()`.
+Edits in player mode are performance-only, and the panel says so once per track:
+the first slider move (or any code change) while the set runs opens
+`#playerWarn` — *EXIT PLAYER* keeps the edit and gives the loop back, *KEEP
+LISTENING* lets the set move on and drop it. Escape / a click outside means the
+non-destructive answer. After that notice the player never stops for unsaved
+edits (the old behaviour — pausing and looping the track back — read as "it
+started playing a second time"). Turning the player on over an already-dirty
+track asks the same question with *CANCEL / START ANYWAY*.
+
+Agent API: `window.strudex.player.{on,off,isOn,order,next,prev}()`.
 
 ### Mixer details
 

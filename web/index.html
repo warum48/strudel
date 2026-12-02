@@ -67,9 +67,11 @@
   #track { order: -1; }
   #newTrack { order: -1; }
   /* dev-only: plays the intro list end to end (see panel.js "PLAYER") */
-  #playerBtn { order: -1; padding: 6px 10px; font-size: 10px; letter-spacing: 0.08em; }
+  #prevTrack, #nextTrack, #playerBtn { order: -1; padding: 6px 10px; font-size: 10px; letter-spacing: 0.08em; }
   /* `button.on` is weaker than `button.ghost`, so the ghost button needs its own */
   #playerBtn.on { background: var(--accent); border-color: var(--accent); color: #0d0f0c; font-weight: 700; }
+  html[data-mode="prod"]:not(.feat-player) #prevTrack,
+  html[data-mode="prod"]:not(.feat-player) #nextTrack,
   html[data-mode="prod"]:not(.feat-player) #playerBtn { display: none !important; }
   .menu-btn {
     display: none;
@@ -220,7 +222,7 @@
     box-shadow: 0 0 6px var(--accent);
     transition: width .2s linear;
   }
-  #unsaved {
+  #unsaved, #playerWarn {
     position: fixed;
     inset: 0;
     z-index: 12000;
@@ -230,8 +232,8 @@
     background: rgba(5, 7, 4, 0.74);
     -webkit-backdrop-filter: blur(9px) saturate(0.85);
   }
-  #unsaved[hidden] { display: none; }
-  #unsaved .u-box {
+  #unsaved[hidden], #playerWarn[hidden] { display: none; }
+  #unsaved .u-box, #playerWarn .u-box {
     width: min(520px, 92vw);
     background: #151814;
     border: 1px solid #2b3226;
@@ -239,22 +241,22 @@
     padding: 18px 18px 14px;
     box-shadow: 0 22px 60px rgba(0, 0, 0, 0.6);
   }
-  #unsaved .u-title {
+  #unsaved .u-title, #playerWarn .u-title {
     color: var(--accent);
     font-size: 11px;
     letter-spacing: 0.16em;
     text-transform: uppercase;
     margin-bottom: 10px;
   }
-  #unsaved .u-text {
+  #unsaved .u-text, #playerWarn .u-text {
     margin: 0 0 16px;
     color: var(--text);
     line-height: 1.45;
   }
-  #unsaved .u-actions { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
-  #unsaved button { font: inherit; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; padding: 7px 12px; }
-  #unsaved #uDiscard { border-color: var(--warn); color: var(--warn); }
-  #unsaved #uCancel { border-color: var(--line); color: var(--dim); }
+  #unsaved .u-actions, #playerWarn .u-actions { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
+  #unsaved button, #playerWarn button { font: inherit; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; padding: 7px 12px; }
+  #unsaved #uDiscard, #playerWarn #pwExit { border-color: var(--warn); color: var(--warn); }
+  #unsaved #uCancel, #playerWarn #pwStay { border-color: var(--line); color: var(--dim); }
   /* ── overlay studio menu: lime hamburger, blurred backdrop, right sheet ── */
   #appMenuBtn {
     display: inline-flex;
@@ -819,7 +821,7 @@
     #hdrMenu .spacer { display: none; }
     #hdrMenu #track { order: 0; max-width: none; width: 100%; }
     #hdrMenu #newTrack { order: 0; width: 100%; }
-    #hdrMenu #playerBtn { order: 0; width: 100%; }
+    #hdrMenu #prevTrack, #hdrMenu #nextTrack, #hdrMenu #playerBtn { order: 0; width: 100%; }
     #hdrMenu #theme { width: 100%; }
     #hdrMenu #tools { flex-wrap: wrap; }
     #hdrMenu #samples, #hdrMenu #help { width: 100%; text-align: center; }
@@ -1026,6 +1028,18 @@
   </div>
 </div>
 
+<!-- ── PLAYER: one notice per track when it gets edited mid-set ───── -->
+<div id="playerWarn" hidden>
+  <div class="u-box" role="dialog" aria-modal="true" aria-labelledby="pwTitle">
+    <div class="u-title" id="pwTitle">Player mode</div>
+    <p class="u-text" id="pwText"></p>
+    <div class="u-actions">
+      <button type="button" id="pwExit">EXIT PLAYER</button>
+      <button type="button" id="pwStay">KEEP LISTENING</button>
+    </div>
+  </div>
+</div>
+
 <!-- ── overlay studio menu: WAV / TRACKS / SHARE ─────────────────── -->
 <div id="appMenu" hidden>
   <aside class="am-box" role="dialog" aria-modal="true" aria-label="Studio menu">
@@ -1104,6 +1118,8 @@
   <div id="hdrMenu">
     <select id="track" title="track (any file from tracks/)"></select>
     <button id="newTrack" type="button" class="ghost" title="load a blank starter track" aria-label="new track">+</button>
+    <button id="prevTrack" type="button" class="ghost" title="previous track on the intro list" aria-label="previous track">PREV</button>
+    <button id="nextTrack" type="button" class="ghost" title="next track on the intro list" aria-label="next track">NEXT</button>
     <button id="playerBtn" type="button" class="ghost" title="player — play the intro list one track after another" aria-pressed="false">PLAYER</button>
     <span class="spacer"></span>
     <span id="status">loading…</span>

@@ -936,9 +936,12 @@ const muted = new Set();
 // another in the order they are shown there (same array — intro.js owns it).
 // A track ends where the panel already ends it with loop off (timelineTick),
 // so the player only has to say "next" instead of "stop".
+// Edits in player mode are performance-only: one notice per track, then the set
+// keeps moving (see playerDirtyPrompt). Never pause the set over them.
 let playerOn = false;
 let playerSwitching = false;
 let playerLoopBefore = true; // loop state to restore when the player goes off
+let playerWarned = false; // the edit notice was already shown for this track
 
 // ── LIVE ACTIVITY: какие инструменты звучат прямо сейчас ─────────
 // Repl вешает на каждый `$:`-паттерн controls.id (`$1`, `$2`, … по порядку).
@@ -2757,7 +2760,16 @@ function startAutosave() {
   autosaveTimer = setInterval(() => {
     if (!mirror || !track) return;
     const src = editorCode();
-    if (!src || src === lastAutosaveCode) return;
+    if (!src) return;
+    // PLAYER: the first edit of a track gets one notice — the set will move on
+    // and the single autosave slot goes to the next track. Checked before the
+    // autosave bookkeeping: play() already wrote the slot, so by the time this
+    // tick runs `src === lastAutosaveCode` and the edit would go unnoticed.
+    if (playerOn && !playerWarned && src !== baseCode) {
+      playerWarned = true;
+      playerDirtyPrompt('edit').then((proceed) => { if (!proceed) setPlayer(false); });
+    }
+    if (src === lastAutosaveCode) return;
     writeAutosave(track, src);
     updateEditedFlag();
   }, 700);
@@ -2828,9 +2840,11 @@ function showTrackInfo(p, src) {
   $('sub').textContent = parts.join(' · ');
 }
 
-async function loadTrack(p) {
+// `silent` skips the unsaved-changes prompt: the PLAYER already warned once
+// about that track (playerDirtyPrompt) and must never stop the set with a modal.
+async function loadTrack(p, opts = {}) {
   if (!mirror || p === track) return;
-  if (isDirty()) {
+  if (!opts.silent && isDirty()) {
     const ok = await unsavedPrompt(p);
     if (!ok) {
       const sel = $('track');
@@ -2854,6 +2868,7 @@ async function loadTrack(p) {
   $('tlLoop')?.classList.toggle('on', timelineLoop);
   timelineSel = -1;
   track = p;
+  playerWarned = false; // a new track gets its own notice
   code = src;
   lastAutosaveCode = src;
   writeAutosave(p, src);
@@ -2880,7 +2895,7 @@ async function loadTrack(p) {
 
 // ── PLAYER: the intro screen as a playlist (dev only) ────────────
 // The playlist is the intro's curated array and NOTHING else (introTrackOrder
-// reads `TRACK_GROUPS` directly, row by row). No /api/tracks, no extras: a file
+// flattens `TRACK_GROUPS` column by column). No /api/tracks, no extras: a file
 // that is not on the welcome screen can never end up in the set.
 // While it is on, the timeline runs without loop: a finished track is the cue
 // for the next one. Turning the player off restores the loop state.
@@ -2893,18 +2908,63 @@ function playerOrder() {
   return introTrackOrder();
 }
 
+// One notice per track, the first time the player meets unsaved edits.
+// Resolves `true` = carry on with the player, `false` = leave it.
+// `kind` only picks the wording: an edit mid-set, or turning the player on
+// while the loaded track is already dirty.
+let playerWarnResolve = null;
+let playerWarnSafe = true; // what Escape / a backdrop click means here
+function playerDirtyPrompt(kind) {
+  const el = $('playerWarn');
+  if (!el) return Promise.resolve(true);
+  const editing = kind !== 'start';
+  // Escape and a click outside are never destructive: an edit notice keeps the
+  // set running, a start notice simply does not start the player.
+  playerWarnSafe = editing;
+  $('pwText').textContent = editing
+    ? 'Changes made in player mode are live only: they are not written to the track, ' +
+      'and the set moves on to the next track when this one ends. ' +
+      'Leave player mode if you want to keep editing.'
+    : 'This track has unsaved changes. In player mode the set moves on when the track ends, ' +
+      'and the next track takes the single autosave slot — these changes will be lost.';
+  $('pwExit').textContent = editing ? 'EXIT PLAYER' : 'CANCEL';
+  $('pwStay').textContent = editing ? 'KEEP LISTENING' : 'START ANYWAY';
+  el.hidden = false;
+  return new Promise((resolve) => { playerWarnResolve = resolve; });
+}
+function closePlayerWarn(proceed) {
+  const el = $('playerWarn');
+  if (el) el.hidden = true;
+  const resolve = playerWarnResolve;
+  playerWarnResolve = null;
+  if (resolve) resolve(!!proceed);
+}
+
 async function setPlayer(on) {
   if (!playerSupported()) return;
-  playerOn = !!on;
-  const btn = $('playerBtn');
-  btn?.classList.toggle('on', playerOn);
-  btn?.setAttribute('aria-pressed', String(playerOn));
-  if (!playerOn) {
+  if (!on) {
+    playerOn = false;
+    const btn = $('playerBtn');
+    btn?.classList.toggle('on', false);
+    btn?.setAttribute('aria-pressed', 'false');
     timelineLoop = playerLoopBefore;
     $('tlLoop')?.classList.toggle('on', timelineLoop);
     setStatus('player off');
     return;
   }
+  if (playerOn) return;
+  // Turning the set on over unsaved edits: say what will happen to them once.
+  if (isDirty()) {
+    playerWarned = true;
+    const proceed = await playerDirtyPrompt('start');
+    if (!proceed) return;
+  } else {
+    playerWarned = false;
+  }
+  playerOn = true;
+  const btn = $('playerBtn');
+  btn?.classList.add('on');
+  btn?.setAttribute('aria-pressed', 'true');
   playerLoopBefore = timelineLoop;
   timelineLoop = false;
   $('tlLoop')?.classList.remove('on');
@@ -2919,7 +2979,7 @@ async function setPlayer(on) {
   if (!order.includes(track)) {
     playerSwitching = true;
     try {
-      await window.__strudelPickTrack?.(order[0]);
+      await window.__strudelPickTrack?.(order[0], { silent: true });
     } finally {
       playerSwitching = false;
     }
@@ -2928,27 +2988,29 @@ async function setPlayer(on) {
   if (!playing) await play().catch((err) => setStatus(err.message, true));
 }
 
-// Called from timelineTick when a track reaches its end.
-async function playerAdvance() {
-  if (!playerOn || playerSwitching) return;
+// Which file comes next (+1) or before (-1) on the intro list. A track that is
+// not on the list enters at the start (next) or the end (prev); the list wraps.
+function playerTarget(dir) {
+  const order = playerOrder();
+  if (!order.length) return null;
+  const at = order.indexOf(track);
+  if (at < 0) return dir > 0 ? order[0] : order[order.length - 1];
+  return order[(at + dir + order.length) % order.length];
+}
+
+// Manual skip (PREV / NEXT in the header). Works with the player off too — it is
+// just "load that track"; the unsaved prompt stays on unless the player already
+// warned about this track.
+async function playerStep(dir) {
+  if (playerSwitching) return;
+  const next = playerTarget(dir);
+  if (!next) {
+    setStatus('player: intro list is empty', true);
+    return;
+  }
   playerSwitching = true;
   try {
-    // The autosave slot is single: advancing would silently drop the edits.
-    // Pause instead of asking — a prompt in the middle of a set is worse.
-    if (isDirty()) {
-      setPlayer(false);
-      setStatus('player paused — unsaved changes');
-      return;
-    }
-    stop();
-    const order = playerOrder();
-    if (!order.length) {
-      setStatus('player: intro list is empty', true);
-      return;
-    }
-    const at = order.indexOf(track);
-    const next = at < 0 ? order[0] : order[(at + 1) % order.length]; // wraps
-    await window.__strudelPickTrack?.(next);
+    await window.__strudelPickTrack?.(next, { silent: playerOn });
   } catch (err) {
     setStatus(err.message, true);
   } finally {
@@ -2956,12 +3018,47 @@ async function playerAdvance() {
   }
 }
 
+// Called from timelineTick when a track reaches its end. Edits are no reason to
+// stop the set: the notice already went out when the edit happened, and
+// looping the track back here is exactly the surprise to avoid.
+async function playerAdvance() {
+  if (!playerOn || playerSwitching) return;
+  if (!$('playerWarn')?.hidden) closePlayerWarn(true); // an open notice is not a veto
+  stop();
+  await playerStep(1);
+}
+
 $('playerBtn')?.addEventListener('click', (e) => {
   e.preventDefault();
   e.stopPropagation();
   setPlayer(!playerOn).catch((err) => setStatus(err.message, true));
 });
-if (!playerSupported()) $('playerBtn')?.remove();
+$('pwExit')?.addEventListener('click', () => closePlayerWarn(false));
+$('pwStay')?.addEventListener('click', () => closePlayerWarn(true));
+$('playerWarn')?.addEventListener('click', (e) => {
+  if (e.target === $('playerWarn')) closePlayerWarn(playerWarnSafe);
+});
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && !$('playerWarn')?.hidden) {
+    e.preventDefault();
+    closePlayerWarn(playerWarnSafe);
+  }
+});
+$('prevTrack')?.addEventListener('click', (e) => {
+  e.preventDefault();
+  e.stopPropagation();
+  playerStep(-1);
+});
+$('nextTrack')?.addEventListener('click', (e) => {
+  e.preventDefault();
+  e.stopPropagation();
+  playerStep(1);
+});
+if (!playerSupported()) {
+  $('playerBtn')?.remove();
+  $('prevTrack')?.remove();
+  $('nextTrack')?.remove();
+}
 
 async function boot() {
   setStatus('loading engine…');
@@ -3196,8 +3293,9 @@ $('track').addEventListener('change', (e) => {
 });
 
 // The intro popup can pick a track before the engine is ready — wait for boot
-// and then load it exactly like the header menu does.
-window.__strudelPickTrack = async (p) => {
+// and then load it exactly like the header menu does. `opts` goes straight to
+// loadTrack (the PLAYER passes `{ silent: true }`).
+window.__strudelPickTrack = async (p, opts) => {
   try {
     await audioReady;
   } catch {}
@@ -3215,7 +3313,7 @@ window.__strudelPickTrack = async (p) => {
       try { await play(); } catch { /* status is already set */ }
     }
   } else {
-    await loadTrack(p);
+    await loadTrack(p, opts);
   }
   return true;
 };
@@ -3518,7 +3616,8 @@ window.strudex = {
     off: () => setPlayer(false),
     isOn: () => playerOn,
     order: () => playerOrder(),
-    next: () => playerAdvance(),
+    next: () => playerStep(1),
+    prev: () => playerStep(-1),
   },
   play: () => play(),
   stop: () => stop(),
