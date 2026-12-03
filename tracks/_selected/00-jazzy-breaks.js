@@ -153,37 +153,50 @@ const { drums, low, keys, atmos, fx } = instruments
 
 // ── form: 133 bars ───────────────────────────────────────────────
 const TIMELINE = [
-  { at: 0, len: 8, name: 'INTRO', values: { mode: 1, break: 0, amen: 0, chop: 0, kick: 0, snare: 0, clap: 0, hat: 0.25, oh: 0, rim: 0, perc: 0, sub: 0, bass: 0, acid: 0.2, ghost: 0.5, stab: 0, pad: 0.6, solo: 0, soloPart: 0, siren: 0.1, riser: 0, vinyl: 1 } },
-  { at: 8, len: 8, name: 'INTRO 2', values: { mode: 1, break: 0, amen: 0, chop: 0, kick: 1, snare: 1, clap: 0.7, hat: 1, oh: 0.6, rim: 0, perc: 0, sub: 0.6, bass: 0.4, acid: 0.4, ghost: 0.5, stab: 0.3, pad: 0.5, solo: 0.15, soloPart: 0, siren: 0.1, riser: 0, vinyl: 0.8 } },
-  { at: 16, len: 8, name: 'GROOVE', values: { mode: 0, break: 1, amen: 0, chop: 0, kick: 1, snare: 1, clap: 0.7, hat: 1, oh: 0.6, rim: 0, perc: 0, sub: 1, bass: 1, acid: 0.9, ghost: 0.7, stab: 0.6, pad: 0.35, solo: 0, soloPart: 0, siren: 0, riser: 0, vinyl: 0.5 } },
-  { at: 24, len: 8, name: 'BUILD', values: { mode: 2, break: 1, amen: 0, chop: 0.3, kick: 1, snare: 0.6, clap: 0.5, hat: 1, oh: 0.4, rim: 0, perc: 0, sub: 1, bass: 1, acid: 0.8, ghost: 0.5, stab: 0.4, pad: 0.5, solo: 0, soloPart: 0, siren: 0.5, riser: 1, vinyl: 0.4 } },
-  { at: 32, len: 2, name: 'STOP', values: { mode: 1, break: 0, amen: 0, chop: 0, kick: 0, snare: 0, clap: 0, hat: 0, oh: 0, rim: 0, perc: 0, sub: 0, bass: 0, acid: 0, ghost: 0, stab: 1, pad: 0.3, solo: 0, soloPart: 0, siren: 0, riser: 0, vinyl: 0.2 } },
-  { at: 34, len: 16, name: 'DROP', values: { mode: 1, break: 1, amen: 0.8, chop: 0.5, kick: 1, snare: 1, clap: 0.9, hat: 1, oh: 0.7, rim: 0.4, perc: 0, sub: 1, bass: 1, acid: 1, ghost: 1, stab: 1, pad: 0.4, solo: 1.0, soloPart: 0, siren: 0.6, riser: 0, vinyl: 0.3 } },
-  { at: 50, len: 8, name: 'BREAK', values: { mode: 1, break: 0.55, amen: 0.3, chop: 0, kick: 0, snare: 0, clap: 0, hat: 0.3, oh: 0, rim: 0.7, perc: 0, sub: 0, bass: 0, acid: 0.45, ghost: 0.9, stab: 0.5, pad: 1.0, solo: 1.0, soloPart: 1, siren: 0.7, riser: 0, vinyl: 1 } },
-  { at: 58, len: 8, name: 'RETURN', values: { mode: 1, break: 1, amen: 0.6, chop: 0.6, kick: 1, snare: 1, clap: 0.8, hat: 1, oh: 0.7, rim: 0.5, perc: 0, sub: 1, bass: 1, acid: 1, ghost: 0.8, stab: 0.8, pad: 0.4, solo: 0.85, soloPart: 0, siren: 0, riser: 0, vinyl: 0.4 } },
-  { at: 66, len: 8, name: 'DROP 2A', values: { mode: 1, break: 1, amen: 0.8, chop: 0.5, kick: 1, snare: 1, clap: 0.9, hat: 1, oh: 0.7, rim: 0.4, perc: 0, sub: 1, bass: 1, acid: 1, ghost: 1, stab: 1, pad: 0.4, solo: 1.0, soloPart: 4, siren: 0.6, riser: 0, vinyl: 0.3 } },
-  { at: 74, len: 8, name: 'DROP 2B', values: { mode: 2, break: 1, amen: 0.8, chop: 0.5, kick: 1, snare: 1, clap: 1.0, hat: 1.2, oh: 1.0, rim: 0.6, perc: 1, sub: 1, bass: 1, acid: 1, ghost: 1, stab: 1, pad: 0.4, solo: 1.0, soloPart: 2, siren: 0.6, riser: 0, vinyl: 0.3 } },
-  { at: 82, len: 7, name: 'OUTRO', values: { mode: 1, break: 0.7, amen: 0, chop: 0, kick: 0, snare: 0, clap: 0, hat: 0.25, oh: 0, rim: 0, perc: 0, sub: 0, bass: 0, acid: 0.4, ghost: 0.5, stab: 0.4, pad: 0.8, solo: 0.3, soloPart: 0, siren: 0.2, riser: 0, vinyl: 1 } },
-  { at: 89, len: 8, name: 'DROP 3A', values: { mode: 1, break: 1, amen: 0.8, chop: 0.5, kick: 1, snare: 1, clap: 0.9, hat: 1, oh: 0.7, rim: 0.4, perc: 0, sub: 1, bass: 1, acid: 1, ghost: 1, stab: 1, pad: 0.4, solo: 1.0, soloPart: 3, siren: 0.6, riser: 0, vinyl: 0.3 } },
-  { at: 97, len: 8, name: 'DROP 3B', values: { mode: 2, break: 1, amen: 0.8, chop: 0.5, kick: 1, snare: 1, clap: 1.0, hat: 1.2, oh: 1.0, rim: 0.6, perc: 1, sub: 1, bass: 1, acid: 1, ghost: 1, stab: 1, pad: 0.4, solo: 1.0, soloPart: 3, siren: 0.6, riser: 0, vinyl: 0.3 } },
-  { at: 105, len: 14, name: 'OUTRO 2', values: { mode: 1, break: 0.7, amen: 0, chop: 0, kick: 0, snare: 0, clap: 0, hat: 0.25, oh: 0, rim: 0, perc: 0, sub: 0, bass: 0, acid: 0.4, ghost: 0.5, stab: 0.4, pad: 0.8, solo: 0.3, soloPart: 0, siren: 0.2, riser: 0, vinyl: 1 } },
-  { at: 119, len: 14, name: 'OUTRO 3', values: { mode: 1, break: 0, amen: 0, chop: 0, kick: 0, snare: 0, clap: 0, hat: 0.25, oh: 0, rim: 0, perc: 0, sub: 0, bass: 0, acid: 0.2, ghost: 0.5, stab: 0, pad: 0.6, solo: 0, soloPart: 0, siren: 0.1, riser: 0, vinyl: 1 } },
+  { bars: 8, name: 'INTRO', values: { mode: 1, break: 0, amen: 0, chop: 0, kick: 0, snare: 0, clap: 0, hat: 0.25, oh: 0, rim: 0, perc: 0, sub: 0, bass: 0, acid: 0.2, ghost: 0.5, stab: 0, pad: 0.6, solo: 0, soloPart: 0, siren: 0.1, riser: 0, vinyl: 1 } },
+  { bars: 8, name: 'INTRO 2', values: { mode: 1, break: 0, amen: 0, chop: 0, kick: 1, snare: 1, clap: 0.7, hat: 1, oh: 0.6, rim: 0, perc: 0, sub: 0.6, bass: 0.4, acid: 0.4, ghost: 0.5, stab: 0.3, pad: 0.5, solo: 0.15, soloPart: 0, siren: 0.1, riser: 0, vinyl: 0.8 } },
+  { bars: 8, name: 'GROOVE', values: { mode: 0, break: 1, amen: 0, chop: 0, kick: 1, snare: 1, clap: 0.7, hat: 1, oh: 0.6, rim: 0, perc: 0, sub: 1, bass: 1, acid: 0.9, ghost: 0.7, stab: 0.6, pad: 0.35, solo: 0, soloPart: 0, siren: 0, riser: 0, vinyl: 0.5 } },
+  { bars: 8, name: 'BUILD', values: { mode: 2, break: 1, amen: 0, chop: 0.3, kick: 1, snare: 0.6, clap: 0.5, hat: 1, oh: 0.4, rim: 0, perc: 0, sub: 1, bass: 1, acid: 0.8, ghost: 0.5, stab: 0.4, pad: 0.5, solo: 0, soloPart: 0, siren: 0.5, riser: 1, vinyl: 0.4 } },
+  { bars: 2, name: 'STOP', values: { mode: 1, break: 0, amen: 0, chop: 0, kick: 0, snare: 0, clap: 0, hat: 0, oh: 0, rim: 0, perc: 0, sub: 0, bass: 0, acid: 0, ghost: 0, stab: 1, pad: 0.3, solo: 0, soloPart: 0, siren: 0, riser: 0, vinyl: 0.2 } },
+  { bars: 16, name: 'DROP', values: { mode: 1, break: 1, amen: 0.8, chop: 0.5, kick: 1, snare: 1, clap: 0.9, hat: 1, oh: 0.7, rim: 0.4, perc: 0, sub: 1, bass: 1, acid: 1, ghost: 1, stab: 1, pad: 0.4, solo: 1, soloPart: 0, siren: 0.6, riser: 0, vinyl: 0.3 } },
+  { bars: 8, name: 'BREAK', values: { mode: 1, break: 0.55, amen: 0.3, chop: 0, kick: 0, snare: 0, clap: 0, hat: 0.3, oh: 0, rim: 0.7, perc: 0, sub: 0, bass: 0, acid: 0.45, ghost: 0.9, stab: 0.5, pad: 1, solo: 1, soloPart: 1, siren: 0.7, riser: 0, vinyl: 1 } },
+  { bars: 8, name: 'RETURN', values: { mode: 1, break: 1, amen: 0.6, chop: 0.6, kick: 1, snare: 1, clap: 0.8, hat: 1, oh: 0.7, rim: 0.5, perc: 0, sub: 1, bass: 1, acid: 1, ghost: 0.8, stab: 0.8, pad: 0.4, solo: 0.85, soloPart: 0, siren: 0, riser: 0, vinyl: 0.4 } },
+  { bars: 8, name: 'DROP 2A', values: { mode: 1, break: 1, amen: 0.8, chop: 0.5, kick: 1, snare: 1, clap: 0.9, hat: 1, oh: 0.7, rim: 0.4, perc: 0, sub: 1, bass: 1, acid: 1, ghost: 1, stab: 1, pad: 0.4, solo: 1, soloPart: 4, siren: 0.6, riser: 0, vinyl: 0.3 } },
+  { bars: 8, name: 'DROP 2B', values: { mode: 2, break: 1, amen: 0.8, chop: 0.5, kick: 1, snare: 1, clap: 1, hat: 1.2, oh: 1, rim: 0.6, perc: 1, sub: 1, bass: 1, acid: 1, ghost: 1, stab: 1, pad: 0.4, solo: 1, soloPart: 2, siren: 0.6, riser: 0, vinyl: 0.3 } },
+  { bars: 7, name: 'OUTRO', values: { mode: 1, break: 0.7, amen: 0, chop: 0, kick: 0, snare: 0, clap: 0, hat: 0.25, oh: 0, rim: 0, perc: 0, sub: 0, bass: 0, acid: 0.4, ghost: 0.5, stab: 0.4, pad: 0.8, solo: 0.3, soloPart: 0, siren: 0.2, riser: 0, vinyl: 1 } },
+  { bars: 8, name: 'DROP 3A', values: { mode: 1, break: 1, amen: 0.8, chop: 0.5, kick: 1, snare: 1, clap: 0.9, hat: 1, oh: 0.7, rim: 0.4, perc: 0, sub: 1, bass: 1, acid: 1, ghost: 1, stab: 1, pad: 0.4, solo: 1, soloPart: 3, siren: 0.6, riser: 0, vinyl: 0.3 } },
+  { bars: 8, name: 'DROP 3B', values: { mode: 2, break: 1, amen: 0.8, chop: 0.5, kick: 1, snare: 1, clap: 1, hat: 1.2, oh: 1, rim: 0.6, perc: 1, sub: 1, bass: 1, acid: 1, ghost: 1, stab: 1, pad: 0.4, solo: 1, soloPart: 3, siren: 0.6, riser: 0, vinyl: 0.3 } },
+  { bars: 14, name: 'OUTRO 2', values: { mode: 1, break: 0.7, amen: 0, chop: 0, kick: 0, snare: 0, clap: 0, hat: 0.25, oh: 0, rim: 0, perc: 0, sub: 0, bass: 0, acid: 0.4, ghost: 0.5, stab: 0.4, pad: 0.8, solo: 0.3, soloPart: 0, siren: 0.2, riser: 0, vinyl: 1 } },
+  { bars: 14, name: 'OUTRO 3', values: { mode: 1, break: 0, amen: 0, chop: 0, kick: 0, snare: 0, clap: 0, hat: 0.25, oh: 0, rim: 0, perc: 0, sub: 0, bass: 0, acid: 0.2, ghost: 0.5, stab: 0, pad: 0.6, solo: 0, soloPart: 0, siren: 0.1, riser: 0, vinyl: 1 } },
 ]
 
 const AUTOMATION = [
-  { path: 'keys.pad.cut', points: [[0, 0], [8, 1], [119, 1], [133, 0]] },
-  { path: 'drums.break.cut', points: [[0, 0.5], [8, 0.7], [16, 0.1], [24, 1], [31, 1.7], [32, 0.35], [34, 1.5], [50, 0.55], [58, 1.2], [66, 1.5], [74, 1.6], [82, 0.45], [89, 1.5], [97, 1.6], [105, 0.45], [119, 0], [133, 0.5]] },
-  { path: 'low.bass.cut', points: [[0, 0.85], [16, 1], [50, 0.7], [58, 1], [66, 1], [82, 0.8], [89, 1], [105, 0.8], [119, 0.85], [133, 0.85]] },
-  { path: 'keys.acid.cut', points: [[0, 0.6], [16, 0.9], [24, 1.1], [31, 1.8], [34, 2], [50, 0.6], [58, 1.4], [66, 2], [82, 0.5], [89, 2], [105, 0.4], [119, 0.6], [133, 0.6]] },
-  { path: 'keys.ghost.cut', points: [[0, 0.7], [16, 0.9], [31, 1.3], [34, 1.5], [50, 0.7], [58, 1.3], [66, 1.5], [82, 0.6], [89, 1.5], [105, 0.5], [119, 0.7], [133, 0.7]] },
-  { path: 'keys.stab.cut', points: [[0, 0.7], [16, 1], [31, 1.4], [34, 1.6], [50, 0.6], [58, 1.3], [66, 1.6], [82, 0.5], [89, 1.6], [105, 0.4], [119, 0.7], [133, 0.7]] },
-  { path: 'atmos.siren.vol', points: [[0, 0.5], [16, 0], [24, 0.8], [31, 1.4], [34, 0.6], [50, 1.2], [58, 0], [66, 0.6], [82, 0.2], [89, 0.6], [105, 0.2], [119, 0.5], [133, 0.5]] },
+  { path: 'keys.pad.cut', points: [['INTRO', 0, 0], ['INTRO 2', 0, 1], ['OUTRO 3', 0, 1], ['OUTRO 3', 14, 0]] },
+  { path: 'drums.break.cut', points: [['INTRO', 0, 0.5], ['INTRO 2', 0, 0.7], ['GROOVE', 0, 0.1], ['BUILD', 0, 1], ['BUILD', 7, 1.7], ['STOP', 0, 0.35], ['DROP', 0, 1.5], ['BREAK', 0, 0.55], ['RETURN', 0, 1.2], ['DROP 2A', 0, 1.5], ['DROP 2B', 0, 1.6], ['OUTRO', 0, 0.45], ['DROP 3A', 0, 1.5], ['DROP 3B', 0, 1.6], ['OUTRO 2', 0, 0.45], ['OUTRO 3', 0, 0], ['OUTRO 3', 14, 0.5]] },
+  { path: 'low.bass.cut', points: [['INTRO', 0, 0.85], ['GROOVE', 0, 1], ['BREAK', 0, 0.7], ['RETURN', 0, 1], ['DROP 2A', 0, 1], ['OUTRO', 0, 0.8], ['DROP 3A', 0, 1], ['OUTRO 2', 0, 0.8], ['OUTRO 3', 0, 0.85], ['OUTRO 3', 14, 0.85]] },
+  { path: 'keys.acid.cut', points: [['INTRO', 0, 0.6], ['GROOVE', 0, 0.9], ['BUILD', 0, 1.1], ['BUILD', 7, 1.8], ['DROP', 0, 2], ['BREAK', 0, 0.6], ['RETURN', 0, 1.4], ['DROP 2A', 0, 2], ['OUTRO', 0, 0.5], ['DROP 3A', 0, 2], ['OUTRO 2', 0, 0.4], ['OUTRO 3', 0, 0.6], ['OUTRO 3', 14, 0.6]] },
+  { path: 'keys.ghost.cut', points: [['INTRO', 0, 0.7], ['GROOVE', 0, 0.9], ['BUILD', 7, 1.3], ['DROP', 0, 1.5], ['BREAK', 0, 0.7], ['RETURN', 0, 1.3], ['DROP 2A', 0, 1.5], ['OUTRO', 0, 0.6], ['DROP 3A', 0, 1.5], ['OUTRO 2', 0, 0.5], ['OUTRO 3', 0, 0.7], ['OUTRO 3', 14, 0.7]] },
+  { path: 'keys.stab.cut', points: [['INTRO', 0, 0.7], ['GROOVE', 0, 1], ['BUILD', 7, 1.4], ['DROP', 0, 1.6], ['BREAK', 0, 0.6], ['RETURN', 0, 1.3], ['DROP 2A', 0, 1.6], ['OUTRO', 0, 0.5], ['DROP 3A', 0, 1.6], ['OUTRO 2', 0, 0.4], ['OUTRO 3', 0, 0.7], ['OUTRO 3', 14, 0.7]] },
+  { path: 'atmos.siren.vol', points: [['INTRO', 0, 0.5], ['GROOVE', 0, 0], ['BUILD', 0, 0.8], ['BUILD', 7, 1.4], ['DROP', 0, 0.6], ['BREAK', 0, 1.2], ['RETURN', 0, 0], ['DROP 2A', 0, 0.6], ['OUTRO', 0, 0.2], ['DROP 3A', 0, 0.6], ['OUTRO 2', 0, 0.2], ['OUTRO 3', 0, 0.5], ['OUTRO 3', 14, 0.5]] },
 ]
 
-const TL_TOTAL = Math.max(...TIMELINE.map((s) => s.at + s.len))
+const TL_TOTAL = TIMELINE.reduce((n, s) => n + s.bars, 0)
+const sectionStart = (name) => {
+  let at = 0
+  for (const s of TIMELINE) {
+    if (s.name === name) return at
+    at += s.bars
+  }
+  return TL_TOTAL
+}
+const autoPoints = (path) => {
+  const pts = AUTOMATION.find((a) => a.path === path)?.points || []
+  return pts.map((p) => p.length >= 3
+    ? [sectionStart(p[0]) + Number(p[1]), Number(p[2])]
+    : [Number(p[0]), Number(p[1])])
+}
 const autoCurve = (path) => {
-  const lane = AUTOMATION.find((a) => a.path === path)
-  const pts = lane?.points || []
+  const pts = autoPoints(path)
   if (!pts.length) return pure(1)
   const segs = []
   let pos = 0
@@ -200,11 +213,9 @@ const autoCurve = (path) => {
 const tlCurve = (key) => {
   let last = 0
   const segs = []
-  for (let i = 0; i < TIMELINE.length; i++) {
-    const sec = TIMELINE[i]
+  for (const sec of TIMELINE) {
     if (Object.prototype.hasOwnProperty.call(sec.values, key)) last = sec.values[key]
-    const next = i + 1 < TIMELINE.length ? TIMELINE[i + 1].at : TL_TOTAL
-    if (next - sec.at > 0) segs.push([next - sec.at, pure(last)])
+    if (sec.bars > 0) segs.push([sec.bars, pure(last)])
   }
   return arrange(...segs)
 }
@@ -213,8 +224,10 @@ const songGate = state.fmap((v) => (v === 1 ? 1 : 0))
 const loopGate = state.fmap((v) => (v === 0 ? 1 : 0))
 const holdGate = state.fmap((v) => (v === 2 ? 1 : 0))
 const sectionAt = (bar) => {
+  let at = 0
   for (let i = 0; i < TIMELINE.length; i++) {
-    if (bar < TIMELINE[i].at + TIMELINE[i].len) return i
+    at += TIMELINE[i].bars
+    if (bar < at) return i
   }
   return TIMELINE.length - 1
 }
@@ -228,7 +241,7 @@ const tlOr = (key, loopLevel = pure(1)) =>
   tlCurve(key).mul(songGate).add(loopLevel.mul(loopGate)).add(sectionValue(key).mul(holdGate))
 const gateOf = (key) => tlOr(key).fmap((v) => v > 0.001)
 const autoValueAt = (path, bar) => {
-  const pts = AUTOMATION.find((a) => a.path === path)?.points || []
+  const pts = autoPoints(path)
   if (!pts.length) return 1
   if (bar < pts[0][0]) return 1
   for (let i = 0; i < pts.length - 1; i++) {

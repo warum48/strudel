@@ -194,34 +194,47 @@ const { drums, low, keys, atmos, inserts, fx } = instruments
 
 // ── TIMELINE: 168 bars, changes on 8/16-bar boundaries ──────────
 const TIMELINE = [
-  { at: 0,   len: 8,  name: 'INTRO',   values: { kick: 1, hats: 0, oh: 0, clap: 0, shaker: 0, roll: 0, sub: 1, bass: 1, acid: 0, arp: 0, pluck: 0, strings: 0, riser: 0, reverse: 0, mode: 0, arpVar: 0, riff: 1, pluckVar: 0, laser: 0, bubble: 0, fat: 1, crunch: 0 } },
-  { at: 8,   len: 8,  name: 'INTRO 2', values: { kick: 1, hats: 1, oh: 0, clap: 0, shaker: 0, roll: 0, sub: 1, bass: 1, acid: 0, arp: 0, pluck: 0, strings: 0, riser: 0, reverse: 0, mode: 0, arpVar: 0, riff: 1, pluckVar: 0, laser: 1, bubble: 1, fat: 1, crunch: 0 } },
-  { at: 16,   len: 8,  name: 'INTRO 3', values: { kick: 1, hats: 1, oh: 1, clap: 0, shaker: 0, roll: 0, sub: 1, bass: 1, acid: 0, arp: 0, pluck: 0, strings: 0, riser: 0, reverse: 0, mode: 0, arpVar: 0, riff: 1, pluckVar: 0, laser: 1, bubble: 1, fat: 1, crunch: 0 } },
-  { at: 24,  len: 16, name: 'GROOVE',  values: { kick: 1, hats: 1, oh: 1, clap: 1, shaker: 1, roll: 0, sub: 1, bass: 1, acid: 1, arp: 0, pluck: 0, strings: 0, riser: 0, reverse: 0, mode: 0, arpVar: 0, riff: 1, pluckVar: 0, laser: 0, bubble: 0, fat: 1, crunch: 0 } },
-  { at: 40,  len: 16, name: 'LIFT',    values: { kick: 1, hats: 1, oh: 1, clap: 1, shaker: 1, roll: 0, sub: 1, bass: 1, acid: 1, arp: 0, pluck: 1, strings: 0, riser: 0, reverse: 0, mode: 1, arpVar: 0, riff: 1, pluckVar: 1, laser: 0, bubble: 0, fat: 1, crunch: 0 } },
-  { at: 56,  len: 16, name: 'BREAK',   values: { kick: 0, hats: 0, oh: 0, clap: 0, shaker: 0, roll: 0, sub: 0, bass: 0, acid: 1, arp: 0, pluck: 1, strings: 1, riser: 1, reverse: 1, mode: 0, arpVar: 0, riff: 0, pluckVar: 2, laser: 0, bubble: 0, fat: 0, crunch: 0 } },
-  { at: 72,  len: 16, name: 'BUILD',   values: { kick: 1, hats: 1, oh: 1, clap: 1, shaker: 1, roll: 1, sub: 1, bass: 1, acid: 1, arp: 0, pluck: 0, strings: 0, riser: 1, reverse: 1, mode: 2, arpVar: 0, riff: 1, pluckVar: 0, laser: 1, bubble: 0, fat: 1, crunch: 1 } },
-  { at: 88,  len: 16, name: 'DROP',    values: { kick: 1, hats: 1, oh: 1, clap: 1, shaker: 1, roll: 0, sub: 1, bass: 1, acid: 1, arp: 1, pluck: 1, strings: 1, riser: 0, reverse: 0, mode: 0, arpVar: 0, riff: 1, pluckVar: 0, laser: 0, bubble: 0, fat: 1, crunch: 0 } },
-  { at: 104,  len: 16, name: 'GROOVE 2',values: { kick: 1, hats: 1, oh: 1, clap: 0, shaker: 1, roll: 0, sub: 1, bass: 1, acid: 1, arp: 0, pluck: 0, strings: 0, riser: 0, reverse: 0, mode: 1, arpVar: 0, riff: 1, pluckVar: 0, laser: 0, bubble: 0, fat: 1, crunch: 0 } },
-  { at: 120, len: 16, name: 'PEAK',    values: { kick: 1, hats: 1, oh: 1, clap: 1, shaker: 1, roll: 0, sub: 1, bass: 1, acid: 1, arp: 1, pluck: 1, strings: 1, riser: 0, reverse: 0, mode: 2, arpVar: 1, riff: 1, pluckVar: 0, laser: 0, bubble: 0, fat: 1, crunch: 0 } },
-  { at: 136, len: 16, name: 'BREAK 2', values: { kick: 0, hats: 0, oh: 0, clap: 0, shaker: 0, roll: 0, sub: 0, bass: 0, acid: 1, arp: 0, pluck: 1, strings: 1, riser: 1, reverse: 1, mode: 0, arpVar: 0, riff: 1, pluckVar: 0, laser: 0, bubble: 0, fat: 0, crunch: 0 } },
-  { at: 152, len: 16, name: 'OUTRO',   values: { kick: 0, hats: 0, oh: 0, clap: 0, shaker: 0, roll: 0, sub: 0, bass: 0, acid: 1, arp: 0, pluck: 1, strings: 1, riser: 1, reverse: 1, mode: 0, arpVar: 0, riff: 1, pluckVar: 0, laser: 0, bubble: 0, fat: 0, crunch: 0 } },
+  { bars: 8, name: 'INTRO', values: { kick: 1, hats: 0, oh: 0, clap: 0, shaker: 0, roll: 0, sub: 1, bass: 1, acid: 0, arp: 0, pluck: 0, strings: 0, riser: 0, reverse: 0, mode: 0, arpVar: 0, riff: 1, pluckVar: 0, laser: 0, bubble: 0, fat: 1, crunch: 0 } },
+  { bars: 8, name: 'INTRO 2', values: { kick: 1, hats: 1, oh: 0, clap: 0, shaker: 0, roll: 0, sub: 1, bass: 1, acid: 0, arp: 0, pluck: 0, strings: 0, riser: 0, reverse: 0, mode: 0, arpVar: 0, riff: 1, pluckVar: 0, laser: 1, bubble: 1, fat: 1, crunch: 0 } },
+  { bars: 8, name: 'INTRO 3', values: { kick: 1, hats: 1, oh: 1, clap: 0, shaker: 0, roll: 0, sub: 1, bass: 1, acid: 0, arp: 0, pluck: 0, strings: 0, riser: 0, reverse: 0, mode: 0, arpVar: 0, riff: 1, pluckVar: 0, laser: 1, bubble: 1, fat: 1, crunch: 0 } },
+  { bars: 16, name: 'GROOVE', values: { kick: 1, hats: 1, oh: 1, clap: 1, shaker: 1, roll: 0, sub: 1, bass: 1, acid: 1, arp: 0, pluck: 0, strings: 0, riser: 0, reverse: 0, mode: 0, arpVar: 0, riff: 1, pluckVar: 0, laser: 0, bubble: 0, fat: 1, crunch: 0 } },
+  { bars: 16, name: 'LIFT', values: { kick: 1, hats: 1, oh: 1, clap: 1, shaker: 1, roll: 0, sub: 1, bass: 1, acid: 1, arp: 0, pluck: 1, strings: 0, riser: 0, reverse: 0, mode: 1, arpVar: 0, riff: 1, pluckVar: 1, laser: 0, bubble: 0, fat: 1, crunch: 0 } },
+  { bars: 16, name: 'BREAK', values: { kick: 0, hats: 0, oh: 0, clap: 0, shaker: 0, roll: 0, sub: 0, bass: 0, acid: 1, arp: 0, pluck: 1, strings: 1, riser: 1, reverse: 1, mode: 0, arpVar: 0, riff: 0, pluckVar: 2, laser: 0, bubble: 0, fat: 0, crunch: 0 } },
+  { bars: 16, name: 'BUILD', values: { kick: 1, hats: 1, oh: 1, clap: 1, shaker: 1, roll: 1, sub: 1, bass: 1, acid: 1, arp: 0, pluck: 0, strings: 0, riser: 1, reverse: 1, mode: 2, arpVar: 0, riff: 1, pluckVar: 0, laser: 1, bubble: 0, fat: 1, crunch: 1 } },
+  { bars: 16, name: 'DROP', values: { kick: 1, hats: 1, oh: 1, clap: 1, shaker: 1, roll: 0, sub: 1, bass: 1, acid: 1, arp: 1, pluck: 1, strings: 1, riser: 0, reverse: 0, mode: 0, arpVar: 0, riff: 1, pluckVar: 0, laser: 0, bubble: 0, fat: 1, crunch: 0 } },
+  { bars: 16, name: 'GROOVE 2', values: { kick: 1, hats: 1, oh: 1, clap: 0, shaker: 1, roll: 0, sub: 1, bass: 1, acid: 1, arp: 0, pluck: 0, strings: 0, riser: 0, reverse: 0, mode: 1, arpVar: 0, riff: 1, pluckVar: 0, laser: 0, bubble: 0, fat: 1, crunch: 0 } },
+  { bars: 16, name: 'PEAK', values: { kick: 1, hats: 1, oh: 1, clap: 1, shaker: 1, roll: 0, sub: 1, bass: 1, acid: 1, arp: 1, pluck: 1, strings: 1, riser: 0, reverse: 0, mode: 2, arpVar: 1, riff: 1, pluckVar: 0, laser: 0, bubble: 0, fat: 1, crunch: 0 } },
+  { bars: 16, name: 'BREAK 2', values: { kick: 0, hats: 0, oh: 0, clap: 0, shaker: 0, roll: 0, sub: 0, bass: 0, acid: 1, arp: 0, pluck: 1, strings: 1, riser: 1, reverse: 1, mode: 0, arpVar: 0, riff: 1, pluckVar: 0, laser: 0, bubble: 0, fat: 0, crunch: 0 } },
+  { bars: 16, name: 'OUTRO', values: { kick: 0, hats: 0, oh: 0, clap: 0, shaker: 0, roll: 0, sub: 0, bass: 0, acid: 1, arp: 0, pluck: 1, strings: 1, riser: 1, reverse: 1, mode: 0, arpVar: 0, riff: 1, pluckVar: 0, laser: 0, bubble: 0, fat: 0, crunch: 0 } },
 ]
 
 // ── AUTOMATION: section-level cutoff movement on top of the LFOs ─
 const AUTOMATION = [
-  { path: 'low.bass.cut',   points: [[0, 0.2], [8, 0.7], [24, 0.9], [56, 1], [72, 1.1], [88, 1], [120, 1], [136, 1], [152, 0.8], [168, 0.2]] },
+  { path: 'low.bass.cut',   points: [['INTRO', 0, 0.2], ['INTRO 2', 0, 0.7], ['GROOVE', 0, 0.9], ['BREAK', 0, 1], ['BUILD', 0, 1.1], ['DROP', 0, 1], ['PEAK', 0, 1], ['BREAK 2', 0, 1], ['OUTRO', 0, 0.8], ['OUTRO', 16, 0.2]] },
   // GROOVE starts at ~80 Hz, opens to the middle at bar 32, settles at 40.
-  { path: 'keys.acid.cut',  points: [[24, 0.45], [32, 1.0], [40, 0.9], [56, 0.8], [72, 1.8], [88, 1.1], [120, 1.3], [136, 1.4], [152, 1], [160, 0.3], [168, 0]] },
-  { path: 'keys.arp.cut',   points: [[40, 0.6], [56, 1.2], [64, 1.8], [80, 1.3], [104, 1], [120, 1.2], [152, 0.8], [168, 0.2]] },
-  { path: 'keys.pluck.cut', points: [[40, 0.2], [56, 0.5], [72, 0.9], [88, 1.2], [120, 1.4], [152, 0], [168, 0]] },
-  { path: 'keys.strings.cut', points: [[0, 0.5], [56, 0.5], [72, 0.7], [88, 0.7], [100, 1.1], [104, 0.8], [120, 0.7], [136, 1.7], [154, 0.7], [168, 0.05]] },
+  { path: 'keys.acid.cut',  points: [['GROOVE', 0, 0.45], ['GROOVE', 8, 1], ['LIFT', 0, 0.9], ['BREAK', 0, 0.8], ['BUILD', 0, 1.8], ['DROP', 0, 1.1], ['PEAK', 0, 1.3], ['BREAK 2', 0, 1.4], ['OUTRO', 0, 1], ['OUTRO', 8, 0.3], ['OUTRO', 16, 0]] },
+  { path: 'keys.arp.cut',   points: [['LIFT', 0, 0.6], ['BREAK', 0, 1.2], ['BREAK', 8, 1.8], ['BUILD', 8, 1.3], ['GROOVE 2', 0, 1], ['PEAK', 0, 1.2], ['OUTRO', 0, 0.8], ['OUTRO', 16, 0.2]] },
+  { path: 'keys.pluck.cut', points: [['LIFT', 0, 0.2], ['BREAK', 0, 0.5], ['BUILD', 0, 0.9], ['DROP', 0, 1.2], ['PEAK', 0, 1.4], ['OUTRO', 0, 0], ['OUTRO', 16, 0]] },
+  { path: 'keys.strings.cut', points: [['INTRO', 0, 0.5], ['BREAK', 0, 0.5], ['BUILD', 0, 0.7], ['DROP', 0, 0.7], ['DROP', 12, 1.1], ['GROOVE 2', 0, 0.8], ['PEAK', 0, 0.7], ['BREAK 2', 0, 1.7], ['OUTRO', 2, 0.7], ['OUTRO', 16, 0.05]] },
 ]
 
-const TL_TOTAL = Math.max(...TIMELINE.map((s) => s.at + s.len))
+const TL_TOTAL = TIMELINE.reduce((n, s) => n + s.bars, 0)
+const sectionStart = (name) => {
+  let at = 0
+  for (const s of TIMELINE) {
+    if (s.name === name) return at
+    at += s.bars
+  }
+  return TL_TOTAL
+}
+const autoPoints = (path) => {
+  const pts = AUTOMATION.find((a) => a.path === path)?.points || []
+  return pts.map((p) => p.length >= 3
+    ? [sectionStart(p[0]) + Number(p[1]), Number(p[2])]
+    : [Number(p[0]), Number(p[1])])
+}
 const autoCurve = (path) => {
-  const lane = AUTOMATION.find((a) => a.path === path)
-  const pts = lane?.points || []
+  const pts = autoPoints(path)
   if (!pts.length) return pure(1)
   const segs = []
   let pos = 0
@@ -238,11 +251,9 @@ const autoCurve = (path) => {
 const tlCurve = (key) => {
   let last = 0
   const segs = []
-  for (let i = 0; i < TIMELINE.length; i++) {
-    const sec = TIMELINE[i]
+  for (const sec of TIMELINE) {
     if (Object.prototype.hasOwnProperty.call(sec.values, key)) last = sec.values[key]
-    const next = i + 1 < TIMELINE.length ? TIMELINE[i + 1].at : TL_TOTAL
-    if (next - sec.at > 0) segs.push([next - sec.at, pure(last)])
+    if (sec.bars > 0) segs.push([sec.bars, pure(last)])
   }
   return arrange(...segs)
 }
@@ -251,8 +262,10 @@ const songGate = state.fmap((v) => (v === 1 ? 1 : 0))
 const loopGate = state.fmap((v) => (v === 0 ? 1 : 0))
 const holdGate = state.fmap((v) => (v === 2 ? 1 : 0))
 const sectionAt = (bar) => {
+  let at = 0
   for (let i = 0; i < TIMELINE.length; i++) {
-    if (bar < TIMELINE[i].at + TIMELINE[i].len) return i
+    at += TIMELINE[i].bars
+    if (bar < at) return i
   }
   return TIMELINE.length - 1
 }
@@ -270,7 +283,7 @@ const arpAuto = autoSwitch('arpVar', arpVar)
 const riffAuto = autoSwitch('riff', riffVar)
 const pluckAuto = autoSwitch('pluckVar', pluckVar)
 const autoValueAt = (path, bar) => {
-  const pts = AUTOMATION.find((a) => a.path === path)?.points || []
+  const pts = autoPoints(path)
   if (!pts.length) return 1
   if (bar < pts[0][0]) return 1
   for (let i = 0; i < pts.length - 1; i++) {

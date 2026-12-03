@@ -165,29 +165,42 @@ const instruments = {
 const { drums, low, keys, atmos, fx } = instruments
 
 const TIMELINE = [
-  { at: 0,  len: 8,  name: 'INTRO',  values: { kick: 0, snare: 0, clap: 0, hat: 0, ohat: 0, tom: 0, rim: 0, bass: 0, sub: 0, pad: 1, strings: 0, bell: 1, arp: 0, lead: 0, air: 1, tape: 1, riser: 0, mode: 2, arpVar: 0, leadVar: 0  } },
-  { at: 8,  len: 16, name: 'VERSE',  values: { kick: 1, snare: 1, clap: 0, hat: 1, ohat: 0.2, tom: 0.2, rim: 0.3, bass: 1, sub: 0, pad: 1, strings: 0, bell: 1, arp: 1, lead: 1, air: 1, tape: 1, riser: 0, mode: 0, arpVar: 0, leadVar: 0  } },
-  { at: 24, len: 8,  name: 'PRE',    values: { kick: 1, snare: 0.7, clap: 0.4, hat: 1, ohat: 0.4, tom: 0.8, rim: 0.4, bass: 1, sub: 0, pad: 1, strings: 1, bell: 1, arp: 1, lead: 1, air: 1, tape: 1, riser: 1, mode: 1, arpVar: 1, leadVar: 0  } },
-  { at: 32, len: 16, name: 'CHORUS', values: { kick: 1, snare: 1, clap: 1, hat: 1, ohat: 0.7, tom: 0.5, rim: 0.2, bass: 1, sub: 1, pad: 1, strings: 1, bell: 1, arp: 1, lead: 1, air: 1, tape: 1, riser: 0, mode: 1, arpVar: 1, leadVar: 1  } },
-  { at: 48, len: 8,  name: 'INTERLUDE', values: { kick: 0, snare: 0, clap: 0, hat: 0.3, ohat: 0, tom: 0.5, rim: 0.4, bass: 1, sub: 0, pad: 1, strings: 1, bell: 1, arp: 1, lead: 0, air: 1, tape: 1, riser: 1, mode: 3, arpVar: 0, leadVar: 0  } },
-  { at: 56, len: 16, name: 'VERSE 2',values: { kick: 1, snare: 1, clap: 0, hat: 0.8, ohat: 0.15, tom: 0.2, rim: 0.3, bass: 1, sub: 0, pad: 1, strings: 0, bell: 1, arp: 1, lead: 1, air: 1, tape: 1, riser: 0, mode: 2, arpVar: 0, leadVar: 0  } },
-  { at: 72, len: 16, name: 'CHORUS 2', values: { kick: 1, snare: 1, clap: 1, hat: 1, ohat: 0.7, tom: 0.5, rim: 0.2, bass: 1, sub: 1, pad: 1, strings: 1, bell: 1, arp: 1, lead: 1, air: 1, tape: 1, riser: 0, mode: 1, arpVar: 1, leadVar: 1  } },
-  { at: 88, len: 8,  name: 'OUTRO',  values: { kick: 0.5, snare: 0, clap: 0, hat: 0.4, ohat: 0, tom: 0.2, rim: 0.2, bass: 1, sub: 0, pad: 1, strings: 1, bell: 1, arp: 1, lead: 1, air: 1, tape: 1, riser: 0, mode: 3, arpVar: 0, leadVar: 0  } },
-  { at: 96, len: 8,  name: 'OUTRO 2',values: { kick: 0, snare: 0, clap: 0, hat: 0, ohat: 0, tom: 0, rim: 0, bass: 0, sub: 0, pad: 1, strings: 1, bell: 1, arp: 0, lead: 0, air: 1, tape: 1, riser: 0, mode: 3, arpVar: 0, leadVar: 0  } },
+  { bars: 8, name: 'INTRO', values: { kick: 0, snare: 0, clap: 0, hat: 0, ohat: 0, tom: 0, rim: 0, bass: 0, sub: 0, pad: 1, strings: 0, bell: 1, arp: 0, lead: 0, air: 1, tape: 1, riser: 0, mode: 2, arpVar: 0, leadVar: 0 } },
+  { bars: 16, name: 'VERSE', values: { kick: 1, snare: 1, clap: 0, hat: 1, ohat: 0.2, tom: 0.2, rim: 0.3, bass: 1, sub: 0, pad: 1, strings: 0, bell: 1, arp: 1, lead: 1, air: 1, tape: 1, riser: 0, mode: 0, arpVar: 0, leadVar: 0 } },
+  { bars: 8, name: 'PRE', values: { kick: 1, snare: 0.7, clap: 0.4, hat: 1, ohat: 0.4, tom: 0.8, rim: 0.4, bass: 1, sub: 0, pad: 1, strings: 1, bell: 1, arp: 1, lead: 1, air: 1, tape: 1, riser: 1, mode: 1, arpVar: 1, leadVar: 0 } },
+  { bars: 16, name: 'CHORUS', values: { kick: 1, snare: 1, clap: 1, hat: 1, ohat: 0.7, tom: 0.5, rim: 0.2, bass: 1, sub: 1, pad: 1, strings: 1, bell: 1, arp: 1, lead: 1, air: 1, tape: 1, riser: 0, mode: 1, arpVar: 1, leadVar: 1 } },
+  { bars: 8, name: 'INTERLUDE', values: { kick: 0, snare: 0, clap: 0, hat: 0.3, ohat: 0, tom: 0.5, rim: 0.4, bass: 1, sub: 0, pad: 1, strings: 1, bell: 1, arp: 1, lead: 0, air: 1, tape: 1, riser: 1, mode: 3, arpVar: 0, leadVar: 0 } },
+  { bars: 16, name: 'VERSE 2', values: { kick: 1, snare: 1, clap: 0, hat: 0.8, ohat: 0.15, tom: 0.2, rim: 0.3, bass: 1, sub: 0, pad: 1, strings: 0, bell: 1, arp: 1, lead: 1, air: 1, tape: 1, riser: 0, mode: 2, arpVar: 0, leadVar: 0 } },
+  { bars: 16, name: 'CHORUS 2', values: { kick: 1, snare: 1, clap: 1, hat: 1, ohat: 0.7, tom: 0.5, rim: 0.2, bass: 1, sub: 1, pad: 1, strings: 1, bell: 1, arp: 1, lead: 1, air: 1, tape: 1, riser: 0, mode: 1, arpVar: 1, leadVar: 1 } },
+  { bars: 8, name: 'OUTRO', values: { kick: 0.5, snare: 0, clap: 0, hat: 0.4, ohat: 0, tom: 0.2, rim: 0.2, bass: 1, sub: 0, pad: 1, strings: 1, bell: 1, arp: 1, lead: 1, air: 1, tape: 1, riser: 0, mode: 3, arpVar: 0, leadVar: 0 } },
+  { bars: 8, name: 'OUTRO 2', values: { kick: 0, snare: 0, clap: 0, hat: 0, ohat: 0, tom: 0, rim: 0, bass: 0, sub: 0, pad: 1, strings: 1, bell: 1, arp: 0, lead: 0, air: 1, tape: 1, riser: 0, mode: 3, arpVar: 0, leadVar: 0 } },
 ]
 
 const AUTOMATION = [
-  { path: 'keys.pad.cut',     points: [[0, 1], [24, 1.4], [32, 2.2], [48, 2.2], [56, 1], [72, 2.2], [88, 1], [104, 0.15]] },
-  { path: 'keys.strings.cut', points: [[48, 1], [56, 2], [72, 1.6], [88, 1.2], [96, 0.4], [104, 0.1]] },
-  { path: 'keys.arp.cut',     points: [[8, 0.5], [24, 1.6], [32, 2.2], [40, 3.2], [48, 2.2], [56, 1.2], [72, 3.4], [88, 2.4], [96, 1], [104, 0.2]] },
-  { path: 'keys.arp.q',       points: [[56, 1], [64, 2], [72, 1]] },
-  { path: 'keys.lead.cut',    points: [[8, 0.3], [24, 1], [32, 2.6], [40, 1], [48, 2.6], [56, 1], [72, 0.5], [88, 2.8], [96, 1.2], [104, 0.2]] },
-  { path: 'low.bass.cut',     points: [[0, 1], [24, 1], [32, 1.3], [48, 1.3], [56, 1], [72, 1.3], [88, 1], [96, 1], [104, 0.3]] },
+  { path: 'keys.pad.cut',     points: [['INTRO', 0, 1], ['PRE', 0, 1.4], ['CHORUS', 0, 2.2], ['INTERLUDE', 0, 2.2], ['VERSE 2', 0, 1], ['CHORUS 2', 0, 2.2], ['OUTRO', 0, 1], ['OUTRO 2', 8, 0.15]] },
+  { path: 'keys.strings.cut', points: [['INTERLUDE', 0, 1], ['VERSE 2', 0, 2], ['CHORUS 2', 0, 1.6], ['OUTRO', 0, 1.2], ['OUTRO 2', 0, 0.4], ['OUTRO 2', 8, 0.1]] },
+  { path: 'keys.arp.cut',     points: [['VERSE', 0, 0.5], ['PRE', 0, 1.6], ['CHORUS', 0, 2.2], ['CHORUS', 8, 3.2], ['INTERLUDE', 0, 2.2], ['VERSE 2', 0, 1.2], ['CHORUS 2', 0, 3.4], ['OUTRO', 0, 2.4], ['OUTRO 2', 0, 1], ['OUTRO 2', 8, 0.2]] },
+  { path: 'keys.arp.q',       points: [['VERSE 2', 0, 1], ['VERSE 2', 8, 2], ['CHORUS 2', 0, 1]] },
+  { path: 'keys.lead.cut',    points: [['VERSE', 0, 0.3], ['PRE', 0, 1], ['CHORUS', 0, 2.6], ['CHORUS', 8, 1], ['INTERLUDE', 0, 2.6], ['VERSE 2', 0, 1], ['CHORUS 2', 0, 0.5], ['OUTRO', 0, 2.8], ['OUTRO 2', 0, 1.2], ['OUTRO 2', 8, 0.2]] },
+  { path: 'low.bass.cut',     points: [['INTRO', 0, 1], ['PRE', 0, 1], ['CHORUS', 0, 1.3], ['INTERLUDE', 0, 1.3], ['VERSE 2', 0, 1], ['CHORUS 2', 0, 1.3], ['OUTRO', 0, 1], ['OUTRO 2', 0, 1], ['OUTRO 2', 8, 0.3]] },
 ]
-const TL_TOTAL = Math.max(...TIMELINE.map((s) => s.at + s.len))
+const TL_TOTAL = TIMELINE.reduce((n, s) => n + s.bars, 0)
+const sectionStart = (name) => {
+  let at = 0
+  for (const s of TIMELINE) {
+    if (s.name === name) return at
+    at += s.bars
+  }
+  return TL_TOTAL
+}
+const autoPoints = (path) => {
+  const pts = AUTOMATION.find((a) => a.path === path)?.points || []
+  return pts.map((p) => p.length >= 3
+    ? [sectionStart(p[0]) + Number(p[1]), Number(p[2])]
+    : [Number(p[0]), Number(p[1])])
+}
 const autoCurve = (path) => {
-  const lane = AUTOMATION.find((a) => a.path === path)
-  const pts = lane?.points || []
+  const pts = autoPoints(path)
   if (!pts.length) return pure(1)
   const segs = []
   let pos = 0
@@ -204,11 +217,9 @@ const autoCurve = (path) => {
 const tlCurve = (key) => {
   let last = 0
   const segs = []
-  for (let i = 0; i < TIMELINE.length; i++) {
-    const sec = TIMELINE[i]
+  for (const sec of TIMELINE) {
     if (Object.prototype.hasOwnProperty.call(sec.values, key)) last = sec.values[key]
-    const next = i + 1 < TIMELINE.length ? TIMELINE[i + 1].at : TL_TOTAL
-    if (next - sec.at > 0) segs.push([next - sec.at, pure(last)])
+    if (sec.bars > 0) segs.push([sec.bars, pure(last)])
   }
   return arrange(...segs)
 }
@@ -217,8 +228,10 @@ const songGate = state.fmap((v) => (v === 1 ? 1 : 0))
 const loopGate = state.fmap((v) => (v === 0 ? 1 : 0))
 const holdGate = state.fmap((v) => (v === 2 ? 1 : 0))
 const sectionAt = (bar) => {
+  let at = 0
   for (let i = 0; i < TIMELINE.length; i++) {
-    if (bar < TIMELINE[i].at + TIMELINE[i].len) return i
+    at += TIMELINE[i].bars
+    if (bar < at) return i
   }
   return TIMELINE.length - 1
 }
@@ -235,7 +248,7 @@ const modeAuto = autoSwitch('mode', mode)
 const arpAuto = autoSwitch('arpVar', arpVar)
 const leadAuto = autoSwitch('leadVar', leadVar)
 const autoValueAt = (path, bar) => {
-  const pts = AUTOMATION.find((a) => a.path === path)?.points || []
+  const pts = autoPoints(path)
   if (!pts.length) return 1
   if (bar < pts[0][0]) return 1
   for (let i = 0; i < pts.length - 1; i++) {

@@ -402,6 +402,25 @@
   #pads button.pad .k { color: var(--dim); font-weight: 400; margin-left: 5px; }
   #pads button.pad.on { background: var(--warn); border-color: var(--warn); color: #0d0f0c; font-weight: 700; }
   #pads button.pad.on .k { color: #0d0f0c; }
+  /* ── IMPORTED — read-only form parsed from a plain arrange(...) track ── */
+  #imported {
+    flex: none;
+    padding: 8px 12px 10px;
+    border-bottom: 1px solid var(--line);
+    background: #10130e;
+  }
+  #imported .gl { font-size: 10px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--dim); margin-bottom: 6px; }
+  #imported .gl .n { color: var(--warn); margin-left: 6px; letter-spacing: 0; }
+  #imported .insts { display: flex; flex-wrap: wrap; gap: 4px; }
+  #imported .inst {
+    font-size: 10px;
+    color: var(--text);
+    border: 1px solid var(--line);
+    border-radius: 3px;
+    padding: 1px 5px;
+    background: #151812;
+  }
+  #imported .inst small { color: var(--dim); margin-left: 4px; font-size: 9px; }
   /* ── MUTES — не momentary, а обычные 0/1 кнопки под сценами ── */
   #mutes {
     flex: none;
@@ -1202,6 +1221,7 @@
       <div id="scenes" hidden></div>
     </details>
     <div id="pads"></div>
+    <div id="imported" hidden></div>
     <div id="mixlist"></div>
   </aside>
 

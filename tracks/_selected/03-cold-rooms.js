@@ -213,29 +213,28 @@ const instruments = {
 const { drums, low, keys, voice, noise, atmos, fx } = instruments
 
 const TIMELINE = [
-  { at: 0,  len: 8,  name: 'INTRO',  values: { kick: 0, snare: 0, rim: 0, hat: 0.5, ohat: 0, tom: 0, bass: 0.6, pad: 1, guitar: 0, lead: 0, air: 1, hiss: 1, mode: 2, wall: 0, arpwall: 0, leadBreak: 0, voxClean: 0, voxGrain: 0, gtr: 0, arp: 0, bassPad: 0, noise: 0  } },
-  { at: 8,  len: 16, name: 'VERSE',  values: { kick: 1, snare: 1, rim: 0.4, hat: 1, ohat: 0.2, tom: 0, bass: 1, pad: 1, guitar: 0.6, lead: 0, air: 0.8, hiss: 0.8, mode: 0, wall: 0, arpwall: 0, leadBreak: 0, voxClean: 0, voxGrain: 0, gtr: 0, arp: 0, bassPad: 0, noise: 0  } },
-  { at: 24, len: 16, name: 'CHORUS', values: { kick: 1, snare: 1, rim: 0.6, hat: 1, ohat: 0.5, tom: 0.6, bass: 1, pad: 1, guitar: 1, lead: 1, air: 0.8, hiss: 0.7, mode: 1, wall: 0.8, arpwall: 0, leadBreak: 0, voxClean: 0, voxGrain: 0, gtr: 0, arp: 0, bassPad: 0, noise: 0  } },
-  { at: 40, len: 8,  name: 'BREAK',  values: { kick: 0, snare: 0, rim: 0, hat: 0.4, ohat: 0, tom: 0, bass: 0.8, pad: 1, guitar: 0.6, lead: 0, air: 1, hiss: 1, mode: 2, wall: 0.4, arpwall: 0, leadBreak: 1, voxClean: 0, voxGrain: 1, gtr: 0, arp: 0, bassPad: 0, noise: 0  } },
-  { at: 48, len: 16, name: 'VERSE 2',values: { kick: 1, snare: 1, rim: 0.4, hat: 1, ohat: 0.2, tom: 0.3, bass: 1, pad: 1, guitar: 0.7, lead: 0.4, air: 0.8, hiss: 0.8, mode: 1, wall: 0, arpwall: 1, leadBreak: 0, voxClean: 0, voxGrain: 0, gtr: 0, arp: 0, bassPad: 0, noise: 0  } },
-  { at: 64, len: 8,  name: 'VERSE 3', values: { kick: 1, snare: 1, rim: 0.4, hat: 1, ohat: 0.2, tom: 0.3, bass: 1, pad: 1, guitar: 0.7, lead: 0.4, air: 0.8, hiss: 0.8, mode: 2, wall: 1, arpwall: 1, leadBreak: 0, voxClean: 0, voxGrain: 0, gtr: 1, arp: 1, bassPad: 1, noise: 0.5  } },
-  { at: 72, len: 8,  name: 'OUTRO',  values: { kick: 0.4, snare: 0, rim: 0, hat: 0.3, ohat: 0, tom: 0, bass: 0.5, pad: 1, guitar: 0, lead: 0.2, air: 1.1, hiss: 1.1, mode: 3, wall: 0.6, arpwall: 0, leadBreak: 0, voxClean: 0, voxGrain: 1, gtr: 0, arp: 0, bassPad: 0, noise: 0  } },
-  { at: 80, len: 8,  name: 'OUTRO 2',values: { kick: 0, snare: 0, rim: 0, hat: 0, ohat: 0, tom: 0, bass: 0, pad: 1, guitar: 0, lead: 0.1, air: 1.2, hiss: 1.2, mode: 3, wall: 0.35, arpwall: 0, leadBreak: 0, voxClean: 0, voxGrain: 0, gtr: 0, arp: 0, bassPad: 0, noise: 0.25  } },
+  { bars: 8, name: 'INTRO', values: { kick: 0, snare: 0, rim: 0, hat: 0.5, ohat: 0, tom: 0, bass: 0.6, pad: 1, guitar: 0, lead: 0, air: 1, hiss: 1, mode: 2, wall: 0, arpwall: 0, leadBreak: 0, voxClean: 0, voxGrain: 0, gtr: 0, arp: 0, bassPad: 0, noise: 0 } },
+  { bars: 16, name: 'VERSE', values: { kick: 1, snare: 1, rim: 0.4, hat: 1, ohat: 0.2, tom: 0, bass: 1, pad: 1, guitar: 0.6, lead: 0, air: 0.8, hiss: 0.8, mode: 0, wall: 0, arpwall: 0, leadBreak: 0, voxClean: 0, voxGrain: 0, gtr: 0, arp: 0, bassPad: 0, noise: 0 } },
+  { bars: 16, name: 'CHORUS', values: { kick: 1, snare: 1, rim: 0.6, hat: 1, ohat: 0.5, tom: 0.6, bass: 1, pad: 1, guitar: 1, lead: 1, air: 0.8, hiss: 0.7, mode: 1, wall: 0.8, arpwall: 0, leadBreak: 0, voxClean: 0, voxGrain: 0, gtr: 0, arp: 0, bassPad: 0, noise: 0 } },
+  { bars: 8, name: 'BREAK', values: { kick: 0, snare: 0, rim: 0, hat: 0.4, ohat: 0, tom: 0, bass: 0.8, pad: 1, guitar: 0.6, lead: 0, air: 1, hiss: 1, mode: 2, wall: 0.4, arpwall: 0, leadBreak: 1, voxClean: 0, voxGrain: 1, gtr: 0, arp: 0, bassPad: 0, noise: 0 } },
+  { bars: 16, name: 'VERSE 2', values: { kick: 1, snare: 1, rim: 0.4, hat: 1, ohat: 0.2, tom: 0.3, bass: 1, pad: 1, guitar: 0.7, lead: 0.4, air: 0.8, hiss: 0.8, mode: 1, wall: 0, arpwall: 1, leadBreak: 0, voxClean: 0, voxGrain: 0, gtr: 0, arp: 0, bassPad: 0, noise: 0 } },
+  { bars: 8, name: 'VERSE 3', values: { kick: 1, snare: 1, rim: 0.4, hat: 1, ohat: 0.2, tom: 0.3, bass: 1, pad: 1, guitar: 0.7, lead: 0.4, air: 0.8, hiss: 0.8, mode: 2, wall: 1, arpwall: 1, leadBreak: 0, voxClean: 0, voxGrain: 0, gtr: 1, arp: 1, bassPad: 1, noise: 0.5 } },
+  { bars: 8, name: 'OUTRO', values: { kick: 0.4, snare: 0, rim: 0, hat: 0.3, ohat: 0, tom: 0, bass: 0.5, pad: 1, guitar: 0, lead: 0.2, air: 1.1, hiss: 1.1, mode: 3, wall: 0.6, arpwall: 0, leadBreak: 0, voxClean: 0, voxGrain: 1, gtr: 0, arp: 0, bassPad: 0, noise: 0 } },
+  { bars: 8, name: 'OUTRO 2', values: { kick: 0, snare: 0, rim: 0, hat: 0, ohat: 0, tom: 0, bass: 0, pad: 1, guitar: 0, lead: 0.1, air: 1.2, hiss: 1.2, mode: 3, wall: 0.35, arpwall: 0, leadBreak: 0, voxClean: 0, voxGrain: 0, gtr: 0, arp: 0, bassPad: 0, noise: 0.25 } },
 ]
 const AUTOMATION = [
-  { path: 'keys.lead.cut',    points: [[24, 1], [35, 2.4], [40, 1], [48, 1], [59, 2.4], [64, 1], [72, 1], [80, 0.14]] },
-  { path: 'keys.guitar.cut',  points: [[48, 1], [59, 2.3], [64, 1], [72, 1], [80, 0.11]] },
-  { path: 'keys.arpwall.vol', points: [[48, 1], [59, 2.75], [72, 2.75]] },
-  { path: 'keys.arpwall.cut', points: [[64, 1], [72, 0.05]] },
-  { path: 'low.bass.cut',     points: [[72, 1], [80, 0.05]] },
-  { path: 'keys.pad.cut',     points: [[72, 1], [80, 0.1]] },
-  { path: 'keys.wall.cut',    points: [[72, 1], [80, 0.11]] },
-  { path: 'voice.grain.vol',  points: [[40, 0], [40.5, 0], [40.75, 1], [48, 1], [72, 1], [76, 1], [76.5, 0]] },
+  { path: 'keys.lead.cut',    points: [['CHORUS', 0, 1], ['CHORUS', 11, 2.4], ['BREAK', 0, 1], ['VERSE 2', 0, 1], ['VERSE 2', 11, 2.4], ['VERSE 3', 0, 1], ['OUTRO', 0, 1], ['OUTRO 2', 0, 0.14]] },
+  { path: 'keys.guitar.cut',  points: [['VERSE 2', 0, 1], ['VERSE 2', 11, 2.3], ['VERSE 3', 0, 1], ['OUTRO', 0, 1], ['OUTRO 2', 0, 0.11]] },
+  { path: 'keys.arpwall.vol', points: [['VERSE 2', 0, 1], ['VERSE 2', 11, 2.75], ['OUTRO', 0, 2.75]] },
+  { path: 'keys.arpwall.cut', points: [['VERSE 3', 0, 1], ['OUTRO', 0, 0.05]] },
+  { path: 'low.bass.cut',     points: [['OUTRO', 0, 1], ['OUTRO 2', 0, 0.05]] },
+  { path: 'keys.pad.cut',     points: [['OUTRO', 0, 1], ['OUTRO 2', 0, 0.1]] },
+  { path: 'keys.wall.cut',    points: [['OUTRO', 0, 1], ['OUTRO 2', 0, 0.11]] },
+  { path: 'voice.grain.vol',  points: [['BREAK', 0, 0], ['BREAK', 0.5, 0], ['BREAK', 0.75, 1], ['VERSE 2', 0, 1], ['OUTRO', 0, 1], ['OUTRO', 4, 1], ['OUTRO', 4.5, 0]] },
 ]
 
 const autoCurve = (path) => {
-  const lane = AUTOMATION.find((a) => a.path === path)
-  const pts = lane?.points || []
+  const pts = autoPoints(path)
   if (!pts.length) return pure(1)
   const segs = []
   let pos = 0
@@ -250,15 +249,27 @@ const autoCurve = (path) => {
   return arrange(...segs)
 }
 
-const TL_TOTAL = Math.max(...TIMELINE.map((s) => s.at + s.len))
+const TL_TOTAL = TIMELINE.reduce((n, s) => n + s.bars, 0)
+const sectionStart = (name) => {
+  let at = 0
+  for (const s of TIMELINE) {
+    if (s.name === name) return at
+    at += s.bars
+  }
+  return TL_TOTAL
+}
+const autoPoints = (path) => {
+  const pts = AUTOMATION.find((a) => a.path === path)?.points || []
+  return pts.map((p) => p.length >= 3
+    ? [sectionStart(p[0]) + Number(p[1]), Number(p[2])]
+    : [Number(p[0]), Number(p[1])])
+}
 const tlCurve = (key) => {
   let last = 0
   const segs = []
-  for (let i = 0; i < TIMELINE.length; i++) {
-    const sec = TIMELINE[i]
+  for (const sec of TIMELINE) {
     if (Object.prototype.hasOwnProperty.call(sec.values, key)) last = sec.values[key]
-    const next = i + 1 < TIMELINE.length ? TIMELINE[i + 1].at : TL_TOTAL
-    if (next - sec.at > 0) segs.push([next - sec.at, pure(last)])
+    if (sec.bars > 0) segs.push([sec.bars, pure(last)])
   }
   return arrange(...segs)
 }
@@ -267,8 +278,10 @@ const songGate = state.fmap((v) => (v === 1 ? 1 : 0))
 const loopGate = state.fmap((v) => (v === 0 ? 1 : 0))
 const holdGate = state.fmap((v) => (v === 2 ? 1 : 0))
 const sectionAt = (bar) => {
+  let at = 0
   for (let i = 0; i < TIMELINE.length; i++) {
-    if (bar < TIMELINE[i].at + TIMELINE[i].len) return i
+    at += TIMELINE[i].bars
+    if (bar < at) return i
   }
   return TIMELINE.length - 1
 }
@@ -285,7 +298,7 @@ const modeAuto = autoSwitch('mode', mode)
 const gtrAuto = autoSwitch('gtr', gtr)
 const arpAuto = autoSwitch('arp', arp)
 const autoValueAt = (path, bar) => {
-  const pts = AUTOMATION.find((a) => a.path === path)?.points || []
+  const pts = autoPoints(path)
   if (!pts.length) return 1
   if (bar < pts[0][0]) return 1
   for (let i = 0; i < pts.length - 1; i++) {

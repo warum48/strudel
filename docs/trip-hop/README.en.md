@@ -62,8 +62,10 @@ levels; `song=song` — the form runs. In LOOP the switches `lead`
 the whole drum group) work. In SONG the TIMELINE switches the same states and
 overrides the manual choice — deliberately simpler and more predictable.
 
-The arrangement lives in `const TIMELINE = [...]`: `{ at, len, name, values }`,
-where `values` are multipliers for the sliders and the cutoffs. `tlCurve('kick')`
+The arrangement lives in `const TIMELINE = [...]`: `{ bars, name, values }`,
+where `values` are multipliers for the sliders and the cutoffs. `at` is derived
+from the sum of previous `bars`; the old `{ at, len }` form is deprecated.
+`tlCurve('kick')`
 and `tlCurve('cutBass')` assemble a stepped signal from the sections via
 `arrange(...pure(...))`. The panel reads and edits the same array.
 

@@ -9,7 +9,8 @@ source of truth for exact parameter values.
 
 - **Layers** — number of `$:` blocks.
 - **Sliders** — number of `slider(...)` calls in the file.
-- **Bars** — last `at + len` in `TIMELINE`; `—` means no fixed form (loop).
+- **Bars** — sum of `bars` in `TIMELINE` (the old `at + len` form is
+  deprecated); `—` means no fixed form (loop).
 - **Transport:**
   - `loop` — no timeline, just a loop / hands-on track;
   - `timeline` — native `TIMELINE` with playhead, no LOOP/SONG/HOLD switch;

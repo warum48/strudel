@@ -125,10 +125,12 @@ use `UI` plus `const TIMELINE` / `const AUTOMATION`.
 `const TIMELINE` is a normal JS array of objects:
 
 ```js
-{ at: 16, len: 16, name: 'DUB A', values: { kick: 1, pad: 1, mode: 0 } }
+{ bars: 16, name: 'DUB A', values: { kick: 1, pad: 1, mode: 0 } }
 ```
 
-- `at` and `len` are bars; sections are contiguous.
+- `bars` is the section duration; `at` is derived by the track and the panel.
+  Sections are contiguous. The old `{ at, len }` form is **deprecated** and
+  kept only as a read fallback.
 - `values` are multipliers or switch values. Repeat every key in every section;
   the curve carries the last value forward.
 - Click the ruler (or empty timeline) to seek; clicking a section block
@@ -156,9 +158,9 @@ use `UI` plus `const TIMELINE` / `const AUTOMATION`.
   read-only because no section value selects them.
   The popup also edits `name`, `length`, `order`, per-target `values`
   (change / delete / add) and can remove the section; zero-valued instrument
-  targets are hidden until re-added. `at` is read-only because sections stay
-  contiguous. Closing: `×`, Escape, a click outside the timeline, or collapsing
-  TIMELINE.
+  targets are hidden until re-added. Section length is the only positional
+  field; `at` is derived because sections stay contiguous. Closing: `×`, Escape,
+  a click outside the timeline, or collapsing TIMELINE.
 - The AUTOMATION body keeps its current 160px max height. Lanes stay 22px
   tall; when there are more of them, the body scrolls instead of squeezing
   the rows.
@@ -168,15 +170,32 @@ use `UI` plus `const TIMELINE` / `const AUTOMATION`.
   plays the loop values). SONG follows the sections. HOLD freezes the playhead
   and uses the section under `holdBar`.
 - `const AUTOMATION` is a list of `{ path, points }`; the panel shows one lane
-  per path and a live value while SONG/HOLD is running.
+  per path and a live value while SONG/HOLD is running. Points may be absolute
+  or section-relative:
+  ```js
+  points: [[24, 1.4], ['VERSE', 4, 2]]
+  ```
+  A relative point resolves to `sectionStart(section) + offset`; the panel still
+  shows the absolute bar (`bar 20 · VERSE +4`).
 - Point editor: click empty space on a lane to add a point (bar is derived from
   the click, value defaults to the previous point), click an existing dot to
   edit it. The popup saves back into the `const AUTOMATION` literal, Delete
   removes that point (an empty lane is dropped), and both re-evaluate the track
-  immediately (same as Ctrl/Cmd+Enter).
+  immediately (same as Ctrl/Cmd+Enter). New/edited points are stored as section
+  anchors so they follow a section-length change; points outside the form stay
+  absolute.
 
 The panel only renders the data; the sound is produced by the track code
 (`tlCurve` / `tlOr` / `gateOf` / `autoAt`).
+
+### Plain `arrange(...)` tracks
+
+A track with no `const TIMELINE` but a plain `arrange([bars, pattern], ...)` is
+imported **read-only** by `web/arrange-parse.js`: the timeline comes from the
+`arrange` durations, section names from the expression variables (`sec2`,
+`peak`), instrument names from the lane variables (`bd`, `hats8`). The
+**Imported arrangement** block lists them. ADD/APPLY and the section editor are
+disabled — the file is never rewritten. See `docs/ARRANGE-PARSER.md`.
 
 ### Phrase editor (piano roll)
 

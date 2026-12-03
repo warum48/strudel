@@ -354,52 +354,65 @@ const MUTES = {
 const unmuted = (m) => m.fmap((v) => (v ? 0 : 1))
 
 const TIMELINE = [
-  { at: 0,   len: 8,  name: 'INTRO',      values: { hiss: 1, air: 1, field: 1, kick: 0, hat: 0, rim: 0, click: 0, shaker: 0, sub: 0, dub: 0, pad: 1, stab: 0, organ: 0, skank: 0, horns: 0, moog: 0, arp: 0, arp2: 0, perc: 1, skor: 0, sampho: 0, chhing: 1, mode: 0, harmony: 0, bassVar: 0, hatSparse: 0, hatVar: 0 } },
-  { at: 8,   len: 8,  name: 'INTRO 2',    values: { hiss: 1, air: 1, field: 1, kick: 0, hat: 0, rim: 0, click: 0, shaker: 0, sub: 0, dub: 0, pad: 1, stab: 0, organ: 0, skank: 0, horns: 0, moog: 1, arp: 0, arp2: 0, perc: 1, skor: 0, sampho: 1, chhing: 1, mode: 0, harmony: 1, bassVar: 0, hatSparse: 0, hatVar: 0 } },
-  { at: 16,  len: 8,  name: 'STRIP',      values: { hiss: 1, air: 1, field: 1, kick: 1, hat: 1, rim: 1, click: 1, shaker: 0, sub: 1, dub: 1, pad: 1, stab: 0, organ: 0, skank: 0, horns: 0, moog: 1, arp: 0, arp2: 0, perc: 1, skor: 0, sampho: 1, chhing: 1, mode: 1, harmony: 1, bassVar: 0, hatSparse: 0, hatVar: 0 } },
-  { at: 24,  len: 16, name: 'PRESSURE',   values: { hiss: 1, air: 1, field: 1, kick: 1, hat: 1, rim: 1, click: 0, shaker: 1, sub: 1, dub: 1, pad: 1, stab: 1, organ: 0, skank: 0, horns: 1, moog: 1, arp: 1, arp2: 0, perc: 1, skor: 1, sampho: 1, chhing: 1, mode: 2, harmony: 0, bassVar: 0, hatSparse: 0, hatVar: 0 } },
-  { at: 40,  len: 8,  name: 'BREAK',      values: { hiss: 1, air: 1, field: 1, kick: 0, hat: 0, rim: 1, click: 0, shaker: 0, sub: 0, dub: 0, pad: 1, stab: 0, organ: 0, skank: 0, horns: 0, moog: 1, arp: 1, arp2: 0, perc: 1, skor: 0, sampho: 1, chhing: 1, mode: 1, harmony: 1, bassVar: 0, hatSparse: 0, hatVar: 0 } },
-  { at: 48,  len: 16, name: 'DUB B',      values: { hiss: 1, air: 1, field: 1, kick: 1, hat: 1, rim: 1, click: 0, shaker: 0, sub: 1, dub: 1, pad: 1, stab: 1, organ: 1, skank: 1, horns: 1, moog: 1, arp: 1, arp2: 0, perc: 1, skor: 1, sampho: 1, chhing: 1, mode: 0, harmony: 0, bassVar: 0, hatSparse: 0, hatVar: 0 } },
-  { at: 64,  len: 16, name: 'DEEP',       values: { hiss: 1, air: 1, field: 1, kick: 1, hat: 1, rim: 1, click: 0, shaker: 1, sub: 1, dub: 1, pad: 1, stab: 1, organ: 1, skank: 1, horns: 1, moog: 1, arp: 1, arp2: 1, perc: 1, skor: 1, sampho: 1, chhing: 0, mode: 2, harmony: 0, bassVar: 1, hatSparse: 0, hatVar: 0 } },
-  { at: 80,  len: 16, name: 'DEEP 2A',    values: { hiss: 1, air: 1, field: 1, kick: 1, hat: 1, rim: 1, click: 0, shaker: 1, sub: 1, dub: 1, pad: 1, stab: 1, organ: 1, skank: 1, horns: 1, moog: 1, arp: 1, arp2: 1, perc: 1, skor: 1, sampho: 1, chhing: 0, mode: 2, harmony: 0, bassVar: 1, hatSparse: 0, hatVar: 1 } },
-  { at: 96,  len: 16, name: 'DEEP 2',     values: { hiss: 1, air: 1, field: 1, kick: 1, hat: 1, rim: 1, click: 0, shaker: 1, sub: 1, dub: 1, pad: 1, stab: 1, organ: 1, skank: 1, horns: 1, moog: 1, arp: 1, arp2: 1, perc: 1, skor: 1, sampho: 1, chhing: 0, mode: 2, harmony: 0, bassVar: 1, hatSparse: 1, hatVar: 0 } },
-  { at: 112, len: 16, name: 'DEEP 3',     values: { hiss: 1, air: 1, field: 1, kick: 0, hat: 0, rim: 0, click: 0, shaker: 1, sub: 1, dub: 1, pad: 1, stab: 1, organ: 1, skank: 1, horns: 1, moog: 1, arp: 1, arp2: 1, perc: 0, skor: 0, sampho: 0, chhing: 0, mode: 2, harmony: 0, bassVar: 1, hatSparse: 0, hatVar: 0 } },
-  { at: 128, len: 16, name: 'OUTRO',      values: { hiss: 1, air: 1, field: 1, kick: 0, hat: 0, rim: 0, click: 0, shaker: 0, sub: 0, dub: 0, pad: 1, stab: 1, organ: 0, skank: 0, horns: 0, moog: 1, arp: 1, arp2: 0, perc: 1, skor: 0, sampho: 0, chhing: 0, mode: 0, harmony: 1, bassVar: 0, hatSparse: 0, hatVar: 0 } },
+  { bars: 8, name: 'INTRO', values: { hiss: 1, air: 1, field: 1, kick: 0, hat: 0, rim: 0, click: 0, shaker: 0, sub: 0, dub: 0, pad: 1, stab: 0, organ: 0, skank: 0, horns: 0, moog: 0, arp: 0, arp2: 0, perc: 1, skor: 0, sampho: 0, chhing: 1, mode: 0, harmony: 0, bassVar: 0, hatSparse: 0, hatVar: 0 } },
+  { bars: 8, name: 'INTRO 2', values: { hiss: 1, air: 1, field: 1, kick: 0, hat: 0, rim: 0, click: 0, shaker: 0, sub: 0, dub: 0, pad: 1, stab: 0, organ: 0, skank: 0, horns: 0, moog: 1, arp: 0, arp2: 0, perc: 1, skor: 0, sampho: 1, chhing: 1, mode: 0, harmony: 1, bassVar: 0, hatSparse: 0, hatVar: 0 } },
+  { bars: 8, name: 'STRIP', values: { hiss: 1, air: 1, field: 1, kick: 1, hat: 1, rim: 1, click: 1, shaker: 0, sub: 1, dub: 1, pad: 1, stab: 0, organ: 0, skank: 0, horns: 0, moog: 1, arp: 0, arp2: 0, perc: 1, skor: 0, sampho: 1, chhing: 1, mode: 1, harmony: 1, bassVar: 0, hatSparse: 0, hatVar: 0 } },
+  { bars: 16, name: 'PRESSURE', values: { hiss: 1, air: 1, field: 1, kick: 1, hat: 1, rim: 1, click: 0, shaker: 1, sub: 1, dub: 1, pad: 1, stab: 1, organ: 0, skank: 0, horns: 1, moog: 1, arp: 1, arp2: 0, perc: 1, skor: 1, sampho: 1, chhing: 1, mode: 2, harmony: 0, bassVar: 0, hatSparse: 0, hatVar: 0 } },
+  { bars: 8, name: 'BREAK', values: { hiss: 1, air: 1, field: 1, kick: 0, hat: 0, rim: 1, click: 0, shaker: 0, sub: 0, dub: 0, pad: 1, stab: 0, organ: 0, skank: 0, horns: 0, moog: 1, arp: 1, arp2: 0, perc: 1, skor: 0, sampho: 1, chhing: 1, mode: 1, harmony: 1, bassVar: 0, hatSparse: 0, hatVar: 0 } },
+  { bars: 16, name: 'DUB B', values: { hiss: 1, air: 1, field: 1, kick: 1, hat: 1, rim: 1, click: 0, shaker: 0, sub: 1, dub: 1, pad: 1, stab: 1, organ: 1, skank: 1, horns: 1, moog: 1, arp: 1, arp2: 0, perc: 1, skor: 1, sampho: 1, chhing: 1, mode: 0, harmony: 0, bassVar: 0, hatSparse: 0, hatVar: 0 } },
+  { bars: 16, name: 'DEEP', values: { hiss: 1, air: 1, field: 1, kick: 1, hat: 1, rim: 1, click: 0, shaker: 1, sub: 1, dub: 1, pad: 1, stab: 1, organ: 1, skank: 1, horns: 1, moog: 1, arp: 1, arp2: 1, perc: 1, skor: 1, sampho: 1, chhing: 0, mode: 2, harmony: 0, bassVar: 1, hatSparse: 0, hatVar: 0 } },
+  { bars: 16, name: 'DEEP 2A', values: { hiss: 1, air: 1, field: 1, kick: 1, hat: 1, rim: 1, click: 0, shaker: 1, sub: 1, dub: 1, pad: 1, stab: 1, organ: 1, skank: 1, horns: 1, moog: 1, arp: 1, arp2: 1, perc: 1, skor: 1, sampho: 1, chhing: 0, mode: 2, harmony: 0, bassVar: 1, hatSparse: 0, hatVar: 1 } },
+  { bars: 16, name: 'DEEP 2', values: { hiss: 1, air: 1, field: 1, kick: 1, hat: 1, rim: 1, click: 0, shaker: 1, sub: 1, dub: 1, pad: 1, stab: 1, organ: 1, skank: 1, horns: 1, moog: 1, arp: 1, arp2: 1, perc: 1, skor: 1, sampho: 1, chhing: 0, mode: 2, harmony: 0, bassVar: 1, hatSparse: 1, hatVar: 0 } },
+  { bars: 16, name: 'DEEP 3', values: { hiss: 1, air: 1, field: 1, kick: 0, hat: 0, rim: 0, click: 0, shaker: 1, sub: 1, dub: 1, pad: 1, stab: 1, organ: 1, skank: 1, horns: 1, moog: 1, arp: 1, arp2: 1, perc: 0, skor: 0, sampho: 0, chhing: 0, mode: 2, harmony: 0, bassVar: 1, hatSparse: 0, hatVar: 0 } },
+  { bars: 16, name: 'OUTRO', values: { hiss: 1, air: 1, field: 1, kick: 0, hat: 0, rim: 0, click: 0, shaker: 0, sub: 0, dub: 0, pad: 1, stab: 1, organ: 0, skank: 0, horns: 0, moog: 1, arp: 1, arp2: 0, perc: 1, skor: 0, sampho: 0, chhing: 0, mode: 0, harmony: 1, bassVar: 0, hatSparse: 0, hatVar: 0 } },
 ]
 
 const AUTOMATION = [
-  { path: 'chords.pad.cut',    points: [[0, 0.35], [8, 0.5], [16, 0.65], [24, 1.2], [40, 0.55], [48, 0.9], [64, 1.6], [80, 1.5], [96, 1.5], [112, 1.4], [128, 0.7], [144, 0.15]] },
-  { path: 'chords.stab.cut',   points: [[0, 0.4], [8, 0.6], [16, 0.7], [24, 1.4], [40, 0.5], [48, 1], [64, 2.2], [80, 2], [96, 2], [112, 1.8], [128, 2], [140, 0], [144, 0]] },
-  { path: 'chords.stab.vol',   points: [[0, 1], [136, 1], [144, 0]] },
-  { path: 'drums.shaker.vol',  points: [[0, 1], [120, 1], [128, 0], [144, 0]] },
-  { path: 'bass.sub.vol',      points: [[0, 1], [120, 1], [128, 0], [144, 0]] },
-  { path: 'bass.dub.vol',      points: [[0, 1], [120, 1], [128, 0], [144, 0]] },
-  { path: 'chords.organ.cut',  points: [[0, 0.5], [8, 0.7], [16, 0.8], [24, 0.8], [40, 0.5], [48, 1], [64, 1.8], [80, 1.7], [96, 1.7], [112, 1.6], [128, 0.6], [144, 0.15]] },
-  { path: 'chords.skank.cut',  points: [[0, 0.4], [8, 0.5], [16, 0.6], [24, 0.9], [40, 0.5], [48, 1], [64, 2], [80, 1.9], [96, 1.9], [112, 1.8], [128, 0.5], [144, 0.12]] },
-  { path: 'chords.horns.cut',  points: [[0, 0.4], [8, 0.5], [16, 0.6], [24, 1.2], [40, 0.45], [48, 0.9], [64, 1.8], [80, 1.7], [96, 1.7], [112, 1.6], [128, 0.5], [144, 0.12]] },
-  { path: 'moog.note.cut',     points: [[0, 0.5], [8, 0.6], [16, 0.7], [24, 1.3], [40, 0.9], [48, 1], [64, 1.7], [80, 1.6], [96, 1.6], [112, 1.5], [128, 0.6], [144, 0.2]] },
-  { path: 'moog.arp.cut',      points: [[0, 0.4], [8, 0.5], [16, 0.6], [24, 1.25], [40, 1], [48, 0.8], [64, 2.2], [80, 2], [96, 2], [112, 2], [120, 0], [144, 0]] },
-  { path: 'moog.arp.pace',     points: [[0, 1], [16, 1], [24, 1.5], [28, 2], [32, 1], [48, 1.5], [52, 2], [56, 1], [64, 2], [80, 2], [96, 2], [112, 2], [120, 1], [144, 1]] },
-  { path: 'moog.arp.vol',      points: [[0, 1], [112, 1], [120, 0], [144, 0]] },
-  { path: 'moog.arp2.cut',     points: [[0, 0.4], [48, 0.6], [64, 2.2], [80, 2], [96, 2], [112, 2], [120, 0], [144, 0]] },
-  { path: 'moog.arp2.vol',     points: [[0, 1], [112, 1], [120, 0], [144, 0]] },
-  { path: 'bass.dub.cut',      points: [[0, 0.7], [16, 0.9], [24, 1], [40, 0.85], [48, 1], [64, 1], [80, 1], [96, 1], [112, 1], [128, 0.85], [144, 0.5]] },
-  { path: 'drums.kick.cut',    points: [[0, 0.9], [16, 1], [24, 1.1], [40, 0.9], [64, 1.15], [80, 1.1], [96, 1.1], [112, 1], [128, 1], [144, 0.4]] },
-  { path: 'drums.hat.vol',     points: [[0, 1], [24, 0], [32, 1], [144, 1]] },
-  { path: 'drums.click.cut',   points: [[0, 0.5], [24, 1.3], [40, 0.9], [64, 1.2], [80, 1.1], [96, 1.1], [112, 1], [128, 0.6], [144, 0.15]] },
-  { path: 'drums.shaker.cut',  points: [[0, 0.4], [24, 1], [40, 0.7], [64, 1.3], [80, 1.2], [96, 1.2], [112, 1.2], [128, 0.6], [144, 0.15]] },
-  { path: 'atmos.hiss.cut',    points: [[0, 0.7], [16, 1], [24, 1.2], [40, 0.9], [64, 1.1], [80, 1.1], [96, 1.1], [112, 1.1], [128, 1], [144, 0.3]] },
-  { path: 'atmos.air.cut',     points: [[0, 0.6], [8, 0.8], [16, 0.9], [24, 1.15], [40, 1.2], [48, 1], [64, 1.25], [80, 1.2], [96, 1.2], [112, 1.2], [128, 0.9], [144, 0.3]] },
-  { path: 'atmos.field.cut',   points: [[0, 0.5], [8, 0.7], [16, 0.9], [24, 1.2], [40, 1], [48, 1], [64, 1.3], [80, 1.2], [96, 1.2], [112, 1.2], [128, 0.9], [144, 0.2]] },
-  { path: 'percCut',           points: [[0, 0.35], [8, 0.6], [16, 0.9], [24, 1.4], [40, 0.8], [48, 1], [64, 1.5], [80, 1.4], [96, 1.4], [112, 1.4], [128, 1], [144, 0.2]] },
-  { path: 'fx.dub.feedback',   points: [[0, 0.8], [16, 1], [24, 1.2], [40, 1], [64, 1.1], [80, 1.1], [96, 1.1], [112, 1.1], [128, 1], [144, 0.6]] },
+  { path: 'chords.pad.cut',    points: [['INTRO', 0, 0.35], ['INTRO 2', 0, 0.5], ['STRIP', 0, 0.65], ['PRESSURE', 0, 1.2], ['BREAK', 0, 0.55], ['DUB B', 0, 0.9], ['DEEP', 0, 1.6], ['DEEP 2A', 0, 1.5], ['DEEP 2', 0, 1.5], ['DEEP 3', 0, 1.4], ['OUTRO', 0, 0.7], ['OUTRO', 16, 0.15]] },
+  { path: 'chords.stab.cut',   points: [['INTRO', 0, 0.4], ['INTRO 2', 0, 0.6], ['STRIP', 0, 0.7], ['PRESSURE', 0, 1.4], ['BREAK', 0, 0.5], ['DUB B', 0, 1], ['DEEP', 0, 2.2], ['DEEP 2A', 0, 2], ['DEEP 2', 0, 2], ['DEEP 3', 0, 1.8], ['OUTRO', 0, 2], ['OUTRO', 12, 0], ['OUTRO', 16, 0]] },
+  { path: 'chords.stab.vol',   points: [['INTRO', 0, 1], ['OUTRO', 8, 1], ['OUTRO', 16, 0]] },
+  { path: 'drums.shaker.vol',  points: [['INTRO', 0, 1], ['DEEP 3', 8, 1], ['OUTRO', 0, 0], ['OUTRO', 16, 0]] },
+  { path: 'bass.sub.vol',      points: [['INTRO', 0, 1], ['DEEP 3', 8, 1], ['OUTRO', 0, 0], ['OUTRO', 16, 0]] },
+  { path: 'bass.dub.vol',      points: [['INTRO', 0, 1], ['DEEP 3', 8, 1], ['OUTRO', 0, 0], ['OUTRO', 16, 0]] },
+  { path: 'chords.organ.cut',  points: [['INTRO', 0, 0.5], ['INTRO 2', 0, 0.7], ['STRIP', 0, 0.8], ['PRESSURE', 0, 0.8], ['BREAK', 0, 0.5], ['DUB B', 0, 1], ['DEEP', 0, 1.8], ['DEEP 2A', 0, 1.7], ['DEEP 2', 0, 1.7], ['DEEP 3', 0, 1.6], ['OUTRO', 0, 0.6], ['OUTRO', 16, 0.15]] },
+  { path: 'chords.skank.cut',  points: [['INTRO', 0, 0.4], ['INTRO 2', 0, 0.5], ['STRIP', 0, 0.6], ['PRESSURE', 0, 0.9], ['BREAK', 0, 0.5], ['DUB B', 0, 1], ['DEEP', 0, 2], ['DEEP 2A', 0, 1.9], ['DEEP 2', 0, 1.9], ['DEEP 3', 0, 1.8], ['OUTRO', 0, 0.5], ['OUTRO', 16, 0.12]] },
+  { path: 'chords.horns.cut',  points: [['INTRO', 0, 0.4], ['INTRO 2', 0, 0.5], ['STRIP', 0, 0.6], ['PRESSURE', 0, 1.2], ['BREAK', 0, 0.45], ['DUB B', 0, 0.9], ['DEEP', 0, 1.8], ['DEEP 2A', 0, 1.7], ['DEEP 2', 0, 1.7], ['DEEP 3', 0, 1.6], ['OUTRO', 0, 0.5], ['OUTRO', 16, 0.12]] },
+  { path: 'moog.note.cut',     points: [['INTRO', 0, 0.5], ['INTRO 2', 0, 0.6], ['STRIP', 0, 0.7], ['PRESSURE', 0, 1.3], ['BREAK', 0, 0.9], ['DUB B', 0, 1], ['DEEP', 0, 1.7], ['DEEP 2A', 0, 1.6], ['DEEP 2', 0, 1.6], ['DEEP 3', 0, 1.5], ['OUTRO', 0, 0.6], ['OUTRO', 16, 0.2]] },
+  { path: 'moog.arp.cut',      points: [['INTRO', 0, 0.4], ['INTRO 2', 0, 0.5], ['STRIP', 0, 0.6], ['PRESSURE', 0, 1.25], ['BREAK', 0, 1], ['DUB B', 0, 0.8], ['DEEP', 0, 2.2], ['DEEP 2A', 0, 2], ['DEEP 2', 0, 2], ['DEEP 3', 0, 2], ['DEEP 3', 8, 0], ['OUTRO', 16, 0]] },
+  { path: 'moog.arp.pace',     points: [['INTRO', 0, 1], ['STRIP', 0, 1], ['PRESSURE', 0, 1.5], ['PRESSURE', 4, 2], ['PRESSURE', 8, 1], ['DUB B', 0, 1.5], ['DUB B', 4, 2], ['DUB B', 8, 1], ['DEEP', 0, 2], ['DEEP 2A', 0, 2], ['DEEP 2', 0, 2], ['DEEP 3', 0, 2], ['DEEP 3', 8, 1], ['OUTRO', 16, 1]] },
+  { path: 'moog.arp.vol',      points: [['INTRO', 0, 1], ['DEEP 3', 0, 1], ['DEEP 3', 8, 0], ['OUTRO', 16, 0]] },
+  { path: 'moog.arp2.cut',     points: [['INTRO', 0, 0.4], ['DUB B', 0, 0.6], ['DEEP', 0, 2.2], ['DEEP 2A', 0, 2], ['DEEP 2', 0, 2], ['DEEP 3', 0, 2], ['DEEP 3', 8, 0], ['OUTRO', 16, 0]] },
+  { path: 'moog.arp2.vol',     points: [['INTRO', 0, 1], ['DEEP 3', 0, 1], ['DEEP 3', 8, 0], ['OUTRO', 16, 0]] },
+  { path: 'bass.dub.cut',      points: [['INTRO', 0, 0.7], ['STRIP', 0, 0.9], ['PRESSURE', 0, 1], ['BREAK', 0, 0.85], ['DUB B', 0, 1], ['DEEP', 0, 1], ['DEEP 2A', 0, 1], ['DEEP 2', 0, 1], ['DEEP 3', 0, 1], ['OUTRO', 0, 0.85], ['OUTRO', 16, 0.5]] },
+  { path: 'drums.kick.cut',    points: [['INTRO', 0, 0.9], ['STRIP', 0, 1], ['PRESSURE', 0, 1.1], ['BREAK', 0, 0.9], ['DEEP', 0, 1.15], ['DEEP 2A', 0, 1.1], ['DEEP 2', 0, 1.1], ['DEEP 3', 0, 1], ['OUTRO', 0, 1], ['OUTRO', 16, 0.4]] },
+  { path: 'drums.hat.vol',     points: [['INTRO', 0, 1], ['PRESSURE', 0, 0], ['PRESSURE', 8, 1], ['OUTRO', 16, 1]] },
+  { path: 'drums.click.cut',   points: [['INTRO', 0, 0.5], ['PRESSURE', 0, 1.3], ['BREAK', 0, 0.9], ['DEEP', 0, 1.2], ['DEEP 2A', 0, 1.1], ['DEEP 2', 0, 1.1], ['DEEP 3', 0, 1], ['OUTRO', 0, 0.6], ['OUTRO', 16, 0.15]] },
+  { path: 'drums.shaker.cut',  points: [['INTRO', 0, 0.4], ['PRESSURE', 0, 1], ['BREAK', 0, 0.7], ['DEEP', 0, 1.3], ['DEEP 2A', 0, 1.2], ['DEEP 2', 0, 1.2], ['DEEP 3', 0, 1.2], ['OUTRO', 0, 0.6], ['OUTRO', 16, 0.15]] },
+  { path: 'atmos.hiss.cut',    points: [['INTRO', 0, 0.7], ['STRIP', 0, 1], ['PRESSURE', 0, 1.2], ['BREAK', 0, 0.9], ['DEEP', 0, 1.1], ['DEEP 2A', 0, 1.1], ['DEEP 2', 0, 1.1], ['DEEP 3', 0, 1.1], ['OUTRO', 0, 1], ['OUTRO', 16, 0.3]] },
+  { path: 'atmos.air.cut',     points: [['INTRO', 0, 0.6], ['INTRO 2', 0, 0.8], ['STRIP', 0, 0.9], ['PRESSURE', 0, 1.15], ['BREAK', 0, 1.2], ['DUB B', 0, 1], ['DEEP', 0, 1.25], ['DEEP 2A', 0, 1.2], ['DEEP 2', 0, 1.2], ['DEEP 3', 0, 1.2], ['OUTRO', 0, 0.9], ['OUTRO', 16, 0.3]] },
+  { path: 'atmos.field.cut',   points: [['INTRO', 0, 0.5], ['INTRO 2', 0, 0.7], ['STRIP', 0, 0.9], ['PRESSURE', 0, 1.2], ['BREAK', 0, 1], ['DUB B', 0, 1], ['DEEP', 0, 1.3], ['DEEP 2A', 0, 1.2], ['DEEP 2', 0, 1.2], ['DEEP 3', 0, 1.2], ['OUTRO', 0, 0.9], ['OUTRO', 16, 0.2]] },
+  { path: 'percCut',           points: [['INTRO', 0, 0.35], ['INTRO 2', 0, 0.6], ['STRIP', 0, 0.9], ['PRESSURE', 0, 1.4], ['BREAK', 0, 0.8], ['DUB B', 0, 1], ['DEEP', 0, 1.5], ['DEEP 2A', 0, 1.4], ['DEEP 2', 0, 1.4], ['DEEP 3', 0, 1.4], ['OUTRO', 0, 1], ['OUTRO', 16, 0.2]] },
+  { path: 'fx.dub.feedback',   points: [['INTRO', 0, 0.8], ['STRIP', 0, 1], ['PRESSURE', 0, 1.2], ['BREAK', 0, 1], ['DEEP', 0, 1.1], ['DEEP 2A', 0, 1.1], ['DEEP 2', 0, 1.1], ['DEEP 3', 0, 1.1], ['OUTRO', 0, 1], ['OUTRO', 16, 0.6]] },
 ]
 
-const TL_TOTAL = Math.max(...TIMELINE.map((s) => s.at + s.len))
+const TL_TOTAL = TIMELINE.reduce((n, s) => n + s.bars, 0)
+const sectionStart = (name) => {
+  let at = 0
+  for (const s of TIMELINE) {
+    if (s.name === name) return at
+    at += s.bars
+  }
+  return TL_TOTAL
+}
+const autoPoints = (path) => {
+  const pts = AUTOMATION.find((a) => a.path === path)?.points || []
+  return pts.map((p) => p.length >= 3
+    ? [sectionStart(p[0]) + Number(p[1]), Number(p[2])]
+    : [Number(p[0]), Number(p[1])])
+}
 
 const autoCurve = (path) => {
-  const lane = AUTOMATION.find((a) => a.path === path)
-  const pts = lane?.points || []
+  const pts = autoPoints(path)
   if (!pts.length) return pure(1)
   const segs = []
   let pos = 0
@@ -417,11 +430,9 @@ const autoCurve = (path) => {
 const tlCurve = (key) => {
   let last = 0
   const segs = []
-  for (let i = 0; i < TIMELINE.length; i++) {
-    const sec = TIMELINE[i]
+  for (const sec of TIMELINE) {
     if (Object.prototype.hasOwnProperty.call(sec.values, key)) last = sec.values[key]
-    const next = i + 1 < TIMELINE.length ? TIMELINE[i + 1].at : TL_TOTAL
-    if (next - sec.at > 0) segs.push([next - sec.at, pure(last)])
+    if (sec.bars > 0) segs.push([sec.bars, pure(last)])
   }
   return arrange(...segs)
 }
@@ -431,8 +442,10 @@ const songGate = state.fmap((v) => (v === 1 ? 1 : 0))
 const loopGate = state.fmap((v) => (v === 0 ? 1 : 0))
 const holdGate = state.fmap((v) => (v === 2 ? 1 : 0))
 const sectionAt = (bar) => {
+  let at = 0
   for (let i = 0; i < TIMELINE.length; i++) {
-    if (bar < TIMELINE[i].at + TIMELINE[i].len) return i
+    at += TIMELINE[i].bars
+    if (bar < at) return i
   }
   return TIMELINE.length - 1
 }
@@ -451,7 +464,7 @@ const hA = harmonyAuto.fmap((v) => (v === 0 ? 1 : 0))
 const hB = harmonyAuto.fmap((v) => (v === 1 ? 1 : 0))
 
 const autoValueAt = (path, bar) => {
-  const pts = AUTOMATION.find((a) => a.path === path)?.points || []
+  const pts = autoPoints(path)
   if (!pts.length) return 1
   if (bar < pts[0][0]) return 1
   for (let i = 0; i < pts.length - 1; i++) {

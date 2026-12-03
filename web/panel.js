@@ -51,6 +51,7 @@ import { initWavExport } from '/web/wav-export.js';
 import { initSavedTracks } from '/web/saved-tracks.js';
 import { initShare, readSharedCode } from '/web/share.js';
 import { introTrackOrder } from '/web/intro.js';
+import { parseArrangeTrack } from '/web/arrange-parse.js';
 
 const V = await import('/web/vendor/strudel.js');
 const cm = V.cm;
@@ -118,6 +119,24 @@ let sampleRun = 0;
 let sampleLoadedFor = '';
 let warmRun = 0;
 
+// Small Dirt-Samples compatibility layer for imported community tracks that
+// use convenient names (`clap`, `kick`, `snare`, ...) instead of the canonical
+// Dirt keys (`cp`, `bd`, `sd`, ...). Explicit track `samples(...)` still wins;
+// these are only fallback registrations.
+const SAMPLE_ALIASES = {
+  clap: 'cp',
+  kick: 'bd',
+  snare: 'sd',
+  hat: 'hh',
+  openhat: 'ho',
+  ohat: 'ho',
+  crash: 'cr',
+  cowbell: 'cb',
+  tom: 'mt',
+  lowtom: 'lt',
+  hightom: 'ht',
+};
+
 function currentTrackSource() {
   const raw = globalThis.strudelMirror?.editor?.state?.doc?.toString?.() ?? code ?? '';
   return raw.replace(/^\s*\/\/.*$/gm, '');
@@ -127,6 +146,7 @@ async function collectSampleUrls(src, isCurrent = () => true) {
   const mapUrls = [...new Set([
     'https://strudel.b-cdn.net/uzu-drumkit.json',
     'https://strudel.b-cdn.net/tidal-drum-machines.json',
+    'https://raw.githubusercontent.com/tidalcycles/Dirt-Samples/master/strudel.json',
     ...[...src.matchAll(/\bsamples\(\s*['"]([^'"]+)['"]/g)].map((m) => m[1]),
   ])];
   // `bubo:` is an engine alias: samples() rewrites it to a GitHub map before
@@ -167,7 +187,12 @@ async function collectSampleUrls(src, isCurrent = () => true) {
     const [baseName, variant] = raw.split(':');
     const tail = src.slice(m.index + m[0].length, m.index + m[0].length + 300);
     const bank = /\.bank\(\s*['"]([^'"]+)['"]\s*\)/.exec(tail)?.[1];
-    const key = bank && maps.has(`${bank}_${baseName}`) ? `${bank}_${baseName}` : baseName;
+    let key = bank && maps.has(`${bank}_${baseName}`) ? `${bank}_${baseName}` : baseName;
+    if (!maps.has(key)) {
+      const alias = SAMPLE_ALIASES[baseName.toLowerCase()];
+      if (!alias) continue;
+      key = bank && maps.has(`${bank}_${alias}`) ? `${bank}_${alias}` : alias;
+    }
     if (!maps.has(key)) continue;
     const idxs = new Set();
     if (variant !== undefined && /^\d+$/.test(variant)) idxs.add(Number(variant));
@@ -186,6 +211,21 @@ async function collectSampleUrls(src, isCurrent = () => true) {
     }
   }
   return urls;
+}
+
+// Register the alias keys in Strudel's sample registry, reusing the Dirt-Samples
+// files. Only fallbacks: a track's own samples(...) call runs later and wins.
+async function registerSampleAliases() {
+  try {
+    const [dirt, base] = await wa.fetchSampleMap('github:tidalcycles/dirt-samples');
+    const map = {};
+    for (const [alias, key] of Object.entries(SAMPLE_ALIASES)) {
+      if (dirt?.[key]) map[alias] = dirt[key];
+    }
+    if (Object.keys(map).length) await wa.samples(map, base);
+  } catch (e) {
+    console.warn('sample aliases failed', e);
+  }
 }
 
 let sampleProgTimer = null;
@@ -919,8 +959,10 @@ const fmt = (x) => {
 };
 
 let knobs = []; // { idx, path, name, anchor, min, max, step, value }
-let timeline = []; // @timeline sections: { at, length, name, values }
-let automation = []; // const AUTOMATION = [{ path, points: [[bar, value], ...] }]
+let timeline = []; // sections: { at, length, name, values }
+let importedArrange = null; // read-only result of parseArrangeTrack(src)
+let timelineReadOnly = false; // true when the form comes from arrange(...)
+let automation = []; // const AUTOMATION = [{ path, points, anchors }]
 let timelineSel = -1;
 let timelineTimer = null;
 let timelineBar = 0;
@@ -1075,7 +1117,10 @@ function buildKnobs() {
   padNames = scanPadNames(src);
   muteNames = scanMuteNames(src);
   instrumentMutes = scanInstrumentMutes(src);
-  timeline = scanTimeline(src);
+  const explicitTimeline = scanTimelineLiteral(src);
+  importedArrange = explicitTimeline.length ? null : parseArrangeTrack(src);
+  timeline = explicitTimeline.length ? explicitTimeline : (importedArrange?.timeline || []);
+  timelineReadOnly = !explicitTimeline.length && !!importedArrange;
   rebuildPhraseMap(src);
   automation = scanAutomation(src);
   timelineLines = scanTimelineLines(src);
@@ -1167,10 +1212,13 @@ function render() {
   renderSwitches(switches);
   renderPads(pads);
   renderMutes(mutes);
+  renderImported();
   renderMixer(groups);
   renderTone(groups);
 
-  $('mixCount').textContent = `${[...groups.values()].reduce((a, m) => a + m.size, 0)} inst`;
+  $('mixCount').textContent = timelineReadOnly && importedArrange
+    ? `${importedArrange.instruments.length} imported`
+    : `${[...groups.values()].reduce((a, m) => a + m.size, 0)} inst`;
   $('toneCount').textContent = `${groups.size} groups`;
   applyMixerState();
 }
@@ -1400,8 +1448,7 @@ function formatTimelineLiteral() {
   const lines = ['['];
   for (const sec of timeline) {
     lines.push('  {');
-    lines.push(`    at: ${sec.at},`);
-    lines.push(`    len: ${sec.length},`);
+    lines.push(`    bars: ${sec.length},`);
     lines.push(`    name: ${tlQuote(sec.name)},`);
     const vals = Object.entries(sec.values || {})
       .map(([k, v]) => `${k}: ${v}`)
@@ -1413,7 +1460,9 @@ function formatTimelineLiteral() {
   return lines.join('\n');
 }
 
-function scanTimeline(src) {
+// DEPRECATED: the old { at, len } form is read-only fallback support.
+// New tracks use { bars } and let `at` be derived; the panel writes only bars.
+function scanTimelineLiteral(src) {
   let arr = null;
   const lit = timelineLiteral(src);
   if (lit) {
@@ -1429,14 +1478,32 @@ function scanTimeline(src) {
     }
   }
   if (!Array.isArray(arr)) return [];
+  let at = 0;
   return arr
-    .filter((s) => s && Number.isFinite(Number(s.at)))
-    .map((s) => ({
-      at: Math.max(0, Number(s.at) || 0),
-      length: Math.max(1, Number(s.len ?? s.length) || 8),
-      name: String(s.name || 'section'),
-      values: s.values && typeof s.values === 'object' ? s.values : {},
-    }));
+    .filter((s) => s && (
+      Number.isFinite(Number(s.at)) ||
+      Number.isFinite(Number(s.bars ?? s.len ?? s.length))
+    ))
+    .map((s) => {
+      const length = Math.max(1, Number(s.bars ?? s.len ?? s.length) || 8);
+      const hasAt = Number.isFinite(Number(s.at));
+      const start = hasAt ? Math.max(0, Number(s.at) || 0) : at;
+      at = start + length;
+      return {
+        at: start,
+        length,
+        name: String(s.name || 'section'),
+        values: s.values && typeof s.values === 'object' ? s.values : {},
+      };
+    });
+}
+
+// Declarative TIMELINE first; otherwise import a plain arrange(...) track
+// read-only through the separate parser module.
+function scanTimeline(src) {
+  const explicit = scanTimelineLiteral(src);
+  if (explicit.length) return explicit;
+  return parseArrangeTrack(src)?.timeline || [];
 }
 
 const tlTotal = () => Math.max(8, ...timeline.map((s) => s.at + s.length));
@@ -1492,6 +1559,11 @@ function seekTimeline(bar) {
 function renderTimeline() {
   const root = $('timeline');
   if (!root) return;
+  root.dataset.readonly = timelineReadOnly ? '1' : '';
+  const add = $('tlAdd');
+  const apply = $('tlApply');
+  if (add) add.style.display = timelineReadOnly ? 'none' : '';
+  if (apply) apply.style.display = timelineReadOnly ? 'none' : '';
   const total = tlTotal();
   const ruler = $('tlRuler');
   ruler.innerHTML = '';
@@ -1512,7 +1584,7 @@ function renderTimeline() {
     b.className = 'tl-block' + (i === timelineSel ? ' sel' : '') + (i === held ? ' hold' : '');
     b.style.left = `${(sec.at / total) * 100}%`;
     b.style.width = `${Math.max(1.5, (sec.length / total) * 100)}%`;
-    b.title = `${sec.name} · bars ${sec.at}–${sec.at + sec.length}`;
+    b.title = `${sec.name} · bars ${sec.at}–${sec.at + sec.length}${timelineReadOnly ? ' · imported arrange' : ''}`;
     const nm = document.createElement('span');
     nm.className = 'nm';
     nm.textContent = sec.name;
@@ -1529,6 +1601,7 @@ function renderTimeline() {
         setSceneStatus(`hold: ${sec.name} @${sec.at}`);
       }
       renderTimeline();
+      if (timelineReadOnly) return;
       scrollEditorToLine(timelineLines[i]);
       if (panelFeature('sectionDetails')) openSectionEditor(i);
     });
@@ -1536,6 +1609,7 @@ function renderTimeline() {
     b.addEventListener('dblclick', (e) => {
       e.stopPropagation();
       e.preventDefault();
+      if (timelineReadOnly) return;
       const pk = playKnob();
       if (!pk) return;
       if (!inHold()) setKnob(pk, transportMax());
@@ -1552,18 +1626,26 @@ function renderTimeline() {
 }
 
 function commitTimeline() {
+  if (timelineReadOnly) return;
   const sel = timeline[timelineSel];
   reflowTimeline();
   timelineSel = sel ? timeline.indexOf(sel) : -1;
   writeTimeline();
+  // Anchors are resolved in the document; re-read them against the new starts
+  // so the automation dots move with a section-length edit before APPLY.
+  const src = mirror?.editor?.state?.doc?.toString?.() || '';
+  if (src) {
+    automation = scanAutomation(src);
+    automationLines = scanAutomationLines(src, automation);
+    renderAutomation();
+  }
   renderTimeline();
 }
 
 function writeTimeline() {
-  if (!mirror) return;
+  if (!mirror || timelineReadOnly) return;
   const data = timeline.map((s) => ({
-    at: s.at,
-    len: s.length,
+    bars: s.length,
     name: s.name,
     values: s.values,
   }));
@@ -1588,6 +1670,7 @@ function writeTimeline() {
 }
 
 function addTimelineSection() {
+  if (timelineReadOnly) return;
   const end = timeline.length ? Math.max(...timeline.map((s) => s.at + s.length)) : 0;
   const at = Math.max(end, Math.floor(timelineBar));
   timeline.push({ at, length: 8, name: `SEC ${timeline.length + 1}`, values: {} });
@@ -1626,6 +1709,15 @@ function automationLiteral(src) {
   return null;
 }
 
+function timelineSectionStart(name) {
+  let at = 0;
+  for (const s of timeline) {
+    if (s.name === name) return at;
+    at += s.length;
+  }
+  return null;
+}
+
 function scanAutomation(src) {
   const json = automationLiteral(src);
   if (!json) return [];
@@ -1634,14 +1726,30 @@ function scanAutomation(src) {
   if (!Array.isArray(arr)) return [];
   return arr
     .filter((a) => a && typeof a.path === 'string' && Array.isArray(a.points))
-    .map((a) => ({
-      path: a.path,
-      points: a.points
-        .filter((p) => Array.isArray(p) && p.length >= 2)
-        .map((p) => [Number(p[0]), Number(p[1])])
-        .filter((p) => Number.isFinite(p[0]) && Number.isFinite(p[1]))
-        .sort((x, y) => x[0] - y[0]),
-    }))
+    .map((a) => {
+      const raw = [];
+      for (const p of a.points) {
+        if (!Array.isArray(p)) continue;
+        if (typeof p[0] === 'string' && p.length >= 3) {
+          const start = timelineSectionStart(p[0]);
+          const offset = Number(p[1]);
+          const value = Number(p[2]);
+          if (start == null || !Number.isFinite(offset) || !Number.isFinite(value)) continue;
+          raw.push({ bar: start + offset, value, anchor: { section: p[0], offset } });
+        } else if (p.length >= 2) {
+          const bar = Number(p[0]);
+          const value = Number(p[1]);
+          if (!Number.isFinite(bar) || !Number.isFinite(value)) continue;
+          raw.push({ bar, value, anchor: null });
+        }
+      }
+      raw.sort((x, y) => x.bar - y.bar);
+      return {
+        path: a.path,
+        points: raw.map((x) => [x.bar, x.value]),
+        anchors: raw.map((x) => x.anchor),
+      };
+    })
     .filter((a) => a.points.length > 0);
 }
 
@@ -1720,7 +1828,9 @@ function renderAutomation() {
       const dot = document.createElement('span');
       dot.className = 'dot';
       dot.style.left = ((Math.max(0, Math.min(total, at)) / total) * 100) + '%';
-      dot.title = `bar ${at}: ×${fmt(v)} — click to edit`;
+      const anchor = a.anchors?.[pi];
+      const where = anchor ? ` (${anchor.section} +${fmt(anchor.offset)})` : '';
+      dot.title = `bar ${at}${where}: ×${fmt(v)} — click to edit`;
       dot.addEventListener('click', (e) => {
         e.stopPropagation();
         scrollEditorToLine(automationLines[i]);
@@ -1858,6 +1968,35 @@ async function commitAutomationChange() {
   }
 }
 
+function autoAnchorForBar(bar) {
+  let at = 0;
+  for (let i = 0; i < timeline.length; i++) {
+    const end = at + timeline[i].length;
+    if (bar >= at && bar < end) return { section: timeline[i].name, offset: bar - at };
+    if (bar === end && i === timeline.length - 1) {
+      return { section: timeline[i].name, offset: timeline[i].length };
+    }
+    at = end;
+  }
+  return null;
+}
+
+function setAutoPoint(a, idx, bar, value) {
+  if (!Array.isArray(a.anchors)) a.anchors = a.points.map(() => null);
+  const point = [bar, value];
+  const anchor = autoAnchorForBar(bar);
+  if (idx >= 0) {
+    a.points[idx] = point;
+    a.anchors[idx] = anchor;
+  } else {
+    a.points.push(point);
+    a.anchors.push(anchor);
+  }
+  const order = a.points.map((_, i) => i).sort((i, j) => a.points[i][0] - a.points[j][0]);
+  a.points = order.map((i) => a.points[i]);
+  a.anchors = order.map((i) => a.anchors[i]);
+}
+
 function saveAutoPoint() {
   if (!autoPopEdit) return;
   const { i, idx } = autoPopEdit;
@@ -1870,14 +2009,17 @@ function saveAutoPoint() {
   // bar already used by another point → overwrite that one instead of duplicating
   const dup = a.points.findIndex((p, pi) => pi !== idx && p[0] === at);
   if (dup >= 0) {
-    a.points[dup] = [at, value];
-    if (idx >= 0) a.points.splice(idx, 1);
+    if (idx >= 0) {
+      a.points.splice(idx, 1);
+      a.anchors.splice(idx, 1);
+    }
+    const target = a.points.findIndex((p) => p[0] === at);
+    setAutoPoint(a, target, at, value);
   } else if (idx >= 0) {
-    a.points[idx] = [at, value];
+    setAutoPoint(a, idx, at, value);
   } else {
-    a.points.push([at, value]);
+    setAutoPoint(a, -1, at, value);
   }
-  a.points.sort((x, y) => x[0] - y[0]);
   commitAutomationChange();
   closeAutoPopover();
 }
@@ -1888,6 +2030,7 @@ function deleteAutoPoint() {
   const a = automation[i];
   if (!a || idx < 0) return;
   a.points.splice(idx, 1);
+  a.anchors?.splice(idx, 1);
   if (!a.points.length) automation.splice(i, 1);
   commitAutomationChange();
   closeAutoPopover();
@@ -1927,7 +2070,12 @@ function autoQuote(v) {
 function formatAutomationLiteral() {
   const lines = ['['];
   for (const a of automation) {
-    const pts = a.points.map(([at, v]) => `[${at}, ${fmt(v)}]`).join(', ');
+    const pts = a.points.map(([at, v], pi) => {
+      const anchor = a.anchors?.[pi];
+      return anchor
+        ? `[${autoQuote(anchor.section)}, ${fmt(anchor.offset)}, ${fmt(v)}]`
+        : `[${fmt(at)}, ${fmt(v)}]`;
+    }).join(', ');
     lines.push(`  { path: ${autoQuote(a.path)}, points: [${pts}] },`);
   }
   lines.push(']');
@@ -1958,7 +2106,7 @@ function lineAtSourcePos(src, pos) {
 function scanTimelineLines(src) {
   const lit = timelineLiteral(src);
   if (!lit) return [];
-  const re = /\{\s*at:/g;
+  const re = /\{\s*(?:bars|at)\s*:/g;
   re.lastIndex = lit.start;
   const out = [];
   let m;
@@ -2298,6 +2446,40 @@ function applyValues(values, label = 'scene') {
   renderScenes();
   setSceneStatus(`${label}: ${pairs.length}/${entries.length} values`);
   return pairs.length;
+}
+
+function renderImported() {
+  const root = $('imported');
+  if (!root) return;
+  if (!importedArrange || !timelineReadOnly) {
+    root.hidden = true;
+    root.innerHTML = '';
+    return;
+  }
+  root.hidden = false;
+  root.innerHTML = '';
+  const head = document.createElement('div');
+  head.className = 'gl';
+  head.textContent = 'Imported arrangement';
+  const n = document.createElement('span');
+  n.className = 'n';
+  n.textContent = `${importedArrange.timeline.length} sections · ${importedArrange.total} bars · read-only`;
+  head.appendChild(n);
+  const list = document.createElement('div');
+  list.className = 'insts';
+  for (const inst of importedArrange.instruments) {
+    const el = document.createElement('span');
+    el.className = 'inst';
+    el.textContent = inst.name;
+    if (inst.sample && inst.sample !== inst.name) {
+      const small = document.createElement('small');
+      small.textContent = inst.sample;
+      el.appendChild(small);
+    }
+    el.title = inst.sample ? `${inst.name} · sample ${inst.sample}` : inst.name;
+    list.appendChild(el);
+  }
+  root.append(head, list);
 }
 
 function renderMixer(groups) {
@@ -2830,11 +3012,13 @@ function showTrackInfo(p, src) {
   $('trackPath').textContent = trackName(p) + '.js';
   const codeBpm = /const\s+BPM\s*=\s*(\d+(?:\.\d+)?)/.exec(src);
   const commentBpm = info.bpm.match(/\d+(?:\.\d+)?/);
-  const bpm = commentBpm ? Number(commentBpm[0]) : (codeBpm ? Number(codeBpm[1]) : 0);
+  const importedBpm = commentBpm || codeBpm ? null : parseArrangeTrack(src)?.bpm;
+  const bpm = commentBpm ? Number(commentBpm[0]) : (codeBpm ? Number(codeBpm[1]) : (importedBpm || 0));
   const parts = [];
   if (info.style) parts.push(info.style);
   if (info.bpm) parts.push(info.bpm);
   else if (codeBpm) parts.push(`${codeBpm[1]} BPM`);
+  else if (importedBpm) parts.push(`${Math.round(importedBpm)} BPM`);
   const dur = trackDuration(src, bpm);
   if (dur) parts.push(dur);
   $('sub').textContent = parts.join(' · ');
@@ -3135,6 +3319,7 @@ async function boot() {
           tag: 'drum-machines',
         }),
       ]);
+      await registerSampleAliases();
       await wa.aliasBank(`${CDN}/tidal-drum-machines-alias.json`);
     },
     // Ctrl+Enter / Ctrl+. are handled by @strudel/codemirror itself and never

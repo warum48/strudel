@@ -44,24 +44,36 @@ const { drums, keys, fx } = instruments
 // ── form: INTRO (8) → VERSE (8) ──────────────────────────────────
 // pad = 0 in the first section, 1 from the second; drums + arp the whole time.
 const TIMELINE = [
-  { at: 0, len: 8, name: 'INTRO', values: { kick: 1, hat: 1, arp: 1, pad: 0 } },
-  { at: 8, len: 8, name: 'VERSE', values: { kick: 1, hat: 1, arp: 1, pad: 1 } },
+  { bars: 8, name: 'INTRO', values: { kick: 1, hat: 1, arp: 1, pad: 0 } },
+  { bars: 8, name: 'VERSE', values: { kick: 1, hat: 1, arp: 1, pad: 1 } },
 ]
 
 // ── automation: arp cutoff stays at ×1, then rises to ×2 at bar 8 ─
 const AUTOMATION = [
-  { path: 'keys.arp.cut', points: [[0, 1], [8, 1], [12, 2]] },
+  { path: 'keys.arp.cut', points: [['INTRO', 0, 1], ['VERSE', 0, 1], ['VERSE', 4, 2]] },
 ]
 
-const TL_TOTAL = Math.max(...TIMELINE.map((s) => s.at + s.len))
+const TL_TOTAL = TIMELINE.reduce((n, s) => n + s.bars, 0)
+const sectionStart = (name) => {
+  let at = 0
+  for (const s of TIMELINE) {
+    if (s.name === name) return at
+    at += s.bars
+  }
+  return TL_TOTAL
+}
+const autoPoints = (path) => {
+  const pts = AUTOMATION.find((a) => a.path === path)?.points || []
+  return pts.map((p) => p.length >= 3
+    ? [sectionStart(p[0]) + Number(p[1]), Number(p[2])]
+    : [Number(p[0]), Number(p[1])])
+}
 const tlCurve = (key) => {
   let last = 0
   const segs = []
-  for (let i = 0; i < TIMELINE.length; i++) {
-    const sec = TIMELINE[i]
+  for (const sec of TIMELINE) {
     if (Object.prototype.hasOwnProperty.call(sec.values, key)) last = sec.values[key]
-    const next = i + 1 < TIMELINE.length ? TIMELINE[i + 1].at : TL_TOTAL
-    if (next - sec.at > 0) segs.push([next - sec.at, pure(last)])
+    if (sec.bars > 0) segs.push([sec.bars, pure(last)])
   }
   return arrange(...segs)
 }
@@ -70,8 +82,10 @@ const songGate = state.fmap((v) => (v === 1 ? 1 : 0))
 const loopGate = state.fmap((v) => (v === 0 ? 1 : 0))
 const holdGate = state.fmap((v) => (v === 2 ? 1 : 0))
 const sectionAt = (bar) => {
+  let at = 0
   for (let i = 0; i < TIMELINE.length; i++) {
-    if (bar < TIMELINE[i].at + TIMELINE[i].len) return i
+    at += TIMELINE[i].bars
+    if (bar < at) return i
   }
   return TIMELINE.length - 1
 }
@@ -83,8 +97,7 @@ const tlOr = (key, loopLevel = pure(1)) =>
 const gateOf = (key) => tlOr(key).fmap((v) => v > 0.001)
 
 const autoCurve = (path) => {
-  const lane = AUTOMATION.find((a) => a.path === path)
-  const pts = lane?.points || []
+  const pts = autoPoints(path)
   if (!pts.length) return pure(1)
   const segs = []
   let pos = 0
@@ -99,7 +112,7 @@ const autoCurve = (path) => {
   return arrange(...segs)
 }
 const autoValueAt = (path, bar) => {
-  const pts = AUTOMATION.find((a) => a.path === path)?.points || []
+  const pts = autoPoints(path)
   if (!pts.length) return 1
   if (bar < pts[0][0]) return 1
   for (let i = 0; i < pts.length - 1; i++) {

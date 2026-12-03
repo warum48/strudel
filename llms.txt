@@ -60,8 +60,13 @@ menu), `#menuBtn` (mobile track dropdown), `#wavRun`, `#savedSave`, `#shareMake`
 `setcpm(BPM/4)` → optional `samples({...})` → `const UI` (transport/switches) →
 `const instruments` (mixer tree of `slider(...)`) → `const TIMELINE` →
 `const AUTOMATION` → helper functions (`tlCurve`, `tlOr`, `gateOf`, `autoCurve`,
-`autoAt`) → `$:` lanes. See `/docs/prompt-track.en.md` for the full standard and
+`autoAt`) → `$:` lanes. `TIMELINE` sections use `{ bars, name, values }`
+(the old `{ at, len }` form is deprecated but still read). See
+`/docs/prompt-track.en.md` for the full standard and
 `/tracks/_selected/new-track.js` for a tiny two-section starter.
+
+Plain `arrange([bars, pattern], ...)` tracks need no conversion: the panel
+imports them read-only (`/docs/ARRANGE-PARSER.md`).
 
 ## Hosts
 

@@ -180,29 +180,42 @@ const instruments = {
 const { atmos, drums, bass, chords, moog, fx } = instruments
 
 const TIMELINE = [
-  { at: 0,   len: 8,  name: 'INTRO',  values: { hiss: 1, air: 1, field: 1, kick: 0, snare: 0, hat: 0, open: 0, rim: 0, shaker: 0, click: 0, sub: 0, growl: 0, pad: 1, stab: 0, moogNote: 1, moogArp: 0, mode: 0, harmony: 0  } },
-  { at: 8,   len: 8,  name: 'INTRO 2',values: { hiss: 1, air: 1, field: 1, kick: 0, snare: 0, hat: 0, open: 0, rim: 0, shaker: 0, click: 0, sub: 0, growl: 0, pad: 1, stab: 1, moogNote: 1, moogArp: 0, mode: 0, harmony: 0  } },
-  { at: 16,  len: 16, name: 'A',      values: { hiss: 1, air: 1, field: 1, kick: 1, snare: 1, hat: 0, open: 0, rim: 1, shaker: 0, click: 0, sub: 1, growl: 0, pad: 1, stab: 1, moogNote: 1, moogArp: 0, mode: 0, harmony: 0  } },
-  { at: 32,  len: 8,  name: 'BUILD',  values: { hiss: 1, air: 1, field: 1, kick: 1, snare: 1, hat: 1, open: 0, rim: 1, shaker: 0, click: 1, sub: 1, growl: 1, pad: 1, stab: 1, moogNote: 1, moogArp: 1, mode: 0, harmony: 0  } },
-  { at: 40,  len: 16, name: 'MAIN 1', values: { hiss: 1, air: 1, field: 1, kick: 1, snare: 1, hat: 1, open: 1, rim: 1, shaker: 1, click: 0, sub: 1, growl: 1, pad: 1, stab: 1, moogNote: 1, moogArp: 1, mode: 0, harmony: 0  } },
-  { at: 56,  len: 16, name: 'BREAK',  values: { hiss: 1, air: 1, field: 1, kick: 0, snare: 0, hat: 1, open: 1, rim: 0, shaker: 1, click: 1, sub: 1, growl: 0, pad: 1, stab: 1, moogNote: 1, moogArp: 1, mode: 3, harmony: 1  } },
-  { at: 72,  len: 24, name: 'MAIN 2', values: { hiss: 1, air: 1, field: 1, kick: 1, snare: 1, hat: 1, open: 1, rim: 1, shaker: 1, click: 0, sub: 1, growl: 1, pad: 1, stab: 1, moogNote: 1, moogArp: 1, mode: 2, harmony: 0  } },
-  { at: 96,  len: 16, name: 'OUTRO',  values: { hiss: 1, air: 1, field: 1, kick: 0, snare: 0, hat: 0, open: 0, rim: 0, shaker: 0, click: 0, sub: 0, growl: 1, pad: 1, stab: 1, moogNote: 1, moogArp: 1, mode: 0, harmony: 1  } },
+  { bars: 8, name: 'INTRO', values: { hiss: 1, air: 1, field: 1, kick: 0, snare: 0, hat: 0, open: 0, rim: 0, shaker: 0, click: 0, sub: 0, growl: 0, pad: 1, stab: 0, moogNote: 1, moogArp: 0, mode: 0, harmony: 0 } },
+  { bars: 8, name: 'INTRO 2', values: { hiss: 1, air: 1, field: 1, kick: 0, snare: 0, hat: 0, open: 0, rim: 0, shaker: 0, click: 0, sub: 0, growl: 0, pad: 1, stab: 1, moogNote: 1, moogArp: 0, mode: 0, harmony: 0 } },
+  { bars: 16, name: 'A', values: { hiss: 1, air: 1, field: 1, kick: 1, snare: 1, hat: 0, open: 0, rim: 1, shaker: 0, click: 0, sub: 1, growl: 0, pad: 1, stab: 1, moogNote: 1, moogArp: 0, mode: 0, harmony: 0 } },
+  { bars: 8, name: 'BUILD', values: { hiss: 1, air: 1, field: 1, kick: 1, snare: 1, hat: 1, open: 0, rim: 1, shaker: 0, click: 1, sub: 1, growl: 1, pad: 1, stab: 1, moogNote: 1, moogArp: 1, mode: 0, harmony: 0 } },
+  { bars: 16, name: 'MAIN 1', values: { hiss: 1, air: 1, field: 1, kick: 1, snare: 1, hat: 1, open: 1, rim: 1, shaker: 1, click: 0, sub: 1, growl: 1, pad: 1, stab: 1, moogNote: 1, moogArp: 1, mode: 0, harmony: 0 } },
+  { bars: 16, name: 'BREAK', values: { hiss: 1, air: 1, field: 1, kick: 0, snare: 0, hat: 1, open: 1, rim: 0, shaker: 1, click: 1, sub: 1, growl: 0, pad: 1, stab: 1, moogNote: 1, moogArp: 1, mode: 3, harmony: 1 } },
+  { bars: 24, name: 'MAIN 2', values: { hiss: 1, air: 1, field: 1, kick: 1, snare: 1, hat: 1, open: 1, rim: 1, shaker: 1, click: 0, sub: 1, growl: 1, pad: 1, stab: 1, moogNote: 1, moogArp: 1, mode: 2, harmony: 0 } },
+  { bars: 16, name: 'OUTRO', values: { hiss: 1, air: 1, field: 1, kick: 0, snare: 0, hat: 0, open: 0, rim: 0, shaker: 0, click: 0, sub: 0, growl: 1, pad: 1, stab: 1, moogNote: 1, moogArp: 1, mode: 0, harmony: 1 } },
 ]
 
 const AUTOMATION = [
-  { path: 'chords.pad.cut', points: [[0, 0.5], [16, 0.7], [40, 1], [56, 1.2], [72, 0.8], [96, 1.3], [112, 0.2]] },
-  { path: 'chords.stab.cut', points: [[32, 0.6], [40, 1], [56, 1.2], [72, 0.7], [80, 3.7], [96, 1.2], [112, 0.2]] },
-  { path: 'bass.growl.cut', points: [[32, 0.5], [40, 0.9], [56, 1.2], [72, 0.7], [96, .8], [112, 0]] },
-  { path: 'moog.note.cut',  points: [[0, 0.7], [16, 1], [56, 1.3], [72, 0.8], [82, 2.8], [96, .8], [112, 0]] },
-  { path: 'moog.arp.cut',   points: [[32, 0.6], [40, 1], [56, .8], [60, 1.9], [72, 0.7], [82, 1.2], [96, .2], [112, 0]] },
-  { path: 'moog.arp.pace',  points: [[48, 1], [49, 4], [51, 4], [52, 1], [58, 1], [59, 4], [61, 4], [62, 1], [68, 1], [69, 4], [71, 4], [72, 1], [78, 1], [79, 4], [81, 4], [82, 1], [88, 1], [89, 4], [91, 4], [92, 1]] },
-  { path: 'atmos.field.cut', points: [[0, 0.7], [40, 1], [56, 1.2], [72, 1], [96, 0.4], [112, 0.2]] },
+  { path: 'chords.pad.cut', points: [['INTRO', 0, 0.5], ['A', 0, 0.7], ['MAIN 1', 0, 1], ['BREAK', 0, 1.2], ['MAIN 2', 0, 0.8], ['OUTRO', 0, 1.3], ['OUTRO', 16, 0.2]] },
+  { path: 'chords.stab.cut', points: [['BUILD', 0, 0.6], ['MAIN 1', 0, 1], ['BREAK', 0, 1.2], ['MAIN 2', 0, 0.7], ['MAIN 2', 8, 3.7], ['OUTRO', 0, 1.2], ['OUTRO', 16, 0.2]] },
+  { path: 'bass.growl.cut', points: [['BUILD', 0, 0.5], ['MAIN 1', 0, 0.9], ['BREAK', 0, 1.2], ['MAIN 2', 0, 0.7], ['OUTRO', 0, 0.8], ['OUTRO', 16, 0]] },
+  { path: 'moog.note.cut',  points: [['INTRO', 0, 0.7], ['A', 0, 1], ['BREAK', 0, 1.3], ['MAIN 2', 0, 0.8], ['MAIN 2', 10, 2.8], ['OUTRO', 0, 0.8], ['OUTRO', 16, 0]] },
+  { path: 'moog.arp.cut',   points: [['BUILD', 0, 0.6], ['MAIN 1', 0, 1], ['BREAK', 0, 0.8], ['BREAK', 4, 1.9], ['MAIN 2', 0, 0.7], ['MAIN 2', 10, 1.2], ['OUTRO', 0, 0.2], ['OUTRO', 16, 0]] },
+  { path: 'moog.arp.pace',  points: [['MAIN 1', 8, 1], ['MAIN 1', 9, 4], ['MAIN 1', 11, 4], ['MAIN 1', 12, 1], ['BREAK', 2, 1], ['BREAK', 3, 4], ['BREAK', 5, 4], ['BREAK', 6, 1], ['BREAK', 12, 1], ['BREAK', 13, 4], ['BREAK', 15, 4], ['MAIN 2', 0, 1], ['MAIN 2', 6, 1], ['MAIN 2', 7, 4], ['MAIN 2', 9, 4], ['MAIN 2', 10, 1], ['MAIN 2', 16, 1], ['MAIN 2', 17, 4], ['MAIN 2', 19, 4], ['MAIN 2', 20, 1]] },
+  { path: 'atmos.field.cut', points: [['INTRO', 0, 0.7], ['MAIN 1', 0, 1], ['BREAK', 0, 1.2], ['MAIN 2', 0, 1], ['OUTRO', 0, 0.4], ['OUTRO', 16, 0.2]] },
 ]
-const TL_TOTAL = Math.max(...TIMELINE.map((s) => s.at + s.len))
+const TL_TOTAL = TIMELINE.reduce((n, s) => n + s.bars, 0)
+const sectionStart = (name) => {
+  let at = 0
+  for (const s of TIMELINE) {
+    if (s.name === name) return at
+    at += s.bars
+  }
+  return TL_TOTAL
+}
+const autoPoints = (path) => {
+  const pts = AUTOMATION.find((a) => a.path === path)?.points || []
+  return pts.map((p) => p.length >= 3
+    ? [sectionStart(p[0]) + Number(p[1]), Number(p[2])]
+    : [Number(p[0]), Number(p[1])])
+}
 const autoCurve = (path) => {
-  const lane = AUTOMATION.find((a) => a.path === path)
-  const pts = lane?.points || []
+  const pts = autoPoints(path)
   if (!pts.length) return pure(1)
   const segs = []
   let pos = 0
@@ -219,11 +232,9 @@ const autoCurve = (path) => {
 const tlCurve = (key) => {
   let last = 0
   const segs = []
-  for (let i = 0; i < TIMELINE.length; i++) {
-    const sec = TIMELINE[i]
+  for (const sec of TIMELINE) {
     if (Object.prototype.hasOwnProperty.call(sec.values, key)) last = sec.values[key]
-    const next = i + 1 < TIMELINE.length ? TIMELINE[i + 1].at : TL_TOTAL
-    if (next - sec.at > 0) segs.push([next - sec.at, pure(last)])
+    if (sec.bars > 0) segs.push([sec.bars, pure(last)])
   }
   return arrange(...segs)
 }
@@ -232,8 +243,10 @@ const songGate = state.fmap((v) => (v === 1 ? 1 : 0))
 const loopGate = state.fmap((v) => (v === 0 ? 1 : 0))
 const holdGate = state.fmap((v) => (v === 2 ? 1 : 0))
 const sectionAt = (bar) => {
+  let at = 0
   for (let i = 0; i < TIMELINE.length; i++) {
-    if (bar < TIMELINE[i].at + TIMELINE[i].len) return i
+    at += TIMELINE[i].bars
+    if (bar < at) return i
   }
   return TIMELINE.length - 1
 }
@@ -249,7 +262,7 @@ const harmonyAuto = autoSwitch('harmony', harmony)
 const hA = harmonyAuto.fmap((v) => (v === 0 ? 1 : 0))
 const hB = harmonyAuto.fmap((v) => (v === 1 ? 1 : 0))
 const autoValueAt = (path, bar) => {
-  const pts = AUTOMATION.find((a) => a.path === path)?.points || []
+  const pts = autoPoints(path)
   if (!pts.length) return 1
   if (bar < pts[0][0]) return 1
   for (let i = 0; i < pts.length - 1; i++) {

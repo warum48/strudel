@@ -238,25 +238,24 @@ kick: {
 <h3>5. Timeline</h3>
 <p>
   The timeline is optional. It is shown when the track contains a literal
-  <code>const TIMELINE = [...]</code>. Sections are contiguous, measured in bars,
-  and <code>values</code> are multipliers applied to gains (or to any parameter
-  you choose).
+  <code>const TIMELINE = [...]</code>. Sections are contiguous, measured in
+  <code>bars</code>; <code>at</code> is derived. (The old <code>{ at, len }</code>
+  form is deprecated but still read.) <code>values</code> are multipliers
+  applied to gains (or to any parameter you choose).
 </p>
 <pre><code>const TIMELINE = [
-  { at: 0,  len: 8,  name: 'INTRO', values: { kick: 1, bass: 0, pad: 1 } },
-  { at: 8,  len: 16, name: 'DROP',  values: { kick: 1, bass: 1, pad: 1 } },
-  { at: 24, len: 8,  name: 'OUTRO', values: { kick: 0, bass: 0, pad: 1 } },
+  { bars: 8,  name: 'INTRO', values: { kick: 1, bass: 0, pad: 1 } },
+  { bars: 16, name: 'DROP',  values: { kick: 1, bass: 1, pad: 1 } },
+  { bars: 8,  name: 'OUTRO', values: { kick: 0, bass: 0, pad: 1 } },
 ]
-const TL_TOTAL = Math.max(...TIMELINE.map((s) => s.at + s.len))
+const TL_TOTAL = TIMELINE.reduce((n, s) => n + s.bars, 0)
 
 const tlCurve = (key) => {
   let last = 0
   const segs = []
-  for (let i = 0; i &lt; TIMELINE.length; i++) {
-    const sec = TIMELINE[i]
+  for (const sec of TIMELINE) {
     if (Object.prototype.hasOwnProperty.call(sec.values, key)) last = sec.values[key]
-    const next = i + 1 &lt; TIMELINE.length ? TIMELINE[i + 1].at : TL_TOTAL
-    if (next - sec.at &gt; 0) segs.push([next - sec.at, pure(last)])
+    if (sec.bars &gt; 0) segs.push([sec.bars, pure(last)])
   }
   return arrange(...segs)
 }
@@ -272,8 +271,10 @@ const tlCurve = (key) => {
 <p>
   Automation is <strong>native track code</strong>, not a panel feature. Points are
   multipliers to the slider, so the same track plays identically in plain
-  Strudel. The panel only draws the points on the TIMELINE scale and shows the
-  current multiplier; it does not send values to the engine.
+  Strudel. A point may be absolute <code>[bar, value]</code> or section-relative
+  <code>['VERSE', 4, 2]</code>; the panel shows the resolved absolute bar.
+  The panel only draws the points on the TIMELINE scale and shows the current
+  multiplier; it does not send values to the engine.
 </p>
 <pre><code>const AUTOMATION = [
   { path: 'keys.lead.cut',    points: [[24, 1], [29, 2.4], [32, 1]] },

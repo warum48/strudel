@@ -304,23 +304,20 @@ $: note(m('[d2,a2]')).s('sawtooth').lpf(cut)
 </p>
 <p>
   In the panel the form is drawn if there is a <code>const TIMELINE = [...]</code>:
-  sections <code>{ at, len, name, values }</code>, and <code>values</code> are
+  sections <code>{ bars, name, values }</code>, and <code>values</code> are
   multipliers on the volumes via <code>tlCurve('layer')</code>. 0 = the layer is
   silent.
 </p>
 <pre><code>const TIMELINE = [
-  { at: 0, len: 8, name: 'INTRO', values: { kick: 1, bass: 0 } },
-  { at: 8, len: 16, name: 'DROP', values: { kick: 1, bass: 1 } },
+  { bars: 8,  name: 'INTRO', values: { kick: 1, bass: 0 } },
+  { bars: 16, name: 'DROP', values: { kick: 1, bass: 1 } },
 ]
 .gain(drums.kick.vol.mul(tlCurve('kick')))</code></pre>
 <p>
-  <code>at</code> and <code>len</code> are bars. Between sections the boundary is
-  the next section's <code>at</code> (that is what <code>tlCurve</code> uses), so
-  <code>len</code> is only required for the last section — the song end,
-  <code>TL_TOTAL</code>. The panel also uses <code>len</code> for the total
-  length and bar→section lookup; editing it in the panel reflows the following
-  <code>at</code>. If you edit the literal by hand, move the following
-  <code>at</code> yourself.
+  <code>bars</code> is the section duration; <code>at</code> is derived from the
+  sum of previous sections, so changing one length moves the rest. The old
+  <code>{ at, len }</code> form is <strong>deprecated</strong> but still read as
+  a fallback. The panel writes only <code>bars</code>.
 </p>
 
 <h3 id="phrase-add">8.1 Adding a phrase to a section selector</h3>

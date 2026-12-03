@@ -6,6 +6,9 @@ Verified 2026-11-12 (HTTP 200). If something breaks, fix it freely.
 
 - `docs/TRACKS.md` — catalog of every track (form, layers, sliders, transport).
 - `docs/PANEL.md` — how the local panel reads a track (UI manifest, timeline).
+- `docs/TIMELINE-MIGRATION.md` — move the old `{ at, len }` form to `{ bars }`
+  and automation points to section anchors.
+- `docs/ARRANGE-PARSER.md` — read-only import of plain `arrange(...)` tracks.
 - `docs/CHECKS.md` — verify/gains/tension/cpu/live and their blind spots.
 - `docs/theory.en.html` — running theory notebook (mini-notation, filters, form).
 - `docs/prompt-track.en.md` — the “generate a track by our scheme” prompt template.

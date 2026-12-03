@@ -6,6 +6,8 @@
   "description": "Live-coding tracks for strudel.cc + a headless checker that runs the real Strudel engine in node",
   "scripts": {
     "verify": "node tools/verify.mjs",
+    "test:arrange": "node --test tools/arrange-parse.test.mjs",
+    "migrate:timeline": "node tools/migrate-timeline.mjs",
     "doubles": "node tools/doubles.mjs",
     "tension": "node tools/tension.mjs",
     "gains": "node tools/gains.mjs",

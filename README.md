@@ -73,9 +73,15 @@ A track is one JS file. Most tracks share this shape:
 - `const UI = { … }` — optional panel manifest: transport roles, hold bar,
   switch variants.
 - `const instruments = { … }` — mixer tree (group → instrument → sliders).
-- `const TIMELINE = [ … ]` — sections with `at` / `len` / `values`.
-- `const AUTOMATION = [ … ]` — cut/effect curves (mostly cutoff).
+- `const TIMELINE = [ … ]` — sections with `bars` / `values`; `at` is derived.
+  The old `at` / `len` form is deprecated but still read.
+- `const AUTOMATION = [ … ]` — cut/effect curves (mostly cutoff); points may be
+  absolute `[bar, value]` or section-relative `['VERSE', offset, value]`.
 - `$:` blocks — layers (drums, bass, chords, melody, FX).
+
+Plain `arrange([bars, pattern], ...)` tracks are imported read-only by the panel
+(`web/arrange-parse.js`); see `docs/ARRANGE-PARSER.md`. To author a full panel
+track, use the declarative `TIMELINE` above.
 
 Tracks with a full arrangement use:
 
@@ -132,6 +138,8 @@ research dumps under `docs/thoughts/` and scraped forum threads under
 | `docs/TRACKS.md` | Catalog of every track: form, layers, sliders, transport |
 | `docs/PANEL.md` | Local panel: manifest, mixer, timeline, scenes, mutes |
 | `docs/CHECKS.md` | `verify` / `gains` / `tension` / `cpu` / `live` and budgets |
+| `docs/TIMELINE-MIGRATION.md` | Old `{ at, len }` → `{ bars }`, automation anchors |
+| `docs/ARRANGE-PARSER.md` | Read-only import of plain `arrange(...)` tracks |
 | `docs/pitfalls.en.md` | Strudel gotchas: `m()`, `slow` vs `struct`, worklets |
 | `docs/prompt-track.en.md` | Prompt template for generating a new track |
 | `docs/rules.en.md` | Style/arrangement rules and anti-patterns |

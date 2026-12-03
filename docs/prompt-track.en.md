@@ -90,8 +90,10 @@ One file `tracks/{{style}}/NN-{{slug}}.js`:
    }
    const { drums, low, keys, fx } = instruments
    ```
-6. **Section timeline**: array `{ at, len, name, values }` + function
-   `tlCurve(key)`/`tlOr(key)` (as in the reference) and a `song` gate for SONG/LOOP.
+6. **Section timeline**: array `{ bars, name, values }` + function
+   `tlCurve(key)`/`tlOr(key)` (as in the reference) and a `song` gate for
+   SONG/LOOP. `at` is derived from the sum of previous `bars`; the old
+   `{ at, len }` form is deprecated and kept only as a read fallback.
    `tlCurve` carries the last value forward — set `0` explicitly.
    Separate material and rhythm: `figures` (notes, one source of truth),
    `grooves` (rhythms per slot: kick/snare/hat/bass…) and `autoSwitch(key, knob)`
@@ -115,6 +117,9 @@ One file `tracks/{{style}}/NN-{{slug}}.js`:
    `holdBar` itself; without this branch hold mode will not work.
 7. **AUTOMATION**: `[{ path, points: [[bar, mult], ...] }]` + `autoCurve`,
    which builds `arrange` from `pure`/`saw.range`. The prefix is `pure(1)`.
+   A point may also be section-relative: `['VERSE', 4, 2]` resolves to
+   `sectionStart('VERSE') + 4` and follows a section-length change. Use the
+   absolute `[bar, value]` form only for events that must not move.
    The curve works only in SONG; in LOOP — neutral (×1), in HOLD —
    a snapshot at `holdBar`.
 8. **Lanes** — one per instrument, `$: ...` with the chain
