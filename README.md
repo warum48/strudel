@@ -57,6 +57,14 @@ docs/                   docs, style playbooks and the track catalog
 Use `docs/TRACKS.md` for the catalog. It lists every track with BPM, form
 length, layer/slider counts, transport and a short description.
 
+The newest IDM entry is `tracks/idm/04-modulo-core.js`: an aggressive take on
+mathematical IDM. Pitch, chord order and rhythm are still generated from scale
+degrees, a chord permutation and number theory, but the sound is built from a
+coarsely sliced Amen break, a three-layer low end (glide sub / ladder-wobble
+growl / short-feedback FM shredder) and echoed rootless dub stabs. It replaces
+the continuous pad and the bright bell layer, and it is the first track here
+to use Switch Angel's `accent` recipe on a break bus.
+
 ## Track format
 
 A track is one JS file. Most tracks share this shape:

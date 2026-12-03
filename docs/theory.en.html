@@ -296,6 +296,13 @@ $: note(m('[d2,a2]')).s('sawtooth').lpf(cut)
   [8,  stack(pad, air)]
 )</code></pre>
 <p>
+  <code>take(n)</code> takes the first <code>n</code> <em>steps</em>, not cycles:
+  <code>"bd cp ht mt".take(2)</code> gives <code>"bd cp"</code>. On
+  <code>arrange(...)</code>, whose step count equals the sum of section lengths,
+  <code>take(total)</code> returns the pattern unchanged — it is not a
+  “stop after N bars”.
+</p>
+<p>
   In the panel the form is drawn if there is a <code>const TIMELINE = [...]</code>:
   sections <code>{ at, len, name, values }</code>, and <code>values</code> are
   multipliers on the volumes via <code>tlCurve('layer')</code>. 0 = the layer is
@@ -306,6 +313,15 @@ $: note(m('[d2,a2]')).s('sawtooth').lpf(cut)
   { at: 8, len: 16, name: 'DROP', values: { kick: 1, bass: 1 } },
 ]
 .gain(drums.kick.vol.mul(tlCurve('kick')))</code></pre>
+<p>
+  <code>at</code> and <code>len</code> are bars. Between sections the boundary is
+  the next section's <code>at</code> (that is what <code>tlCurve</code> uses), so
+  <code>len</code> is only required for the last section — the song end,
+  <code>TL_TOTAL</code>. The panel also uses <code>len</code> for the total
+  length and bar→section lookup; editing it in the panel reflows the following
+  <code>at</code>. If you edit the literal by hand, move the following
+  <code>at</code> yourself.
+</p>
 
 <h3 id="phrase-add">8.1 Adding a phrase to a section selector</h3>
 <p>

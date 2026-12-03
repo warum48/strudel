@@ -119,6 +119,7 @@ Style notes: `docs/experimental/README.en.md`.
 | `01-splinter.js` | 136 | — | 33 | 193 | loop | Glitch/granular IDM: micro-events, 8-bit color, rough bass. |
 | `02-splinter-v2.js` | 136 | 96 | 20 | 103 | play | Composed Splinter, 9 sections. |
 | `03-splinter-v3.js` | 136 | 144 | 26 | 136 | play | Larger IDM form, 13 sections, more automation. |
+| `04-modulo-core.js` | 140 | 112 | 16 | 69 | play | Aggressive sibling of MODULO: same computed degrees / LCG / Thue-Morse / chord permutation, but Amen-slice breakcore drumming, three distinct low layers (glide sub, ladder-wobble growl, metallic FM shredder) and echoed rootless dub stabs instead of a continuous pad. |
 
 Style notes: `docs/idm/README.en.md`.
 
