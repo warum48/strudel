@@ -38,13 +38,17 @@ is untouched: on mobile both hamburgers are visible (lime = studio menu, plain
 backdrop click closes the sheet. `window.strudex.openMenu(tab)` opens a tab
 directly.
 
-The logic lives in four modules; `panel.js` only exposes a small `studioBridge`
+The logic lives in five modules; `panel.js` only exposes a small `studioBridge`
 (getter/setter for the editor, transport, pattern/cps and audio reset):
 
 - `web/menu.js` — open/close/tabs;
-- `web/wav-export.js` — drives `wa.renderPatternAudio` (`OfflineAudioContext`),
-  polls progress, then rebuilds the live audio chain and resumes if it was
-  playing;
+- `web/wav-export.js` — form, progress and live-audio repair around the export;
+- `web/wav-render.js` — the current strudel.cc renderer, ported from
+  `packages/webaudio/webaudio.mjs` on Codeberg: checkpoints follow cps changes,
+  and `OfflineAudioContext` is suspended/resumed in 1-cycle chunks so the audio
+  graph stays small. The old `renderPatternAudio` in our vendored bundle
+  rendered everything in one graph and could produce a silent/partial WAV;
+  this module replaces it; the default range is one cycle, same as upstream;
 - `web/saved-tracks.js` — a JSON list in `localStorage` key
   `strudex:saved-tracks`, with new/save, duplicate, delete, import/export and
   delete-all; clicking a row loads that code;

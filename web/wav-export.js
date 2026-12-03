@@ -1,6 +1,7 @@
-// Offline WAV rendering. The renderer lives in @strudel/webaudio; this module
-// only drives it and repairs the live audio context afterwards.
+// UI for WAV export. The renderer itself is a port of the current strudel.cc
+// implementation (chunked offline rendering) in web/wav-render.js.
 import { wa } from '/web/vendor/strudel.js';
+import { renderPatternAudio } from '/web/wav-render.js';
 
 const $ = (id) => document.getElementById(id);
 const num = (id, fallback) => {
@@ -49,7 +50,7 @@ export async function exportWav(bridge) {
   say(`rendering ${end - begin} cycle(s)…`);
 
   try {
-    const render = wa.renderPatternAudio(pattern, cps, begin, end, sampleRate, polyphony, multi, name);
+    const render = renderPatternAudio(pattern, cps, begin, end, sampleRate, polyphony, multi, name);
     timer = setInterval(() => {
       try {
         const ac = wa.getAudioContext();
