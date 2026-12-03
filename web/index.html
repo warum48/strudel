@@ -624,6 +624,73 @@
   .row .v { font-size: 11px; color: var(--warn); text-align: right; }
   .row.is-vol label { color: var(--text); font-weight: 600; }
   .row.is-cut input[type=range] { accent-color: #7fb0ff; }
+  /* ── round knobs for the TONE column ── */
+  .rows.knobs { display: flex; flex-direction: row; flex-wrap: wrap; gap: 10px 12px; padding: 6px 0 6px 2px; }
+  .rk-cell {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+    width: 64px;
+  }
+  .rk-label {
+    max-width: 64px;
+    color: var(--dim);
+    font-size: 10px;
+    line-height: 1.15;
+    text-align: center;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    cursor: pointer;
+  }
+  .rk-cell:hover .rk-label { color: var(--text); }
+  .rk {
+    position: relative;
+    display: block;
+    width: 48px;
+    height: 48px;
+    cursor: ns-resize;
+    touch-action: none;
+    user-select: none;
+  }
+  .rk svg { width: 48px; height: 48px; display: block; }
+  .rk-arc-track { fill: none; stroke: #2b3325; stroke-width: 3; stroke-linecap: round; }
+  .rk-arc-val { fill: none; stroke: var(--accent); stroke-width: 3; stroke-linecap: round; }
+  .rk:hover .rk-arc-val, .rk:focus-within .rk-arc-val { stroke: var(--warn); }
+  .rk-val {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--text);
+    font-size: 8.5px;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.02em;
+    pointer-events: none;
+  }
+  .rk-native {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+    pointer-events: none;
+  }
+  .rk-toggle {
+    margin-left: auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    color: var(--dim);
+    font-size: 9px;
+    letter-spacing: 0;
+    text-transform: none;
+    font-weight: 400;
+    cursor: pointer;
+  }
+  .rk-toggle input { margin: 0; accent-color: var(--accent); }
   .act-dot {
     display: inline-block; width: 7px; height: 7px; border-radius: 1px;
     background: #20261a; border: 1px solid #35401f;
@@ -1227,7 +1294,12 @@
 
   <!-- ── столбец 2: ТОНКИЕ НАСТРОЙКИ. Группы и инструменты сворачиваются ── -->
   <aside id="tone">
-    <div class="colhead">Tone <span class="n" id="toneCount"></span></div>
+    <div class="colhead">
+      Tone <span class="n" id="toneCount"></span>
+      <label class="rk-toggle" title="render tone parameters as round knobs">
+        <input type="checkbox" id="roundKnobs" /> round knobs
+      </label>
+    </div>
     <div id="tonelist"></div>
   </aside>
 

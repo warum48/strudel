@@ -52,6 +52,7 @@ import { initSavedTracks } from '/web/saved-tracks.js';
 import { initShare, readSharedCode } from '/web/share.js';
 import { introTrackOrder } from '/web/intro.js';
 import { parseArrangeTrack } from '/web/arrange-parse.js';
+import { attachRoundKnob } from '/web/round-knob.js';
 
 const V = await import('/web/vendor/strudel.js');
 const cm = V.cm;
@@ -411,6 +412,7 @@ window.addEventListener('message', (e) => {
   if (ui) {
     ui.input.value = d.value;
     ui.out.textContent = fmt(d.value);
+    ui.rk?.sync();
     // Крутили виджет в редакторе — это и есть новая base-громкость.
     // Посты самой панели (mute/solo) помечены internal и base не трогают.
     if (!d.internal && ui.knob && ui.knob.name === 'vol') {
@@ -913,6 +915,7 @@ function scanMuteNames(src) {
   return new Set(line[1].trim().split(/[\s,]+/).filter(Boolean));
 }
 let muteNames = new Set();
+let roundKnobs = false; // TONE panel: render parameters as round knobs
 
 // Трек может связать инструмент с групповым mute-слайдером:
 //   skorHighA: { ..., mute: 'muteSkor' }
@@ -2559,8 +2562,8 @@ function renderTone(groups) {
   const root = $('tonelist');
   root.innerHTML = '';
   for (const [g, insts] of groups) {
-    const gParams = [...insts.values()].reduce((a, p) => a + p.filter((x) => x.path[2] !== 'vol').length, 0);
-    if (!gParams) continue;
+    const hasParams = [...insts.values()].some((p) => p.some((x) => x.path[2] !== 'vol'));
+    if (!hasParams) continue;
 
     const gd = document.createElement('details');
     gd.className = 'grp';
@@ -2568,7 +2571,7 @@ function renderTone(groups) {
     gd.open = openState.get(g) ?? autoGroup;
     gd.addEventListener('toggle', () => openState.set(g, gd.open));
     const gs = document.createElement('summary');
-    gs.innerHTML = `<span>${groupLabel(g)}</span><span class="n">${gParams}</span>`;
+    gs.innerHTML = `<span>${groupLabel(g)}</span>`;
     gd.appendChild(gs);
     const gbody = document.createElement('div');
     gbody.className = 'body';
@@ -2579,14 +2582,14 @@ function renderTone(groups) {
       const key = `${g}.${inst}`;
       const id = document.createElement('details');
       id.className = 'inst';
-      id.open = openState.get(key) ?? (AUTO_OPEN_GROUPS.has(g) || AUTO_OPEN_INSTS.has(inst));
+      id.open = openState.get(key) ?? true;
       id.addEventListener('toggle', () => openState.set(key, id.open));
       const is = document.createElement('summary');
-      is.innerHTML = `<span>${instLabel(g, inst)}</span><span class="n">${own.length}</span>`;
+      is.innerHTML = `<span>${instLabel(g, inst)}</span>`;
       id.appendChild(is);
       const body = document.createElement('div');
-      body.className = 'rows';
-      for (const p of own) body.appendChild(makeRow(p, paramLabel(p.name)));
+      body.className = 'rows' + (roundKnobs ? ' knobs' : '');
+      for (const p of own) body.appendChild(makeRow(p, paramLabel(p.name), { round: roundKnobs }));
       id.appendChild(body);
       gbody.appendChild(id);
     }
@@ -2596,9 +2599,9 @@ function renderTone(groups) {
   }
 }
 
-function makeRow(k, label) {
+function makeRow(k, label, opts = {}) {
   const row = document.createElement('div');
-  row.className = 'row' + (k.name === 'vol' ? ' is-vol' : '') + (k.name === 'cut' ? ' is-cut' : '');
+  row.className = 'row' + (k.name === 'vol' ? ' is-vol' : '') + (k.name === 'cut' ? ' is-cut' : '') + (opts.round ? ' is-knob' : '');
   const lab = document.createElement('label');
   lab.textContent = label || k.name;
   lab.title = k.path.length >= 3
@@ -2625,13 +2628,20 @@ function makeRow(k, label) {
     out.textContent = fmt(v);
     setKnob(k, v);
   });
-  row.append(lab, input, out);
+  const rk = opts.round ? attachRoundKnob(input, { format: fmt }) : null;
+  if (rk) {
+    row.className = 'rk-cell';
+    lab.classList.add('rk-label');
+    row.append(rk.el, lab);
+  } else {
+    row.append(lab, input, out);
+  }
   row.addEventListener('click', (e) => {
-    if (e.target.closest?.('button,input,select')) return;
+    if (e.target.closest?.('button,input,select,.rk')) return;
     if (!mirror?.editor) return;
     scrollEditorToLine(mirror.editor.state.doc.lineAt(k.anchor).number);
   });
-  knobByAnchor.set('slider_' + k.anchor, { input, out, knob: k });
+  knobByAnchor.set('slider_' + k.anchor, { input, out, knob: k, rk });
   return row;
 }
 
@@ -3535,6 +3545,19 @@ function bindVizToggle() {
   });
 }
 
+function bindRoundKnobs() {
+  const cb = $('roundKnobs');
+  if (!cb) return;
+  try { roundKnobs = localStorage.getItem('strudex:round-knobs') === '1'; } catch {}
+  cb.checked = roundKnobs;
+  cb.addEventListener('change', () => {
+    roundKnobs = cb.checked;
+    try { localStorage.setItem('strudex:round-knobs', roundKnobs ? '1' : '0'); } catch {}
+    render();
+  });
+  if (roundKnobs) render();
+}
+
 function bindHeaderMenu() {
   const btn = $('menuBtn');
   const headerEl = document.querySelector('header');
@@ -3633,6 +3656,7 @@ initShare(studioBridge);
 bindPadKeys();
 bindSwitchPanel();
 bindVizToggle();
+bindRoundKnobs();
 bindHeaderMenu();
 bindCopyCode();
 bindNewTrack();

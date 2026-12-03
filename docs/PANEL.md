@@ -19,7 +19,11 @@ always `STRUDEL EXTENSION`.
   Ctrl/Cmd+Enter;
 - a mixer built from the track's `instruments` tree;
 - a two-column sidebar: volumes on the left, per-instrument tone controls on
-  the right;
+  the right; the TONE header has a **round knobs** toggle (`web/round-knob.js`)
+  that replaces tone sliders with minimal circular knobs (persisted in
+  `localStorage`), laid out in wrapping rows with the parameter name below and
+  the value inside; instrument sections are expanded by default and collapse on
+  a click on the instrument name, groups stay collapsible;
 - switches and scenes in a collapsible panel above the mixer, plus mutes and
   pads when the track declares them;
 - a horizontal timeline with sections, automation and LOOP / SONG / HOLD;
