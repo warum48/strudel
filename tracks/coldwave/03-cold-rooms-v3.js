@@ -572,6 +572,7 @@ $: stack(windFuzz, humChord)
 
 // ГОЛОС: чистая фраза целиком — один раз в начале OUTRO (узнаваемо).
 $: s('rilke').struct('<x ~ ~ ~ ~ ~ ~ ~>')
+  .label('voice.clean')
   .speed(voice.clean.speed)
   .gain(voice.clean.vol.mul(tlOr('voxClean')))
   .lpf(voice.clean.cut).hpf(120)
@@ -581,6 +582,7 @@ $: s('rilke').struct('<x ~ ~ ~ ~ ~ ~ ~>')
 
 // ГОЛОС: гранулярное облако — BREAK и OUTRO 1 (в OUTRO гаснет на середине).
 $: s('rilke')
+  .label('voice.grain')
   .begin(voice.grain.begin).end(voice.grain.end)
   .striate(voice.grain.slices)
   .slow(voice.grain.scan)

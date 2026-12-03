@@ -53,6 +53,7 @@ import { initShare, readSharedCode } from '/web/share.js';
 import { introTrackOrder } from '/web/intro.js';
 import { parseArrangeTrack } from '/web/arrange-parse.js';
 import { attachRoundKnob } from '/web/round-knob.js';
+import { createGrainViz } from '/web/grain-viz.js';
 
 const V = await import('/web/vendor/strudel.js');
 const cm = V.cm;
@@ -751,7 +752,8 @@ function scanLanes(src, sites) {
       samples.push({ base: 'funkydrummer', n: null });
     }
     const orbits = [...text.matchAll(/\.orbit\(\s*(\d+)\s*\)/g)].map((m) => Number(m[1]));
-    lanes.push({ insts, samples, orbits, vols: [...insts].map((x) => `${x}.vol`) });
+    const label = /\.label\(\s*['"]([^'"]+)['"]\s*\)/.exec(text)?.[1] || null;
+    lanes.push({ insts, samples, orbits, label, text, vols: [...insts].map((x) => `${x}.vol`) });
   }
   return lanes;
 }
@@ -916,6 +918,7 @@ function scanMuteNames(src) {
 }
 let muteNames = new Set();
 let roundKnobs = false; // TONE panel: render parameters as round knobs
+let grainVizInstances = [];
 
 // Трек может связать инструмент с групповым mute-слайдером:
 //   skorHighA: { ..., mute: 'muteSkor' }
@@ -2558,8 +2561,23 @@ function renderMixer(groups) {
 
 // ТОНКИЕ НАСТРОЙКИ: всё, кроме vol. Два уровня сворачивания — группа и
 // инструмент; состояние запоминается между eval'ами (openState).
+function laneForInstrument(g, inst) {
+  const id = `${g}.${inst}`;
+  return activityLanes.find((lane) => lane.label === id)
+    || activityLanes.find((lane) => lane.insts.has(id))
+    || null;
+}
+
+function isGrainInstrument(params, lane) {
+  const names = new Set(params.map((p) => p.name));
+  return names.has('slices') || names.has('striate') || names.has('slice') || names.has('chop')
+    || /\.(?:striate|slice|chop)\s*\(/.test(lane?.text || '');
+}
+
 function renderTone(groups) {
   const root = $('tonelist');
+  for (const viz of grainVizInstances) viz.destroy();
+  grainVizInstances = [];
   root.innerHTML = '';
   for (const [g, insts] of groups) {
     const hasParams = [...insts.values()].some((p) => p.some((x) => x.path[2] !== 'vol'));
@@ -2567,7 +2585,9 @@ function renderTone(groups) {
 
     const gd = document.createElement('details');
     gd.className = 'grp';
-    const autoGroup = AUTO_OPEN_GROUPS.has(g) || [...insts.keys()].some((i) => AUTO_OPEN_INSTS.has(i));
+    const autoGroup = AUTO_OPEN_GROUPS.has(g)
+      || [...insts.keys()].some((i) => AUTO_OPEN_INSTS.has(i))
+      || [...insts].some(([inst, params]) => isGrainInstrument(params, laneForInstrument(g, inst)));
     gd.open = openState.get(g) ?? autoGroup;
     gd.addEventListener('toggle', () => openState.set(g, gd.open));
     const gs = document.createElement('summary');
@@ -2587,6 +2607,20 @@ function renderTone(groups) {
       const is = document.createElement('summary');
       is.innerHTML = `<span>${instLabel(g, inst)}</span>`;
       id.appendChild(is);
+      const lane = laneForInstrument(g, inst);
+      if (lane && isGrainInstrument(own, lane)) {
+        const viz = createGrainViz({
+          wa,
+          getPattern: () => mirror?.repl?.state?.pattern ?? mirror?.state?.pattern,
+          getNow: () => mirror?.repl?.scheduler?.now?.() ?? 0,
+          isPlaying: () => playing,
+          label: lane.label || null,
+          sample: lane.samples?.[0]?.base || null,
+          controls: () => Object.fromEntries(own.map((p) => [p.name, p.value])),
+        });
+        id.appendChild(viz.el);
+        grainVizInstances.push(viz);
+      }
       const body = document.createElement('div');
       body.className = 'rows' + (roundKnobs ? ' knobs' : '');
       for (const p of own) body.appendChild(makeRow(p, paramLabel(p.name), { round: roundKnobs }));

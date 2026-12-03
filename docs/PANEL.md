@@ -24,6 +24,9 @@ always `STRUDEL EXTENSION`.
   `localStorage`), laid out in wrapping rows with the parameter name below and
   the value inside; instrument sections are expanded by default and collapse on
   a click on the instrument name, groups stay collapsible;
+- sample-slicing instruments get a compact canvas in TONE (`web/grain-viz.js`):
+  waveform, `begin…end` window, slice grid and live grain heads, read from the
+  actual pattern haps; shared samples should carry `.label('group.inst')`;
 - switches and scenes in a collapsible panel above the mixer, plus mutes and
   pads when the track declares them;
 - a horizontal timeline with sections, automation and LOOP / SONG / HOLD;

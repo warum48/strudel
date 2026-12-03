@@ -169,6 +169,13 @@ const { drums, low } = instruments</code></pre>
   Instrument sections are open by default; click an instrument name to collapse
   it. Groups collapse separately.
 </p>
+<p>
+  Instruments that slice a sample (`begin`/`end`, `striate`, `slice`, `chop`)
+  get a compact waveform panel: the shaded sample window, slice grid and live
+  grain heads. It reads the live pattern haps, so `slow`/`fast`/`rev` are shown
+  as they actually play. Shared sample lanes should use `.label('group.inst')`
+  so the panel can tell them apart.
+</p>
 
 <h3>2. Sliders, globals and switches</h3>
 <p>

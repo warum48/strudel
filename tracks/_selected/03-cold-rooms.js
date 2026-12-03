@@ -518,6 +518,7 @@ const humChord = stack(...[587.33, 698.46, 880.0].map((hz, i) =>
 $: stack(windFuzz, humChord)
 
 $: s('rilke').struct('<x ~ ~ ~ ~ ~ ~ ~>')
+  .label('voice.clean')
   .speed(voice.clean.speed)
   .gain(voice.clean.vol.mul(tlOr('voxClean')))
   .lpf(voice.clean.cut).hpf(120)
@@ -526,6 +527,7 @@ $: s('rilke').struct('<x ~ ~ ~ ~ ~ ~ ~>')
   .filter(audible)
 
 $: s('rilke')
+  .label('voice.grain')
   .begin(voice.grain.begin).end(voice.grain.end)
   .striate(voice.grain.slices)
   .slow(voice.grain.scan)
