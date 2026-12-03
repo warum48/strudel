@@ -9,6 +9,8 @@ Verified 2026-11-12 (HTTP 200). If something breaks, fix it freely.
 - `docs/TIMELINE-MIGRATION.md` — move the old `{ at, len }` form to `{ bars }`
   and automation points to section anchors.
 - `docs/ARRANGE-PARSER.md` — read-only import of plain `arrange(...)` tracks.
+- `docs/GRANULAR.md` — sliced-sample / granular instruments, `striate` vs
+  `chop`, `clip` and event duration, and how the TONE grain canvas works.
 - `docs/CHECKS.md` — verify/gains/tension/cpu/live and their blind spots.
 - `docs/theory.en.html` — running theory notebook (mini-notation, filters, form).
 - `docs/prompt-track.en.md` — the “generate a track by our scheme” prompt template.

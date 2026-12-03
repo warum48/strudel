@@ -678,8 +678,13 @@
     opacity: 0;
     pointer-events: none;
   }
-  .rk-toggle {
+  .tone-toggles {
     margin-left: auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .rk-toggle {
     display: inline-flex;
     align-items: center;
     gap: 4px;
@@ -709,7 +714,7 @@
     text-overflow: ellipsis;
     margin-bottom: 3px;
   }
-  .gv-canvas { display: block; width: 100%; height: 82px; }
+  .gv-canvas { display: block; width: 100%; height: 101px; }
   .gv-foot {
     color: #63705a;
     font-size: 8px;
@@ -1324,9 +1329,14 @@
   <aside id="tone">
     <div class="colhead">
       Tone <span class="n" id="toneCount"></span>
-      <label class="rk-toggle" title="render tone parameters as round knobs">
-        <input type="checkbox" id="roundKnobs" /> round knobs
-      </label>
+      <span class="tone-toggles">
+        <label class="rk-toggle" title="render tone parameters as round knobs">
+          <input type="checkbox" id="roundKnobs" /> round knobs
+        </label>
+        <label class="rk-toggle" title="show sample / grain waveform">
+          <input type="checkbox" id="grainViz" /> grain viz
+        </label>
+      </span>
     </div>
     <div id="tonelist"></div>
   </aside>

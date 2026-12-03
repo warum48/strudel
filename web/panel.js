@@ -918,6 +918,7 @@ function scanMuteNames(src) {
 }
 let muteNames = new Set();
 let roundKnobs = false; // TONE panel: render parameters as round knobs
+let grainVizOn = true; // TONE panel: sample waveform / grain canvas
 let grainVizInstances = [];
 
 // Трек может связать инструмент с групповым mute-слайдером:
@@ -2571,7 +2572,27 @@ function laneForInstrument(g, inst) {
 function isGrainInstrument(params, lane) {
   const names = new Set(params.map((p) => p.name));
   return names.has('slices') || names.has('striate') || names.has('slice') || names.has('chop')
-    || /\.(?:striate|slice|chop)\s*\(/.test(lane?.text || '');
+    || /\.(?:striate|slice|chop)\s*\(/.test(lane?.text || '')
+    || /^breaks\./.test(lane?.label || '');
+}
+
+function grainVizLane(g, inst, params) {
+  if (!grainVizOn) return null;
+  const lane = laneForInstrument(g, inst);
+  if (!lane) return null;
+  if (/^drums\.(?:chop|cutpad)$/.test(lane.label || '')) return null;
+  if (!isGrainInstrument(params, lane)) return null;
+  return lane;
+}
+
+function overlayLanes(lane) {
+  const base = lane?.samples?.[0]?.base;
+  if (!base) return [];
+  return activityLanes
+    .filter((other) => other !== lane
+      && other.label
+      && other.samples?.some((sample) => sample.base === base))
+    .map((other) => ({ label: other.label, color: '#7fb0ff' }));
 }
 
 function renderTone(groups) {
@@ -2587,7 +2608,7 @@ function renderTone(groups) {
     gd.className = 'grp';
     const autoGroup = AUTO_OPEN_GROUPS.has(g)
       || [...insts.keys()].some((i) => AUTO_OPEN_INSTS.has(i))
-      || [...insts].some(([inst, params]) => isGrainInstrument(params, laneForInstrument(g, inst)));
+      || [...insts].some(([inst, params]) => !!grainVizLane(g, inst, params));
     gd.open = openState.get(g) ?? autoGroup;
     gd.addEventListener('toggle', () => openState.set(g, gd.open));
     const gs = document.createElement('summary');
@@ -2607,15 +2628,24 @@ function renderTone(groups) {
       const is = document.createElement('summary');
       is.innerHTML = `<span>${instLabel(g, inst)}</span>`;
       id.appendChild(is);
-      const lane = laneForInstrument(g, inst);
-      if (lane && isGrainInstrument(own, lane)) {
+      const lane = grainVizLane(g, inst, own);
+      if (lane) {
+        const label = lane.label || null;
+        const breakMode = /^breaks\./.test(label || '')
+          || /\.slice\s*\(/.test(lane.text || '');
+        const breakSample = /^breaks\.(.+)$/.exec(label || '')?.[1] || null;
         const viz = createGrainViz({
           wa,
           getPattern: () => mirror?.repl?.state?.pattern ?? mirror?.state?.pattern,
           getNow: () => mirror?.repl?.scheduler?.now?.() ?? 0,
+          getCps: () => mirror?.repl?.scheduler?.cps ?? 1,
           isPlaying: () => playing,
-          label: lane.label || null,
-          sample: lane.samples?.[0]?.base || null,
+          mode: breakMode ? 'break' : 'grain',
+          label,
+          sample: lane.samples?.[0]?.base || breakSample,
+          overlays: breakMode ? [] : overlayLanes(lane),
+          // striate()/slice() overwrite begin/end; chop() preserves the window.
+          windowMode: /\.chop\s*\(/.test(lane.text || '') ? 'authored' : 'sample',
           controls: () => Object.fromEntries(own.map((p) => [p.name, p.value])),
         });
         id.appendChild(viz.el);
@@ -3592,6 +3622,19 @@ function bindRoundKnobs() {
   if (roundKnobs) render();
 }
 
+function bindGrainVizToggle() {
+  const cb = $('grainViz');
+  if (!cb) return;
+  try { grainVizOn = localStorage.getItem('strudex:grain-viz') !== '0'; } catch {}
+  cb.checked = grainVizOn;
+  cb.addEventListener('change', () => {
+    grainVizOn = cb.checked;
+    try { localStorage.setItem('strudex:grain-viz', grainVizOn ? '1' : '0'); } catch {}
+    render();
+  });
+  if (!grainVizOn) render();
+}
+
 function bindHeaderMenu() {
   const btn = $('menuBtn');
   const headerEl = document.querySelector('header');
@@ -3691,6 +3734,7 @@ bindPadKeys();
 bindSwitchPanel();
 bindVizToggle();
 bindRoundKnobs();
+bindGrainVizToggle();
 bindHeaderMenu();
 bindCopyCode();
 bindNewTrack();

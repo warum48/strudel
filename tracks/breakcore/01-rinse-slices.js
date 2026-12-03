@@ -19,8 +19,8 @@
 //    (idmforums #6643 #47, #44354 #6).
 //
 //  ── ГДЕ ЧТО ИГРАТЬ (UI) ─────────────────────────────────────────
-//  mode — сцены: 0 intro / 1 groove / 2 solo / 3 return / 4 outro.
-//  breakSel — какой брейк: amen / think / apache / amencutup.
+//  mode — сцены из TIMELINE: 0 intro / 1 groove / 2 solo / 3 return / 4 outro.
+//  breakSel — какой брейк слышен: amen / think / apache / amencutup.
 //  slice — рисунок нарезки: sparse / straight / broken / stutter / micro.
 //  grit — грязь: clean / crush / shape / both.
 //  ПЭДЫ (держишь — играет, отпустил — ушло; клавиши 1–4):
@@ -49,6 +49,33 @@
 
 const BPM = 174
 setcpm(BPM / 4) // один цикл = один такт 4/4 (≈ 1.379 с)
+
+// ── ФОРМА ─────────────────────────────────────────────────────────
+// mode едет из секций, а не из ручки: INTRO → GROOVE → SOLO → RETURN → OUTRO.
+const TIMELINE = [
+  { bars: 8,  name: 'INTRO',  values: { mode: 0, amen: 1, think: 0, apache: 0, cutup: 0 } },
+  { bars: 16, name: 'GROOVE', values: { mode: 1, amen: 1, think: 0.75, apache: 0, cutup: 0 } },
+  { bars: 8,  name: 'SOLO',   values: { mode: 2, amen: 0, think: 1, apache: 0.6, cutup: 0 } },
+  { bars: 16, name: 'RETURN', values: { mode: 3, amen: 1, think: 0.8, apache: 0.55, cutup: 0.5 } },
+  { bars: 8,  name: 'OUTRO',  values: { mode: 4, amen: 0.5, think: 0, apache: 0, cutup: 1 } },
+]
+const TL_TOTAL = TIMELINE.reduce((n, s) => n + s.bars, 0)
+const tlCurve = (key) => {
+  let last = 0
+  const segs = []
+  for (const sec of TIMELINE) {
+    if (Object.prototype.hasOwnProperty.call(sec.values, key)) last = sec.values[key]
+    if (sec.bars > 0) segs.push([sec.bars, pure(last)])
+  }
+  return arrange(...segs)
+}
+const mode = tlCurve('mode')
+const breakLevel = {
+  amen: tlCurve('amen'),
+  think: tlCurve('think'),
+  apache: tlCurve('apache'),
+  amencutup: tlCurve('cutup'),
+}
 
 // ── СЭМПЛЫ ────────────────────────────────────────────────────────
 // В node samples() нет — вызов под typeof, чтобы verify шёл без сети.
@@ -86,10 +113,9 @@ if (typeof document !== 'undefined' && !window.__sliderSync) {
 
 // ── ПЕРЕКЛЮЧАТЕЛИ + ПЭДЫ ─────────────────────────────────────────
 // Строка ниже — машинный маркер для панели (кнопки и их подписи).
-// @switches mode=intro,groove,solo,return,outro breakSel=amen,think,apache,cut slice=sparse,straight,broken,stutter,micro grit=clean,crush,shape,both
+// @switches breakSel=amen,think,apache,cutup,mix slice=sparse,straight,broken,stutter,micro grit=clean,crush,shape,both
 // @pads padFill,padRoll,padChop,padCut
-const mode = slider(1, 0, 4, 1)
-const breakSel = slider(0, 0, 3, 1)
+const breakSel = slider(4, 0, 4, 1) // 4 = timeline mix, 0–3 = solo a break
 const slice = slider(2, 0, 4, 1)
 const grit = slider(1, 0, 3, 1)
 
@@ -119,6 +145,7 @@ const gHat = mode.fmap((v) => (v === 0 || v === 4 ? 0.5 : 1))
 // ── БАНКИ ─────────────────────────────────────────────────────────
 const BREAKS = ['amen', 'think', 'apache', 'amencutup']
 const breakName = breakSel.fmap((v) => BREAKS[v] || BREAKS[0])
+const breakGate = (i) => breakSel.fmap((v) => (v === 4 || v === i ? 1 : 0))
 
 // Рисунки нарезки. ТОЛЬКО короткие фрагменты: 1/16 сэмпла = ~86 мс при 174.
 // Внутри такого куска родной темп брейка (амен ~136) не слышен, а питч
@@ -167,14 +194,6 @@ const instruments = {
       vol: slider(0.1, 0, 0.9, 0.01),
       cut: slider(7000, 800, 16000, 100),
     },
-    brk: {
-      name: 'Break',
-      vol: slider(0.55, 0, 1.2, 0.01),
-      cut: slider(9000, 800, 16000, 100),
-      hpf: slider(160, 80, 600, 10),
-      // 0.62 — это и есть note-off: событие живёт 62% своего слота
-      clip: slider(0.62, 0.2, 1, 0.01),
-    },
     roll: {
       name: 'Roll pad',
       vol: slider(0, 0, 1, 0.01),
@@ -196,6 +215,37 @@ const instruments = {
       vol: slider(0, 0, 1, 0.01),
       cut: slider(7000, 800, 16000, 100),
       crush: slider(4, 1, 16, 0.5),
+    },
+  },
+  breaks: {
+    name: 'Breaks',
+    amen: {
+      name: 'Amen',
+      vol: slider(0.5, 0, 1.2, 0.01),
+      cut: slider(9000, 800, 16000, 100),
+      hpf: slider(160, 80, 600, 10),
+      clip: slider(0.62, 0.2, 1, 0.01),
+    },
+    think: {
+      name: 'Think',
+      vol: slider(0.38, 0, 1.2, 0.01),
+      cut: slider(9000, 800, 16000, 100),
+      hpf: slider(160, 80, 600, 10),
+      clip: slider(0.62, 0.2, 1, 0.01),
+    },
+    apache: {
+      name: 'Apache',
+      vol: slider(0.32, 0, 1.2, 0.01),
+      cut: slider(9000, 800, 16000, 100),
+      hpf: slider(160, 80, 600, 10),
+      clip: slider(0.62, 0.2, 1, 0.01),
+    },
+    amencutup: {
+      name: 'Amen cutup',
+      vol: slider(0.28, 0, 1.2, 0.01),
+      cut: slider(9000, 800, 16000, 100),
+      hpf: slider(160, 80, 600, 10),
+      clip: slider(0.62, 0.2, 1, 0.01),
     },
   },
   bass: {
@@ -231,7 +281,7 @@ const instruments = {
   },
 }
 
-const { drums, bass, atmos, fx } = instruments
+const { drums, breaks, bass, atmos, fx } = instruments
 
 // Ноль на ручке — не бесплатно: событие всё равно строило бы узлы.
 // Поэтому каждая дорожка кончается `.filter(audible)`.
@@ -289,23 +339,27 @@ $: s("hh")
 // BREAK — rinse-ядро. Все варианты — короткие 16-е фрагменты, различается
 // только плотность и порядок. clip(0.62) обрезает хвост (note-off).
 // Выбор брейка — паттерн `s(breakName)`: slice() с ним работает, chop() нет.
-const breakSlice = (n, pat, gate) => s(breakName)
+const breakSlice = (name, n, pat, gate) => s(name)
+  .label(`breaks.${name}`)
   .slice(n, pat)
-  .clip(drums.brk.clip)
-  .hpf(drums.brk.hpf).lpf(drums.brk.cut)
+  .clip(breaks[name].clip)
+  .hpf(breaks[name].hpf).lpf(breaks[name].cut)
   .crush(gritCrush)
-  .gain(drums.brk.vol.mul(gate))
+  .gain(breaks[name].vol.mul(breakLevel[name]).mul(breakGate(BREAKS.indexOf(name))).mul(gate))
 
-const BREAK = stack(
-  breakSlice(16, P_SPARSE, sliceOn(0)),
-  breakSlice(16, P_STRAIGHT, sliceOn(1)),
-  breakSlice(16, P_BROKEN, sliceOn(2)),
-  breakSlice(16, P_STUTTER, sliceOn(3)),
-  breakSlice(32, P_MICRO, sliceOn(4)),
-)._pianoroll({ labels: 1 })
+const breakLane = (name) => stack(
+  breakSlice(name, 16, P_SPARSE, sliceOn(0)),
+  breakSlice(name, 16, P_STRAIGHT, sliceOn(1)),
+  breakSlice(name, 16, P_BROKEN, sliceOn(2)),
+  breakSlice(name, 16, P_STUTTER, sliceOn(3)),
+  breakSlice(name, 32, P_MICRO, sliceOn(4)),
+).filter(audible)
 
-// BREAK — четыре рисунка из коротких 16-х фрагментов; выбор по slice.
-$: BREAK.filter(audible)
+// BREAK — четыре брейка в инструментах; breakSel выбирает слышимый.
+$: breakLane('amen').label('breaks.amen')
+$: breakLane('think').label('breaks.think')
+$: breakLane('apache').label('breaks.apache')
+$: breakLane('amencutup').label('breaks.amencutup')
 
 // SUB — моно, под кик. a1 = 55 Гц, срез 80.
 $: note("<a1 a1 a1 a1>").s("sine")
@@ -346,6 +400,7 @@ $: s("hardcore:10*16")
 // CHOP — брейк 32-мя кусками. Здесь slice, а не chop: та же причина.
 // worklet'ов нет, 32 события в такт проходят только lpf/hpf.
 $: s(breakName)
+  .label('drums.chop')
   .slice(32, P_MICRO)
   .clip(0.45)
   .hpf(220).lpf(drums.chop.cut)
@@ -354,6 +409,7 @@ $: s(breakName)
 
 // CUT — гейт-стуттер: 8 кусков, половина вырезана структурой.
 $: s(breakName)
+  .label('drums.cutpad')
   .slice(8, "0 1 2 3 4 5 6 7")
   .struct("x ~ x ~ x x ~ x")
   .clip(0.5)

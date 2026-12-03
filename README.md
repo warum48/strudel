@@ -140,6 +140,7 @@ research dumps under `docs/thoughts/` and scraped forum threads under
 | `docs/CHECKS.md` | `verify` / `gains` / `tension` / `cpu` / `live` and budgets |
 | `docs/TIMELINE-MIGRATION.md` | Old `{ at, len }` → `{ bars }`, automation anchors |
 | `docs/ARRANGE-PARSER.md` | Read-only import of plain `arrange(...)` tracks |
+| `docs/GRANULAR.md` | Sliced-sample/granular lanes, clip duration, grain canvas |
 | `docs/pitfalls.en.md` | Strudel gotchas: `m()`, `slow` vs `struct`, worklets |
 | `docs/prompt-track.en.md` | Prompt template for generating a new track |
 | `docs/rules.en.md` | Style/arrangement rules and anti-patterns |

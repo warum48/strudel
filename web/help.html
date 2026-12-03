@@ -171,10 +171,20 @@ const { drums, low } = instruments</code></pre>
 </p>
 <p>
   Instruments that slice a sample (`begin`/`end`, `striate`, `slice`, `chop`)
-  get a compact waveform panel: the shaded sample window, slice grid and live
-  grain heads. It reads the live pattern haps, so `slow`/`fast`/`rev` are shown
-  as they actually play. Shared sample lanes should use `.label('group.inst')`
-  so the panel can tell them apart.
+  get a compact waveform panel: the shaded sample window, slice grid, live
+  grain heads, a short fading trail, an orange coarse-scan cursor and a grain
+  rain strip. It reads the live pattern haps, so `slow`/`fast`/`rev` and the
+  density are shown as they actually play. Shared sample lanes should use
+  `.label('group.inst')` so the panel can tell them apart. The <strong>grain
+  viz</strong> checkbox in the TONE header turns the whole layer off.
+  With <code>.clip(...)</code>, Strudel uses the clip-scaled event duration
+  rather than the slice duration for a sample, so the wide shaded grain may
+  cover several slice cells and grows/shrinks with the <code>clip</code> knob;
+  the canvas draws that heard span on purpose. Lanes using <code>.slice(...)</code>
+  or <code>breaks.*</code> labels show a slice-sequencer ribbon instead of grain
+  rain: the played indices in order, with repeats and gaps. Off-screen or
+  collapsed canvases stop drawing, and the <strong>grain viz</strong> toggle
+  removes them entirely.
 </p>
 
 <h3>2. Sliders, globals and switches</h3>

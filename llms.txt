@@ -68,6 +68,9 @@ menu), `#menuBtn` (mobile track dropdown), `#wavRun`, `#savedSave`, `#shareMake`
 Plain `arrange([bars, pattern], ...)` tracks need no conversion: the panel
 imports them read-only (`/docs/ARRANGE-PARSER.md`).
 
+Sliced-sample / granular lanes (`striate`, `chop`, `clip`, grain canvas) are
+covered in `/docs/GRANULAR.md`.
+
 ## Hosts
 
 - Localhost sees the full library.

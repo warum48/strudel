@@ -25,8 +25,18 @@ always `STRUDEL EXTENSION`.
   the value inside; instrument sections are expanded by default and collapse on
   a click on the instrument name, groups stay collapsible;
 - sample-slicing instruments get a compact canvas in TONE (`web/grain-viz.js`):
-  waveform, `begin…end` window, slice grid and live grain heads, read from the
-  actual pattern haps; shared samples should carry `.label('group.inst')`;
+  waveform, `begin…end` window, slice grid, live grain heads, a short trail,
+  coarse scan cursor and a grain-rain density strip, read from the actual
+  pattern haps; shared samples should carry `.label('group.inst')`. The
+  **grain viz** checkbox in the TONE header disables the whole layer. If a lane
+  sets `.clip(...)`, Strudel plays the clip-scaled event duration instead of the
+  slice duration, so the wide shaded grain can cover several slice cells and its
+  width follows the `clip` knob — that is the heard span, not a drawing bug.
+  All canvases share one 30fps loop; off-screen or collapsed ones stop querying
+  and drawing, and turning **grain viz** off removes the instances entirely.
+  Lanes with `.slice(...)` / `breaks.*` labels use a slice-sequencer ribbon
+  (played indices, repeats, gaps) instead of grain rain. Full reference:
+  `docs/GRANULAR.md`;
 - switches and scenes in a collapsible panel above the mixer, plus mutes and
   pads when the track declares them;
 - a horizontal timeline with sections, automation and LOOP / SONG / HOLD;

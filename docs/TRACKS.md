@@ -59,7 +59,7 @@ Style notes: `docs/hip-hop/README.en.md`.
 | File | BPM | Bars | Layers | Sliders | Transport | Description |
 |---|---:|---:|---:|---:|---|---|
 | `01-rinse.js` | 174 | — | 15 | 47 | loop | Rinse-style breakcore: Amen slicing, brutal kick/snare edits. |
-| `01-rinse-slices.js` | 174 | — | 12 | 44 | loop | Slice-focused variant of the rinse idea. |
+| `01-rinse-slices.js` | 174 | 56 | 15 | 55 | play | Slice-focused rinse: 5-section TIMELINE layers Amen/Think/Apache/Amen cutup per section (mix) or solos one break, broken/stutter slice patterns, pads. |
 | `02-stems-hardcore.js` | 200 | — | 20 | 81 | loop | 200 BPM hardcore built from stem-style layered hits. |
 
 Style notes: `docs/breakcore/README.en.md`.
