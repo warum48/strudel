@@ -2690,7 +2690,7 @@ function makeRow(k, label, opts = {}) {
   input.addEventListener('input', () => {
     const v = Number(input.value);
     out.textContent = fmt(v);
-    setKnob(k, v);
+    queueKnob(k, v);
   });
   const rk = opts.round ? attachRoundKnob(input, { format: fmt }) : null;
   if (rk) {
@@ -2752,21 +2752,61 @@ function applyDefaultMutes() {
 // to the engine. Позицию числа НЕ запоминаем: после любой правки всё правее
 // сдвигается, а id виджета (`slider_<offset>`) живёт до следующего eval.
 // Поэтому каждый раз заново сканируем документ и берём k.idx-й вызов slider(.
+function knobChange(k, v, src, sites) {
+  const site = sites[k.idx];
+  if (!site) return null;
+  const head = /^slider\(\s*(-?\d+(?:\.\d+)?)/.exec(src.slice(site.pos, site.pos + 40));
+  if (!head) return null;
+  const from = site.pos + head[0].length - head[1].length;
+  return { from, to: from + head[1].length, insert: fmt(v) };
+}
+
+function applyKnob(k, v) {
+  if (k.name === 'vol' && k.path.length >= 3) k.base = Number(v);
+  const out = k.name === 'vol' && k.path.length >= 3 ? effectiveVol(k, Number(v)) : Number(v);
+  window.postMessage({ type: 'cm-slider', id: 'slider_' + k.anchor, value: out, internal: true }, null);
+}
+
+// Immediate path: switches, pads, programmatic changes.
 function setKnob(k, v) {
-  // держим k.value актуальным для панели: setKnob пишет значение в код
   k.value = Number(v);
   const src = mirror.editor.state.doc.toString();
-  const site = scanSliders(src).sites[k.idx];
-  if (site) {
-    const head = /^slider\(\s*(-?\d+(?:\.\d+)?)/.exec(src.slice(site.pos, site.pos + 40));
-    if (head) {
-      const from = site.pos + head[0].length - head[1].length;
-      mirror.editor.dispatch({ changes: { from, to: from + head[1].length, insert: fmt(v) } });
-    }
+  const change = knobChange(k, v, src, scanSliders(src).sites);
+  if (change) mirror.editor.dispatch({ changes: change });
+  applyKnob(k, v);
+}
+
+// Drag path: coalesce all slider input changes into one source scan + one
+// CodeMirror transaction per frame. Sound/widgets update on the same frame.
+const knobQueue = new Map();
+let knobRaf = 0;
+
+function queueKnob(k, v) {
+  k.value = Number(v);
+  knobQueue.set(k, k.value);
+  if (!knobRaf) knobRaf = requestAnimationFrame(flushKnobQueue);
+}
+
+function flushKnobQueue() {
+  knobRaf = 0;
+  if (!knobQueue.size || !mirror?.editor) {
+    knobQueue.clear();
+    return;
   }
-  if (k.name === 'vol' && k.path.length >= 3) k.base = Number(v)
-  const out = k.name === 'vol' && k.path.length >= 3 ? effectiveVol(k, Number(v)) : Number(v)
-  window.postMessage({ type: 'cm-slider', id: 'slider_' + k.anchor, value: out, internal: true }, null);
+  const entries = [...knobQueue];
+  knobQueue.clear();
+  const src = mirror.editor.state.doc.toString();
+  const sites = scanSliders(src).sites;
+  const changes = [];
+  for (const [k, v] of entries) {
+    const change = knobChange(k, v, src, sites);
+    if (change) changes.push(change);
+    applyKnob(k, v);
+  }
+  if (changes.length) {
+    changes.sort((a, b) => a.from - b.from);
+    mirror.editor.dispatch({ changes });
+  }
 }
 
 // ── 5. editor theme and visualizer ────────────────────────────────
