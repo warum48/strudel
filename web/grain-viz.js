@@ -96,6 +96,14 @@ function inferSliceCount(haps) {
   return 0;
 }
 
+function hasSliceWidth(haps) {
+  return haps.some((hap) => {
+    const [begin, end] = hapWindow(hap);
+    const width = end - begin;
+    return width > 0.0001 && width < 0.999;
+  });
+}
+
 function drawBackdrop(ctx, w, h) {
   ctx.fillStyle = '#0d100b';
   ctx.fillRect(0, 0, w, h);
@@ -159,11 +167,8 @@ function drawState(ctx, w, h, meta, haps, now, controls, opts, playing, colors) 
   ctx.stroke();
   ctx.globalAlpha = 1;
 
-  const inferredSlices = inferSliceCount(haps);
-  const controlSlices = Math.floor(num(
-    controls.slices,
-    inferredSlices || (opts.mode === 'break' ? 16 : 0),
-  ));
+  const widthSlices = hasSliceWidth(haps) ? inferSliceCount(haps) : 0;
+  const controlSlices = Math.floor(num(controls.slices, widthSlices || 0));
   const sliceBegins = controlSlices > 1
     ? Array.from(
       { length: controlSlices },
@@ -313,7 +318,9 @@ function drawState(ctx, w, h, meta, haps, now, controls, opts, playing, colors) 
         return b >= cycle && b < cycle + 1;
       })
       .sort((a, b) => num(a.whole?.begin, 0) - num(b.whole?.begin, 0));
-    const count = Math.max(1, inferSliceCount(haps));
+    const count = Math.max(1, hasSliceWidth(haps)
+      ? inferSliceCount(haps)
+      : (num(opts.stepHint, 0) || seq.length || 16));
     const slot = 1 / count;
     const stripTop = waveH + 3;
     const stripH = h - stripTop - 1;
@@ -482,7 +489,10 @@ export function createGrainViz(opts) {
     ensureBuffer(mine);
 
     const sampleName = sampleBase(mine.find((h) => h.value?.s)?.value?.s) || opts.sample || 'sample';
-    const inferred = opts.mode === 'break' ? inferSliceCount(mine) : 0;
+    const widthSlices = hasSliceWidth(mine) ? inferSliceCount(mine) : 0;
+    const inferred = opts.mode === 'break'
+      ? (widthSlices || num(opts.stepHint, 0) || 0)
+      : 0;
     const slices = Math.max(2, Math.floor(num(
       controls.slices,
       inferred || (opts.mode === 'break' ? 16 : 0) || mine.length || 2,

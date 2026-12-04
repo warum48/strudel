@@ -691,13 +691,18 @@ function computeInitOverrides(src) {
 function sampleParts(lit) {
   const raw = lit.trim();
   const m = /:(\d+)/.exec(raw);
-  return { base: raw.split(/[:\/*!?@\s]/)[0].trim(), n: m ? Number(m[1]) : null };
+  const mult = /\*(\d+)/.exec(raw);
+  return {
+    base: raw.split(/[:\/*!?@\s]/)[0].trim(),
+    n: m ? Number(m[1]) : null,
+    steps: mult ? Number(mult[1]) : null,
+  };
 }
 function laneSamples(text) {
   const out = [];
-  const re = /\b(?:s|sound)\(\s*'([^']+)'\s*\)/g;
+  const re = /\b(?:s|sound)\(\s*(['"`])([^'"`]+)\1/g;
   let m;
-  while ((m = re.exec(text))) out.push(sampleParts(m[1]));
+  while ((m = re.exec(text))) out.push(sampleParts(m[2]));
   return out;
 }
 // `$: rhodes(PAD, …)` has no literal s('…') on the lane itself — the sound
@@ -2571,9 +2576,12 @@ function laneForInstrument(g, inst) {
 
 function isGrainInstrument(params, lane) {
   const names = new Set(params.map((p) => p.name));
+  const text = lane?.text || '';
+  const hasSample = (lane?.samples?.length || 0) > 0;
   return names.has('slices') || names.has('striate') || names.has('slice') || names.has('chop')
-    || /\.(?:striate|slice|chop)\s*\(/.test(lane?.text || '')
-    || /^breaks\./.test(lane?.label || '');
+    || /\.(?:striate|slice|chop)\s*\(/.test(text)
+    || /^breaks\./.test(lane?.label || '')
+    || (hasSample && /\.\s*n\s*\(/.test(text));
 }
 
 function grainVizLane(g, inst, params) {
@@ -2632,7 +2640,8 @@ function renderTone(groups) {
       if (lane) {
         const label = lane.label || null;
         const breakMode = /^breaks\./.test(label || '')
-          || /\.slice\s*\(/.test(lane.text || '');
+          || /\.slice\s*\(/.test(lane.text || '')
+          || ((lane.samples?.length || 0) > 0 && /\.\s*n\s*\(/.test(lane.text || ''));
         const breakSample = /^breaks\.(.+)$/.exec(label || '')?.[1] || null;
         const viz = createGrainViz({
           wa,
@@ -2643,6 +2652,7 @@ function renderTone(groups) {
           mode: breakMode ? 'break' : 'grain',
           label,
           sample: lane.samples?.[0]?.base || breakSample,
+          stepHint: lane.samples?.[0]?.steps || null,
           overlays: breakMode ? [] : overlayLanes(lane),
           // striate()/slice() overwrite begin/end; chop() preserves the window.
           windowMode: /\.chop\s*\(/.test(lane.text || '') ? 'authored' : 'sample',

@@ -204,6 +204,11 @@ strip switches from grain rain to a **slice sequencer**:
 This is the mode for Amen/Think/Apache-style rearrangement. Pads are not
 visualized yet; the break instruments and the main break lanes are.
 
+A lane using pre-cut variants, `s('amencutup').n(irand(32))`, is treated as a
+break lane too: the waveform is one representative variant, and the ribbon shows
+the `n` indices in the order they actually trigger. There is no `begin/end` cut
+grid in that case — the sample bank itself is the set of pieces.
+
 Performance:
 
 - one shared RAF and one pattern query per tick for all instances;
