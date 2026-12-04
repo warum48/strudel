@@ -209,6 +209,51 @@ break lane too: the waveform is one representative variant, and the ribbon shows
 the `n` indices in the order they actually trigger. There is no `begin/end` cut
 grid in that case — the sample bank itself is the set of pieces.
 
+### Sample banks: full loops vs cut collections
+
+Dirt-Samples groups its folders by purpose. Its README explicitly separates
+loops and **loops cut to slices** (`breaks125`, `amencutup`):
+
+- <https://github.com/tidalcycles/Dirt-Samples>
+- <https://github.com/tidalcycles/Dirt-Samples/tree/master/amencutup>
+
+`amencutup` is not one long amen. It is a **folder of 32 short one-shot cuts**:
+`000_AMENCUT_001.wav`, `001_AMENCUT_002.wav`, … `031_…`. The folder name is the
+sample name; each file is a variant selected with `n`:
+
+```js
+s("amencutup")        // variant 0
+s("amencutup:5")      // variant 5 (mini-notation shorthand)
+s("amencutup").n(5)   // variant 5 (control shorthand)
+```
+
+`n` is zero-based and wraps when it runs past the bank size. `*16` is not the
+bank and not a slice count; it repeats the sample name 16 times inside the
+cycle:
+
+```js
+s("amencutup*16").n(irand(32)).degradeBy(0.75)
+```
+
+- `amencutup*16` — 16 trigger slots per cycle;
+- `n(irand(32))` — each slot picks one random cut from the 32-file bank;
+- `degradeBy(0.75)` — drops ~75% of the slots;
+- the sound is a sequence of separate one-shots, not a continuous amen phrase;
+- the waveform in TONE is one representative cut; the ribbon is where the random
+  `n` order lives.
+
+For a **phrase** you need a full loop, then cut it yourself:
+
+```js
+s("amen").chop(16)                  // clean-breaks bank
+s("breaks165").slice(16, "0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15")
+```
+
+`amen` lives in the `clean-breaks` repo used by the project tracks; `breaks125`,
+`breaks152`, `breaks157`, `breaks165` and `amencutup` are Dirt-Samples folders.
+The Strudel samples page documents `n` selection and the `:n` shorthand:
+<https://strudel.cc/learn/samples/#selecting-sounds>.
+
 Performance:
 
 - one shared RAF and one pattern query per tick for all instances;

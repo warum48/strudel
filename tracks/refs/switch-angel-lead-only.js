@@ -1,5 +1,5 @@
 // Switch Angel — lead voice only ("I will DESTROY your REALITY", lines 34-44)
-// Full source: tracks/external/switch-angel-destroy-your-reality-prebake.js
+// Full source: tracks/refs/switch-angel-destroy-your-reality-prebake.js
 // Verbatim transcript: dumps/switch-angel-i-will-destroy-your-reality-recovered.js
 //
 // If this is silent, try switch-angel-lead-dry.js first - same notes, no

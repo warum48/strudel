@@ -46,6 +46,10 @@ always `STRUDEL EXTENSION`.
 
 HELP in the top bar opens `web/help.html`.
 
+Video-derived study files under `tracks/refs/` are deliberately excluded from
+`/api/tracks`, so they do not appear in the header track dropdown. On localhost
+they remain loadable by direct URL, e.g. `#/tracks/refs/05-heartbeat-chops.js`.
+
 ### Studio menu
 
 The lime `#appMenuBtn` opens `#appMenu`, a right-side sheet above every other

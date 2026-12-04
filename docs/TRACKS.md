@@ -104,6 +104,7 @@ Style notes: `docs/darkwave/README.en.md`.
 | `02-dark-techstep-v2.js` | 172 | — | 30 | 120 | loop | Denser techstep variant. |
 | `02-dark-techstep-v3.js` | 172 | 144 | 31 | 125 | play | Arranged techstep, 8 sections, full automation. |
 | `02-dark-techstep-v4.js` | 172 | 144 | 19 | 90 | play | Alternative 144-bar techstep arrangement. |
+| `06-blue-horizon.js` | 172 | 160 | 9 | 28 | play | Atmospheric DnB in D Dorian, written from scratch from published Good Looking / liquid DnB recipes: held Dm9 pad, walking sine sub D-C-B-Bb, soft Amen edit with 2.5/4.5 ghosts, tremolo'd FM-Rhodes polymeter and two wide pads; `mode` = break density, `harmony` = Dorian/Aeolian answer. |
 
 ## Experimental — `tracks/experimental/`
 
@@ -112,6 +113,33 @@ Style notes: `docs/darkwave/README.en.md`.
 | `01-complex-bass.js` | 160 | — | 18 | 206 | loop | Buchla/west-coast complex bass: waveshaping, FM/AM, five WT+FM pairs. |
 
 Style notes: `docs/experimental/README.en.md`.
+
+## Video-derived study material — `tracks/refs/`
+
+Files here were copied or reconstructed from other people's live-coding
+videos. They are **reference material, not our music**, and are not part of
+the curated set. The four newest ones use the current relative `TIMELINE`
+convention; the older Switch Angel files are verbatim/near-verbatim
+transcripts with her helpers inlined where needed.
+
+| File | Source video | What it is |
+|---|---|---|
+| `02-fm-sine-819.js` | `jpi5ANCD2VI` at 8:19 | FM sine patch, C minor; ADSR/filter/space/FM stages. |
+| `03-roller-reese.js` | `B3uipUg5zj4` | Liquid DnB, Riffin/Amen/Sesame over a reese and Rhodes arp. |
+| `04-seventy-severe.js` | `Z2_oFD9DMd0` at 2:50-7:00 | Switch Angel "170 Severe", G phrygian, inlined `acidenv`. |
+| `05-heartbeat-chops.js` | `W24pteoigXk` at 0:42-0:53 | DJ_Dave sliced vocal chops over a `breaks165` breakbeat. |
+| `switch-angel-acidd.js` | `HkgV_-nJOuE` | "LETS MAKE ACIDDDDD" with her prebake. |
+| `switch-angel-destroy-your-reality-prebake.js` | `B6wjd8aqmyI` | "I will DESTROY your REALITY", full prebake inlined. |
+| `switch-angel-destroy-your-reality-recovered.js` | `B6wjd8aqmyI` | Playable reconstruction of the visible editor lines. |
+| `switch-angel-drum-bass.js` | `aPsq5nqvhxg` | DnB sketch; only `rlpf` from her prebake is needed. |
+| `switch-angel-lead-dry.js` | `B6wjd8aqmyI` | Dry audibility test of the lead voice. |
+| `switch-angel-lead-only.js` | `B6wjd8aqmyI` | Lead voice only (lines 34-44). |
+| `switch-angel-sata-experiments.js` | `B6wjd8aqmyI` | "SATA Experiments" with her prebake. |
+| `switch-angel-tech-sketch.js` | `55Hs-qSA5XU` at 2:17 | Tech sketch state chosen from the stream. |
+| `00-jazzy-breaks (6).js` | `B6wjd8aqmyI` | Stray duplicate of the SATA Experiments transcript. |
+
+Extraction decisions are in `docs/VIDEO-EXTRACTION-2026-12-04.md` and the
+per-video Switch Angel docs; method in `docs/VIDEO-RECOVERY-PLAYBOOK.md`.
 
 ## IDM — `tracks/idm/`
 

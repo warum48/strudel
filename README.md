@@ -43,6 +43,7 @@ tracks/                 tracks grouped by style
   darkwave/             darkwave
   dnb/                  atmospheric jungle and dark techstep
   experimental/         Buchla / west-coast experiments
+  refs/                 video-derived study tracks (tracked, not curated)
   idm/                  IDM
   khmer/                Khmer pinpeat and percussion
   minimal-techno/       minimal techno
@@ -64,6 +65,26 @@ coarsely sliced Amen break, a three-layer low end (glide sub / ladder-wobble
 growl / short-feedback FM shredder) and echoed rootless dub stabs. It replaces
 the continuous pad and the bright bell layer, and it is the first track here
 to use Switch Angel's `accent` recipe on a break bus.
+
+Tracks copied or reconstructed from live-coding videos live in `tracks/refs/`.
+They are study material, not part of the curated set. The four newest entries
+are `tracks/refs/03-roller-reese.js` (liquid jungle),
+`tracks/refs/02-fm-sine-819.js` (FM sine),
+`tracks/refs/04-seventy-severe.js` (Switch Angel's 170 BPM sketch) and
+`tracks/refs/05-heartbeat-chops.js` (DJ_Dave-style sliced vocal breakbeat).
+They use the relative `TIMELINE` convention throughout: strong changes are
+section gates, small live knob moves are section-anchored `AUTOMATION` points.
+The extraction method and per-video decisions are in
+`docs/VIDEO-EXTRACTION-2026-12-04.md`.
+
+The newest original track is `tracks/dnb/06-blue-horizon.js`: atmospheric DnB
+at 172 BPM in D Dorian, written from published production recipes rather than
+from an existing file here. A held Dm9 sits over a walking D-C-B-Bb sine sub,
+with a soft `amen` edit, ghost snares at 2.5/4.5, a tremolo'd FM-Rhodes
+polymeter and two wide pad textures. The 160-bar relative `TIMELINE` moves the
+break in and out of eight sections; cutoff, delay and reverb drift on
+section-anchored automation. `mode` changes break density and `harmony` swaps
+the Dorian B answer for an Aeolian Bb.
 
 ## Track format
 

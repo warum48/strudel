@@ -36,6 +36,11 @@ Verified 2026-11-12 (HTTP 200). If something breaks, fix it freely.
 - https://strudel.cc/learn/synths/ — synthesizers, `s("supersaw")`, `unison`, `detune`, FM
 - https://strudel.cc/learn/effects/ — filters, delay, reverb, distortion
 - https://strudel.cc/learn/samples/ — samples, banks, `.bank('RolandTR909')`
+- https://strudel.cc/learn/samples/#selecting-sounds — `n`/`:n` variant selection
+- https://github.com/tidalcycles/Dirt-Samples — Dirt sample folders: loops,
+  cut-to-slice banks (`amencutup`), drum machines
+- https://github.com/tidalcycles/Dirt-Samples/tree/master/amencutup — the
+  32-cut amen bank used by `s("amencutup*16").n(irand(32))`
 
 The function reference is not at a link but in the REPL itself: the “?” icon on
 the left / the functions tab, with live search there too. A direct URL returns

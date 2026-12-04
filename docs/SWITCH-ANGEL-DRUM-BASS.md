@@ -7,7 +7,7 @@ Files:
 
 - `dumps/switch-angel-drum-bass-recovered.js` - verbatim-ish transcript of
   editor lines 1-24, original names kept;
-- `tracks/external/switch-angel-drum-bass.js` - playable copy. Only the one
+- `tracks/refs/switch-angel-drum-bass.js` - playable copy. Only the one
   addon this video actually uses (`rlpf`) is inlined; no full prebake.
 
 ## Stage map
@@ -68,5 +68,5 @@ Full track: `EVAL ok`, pattern true, **168 haps** in 4 cycles, 198 audio node
 starts, output RMS **0.20968**, 0 console errors. Sounds queried: `sd`, `hh`,
 `supersaw`, `pulse`, `it`. No missing-sample or non-finite AudioParam errors.
 
-`npm run live -- tracks/external/switch-angel-drum-bass.js`: eval ок, pattern
+`npm run live -- tracks/refs/switch-angel-drum-bass.js`: eval ок, pattern
 играет, 1 slider, drag `0.699 -> 0.754` ок.

@@ -52,6 +52,9 @@ const server = http.createServer((req, res) => {
     const walk = (dir, prefix) => {
       for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
         if (e.name.startsWith('.')) continue;
+        // Video-derived study material is not part of the curated menu.
+        // It stays loadable directly via #/tracks/refs/... on localhost.
+        if (e.isDirectory() && prefix === '' && e.name === 'refs') continue;
         const p = path.join(dir, e.name);
         if (e.isDirectory()) walk(p, `${prefix}${e.name}/`);
         else if (e.name.endsWith('.js')) out.push(`/tracks/${prefix}${e.name}`);

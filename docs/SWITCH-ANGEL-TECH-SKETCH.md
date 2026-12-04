@@ -7,7 +7,7 @@ Files:
 
 - `dumps/switch-angel-tech-sketch-recovered.js` - verbatim-ish transcript of
   editor lines 5-31 at 2:17, original names kept;
-- `tracks/external/switch-angel-tech-sketch.js` - playable copy. **No Switch
+- `tracks/refs/switch-angel-tech-sketch.js` - playable copy. **No Switch
   Angel addon functions**: every name is stock Strudel. Two of her break
   samples are loaded from her public repo under the original names.
 
@@ -71,5 +71,5 @@ starts, output RMS **0.39095**, 0 console errors. Sounds queried: `amen`,
 `apache`, `supersaw`, `saw`, `square`. No missing-sample or non-finite
 AudioParam errors.
 
-`npm run live -- tracks/external/switch-angel-tech-sketch.js`: eval ок,
+`npm run live -- tracks/refs/switch-angel-tech-sketch.js`: eval ок,
 pattern играет, 2 sliders visible, drag `0.418 -> 0.473` ок.

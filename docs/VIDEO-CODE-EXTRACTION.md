@@ -141,7 +141,7 @@ Another silence trap: `.duck('3:4:6')` ducks orbits **3, 4 and 6**, so a lead on
 `.o(4)` can be in the pattern and still be inaudible under the break. Her
 prebake provides `soloOrbit(4)` for exactly this: other lanes use `.o(n)` and get
 hushed, a lane using `.orbit(4)` directly survives. A one-voice file is the
-simplest proof: `tracks/external/switch-angel-lead-only.js` (64 note haps in 4
+simplest proof: `tracks/refs/switch-angel-lead-only.js` (64 note haps in 4
 cycles, zero console errors).
 
 For a stock-strudel.cc runnable copy, inline core-only equivalents and keep
@@ -215,7 +215,7 @@ The lead voice produced 64 note haps and started WebAudio nodes but measured
 **RMS 0.00000** at the destination: `.dist('4:.47')` from the original line
 silenced it in the stock REPL (a milder `dist('2:.9')` did too). Removing that
 one call raised RMS to ~0.28. An A/B file with no effects
-(`tracks/external/switch-angel-lead-dry.js`) measured 0.27, which is what
+(`tracks/refs/switch-angel-lead-dry.js`) measured 0.27, which is what
 proved the problem was the effects chain and not the audio output. The probe
 at `/tmp/probe.mjs` patches `AudioNode.connect` to tap an `AnalyserNode` on the
 destination and prints max RMS — use it whenever "играет" and "слышно" diverge.

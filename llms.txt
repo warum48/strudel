@@ -7,15 +7,17 @@ automation). It is designed to be driven by an AI agent as well as a human.
 ## Quickstart for an agent
 
 1. Open the site. Close the intro with `window.strudex.closeIntro()`.
-2. Read, in order:
-   - `/docs/prompt-track.en.md` — the track-generation brief and file standard
-   - `/docs/rules.en.md` — style frames and anti-patterns
-   - `/docs/pitfalls.en.md` — Strudel gotchas (mandatory)
-   - `/docs/practice-atlas.en.md` — playable BPM/scale/16-step recipes for every style
-   - `/docs/new-tricks.en.md` — Strudel features absent from our tracks, with syntax
-   - `/docs/references.en.md` — external sources index
-   Genre playbooks live in `/docs/<style>/`; big beat is the deepest worked
-   example (`/docs/bigbeat/README.en.md` → `06-practice` → `07-variants`).
+2. Read only what this task needs — docs are on demand, not a checklist:
+   - When writing code: `/docs/prompt-track.en.md` (track standard) and
+     `/docs/pitfalls.en.md` (mandatory).
+   - Only if the user named a style: that style's playbook under `/docs/<style>/`.
+     Do not read other styles. Big beat is the deepest worked example
+     (`/docs/bigbeat/README.en.md` → `06-practice` → `07-variants`).
+   - `/docs/rules.en.md`, `/docs/practice-atlas.en.md`, `/docs/new-tricks.en.md`,
+     `/docs/references.en.md` — open the one that answers the question, not all.
+   - If the user asks for a fresh take / internet research / the agent's own
+     knowledge instead of our templates, skip our genre docs and use that
+     source; still obey the hard rules below.
 3. Study examples under `/tracks/_selected/` (public set) and
    `/tracks/coldwave/03-cold-rooms-v3.js` (full reference: TIMELINE, AUTOMATION,
    `autoCurve`, `tlCurve`, `UI` manifest).

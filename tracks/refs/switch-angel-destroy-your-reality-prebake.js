@@ -1442,7 +1442,7 @@ $VOX: n(m('2')).sc().s(m('sine')) // original: .s(m('jt:1')) - not loaded
 // Her prebake has soloOrbit(): uncomment this to hush every .o(n) lane.
 // ld uses .orbit(4) directly, so it survives the solo.
 // soloOrbit(4)
-// Standalone voice: tracks/external/switch-angel-lead-only.js
+// Standalone voice: tracks/refs/switch-angel-lead-only.js
 
 // ── arrangement (lines 65-66) ────────────────────────────────────
 // Original line 66 is covered by the patron overlay from x~790 onward:

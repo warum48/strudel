@@ -7,6 +7,9 @@ __pycache__/
 # local reference repos/scripts (downloaded, not part of the project)
 refs/
 
+# video-derived study tracks are part of the project history
+!tracks/refs/
+
 # local backup of upstream sample libraries (large, not part of the app)
 backup/
 

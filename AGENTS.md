@@ -1,5 +1,22 @@
 # Project agent rules
 
+## Docs & style loading — on demand only
+
+**Never preload the docs tree.** Read a doc only when the current task needs it.
+
+- **A style/genre is named** (e.g. "coldwave", "big beat", "khmer") → open that
+  style's docs (`docs/<style>/…`) and, when writing code, `docs/rules.en.md` +
+  `docs/pitfalls.en.md`. Do **not** read other styles.
+- **No style named / general question** → open only the single file that answers
+  it (`llms.txt` and the READMEs are indexes, not reading lists).
+- **The user asks for a fresh take** — internet research, the agent's own
+  knowledge, or explicitly "don't lean on our templates/docs" → **skip our genre
+  docs and style recipes** and use the requested source. The hard rules below
+  still apply (mini-notation via `m(...)`, slider `cut` min 50, no acoustic
+  imitation, stock-strudel.cc compatibility).
+- Do not open `docs/theory.*`, `docs/practice-atlas.*`, `docs/references.*` or a
+  second genre "for completeness".
+
 ## Slider lower bounds — cutoff must reach 50
 
 **Every cutoff slider's lower bound (`min`) is 50, never higher.**

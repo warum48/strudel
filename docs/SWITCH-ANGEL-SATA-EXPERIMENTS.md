@@ -8,7 +8,7 @@ Files:
 
 - `dumps/switch-angel-sata-experiments-recovered.js` - verbatim-ish transcript
   of editor lines 2-103, original helper/sample names kept;
-- `tracks/external/switch-angel-sata-experiments.js` - playable copy with her
+- `tracks/refs/switch-angel-sata-experiments.js` - playable copy with her
   full prebake inlined, three of her real samples loaded from her GitHub repos
   under the original names (`pad`, `v_lain`, `jglitch`), stock fallbacks only
   where no public sample exists, and every changed line preserved as a comment.
@@ -114,7 +114,7 @@ Sounds queried: `bd, sd, jglitch, hh, sawtooth, supersaw, white, pad, v_lain`
 (`sine` only appears in stage B, from BASS2). No missing-sample or non-finite
 AudioParam errors.
 
-`npm run live -- tracks/external/switch-angel-sata-experiments.js` is also
+`npm run live -- tracks/refs/switch-angel-sata-experiments.js` is also
 green: eval ок, pattern играет, 8 sliders, slider drag 0.634 -> 0.689 ок.
 The first run reported a false desync because the verifier computed
 `0.634 + 0.001*55 = 0.6890000000000001` while the widget writes `0.689` back

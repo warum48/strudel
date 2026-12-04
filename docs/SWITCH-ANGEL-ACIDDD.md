@@ -7,7 +7,7 @@ Files:
 
 - `dumps/switch-angel-acidd-recovered.js` - verbatim-ish transcript of editor
   lines 1-19, original names kept, uncertainties marked;
-- `tracks/external/switch-angel-acidd.js` - playable copy with her full
+- `tracks/refs/switch-angel-acidd.js` - playable copy with her full
   prebake inlined, `m(...)` around every mini string, slider sync, and the
   broken `room()` call preserved as a comment.
 
@@ -102,6 +102,6 @@ starts, output RMS **0.63669**, 0 console errors. Sounds queried: `sbd`,
 `sawtooth`, `supersaw`, `pulse`. No missing-sample or non-finite AudioParam
 errors.
 
-`npm run live -- tracks/external/switch-angel-acidd.js`: eval ок, pattern
+`npm run live -- tracks/refs/switch-angel-acidd.js`: eval ок, pattern
 играет, **2 sliders**. Both drag checks ok: `2.224 -> 2.664` (lpenv) and
 `1 -> 1.11` (the added gain slider).

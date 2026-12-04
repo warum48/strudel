@@ -31,6 +31,7 @@ Repo tooling (all committed, no `/tmp` dependency):
 | Script | Purpose |
 |---|---|
 | `tools/video-probes/fetch_frames.sh` | yt-dlp download + contact sheet + 1 fps cropped frames + OCR + analysis |
+| `tools/video-probes/fetch_section_frames.sh` | same, but for a bounded `START..END` range; frame `f001` = `START` |
 | `tools/video-probes/ocr.swift` | Apple Vision OCR helper; prints `y x<TAB>text` |
 | `tools/video-probes/ocr_frames.py` | groups OCR observations into editor line numbers -> `parsed.json` |
 | `tools/video-probes/analyze_ocr.py` | votes per line, prints stage markers and line presence |
@@ -73,6 +74,32 @@ and change `CROP_W/CROP_H` in the script (never use a width below 800 — a 660 
 crop once hid the tail of `cue(...)`). The second video was 1280x720 with the
 editor on the left and webcam from x~830; crop 850 worked but long lines were
 still covered.
+
+For a long stream, use `fetch_section_frames.sh VIDEO_ID START END OUT_DIR`
+instead. It passes `--download-sections` to yt-dlp, but yt-dlp only honours
+that when an executable named `ffmpeg` is on `PATH`. The script symlinks the
+isolated `imageio-ffmpeg` binary into `OUT_DIR/bin` itself. Without that,
+yt-dlp silently downloads the whole video and the frame numbers are offset by
+the stream start.
+
+Before downloading, ask for chapters — they are a cheap map of where the
+material actually changes:
+
+```bash
+python -m yt_dlp --dump-single-json --skip-download URL \
+  | python -c 'import json,sys; d=json.load(sys.stdin); print(d["duration"]); [print(c["start_time"], c["title"]) for c in d.get("chapters", [])]'
+```
+
+For portrait videos with the webcam on top and the editor below (e.g. DJ_Dave,
+480x854), `fetch_section_frames.sh` crops from `0:0` and wastes half the frame.
+Download the chapter, then make a second ffmpeg pass with a vertical offset:
+
+```bash
+ffmpeg -i video.mp4 -vf 'fps=1,crop=480:494:0:360,scale=960:988' -q:v 2 code/c%02d.jpg
+```
+
+That keeps the code readable at 1 fps without blowing up `/tmp` with full-size
+PNGs. Clean the segment directories as soon as the code has been transcribed.
 
 **Do not seek** into the downloaded HLS/TS file with `-ss`: it lands on the
 wrong musical section. Use the sequential `fNNN.png` frames as the reference;
@@ -256,6 +283,8 @@ pgrep -fl 'ffmpeg|yt-dlp|chrome-headless' || true
 No commits or pushes unless Vadim explicitly asks.
 
 ## 7. Known-good results to compare against
+
+All files below live in `tracks/refs/`.
 
 | Track | Stage A/C | Stage B | Errors |
 |---|---|---|---|
