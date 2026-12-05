@@ -102,6 +102,7 @@ export function initSavedTracks(bridge) {
     }
     const title = ($('savedTitle')?.value ?? '').trim() || titleOf(code, bridge?.getTrack?.() ?? 'untitled');
     const entry = { id: uid(), title, code, at: Date.now() };
+    // TODO(ui): also store flyout geometry + per-instrument TONE prefs with the entry.
     entries.push(entry);
     selectedId = entry.id;
     try {

@@ -54,7 +54,7 @@ import { introTrackOrder } from '/web/intro.js';
 import { parseArrangeTrack } from '/web/arrange-parse.js';
 import { attachRoundKnob } from '/web/round-knob.js';
 import { createGrainViz } from '/web/grain-viz.js';
-import { attachFlyoutControl, beginFlyoutRender, endFlyoutRender, resetFlyouts } from '/web/flyout.js';
+import { attachFlyoutControl, beginFlyoutRender, collapseAllFlyouts, endFlyoutRender, expandAllFlyouts, getFlyoutPrefs, resetFlyouts, setFlyoutScope } from '/web/flyout.js';
 
 const V = await import('/web/vendor/strudel.js');
 const cm = V.cm;
@@ -1109,7 +1109,7 @@ const AUTO_OPEN_GROUPS = new Set(['keys', 'moog', 'arp', 'arp2'])
 const AUTO_OPEN_INSTS = new Set(['keys', 'moog', 'arp', 'arp2'])
 
 function buildKnobs() {
-  resetFlyouts();
+  if (setFlyoutScope(typeof track === 'string' ? track : 'untitled')) resetFlyouts();
   const src = mirror.editor.state.doc.toString();
   const ui = scanUI(src);
   // Источник — UI-манифест в коде. Фолбэк на имена — только для старых треков,
@@ -2578,23 +2578,29 @@ function laneForInstrument(g, inst) {
     || null;
 }
 
+const SYNTH_SOUNDS = new Set(['sine', 'saw', 'sawtooth', 'triangle', 'square', 'supersaw', 'pulse', 'zzfx', 'white', 'pink', 'brown']);
+
 function isGrainInstrument(params, lane) {
   const names = new Set(params.map((p) => p.name));
   const text = lane?.text || '';
-  const hasSample = (lane?.samples?.length || 0) > 0;
+  const hasSample = (lane?.samples || []).some((s) => s.base && !SYNTH_SOUNDS.has(s.base));
   return names.has('slices') || names.has('striate') || names.has('slice') || names.has('chop')
     || /\.(?:striate|slice|chop)\s*\(/.test(text)
     || /^breaks\./.test(lane?.label || '')
     || (hasSample && /\.\s*n\s*\(/.test(text));
 }
 
-function grainVizLane(g, inst, params) {
-  if (!grainVizOn) return null;
+function grainLane(g, inst, params) {
   const lane = laneForInstrument(g, inst);
   if (!lane) return null;
   if (/^drums\.(?:chop|cutpad)$/.test(lane.label || '')) return null;
   if (!isGrainInstrument(params, lane)) return null;
   return lane;
+}
+
+function grainVizLane(g, inst, params, enabled = grainVizOn) {
+  if (!enabled) return null;
+  return grainLane(g, inst, params);
 }
 
 function overlayLanes(lane) {
@@ -2633,6 +2639,10 @@ function renderTone(groups) {
       const own = params.filter((p) => p.path[2] !== 'vol');
       if (!own.length) continue;
       const key = `${g}.${inst}`;
+      const pref = getFlyoutPrefs(key);
+      const useKnobs = pref?.roundKnobs ?? roundKnobs;
+      const useGrain = pref?.grainViz ?? grainVizOn;
+      const canGrain = !!grainLane(g, inst, own);
       const id = document.createElement('details');
       id.className = 'inst';
       id.open = openState.get(key) ?? true;
@@ -2641,7 +2651,7 @@ function renderTone(groups) {
       const is = document.createElement('summary');
       is.innerHTML = `<span>${label}</span>`;
       id.appendChild(is);
-      const lane = grainVizLane(g, inst, own);
+      const lane = useGrain ? grainLane(g, inst, own) : null;
       if (lane) {
         const label = lane.label || null;
         const breakMode = /^breaks\./.test(label || '')
@@ -2667,11 +2677,19 @@ function renderTone(groups) {
         grainVizInstances.push(viz);
       }
       const body = document.createElement('div');
-      body.className = 'rows' + (roundKnobs ? ' knobs' : '');
-      for (const p of own) body.appendChild(makeRow(p, paramLabel(p.name), { round: roundKnobs }));
+      body.className = 'rows' + (useKnobs ? ' knobs' : '');
+      for (const p of own) body.appendChild(makeRow(p, paramLabel(p.name), { round: useKnobs }));
       id.appendChild(body);
       gbody.appendChild(id);
-      attachFlyoutControl(is, { key, label, node: id });
+      attachFlyoutControl(is, {
+        key,
+        label,
+        node: id,
+        hasGrain: canGrain,
+        effectiveKnobs: useKnobs,
+        effectiveGrain: useGrain,
+        requestRender: render,
+      });
     }
 
     gd.appendChild(gbody);
@@ -3678,6 +3696,17 @@ function bindRoundKnobs() {
   if (roundKnobs) render();
 }
 
+function bindFlyoutBar() {
+  $('flyoutCollapseAll')?.addEventListener('click', (e) => {
+    e.preventDefault();
+    collapseAllFlyouts();
+  });
+  $('flyoutExpandAll')?.addEventListener('click', (e) => {
+    e.preventDefault();
+    expandAllFlyouts();
+  });
+}
+
 function bindGrainVizToggle() {
   const cb = $('grainViz');
   if (!cb) return;
@@ -3791,6 +3820,7 @@ bindSwitchPanel();
 bindVizToggle();
 bindRoundKnobs();
 bindGrainVizToggle();
+bindFlyoutBar();
 bindHeaderMenu();
 bindCopyCode();
 bindNewTrack();

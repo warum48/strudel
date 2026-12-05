@@ -260,6 +260,7 @@
   /* ── overlay studio menu: lime hamburger, blurred backdrop, right sheet ── */
   #appMenuBtn {
     display: inline-flex;
+    order: 100;
     background: var(--accent);
     border-color: var(--accent);
     color: #0d0f0c;
@@ -273,11 +274,22 @@
     z-index: 13000;
     display: flex;
     justify-content: flex-end;
+    overflow: hidden;
     background: rgba(5, 7, 4, 0.74);
     -webkit-backdrop-filter: blur(9px) saturate(0.85);
     backdrop-filter: blur(9px) saturate(0.85);
   }
   #appMenu[hidden] { display: none; }
+  #appMenu:not([hidden]) .am-box {
+    animation: app-menu-slide-in .3s cubic-bezier(.2, .8, .2, 1) both;
+  }
+  @keyframes app-menu-slide-in {
+    from { transform: translateX(40px); }
+    to { transform: translateX(0); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    #appMenu:not([hidden]) .am-box { animation: none; }
+  }
   #appMenu .am-box {
     width: min(620px, 94vw);
     height: 100%;
@@ -614,6 +626,16 @@
   }
   .colhead .n { color: var(--dim); letter-spacing: 0; text-transform: none; font-weight: 400; }
   #mixlist, #tonelist { overflow-y: auto; min-height: 0; flex: 1; padding: 8px 12px 24px; }
+  .flyout-globalbar {
+    flex: none; display: flex; align-items: center; gap: 6px;
+    padding: 6px 12px; border-top: 1px solid var(--line); background: #11140f;
+  }
+  .flyout-globalbar button {
+    flex: none; border: 1px solid var(--line); background: #0f120d; color: var(--dim);
+    border-radius: 3px; font: inherit; font-size: 9px; letter-spacing: .05em;
+    text-transform: uppercase; line-height: 18px; padding: 0 7px; cursor: pointer;
+  }
+  .flyout-globalbar button:hover { border-color: var(--accent); color: var(--text); }
   /* общие ручки над микшером */
   #globals { flex: none; padding: 8px 12px; border-bottom: 1px solid var(--line); background: #11140f; }
   #globals .gl { font-size: 10px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--dim); margin-bottom: 6px; }
@@ -787,7 +809,8 @@
   }
   .flyout-open:hover { opacity: 1; text-decoration: underline; }
   .flyout-window {
-    position: fixed; z-index: 9000; width: min(420px, 92vw);
+    position: fixed; z-index: 800; width: 344px;
+    max-width: calc(100vw - 8px); max-height: calc(100vh - 8px);
     display: flex; flex-direction: column;
     background: var(--panel); border: 1px solid var(--line); border-radius: 6px;
     box-shadow: 0 18px 60px rgba(0,0,0,.55), 0 0 0 1px rgba(179,216,13,.08);
@@ -814,27 +837,48 @@
   .flyout-min:hover, .flyout-fix:hover, .flyout-expand:hover {
     border-color: var(--accent); color: var(--text);
   }
+  .flyout-tools {
+    flex: none; display: flex; align-items: center; gap: 6px;
+    padding: 4px 8px; border-bottom: 1px solid var(--line); background: #12150f;
+  }
+  .flyout-opt {
+    border: 1px solid var(--line); background: #0f120d; color: var(--dim);
+    border-radius: 3px; font: inherit; font-size: 9px; line-height: 17px;
+    padding: 0 6px; cursor: pointer; letter-spacing: .03em;
+  }
+  .flyout-opt:hover { border-color: var(--accent); color: var(--text); }
+  .flyout-opt.on { background: var(--accent); border-color: var(--accent); color: #0d0f0c; font-weight: 600; }
   .flyout-body {
-    padding: 4px 9px 10px; max-height: min(70vh, calc(100vh - 120px));
-    overflow: auto; overscroll-behavior: contain;
+    flex: 1 1 auto; min-height: 0;
+    padding: 4px 9px 10px; overflow: auto; overscroll-behavior: contain;
   }
   .flyout-body details.inst { border-left: 0; padding-left: 0; margin: 0; }
   details.inst.flyout-node > summary { display: none; }
   .flyout-body details.inst > .rows { padding: 4px 0 6px; }
-  .flyout-body details.inst > .rows .row { grid-template-columns: 100px 1fr 50px; gap: 8px; }
   .flyout-chip {
-    position: fixed; z-index: 9000; display: flex; align-items: center; gap: 7px;
+    position: fixed; z-index: 800; display: flex; align-items: center; gap: 7px;
     padding: 5px 6px 5px 9px; background: var(--panel);
-    border: 1px solid var(--line); border-left: 3px solid var(--accent);
+    border: 0.5px solid var(--accent);
+    border-left-width: 3px; border-right-width: 3px;
     border-radius: 4px; box-shadow: 0 8px 28px rgba(0,0,0,.5);
-    cursor: pointer; user-select: none;
+    cursor: grab; user-select: none; touch-action: none;
   }
+  .flyout-chip:active { cursor: grabbing; }
   .flyout-chip[hidden] { display: none; }
   .flyout-chip-name {
     max-width: 190px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
     font-size: 11px; font-weight: 600; color: var(--text);
   }
   .flyout-expand { margin-left: 2px; }
+  .flyout-resize {
+    position: absolute; right: 1px; bottom: 1px; width: 15px; height: 15px;
+    cursor: nwse-resize; touch-action: none; z-index: 2;
+  }
+  .flyout-resize::before {
+    content: ''; position: absolute; right: 2px; bottom: 2px; width: 10px; height: 10px;
+    background: repeating-linear-gradient(135deg, var(--dim) 0 1px, transparent 1px 4px);
+    opacity: .65;
+  }
   #right { min-width: 0; min-height: 0; display: flex; flex-direction: column; position: relative; }
   /* copy-code button: sits at the right end of the editor bar */
   #copyCode {
@@ -1395,6 +1439,10 @@
       </span>
     </div>
     <div id="tonelist"></div>
+    <div id="flyoutBar" class="flyout-globalbar">
+      <button id="flyoutCollapseAll" type="button" title="collapse all floating instrument windows">collapse all</button>
+      <button id="flyoutExpandAll" type="button" title="expand all collapsed floating windows">expand all</button>
+    </div>
   </aside>
 
   <section id="right">

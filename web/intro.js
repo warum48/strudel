@@ -83,7 +83,7 @@ const CONTENT = {
     ],
     intro: 'Intro',
     close: 'Close',
-    next: 'Next',
+    next: 'next page',
     step: 'Step',
     pick: 'Pick a track',
     language: 'Language',
@@ -103,7 +103,7 @@ const CONTENT = {
     ],
     intro: 'Интро',
     close: 'Закрыть',
-    next: 'Далее',
+    next: 'далее',
     step: 'Шаг',
     pick: 'Выбери трек',
     language: 'Язык',
@@ -123,7 +123,7 @@ const CONTENT = {
     ],
     intro: 'STRUDEX — for AI agents',
     close: 'Close',
-    next: 'Next',
+    next: 'next page',
     step: 'Step',
     pick: 'Pick a track',
     language: 'Language',
@@ -388,18 +388,21 @@ const STYLE = `
   }
   .se-intro .se-next {
     margin-left: auto;
-    width: 46px;
-    height: 46px;
-    display: grid;
-    place-items: center;
-    padding: 0;
+    width: auto;
+    height: auto;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 4px 9px;
     background: #b3d80d;
     border: 1px solid #b3d80d;
     border-radius: 3px;
     color: #0d0f0c;
-    font-size: 22px;
+    font-size: 10px;
     font-weight: 700;
+    letter-spacing: 0.08em;
     line-height: 1;
+    white-space: nowrap;
     cursor: pointer;
   }
   .se-intro .se-next:hover { filter: brightness(1.08); }
@@ -737,7 +740,7 @@ function mount() {
             <button type="button" data-lang="en" class="on" aria-pressed="true">EN</button>
             <button type="button" data-lang="ru" aria-pressed="false">RU</button>
           </div>
-          <button type="button" class="se-next" id="seNext" aria-label="Next">→</button>
+          <button type="button" class="se-next" id="seNext" aria-label="Next page">next page →</button>
         </div>
       </section>
       <aside class="se-right">
@@ -792,7 +795,7 @@ function mount() {
     copy.classList.add('se-page-in');
     renderDots();
     const last = page === t.pages.length - 1;
-    next.textContent = last ? '✓' : '→';
+    next.textContent = last ? '✓' : `${t.next} →`;
     next.setAttribute('aria-label', last ? t.close : t.next);
     closeBtn.setAttribute('aria-label', t.close);
     modal.setAttribute('aria-label', t.intro);
