@@ -393,6 +393,15 @@ function ensureLoop() {
   if (!raf) raf = requestAnimationFrame(tick);
 }
 
+export function pokeGrainViz() {
+  for (const inst of instances) inst.poke();
+  ensureLoop();
+}
+
+if (typeof window !== 'undefined') {
+  window.addEventListener('strudex:flyout-moved', pokeGrainViz);
+}
+
 export function createGrainViz(opts) {
   const el = document.createElement('div');
   el.className = 'grain-viz';
@@ -544,6 +553,10 @@ export function createGrainViz(opts) {
     playing: () => !!opts.isPlaying?.(),
     visible,
     update,
+    poke() {
+      onScreen = true;
+      ensureLoop();
+    },
     destroy() {
       destroyed = true;
       observer?.disconnect();

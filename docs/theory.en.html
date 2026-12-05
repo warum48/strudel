@@ -59,6 +59,7 @@
   <a href="#stack">7. stack, $:, and layers</a>
   <a href="#structure">8. Form: arrange and TIMELINE</a>
   <a href="#phrase-add">8.1 Adding a phrase to a section selector</a>
+  <a href="#auto-values">8.2 Automation: absolute values vs multipliers</a>
   <a href="#granular">9. Granular: striate / chop</a>
   <a href="#space">10. Reverb, delay, jux</a>
   <a href="#kick">11. Kick: gaps, the "and" of 4, every/mask</a>
@@ -118,6 +119,21 @@ note("&lt;[c4,e4,g4] [g3,b3,d4]&gt;")  // the chord changes per bar</code></pre>
   If you hear an arpeggio, it means the group contains spaces, not commas. For a
   chord symbol there is <code>chord("Cmaj7")</code>, but with hand-written notes
   it is simpler and more predictable.
+</p>
+<p>
+  <strong>Ordered line instead of random.</strong> With
+  <code>.n(k)</code> + <code>.scale(…)</code>, k is a scale-degree index.
+  <code>irand(n)</code> picks a fresh random index per event;
+  <code>run(n)</code> is the same indices <code>0..n-1</code> in order — an
+  ascending arpeggio; a written-out sequence is a riff:
+</p>
+<pre><code>n(run(8)).scale('F1:minor')                 // ascending arp 0..7, then wraps
+n(m('0 2 4 7 9 7 4 2')).scale('F1:minor')   // riff: the order you write
+n(m('0 2 4 7 ~ 4 ~ 2')).scale('F1:minor')   // ~ = rest</code></pre>
+<p>
+  <code>run(k)</code> spans one cycle in k steps, so keep k equal to the
+  events-per-cycle control (e.g. <code>seg(16)</code> pairs with
+  <code>run(16)</code>) for one degree per step.
 </p>
 
 <h2 id="sound">4. note / s / sound: pitch and sound source</h2>
@@ -360,6 +376,51 @@ acidStage: 3</code></pre>
 <p>
   After Ctrl+Enter the section popup shows the new phrase in the selector;
   choosing it writes that section's index and re-evaluates.
+</p>
+
+<h3 id="auto-values">8.2 Automation: absolute values vs multipliers</h3>
+<p>
+  <code>AUTOMATION</code> is just data — <code>{ path, points }</code>. The
+  point values are numbers; whether they are absolute or multipliers is decided
+  by the lane code that reads the path, not by the panel. The panel draws
+  <code>×</code> for every lane and defaults to <code>×1</code>, but that is
+  cosmetic.
+</p>
+<pre><code>// multiplier: point values move around the slider's base (neutral 1)
+.lpf(keys.pad.cut.mul(autoAt('keys.pad.cut')))
+
+// absolute: the point value is the final value (the lane ignores the base)
+.penv(autoAbsAt('synth.sawB.penv', synth.sawB.penv))
+
+// absolute count with a slider as scale: value × (slider / reference)
+.partials(randL(partialsAt('synth.sawB.partials', synth.sawB.partials, 8)))</code></pre>
+<ul>
+  <li><b>Multiplier</b> — the parameter has a natural base slider and automation
+    should move around it: cutoff, volume, send. Points are factors; 1 is
+    neutral. The standard <code>autoAt(path)</code> helper.</li>
+  <li><b>Absolute</b> — the point should be the value itself: semitones
+    (<code>penv</code>), partial counts, note numbers. Use a helper that reads
+    the curve directly (<code>autoAbsAt</code>) or a custom one, and make the
+    lane call it.</li>
+  <li>Generic <code>autoCurve</code> returns <b>1</b> before the first point and
+    holds the last value after the last point. For absolute lanes a 1 before the
+    first point is wrong, so either put a boundary point at the start or let the
+    custom helper fall back to the slider.</li>
+  <li>The panel does not know the semantics: adding a point below a lane just
+    writes the number into <code>const AUTOMATION</code>. New points default to
+    the nearest point or knob value; a path needs a matching slider/knob for
+    editing to be useful.</li>
+</ul>
+<p>
+  Rule of thumb: if moving the slider should still make musical sense, use a
+  multiplier; if the automation is the final setting, use absolute.
+</p>
+<p>
+  The choice is per path, not global: in one track <code>penv</code> can be
+  absolute while a pad cutoff on another lane is a multiplier. Each lane reads
+  its own path with its own helper. To mark a lane as absolute in the panel's
+  automation editor, add <code>absolute: true</code> to its
+  <code>AUTOMATION</code> entry; its lane line is drawn in a muted orange.
 </p>
 
 <h2 id="granular">9. Granular: striate / chop</h2>

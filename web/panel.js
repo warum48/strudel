@@ -1762,6 +1762,7 @@ function scanAutomation(src) {
       raw.sort((x, y) => x.bar - y.bar);
       return {
         path: a.path,
+        absolute: a.absolute === true,
         points: raw.map((x) => [x.bar, x.value]),
         anchors: raw.map((x) => x.anchor),
       };
@@ -1826,12 +1827,12 @@ function renderAutomation() {
   const total = Math.max(1, tlTotal());
   automation.forEach((a, i) => {
     const row = document.createElement('div');
-    row.className = 'auto-row';
+    row.className = 'auto-row' + (a.absolute ? ' absolute' : '');
     row.dataset.auto = String(i);
     const nm = document.createElement('span');
     nm.className = 'nm';
     nm.textContent = autoLabel(a.path);
-    nm.title = `${a.path} — click to scroll to code`;
+    nm.title = `${a.path} — ${a.absolute ? 'absolute' : 'relative'} — click to scroll to code`;
     const cur = document.createElement('span');
     cur.className = 'cur';
     cur.textContent = '×1';
@@ -2092,7 +2093,7 @@ function formatAutomationLiteral() {
         ? `[${autoQuote(anchor.section)}, ${fmt(anchor.offset)}, ${fmt(v)}]`
         : `[${fmt(at)}, ${fmt(v)}]`;
     }).join(', ');
-    lines.push(`  { path: ${autoQuote(a.path)}, points: [${pts}] },`);
+    lines.push(`  { path: ${autoQuote(a.path)},${a.absolute ? ' absolute: true,' : ''} points: [${pts}] },`);
   }
   lines.push(']');
   return lines.join('\n');

@@ -135,6 +135,7 @@
   .auto-row.active .cur { color: var(--accent); }
   .auto-row .lane { position: absolute; left: 0; right: 0; bottom: 3px; z-index: 1; height: 12px; cursor: crosshair; }
   .auto-row .lane::before { content: ''; position: absolute; left: 0; right: 0; top: 50%; border-top: 1px solid #2a3024; }
+  .auto-row.absolute .lane::before { border-top-color: #5a3d26; }
   .auto-row .dot { position: absolute; top: 50%; width: 5px; height: 5px; border-radius: 50%; background: var(--dim); transform: translate(-50%, -50%); cursor: pointer; }
   .auto-row .dot::after { content: ''; position: absolute; inset: -5px; }
   .auto-row .dot:hover { background: var(--warn); }

@@ -290,6 +290,7 @@ function expandState(state) {
     place(state, state.win);
   }
   saveGeo(state);
+  pokeViz();
   raise(state);
 }
 
@@ -302,12 +303,18 @@ function resetSize(state) {
     place(state, state.win);
   }
   saveGeo(state);
+  pokeViz();
 }
+
+const pokeViz = () => {
+  try { window.dispatchEvent(new Event('strudex:flyout-moved')); } catch {}
+};
 
 function moveIntoWindow(state, node) {
   node.classList.add(OPEN_CLASS);
   if (node.tagName === 'DETAILS') node.open = true;
   state.body.appendChild(node);
+  pokeViz();
 }
 
 function restore(state) {
@@ -320,6 +327,7 @@ function restore(state) {
     } else {
       document.querySelector('#tonelist')?.appendChild(node);
     }
+    pokeViz();
   }
   savePart(state.key, 'geo', {
     x: state.x,
