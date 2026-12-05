@@ -22,5 +22,8 @@
   "dependencies": {
     "@strudel/core": "^1.2.6",
     "@strudel/mini": "^1.2.6"
+  },
+  "devDependencies": {
+    "@strudel/tonal": "^1.2.6"
   }
 }

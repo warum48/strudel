@@ -5,6 +5,7 @@ import fs from 'node:fs';
 import vm from 'node:vm';
 import * as core from '@strudel/core';
 import * as mini from '@strudel/mini';
+import * as tonal from '@strudel/tonal';
 import './viz-stub.mjs';
 mini.miniAllStrings();
 
@@ -39,7 +40,7 @@ function wrapLabels(code) {
 const { code, labels } = wrapLabels(fs.readFileSync(file, 'utf8'));
 const pats = [];
 const ctx = {
-  ...core, ...mini,
+  ...core, ...mini, ...tonal,
   P: (p) => { pats.push(p); return p; },
   slider: (v) => core.signal(() => v),
   setcpm: () => {}, setcps: () => {}, console,

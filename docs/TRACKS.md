@@ -227,6 +227,9 @@ Style notes: `docs/techno/README.en.md`.
 | `01-acid-jazz.js` | 84 | — | 17 | 73 | loop | Acid-jazz breaks: quarter/ninth pads, Rhodes, upright bass, swing. |
 | `02-acid-jazz-v2.js` | 82 | 96 | 27 | 107 | song | Composition: 11 sections, two Moog lines, tablas, scenes/mutes. |
 | `02-acid-jazz-v3.js` | 82 | 88 | 25 | 95 | play | 4:18 composition on current standard: TIMELINE, 0/1 gates, 8 sections. |
+| `04-crate-changes.js` | 90 | 64 | 8 | 21 | play | Jazzy breaks in Bb minor on crate drums + GM Rhodes + acoustic bass; every event written to a bar. Bbm9 \| Fm9, two frozen 8-bar melodies on triangle/FM. |
+| `04-crate-changes-v2.js` | 90 | 64 | 5 | 13 | play | Same notes and form as 04, the whole kit as one 4-bar step grid (one drum bus instead of per-drum faders). |
+| `05-rhodes-changes.js` | 90 | 96 | 10 | 22 | play | Acid jazz on the crate-changes sound with Chick Corea harmony: Cm9 \| Amaj9 \| Fm11 \| Ebmaj9 (chromatic mediant, no dominants). Rhodes head + two Rhodes solo phrases, native AUTOMATION on chord/solo/hat cutoffs. |
 
 Style notes: `docs/trip-hop/README.en.md`.
 

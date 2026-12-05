@@ -262,3 +262,22 @@
   (10/s), doubles no collisions, levels lead above pad at DROP.
 - modes/latch N/A by design — same as 01/02 (one-root `play` transport, timeline
   drives `mode`, no `harmony`). docs/TRACKS.md + psytrance README case study 03 added.
+
+## trip-hop/05-rhodes-changes — acid jazz on the crate-changes sound
+- Built `tracks/trip-hop/05-rhodes-changes.js`: 90 BPM half-time, C minor,
+  96 bars / 10 sections, 10 lanes, 22 sliders. Same sound as `04-crate-changes`
+  (eddyflux crate drums + GM Rhodes + GM acoustic bass) with new harmony/line.
+- Harmony: Cm9 | Amaj9 | Fm11 | Ebmaj9, two bars each. The Cm → Amaj move is a
+  chromatic mediant, not a cadence — no dominant chords anywhere. Melody uses
+  each chord's own mode (C minor hexatonic / A major pentatonic / F natural
+  minor / Eb major) and lands on 3rds/7ths/9ths; motifs and rests, no scale runs.
+- Head + two solo phrases on a Rhodes voice (triangle body + octave tines,
+  tremolo). Native `AUTOMATION` on chords/soloB/hat cutoffs (autoCurve +
+  autoAt = curve*song + loop + snapshot*hold).
+- Gates: verify 0 (10 lanes/10 hits per bar), tension 0 (7 phrases clean vs
+  `@roots c c a a f f eb eb`), gains silent, doubles none, cpu 0 worklets,
+  live ok (22 sliders). modes/latch N/A (no mode/harmony switches).
+- Levels: head 67% of the pad at HEAD A (not in the shadow), soloA/soloB 100%
+  at their sections; BREAK keeps rim + hat + bass and drops kick/snare/ride.
+- docs/TRACKS.md trip-hop table updated (also backfilled 04-crate-changes and
+  04-crate-changes-v2, which were missing from the catalog).

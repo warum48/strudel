@@ -65,6 +65,7 @@
   <a href="#loop">12. LOOP / SONG / HOLD</a>
   <a href="#samples">13. Samples and why they "don't load"</a>
   <a href="#banks">13.1 Sample banks: .bank()</a>
+  <a href="#bank-count">13.2 Sample count: darbuka(20) and hearing all</a>
 </div>
 
 <h2 id="cycle">1. Cycle = bar</h2>
@@ -521,6 +522,32 @@ YamahaRY30->RY30  YamahaTG33->TG33</code></pre>
   <code>hh</code>), so <code>.bank('uzu')</code> is not a thing here.
   Source: upstream <code>website/src/repl/prebake.mjs</code>, local registration
   in <code>web/panel.js:3310-3323</code>.
+</p>
+
+<h3 id="bank-count">13.2 Sample count: <code>darbuka(20)</code> and hearing all</h3>
+<p>
+  <code>darbuka(20)</code> means the sound name <code>darbuka</code> maps to a
+  <strong>list of 20 files</strong>, indexed <code>0…19</code>. It is the VCSL
+  darbuka: <strong>5 stroke types × 2 velocity layers (vl1/vl2) × 2 round-robins
+  (rr1/rr2) = 20</strong>. Not 20 instruments — the neighbours are the same stroke
+  at a slightly different loudness/take, so a fast sweep sounds like one hit.
+  <code>s("darbuka")</code> alone plays index <code>0</code>.
+</p>
+<p>Map order: <code>0–3</code> stroke 1, <code>4–7</code> stroke 2,
+  <code>8–11</code> stroke 3, <code>12–15</code> stroke 4,
+  <code>16–19</code> stroke 5.</p>
+<pre><code>// distinct strokes: step by 4
+s("darbuka:0 darbuka:4 darbuka:8 darbuka:12 darbuka:16").slow(4)
+
+// all 20, slow enough to hear vl/rr differences inside each stroke
+s("darbuka").n(run(20)).slow(20)
+
+// same selector, explicit list of indices
+s("darbuka").n("0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19")</code></pre>
+<p>
+  <code>n(run(20))</code> and <code>darbuka:0 … :19</code> select the same thing;
+  the <code>:</code> form reads better. <code>run(20)</code> is just
+  <code>0 1 2 … 19</code> over one cycle.
 </p>
 
 <h2>Links to the official theory</h2>

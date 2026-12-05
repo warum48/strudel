@@ -164,6 +164,18 @@ const TRACK_GROUPS = {
         { path: '/tracks/external/claude_music_files/darkpsy-148.js' },
       ],
     },
+    {
+      label: 'IDM, Breaks',
+      tracks: [
+        { path: '/tracks/external/claude_music_files/idm-dark-122-v4.js' },
+        { path: '/tracks/external/claude_music_files/jazzidm-112.js' },
+        { path: '/tracks/external/claude_music_files/mathidm-118.js' },
+        { path: '/tracks/psytrance/darkhakken-175.js' },
+        { path: '/tracks/psytrance/forest-158-v2.js' },
+        { path: '/tracks/idm/xenolith-dark-idm-v2.js' },
+        { path: '/tracks/external/claude_music_files/darkpsy-148.js' },
+      ],
+    },
   ],
 };
 

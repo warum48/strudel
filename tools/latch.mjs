@@ -12,6 +12,7 @@ import path from 'node:path';
 import vm from 'node:vm';
 import * as core from '@strudel/core';
 import * as mini from '@strudel/mini';
+import * as tonal from '@strudel/tonal';
 import './viz-stub.mjs';
 import { loudVolumes } from './loud.mjs';
 
@@ -84,7 +85,7 @@ const code = loud.replace(
 
 const pats = [];
 const ctx = {
-  ...core, ...mini,
+  ...core, ...mini, ...tonal,
   P: (p) => { pats.push(p); return p; },
   slider: (v) => core.signal(() => v),
   setcpm: () => {}, setcps: () => {}, console,

@@ -13,16 +13,20 @@ npm install --silent \
   @strudel/mini@1.2.6 \
   @strudel/tonal@1.2.6 \
   @strudel/webaudio@1.3.0 \
+  @strudel/soundfonts@1.3.0 \
   @strudel/transpiler@1.2.6 \
   @strudel/draw@1.2.6 \
   @strudel/codemirror@1.3.0
 
 cat > entry.js <<'JS'
+import { registerSoundfonts } from '@strudel/soundfonts';
+registerSoundfonts();
 export * as cm from '@strudel/codemirror';
 export * as core from '@strudel/core';
 export * as mini from '@strudel/mini';
 export * as tonal from '@strudel/tonal';
 export * as wa from '@strudel/webaudio';
+export * as soundfonts from '@strudel/soundfonts';
 export * as draw from '@strudel/draw';
 export * as transpilerMod from '@strudel/transpiler';
 JS
