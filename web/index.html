@@ -779,6 +779,62 @@
   details.inst > .rows { padding: 2px 0 4px 2px; }
   /* в узком столбце подпись короче, ползунок длиннее: 172px против 110px */
   details.inst > .rows .row { grid-template-columns: 68px 1fr 38px; gap: 5px; }
+  /* ── floating TONE windows ─────────────────────────────────── */
+  .flyout-open {
+    margin-left: auto; flex: none; border: 0; background: none; padding: 0 2px;
+    color: var(--accent); font: inherit; font-size: 9px; letter-spacing: .04em;
+    cursor: pointer; opacity: .7; white-space: nowrap;
+  }
+  .flyout-open:hover { opacity: 1; text-decoration: underline; }
+  .flyout-window {
+    position: fixed; z-index: 9000; width: min(420px, 92vw);
+    display: flex; flex-direction: column;
+    background: var(--panel); border: 1px solid var(--line); border-radius: 6px;
+    box-shadow: 0 18px 60px rgba(0,0,0,.55), 0 0 0 1px rgba(179,216,13,.08);
+    overflow: hidden;
+  }
+  .flyout-bar {
+    flex: none; display: flex; align-items: center; gap: 6px;
+    padding: 6px 7px 6px 9px; background: #11140f;
+    border-bottom: 1px solid var(--line); cursor: grab; user-select: none;
+    touch-action: none;
+  }
+  .flyout-bar:active { cursor: grabbing; }
+  .flyout-title {
+    min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    font-size: 11px; font-weight: 600; color: var(--text);
+  }
+  .flyout-min, .flyout-fix, .flyout-expand {
+    flex: none; border: 1px solid var(--line); background: #0f120d; color: var(--dim);
+    border-radius: 3px; font: inherit; font-size: 10px; line-height: 18px;
+    padding: 0 5px; cursor: pointer;
+  }
+  .flyout-min { margin-left: auto; }
+  .flyout-fix { color: var(--accent); }
+  .flyout-min:hover, .flyout-fix:hover, .flyout-expand:hover {
+    border-color: var(--accent); color: var(--text);
+  }
+  .flyout-body {
+    padding: 4px 9px 10px; max-height: min(70vh, calc(100vh - 120px));
+    overflow: auto; overscroll-behavior: contain;
+  }
+  .flyout-body details.inst { border-left: 0; padding-left: 0; margin: 0; }
+  details.inst.flyout-node > summary { display: none; }
+  .flyout-body details.inst > .rows { padding: 4px 0 6px; }
+  .flyout-body details.inst > .rows .row { grid-template-columns: 100px 1fr 50px; gap: 8px; }
+  .flyout-chip {
+    position: fixed; z-index: 9000; display: flex; align-items: center; gap: 7px;
+    padding: 5px 6px 5px 9px; background: var(--panel);
+    border: 1px solid var(--line); border-left: 3px solid var(--accent);
+    border-radius: 4px; box-shadow: 0 8px 28px rgba(0,0,0,.5);
+    cursor: pointer; user-select: none;
+  }
+  .flyout-chip[hidden] { display: none; }
+  .flyout-chip-name {
+    max-width: 190px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    font-size: 11px; font-weight: 600; color: var(--text);
+  }
+  .flyout-expand { margin-left: 2px; }
   #right { min-width: 0; min-height: 0; display: flex; flex-direction: column; position: relative; }
   /* copy-code button: sits at the right end of the editor bar */
   #copyCode {

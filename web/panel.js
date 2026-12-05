@@ -54,6 +54,7 @@ import { introTrackOrder } from '/web/intro.js';
 import { parseArrangeTrack } from '/web/arrange-parse.js';
 import { attachRoundKnob } from '/web/round-knob.js';
 import { createGrainViz } from '/web/grain-viz.js';
+import { attachFlyoutControl, beginFlyoutRender, endFlyoutRender, resetFlyouts } from '/web/flyout.js';
 
 const V = await import('/web/vendor/strudel.js');
 const cm = V.cm;
@@ -1108,6 +1109,7 @@ const AUTO_OPEN_GROUPS = new Set(['keys', 'moog', 'arp', 'arp2'])
 const AUTO_OPEN_INSTS = new Set(['keys', 'moog', 'arp', 'arp2'])
 
 function buildKnobs() {
+  resetFlyouts();
   const src = mirror.editor.state.doc.toString();
   const ui = scanUI(src);
   // Источник — UI-манифест в коде. Фолбэк на имена — только для старых треков,
@@ -1226,7 +1228,9 @@ function render() {
   renderMutes(mutes);
   renderImported();
   renderMixer(groups);
+  beginFlyoutRender();
   renderTone(groups);
+  endFlyoutRender();
 
   $('mixCount').textContent = timelineReadOnly && importedArrange
     ? `${importedArrange.instruments.length} imported`
@@ -2633,8 +2637,9 @@ function renderTone(groups) {
       id.className = 'inst';
       id.open = openState.get(key) ?? true;
       id.addEventListener('toggle', () => openState.set(key, id.open));
+      const label = instLabel(g, inst);
       const is = document.createElement('summary');
-      is.innerHTML = `<span>${instLabel(g, inst)}</span>`;
+      is.innerHTML = `<span>${label}</span>`;
       id.appendChild(is);
       const lane = grainVizLane(g, inst, own);
       if (lane) {
@@ -2666,6 +2671,7 @@ function renderTone(groups) {
       for (const p of own) body.appendChild(makeRow(p, paramLabel(p.name), { round: roundKnobs }));
       id.appendChild(body);
       gbody.appendChild(id);
+      attachFlyoutControl(is, { key, label, node: id });
     }
 
     gd.appendChild(gbody);
