@@ -1342,6 +1342,11 @@ function syncSwitchPanel() {
   panel.hidden = n === 0;
   const count = $('switchCount');
   if (count) count.textContent = n ? `(${n})` : '';
+  // The panel can become visible only after the track has been evaluated:
+  // if the load-time fit has not decided yet, try once it shows up.
+  if (!panel.hidden && switchPanelAutoToken !== switchPanelAutoDoneToken) {
+    requestAnimationFrame(() => fitSwitchPanel(switchPanelAutoToken));
+  }
 }
 
 // ПЭДЫ: кнопка = мгновенное значение. pointerdown → max, pointerup/cancel/
@@ -3160,6 +3165,9 @@ async function loadTrack(p, opts = {}) {
   soloed.clear();
   muted.clear();
   defaultMutesApplied = false;
+  switchPanelAutoToken += 1;
+  switchPanelAutoDoneToken = -1;
+  const swToken = switchPanelAutoToken;
   // A new track loops unless the PLAYER is on: the player needs an end.
   timelineLoop = !playerOn;
   pendingSeek = null;
@@ -3189,6 +3197,7 @@ async function loadTrack(p, opts = {}) {
   } catch (err) {
     dropStaleMixer(err);
   }
+  scheduleSwitchPanelAuto(swToken);
 }
 
 // ── PLAYER: the intro screen as a playlist (dev only) ────────────
@@ -3705,18 +3714,28 @@ function bindHeaderMenu() {
   });
 }
 
-// Switches/scenes panel: collapsed by default (they used to eat the middle of
-// the mixer), remembers the user's choice.
-function bindSwitchPanel() {
-  const d = $('switchPanel');
-  if (!d) return;
-  try {
-    const saved = localStorage.getItem('strudex:switches');
-    if (saved !== null) d.open = saved === '1';
-  } catch {}
-  d.addEventListener('toggle', () => {
-    try { localStorage.setItem('strudex:switches', d.open ? '1' : '0'); } catch {}
-  });
+// Switches/scenes panel: on a fresh track decide whether it fits expanded.
+// If the mixer rows still fit without scrolling, open it; a long mixer keeps
+// it collapsed. A manual toggle lasts until the next track load.
+let switchPanelAutoToken = 0;
+let switchPanelAutoDoneToken = -1;
+function fitSwitchPanel(token) {
+  if (token !== switchPanelAutoToken) return; // another track has loaded
+  if (token === switchPanelAutoDoneToken) return; // already decided for this track
+  const panel = $('switchPanel');
+  const list = $('mixlist');
+  if (!panel || !list || panel.hidden) return; // retry when it becomes visible
+  panel.open = true; // measure the expanded layout
+  const available = list.clientHeight;
+  const needed = list.scrollHeight;
+  panel.open = needed <= available + 1;
+  switchPanelAutoDoneToken = token;
+}
+function scheduleSwitchPanelAuto(token) {
+  requestAnimationFrame(() => fitSwitchPanel(token));
+  // row heights depend on the loaded font: re-check once it is ready
+  if (document.fonts?.ready) document.fonts.ready.then(() => fitSwitchPanel(token));
+  setTimeout(() => fitSwitchPanel(token), 400);
 }
 
 function bindCopyCode() {
@@ -3782,7 +3801,6 @@ initWavExport(studioBridge);
 initSavedTracks(studioBridge);
 initShare(studioBridge);
 bindPadKeys();
-bindSwitchPanel();
 bindVizToggle();
 bindRoundKnobs();
 bindGrainVizToggle();

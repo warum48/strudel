@@ -337,11 +337,11 @@
   #appMenu .am-track small { color: var(--dim); font-size: 10px; white-space: nowrap; }
   #appMenu .am-empty { color: var(--dim); padding: 14px 4px; font-size: 11px; }
   #samples:disabled { opacity: 0.55; cursor: progress; }
-  /* свитчи/сцены — сворачиваемая панелька над микшером, чтобы не занимать
-     середину микшера длинными рядами кнопок */
+  /* свитчи/сцены — панелька внизу микшера, как кнопки внизу TONE;
+     разворачивается поверх ничего не перекрывая, микшер скроллится выше */
   #switchPanel {
     flex: none;
-    border-bottom: 1px solid var(--line);
+    border-top: 1px solid var(--line);
     background: #11140f;
   }
   #switchPanel[hidden] { display: none; }
@@ -361,7 +361,7 @@
   #switchPanel > summary::-webkit-details-marker { display: none; }
   #switchPanel > summary::before { content: '▸'; color: var(--accent); font-size: 11px; }
   #switchPanel[open] > summary::before { content: '▾'; }
-  #switchPanel > summary .scap { color: var(--text); }
+  #switchPanel > summary .scap { color: var(--accent); font-weight: 600; letter-spacing: 0.18em; }
   #switchPanel > summary .n { color: var(--dim); font-weight: 400; }
   #switches {
     flex: none;
@@ -1388,6 +1388,9 @@
       </div>
       <div class="rows" id="globalRows"></div>
     </div>
+    <div id="pads"></div>
+    <div id="imported" hidden></div>
+    <div id="mixlist"></div>
     <details id="switchPanel">
       <summary>
         <span class="scap">Switches</span>
@@ -1396,9 +1399,6 @@
       <div id="switches"></div>
       <div id="scenes" hidden></div>
     </details>
-    <div id="pads"></div>
-    <div id="imported" hidden></div>
-    <div id="mixlist"></div>
   </aside>
 
   <!-- ── столбец 2: ТОНКИЕ НАСТРОЙКИ. Группы и инструменты сворачиваются ── -->
