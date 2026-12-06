@@ -914,9 +914,9 @@ const padButtons = new Map(); // index → { k, b }
 const heldKeys = new Set();
 
 // MUTES — top-level 0/1 sliders named in `// @mutes muteA,muteB`.
-// Unlike pads they are not momentary: a click writes the opposite value
-// and it stays. The row sits under Scenes; the track only multiplies a
-// layer's gain by the unmuted signal, so mutes never reorder the code.
+// They are not drawn as a row anymore: the panel keeps them out of
+// Switches/Globals, and every instrument linked via `mute: '...'` gets a G
+// button in the mixer that flips the shared slider.
 function scanMuteNames(src) {
   const line = /^[ \t]*\/\/[ \t]*@mutes[ \t]+(.+)$/m.exec(src);
   if (!line) return new Set();
@@ -929,14 +929,18 @@ let grainVizInstances = [];
 
 // Трек может связать инструмент с групповым mute-слайдером:
 //   skorHighA: { ..., mute: 'muteSkor' }
-// Панель тогда рисует G рядом с M/S, а верхний ряд @mutes скрывает.
+// Панель тогда рисует G рядом с M/S.
 function scanInstrumentMutes(src) {
   const out = new Map();
-  const re = /^ {4}(\w+): \{([\s\S]*?)^ {4}\},/gm;
+  // Instrument blocks may sit at any indentation; `mute:` may be inline
+  // (`kick: { name: 'Kick', mute: 'muteDrums',`) or on its own line.
+  // The brace-free body skips group wrappers so nested instruments are not
+  // swallowed by their parent block.
+  const re = /^(\s+)(\w+): \{([^{}]*?)^\1\},/gm;
   let m;
   while ((m = re.exec(src))) {
-    const mm = /^\s{6}mute:\s*'([^']+)'/m.exec(m[2]);
-    if (mm) out.set(m[1], mm[1]);
+    const mm = /mute:\s*'([^']+)'/.exec(m[3]);
+    if (mm) out.set(m[2], mm[1]);
   }
   return out;
 }
@@ -1195,12 +1199,11 @@ function render() {
   const globals = [];
   const switches = [];
   const pads = [];
-  const mutes = [];
   const groups = new Map(); // group → Map(instrument → knobs[])
   for (const k of knobs) {
     if (k.path.length === 0) {
       if (k.name === holdBarName) continue;
-      if (muteNames.has(k.name)) mutes.push(k);
+      if (muteNames.has(k.name)) continue;
       else if (padNames.has(k.name)) pads.push(k);
       else if (isSwitch(k)) {
         // Свитч = группа только если реально есть из чего выбирать:
@@ -1225,7 +1228,6 @@ function render() {
   renderGlobals(globals);
   renderSwitches(switches);
   renderPads(pads);
-  renderMutes(mutes);
   renderImported();
   renderMixer(groups);
   beginFlyoutRender();
@@ -1387,47 +1389,10 @@ function pressPadAt(i, on) {
   p.b.classList.toggle('on', on);
 }
 
-// MUTES: обычная кнопка-переключатель. Клик пишет max/min и остаётся там;
-// трек глушит слой через `1 - mute`, поэтому инструмент не исчезает из кода.
-function renderMutes(list) {
-  const root = $('mutes');
-  root.innerHTML = '';
-  const linked = new Set(instrumentMutes.values());
-  const allLinked = list.length > 0 && list.every((k) => linked.has(k.name));
-  root.style.display = allLinked ? 'none' : '';
-  if (!list.length) return;
-  const cap = document.createElement('span');
-  cap.className = 'cap';
-  cap.textContent = 'Mutes — click';
-  root.appendChild(cap);
-  for (const k of list) {
-    const b = document.createElement('button');
-    b.type = 'button';
-    b.className = 'mute';
-    const word = k.name.replace(/^mute/, '') || k.name;
-    b.textContent = cap_(word);
-    const isOn = () => Number(k.value) > (k.min + k.max) / 2;
-    const paint = () => {
-      const on = isOn();
-      b.classList.toggle('on', on);
-      b.title = `${k.name}: ${on ? 'muted' : 'live'}`;
-    };
-    b.addEventListener('click', () => {
-      const next = isOn() ? k.min : k.max;
-      k.value = next;
-      setKnob(k, next);
-      paint();
-    });
-    paint();
-    root.appendChild(b);
-  }
-}
-
 // ── TIMELINE: native const TIMELINE + horizontal editor ─────────
 // Данные живут в треке как обычный JS-массив. Панель его читает/пишет,
 // рисует секции и playhead. Автоматизация — нативная (tlCurve/arrange);
 // правки применяются по Ctrl+Enter. Слайдеры остаются hot.
-const TL_LANES = ['kick', 'sub', 'dub', 'pad', 'stab', 'organ', 'skank', 'horns', 'moog', 'arp', 'perc'];
 
 function timelineLiteral(src) {
   const m = /const\s+TIMELINE\s*=\s*/.exec(src);
@@ -3935,7 +3900,7 @@ if (panelFeature('sectionDetails')) {
     getSelected: () => timelineSel,
     setSelected: (i) => { timelineSel = i; },
     commit: commitTimeline,
-    lanes: () => TL_LANES,
+    lanes: () => [...new Set(timeline.flatMap((s) => Object.keys(s.values || {})))],
     labelFor: sectionValueLabel,
     phrasesFor: phraseMapFor,
     apply: applyTimeline,

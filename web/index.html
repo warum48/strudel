@@ -434,28 +434,6 @@
     background: #151812;
   }
   #imported .inst small { color: var(--dim); margin-left: 4px; font-size: 9px; }
-  /* ── MUTES — не momentary, а обычные 0/1 кнопки под сценами ── */
-  #mutes {
-    flex: none;
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 6px;
-    padding: 7px 12px;
-    border-bottom: 1px solid var(--line);
-    background: #11140f;
-  }
-  #mutes:empty { display: none; }
-  #mutes .cap { color: var(--dim); font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase; width: 100%; }
-  #mutes button.mute {
-    flex: 1 1 auto;
-    min-width: 68px;
-    padding: 8px 6px;
-    font-size: 11px;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-  }
-  #mutes button.mute.on { background: var(--bad); border-color: var(--bad); color: #0d0f0c; font-weight: 700; }
   /* ── TIMELINE: горизонтальная полоса секций + инспектор ── */
   #timeline { flex: none; border-bottom: 1px solid var(--line); background: #11140f; }
   #timeline > summary {
@@ -1355,9 +1333,6 @@
     <a id="help" class="help" href="/web/help.html" target="_blank" rel="noreferrer" title="how to make a track work with this UI" aria-label="help">?</a>
   </div>
 </header>
-
-<!-- ── MUTES: обычные 0/1-кнопки, не momentary; глушат группы инструментов ── -->
-<div id="mutes"></div>
 
 <!-- ── TIMELINE: горизонтальная, сворачиваемая; секции + автоматизация ── -->
 <details id="timeline" open>

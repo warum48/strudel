@@ -97,6 +97,7 @@ const instruments = {
     name: 'Drums',
     skorLow: {
       name: 'Skor low',
+      mute: 'muteSkor',
       vol: slider(0.4, 0, 1, 0.01),
       cut: slider(300, 60, 3000, 10),
       clip: slider(0.7, 0.02, 4, 0.01),
@@ -104,6 +105,7 @@ const instruments = {
     },
     skorHigh: {
       name: 'Skor high',
+      mute: 'muteSkor',
       vol: slider(0.33, 0, 1, 0.01),
       cut: slider(280, 60, 3000, 10),
       clip: slider(0.5, 0.02, 4, 0.01),
@@ -111,6 +113,7 @@ const instruments = {
     },
     skorFill: {
       name: 'Skor fill',
+      mute: 'muteSkor',
       vol: slider(0.18, 0, 1, 0.01),
       cut: slider(1600, 60, 8000, 10),
       clip: slider(0.22, 0.02, 4, 0.01),
@@ -118,6 +121,7 @@ const instruments = {
     },
     samLow: {
       name: 'Sampho low',
+      mute: 'muteSampho',
       vol: slider(0.34, 0, 1, 0.01),
       cut: slider(520, 60, 3000, 10),
       clip: slider(0.5, 0.02, 4, 0.01),
@@ -125,6 +129,7 @@ const instruments = {
     },
     samHigh: {
       name: 'Sampho high',
+      mute: 'muteSampho',
       vol: slider(0.28, 0, 1, 0.01),
       cut: slider(1400, 100, 6000, 10),
       clip: slider(0.3, 0.02, 4, 0.01),
@@ -132,6 +137,7 @@ const instruments = {
     },
     samGhost: {
       name: 'Sampho ghost',
+      mute: 'muteSampho',
       vol: slider(0.23, 0, 1, 0.01),
       cut: slider(1800, 200, 8000, 10),
       clip: slider(0.1, 0.02, 4, 0.01),
@@ -140,6 +146,7 @@ const instruments = {
     },
     chhing: {
       name: 'Chhing',
+      mute: 'muteChhing',
       vol: slider(0.23, 0, 1, 0.01),
       cut: slider(9000, 2000, 16000, 50),
       clip: slider(0.09, 0.02, 2, 0.01),
@@ -147,6 +154,7 @@ const instruments = {
     },
     chhingOpen: {
       name: 'Chhing open',
+      mute: 'muteChhing',
       vol: slider(0.21, 0, 1, 0.01),
       cut: slider(7000, 1500, 16000, 50),
       clip: slider(0.28, 0.02, 2, 0.01),
@@ -154,6 +162,7 @@ const instruments = {
     },
     chhingRoll: {
       name: 'Chhing roll',
+      mute: 'muteChhing',
       vol: slider(0.11, 0, 1, 0.01),
       cut: slider(12000, 3000, 16000, 50),
       clip: slider(0.06, 0.02, 1, 0.01),
@@ -161,6 +170,7 @@ const instruments = {
     },
     krap: {
       name: 'Krap',
+      mute: 'muteKrap',
       vol: slider(0.19, 0, 1, 0.01),
       cut: slider(3000, 800, 12000, 20),
       clip: slider(0.12, 0.02, 2, 0.01),
@@ -168,6 +178,7 @@ const instruments = {
     },
     fills: {
       name: 'Drum fills',
+      mute: 'muteSkor',
       vol: slider(0.18, 0, 1, 0.01),
       cut: slider(1600, 200, 8000, 10),
       rate: slider(16, 8, 32, 1),
@@ -178,6 +189,7 @@ const instruments = {
     name: 'Gongs',
     vong: {
       name: 'Kong vong',
+      mute: 'muteGong',
       vol: slider(0.3, 0, 1, 0.01),
       cut: slider(2600, 200, 12000, 10),
       clip: slider(1.6, 0.02, 5, 0.01),
@@ -185,6 +197,7 @@ const instruments = {
     },
     thom: {
       name: 'Kong thom',
+      mute: 'muteGong',
       vol: slider(0.26, 0, 1, 0.01),
       cut: slider(400, 60, 3000, 5),
       clip: slider(3, 0.02, 6, 0.01),

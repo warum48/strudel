@@ -107,6 +107,7 @@ const instruments = {
     name: 'Drums',
     skor: {
       name: 'Skor thom high',
+      mute: 'muteSkor',
       vol: slider(0.33, 0, 1, 0.01),
       cut: slider(220, 60, 2000, 10),
       pitch: slider(-2, -12, 6, 1),
@@ -115,6 +116,7 @@ const instruments = {
     },
     samLow: {
       name: 'Sampho low',
+      mute: 'muteSampho',
       vol: slider(0.34, 0, 1, 0.01),
       cut: slider(420, 60, 3000, 10),
       pitch: slider(-2, -12, 6, 1),
@@ -123,6 +125,7 @@ const instruments = {
     },
     samHigh: {
       name: 'Sampho high',
+      mute: 'muteSampho',
       vol: slider(0.28, 0, 1, 0.01),
       cut: slider(1100, 100, 6000, 10),
       pitch: slider(-1, -12, 6, 1),
@@ -131,6 +134,7 @@ const instruments = {
     },
     samGhost: {
       name: 'Sampho ghost',
+      mute: 'muteSampho',
       vol: slider(0.23, 0, 1, 0.01),
       cut: slider(1500, 200, 8000, 10),
       pitch: slider(-1, -12, 6, 1),
@@ -140,6 +144,7 @@ const instruments = {
     },
     chhing: {
       name: 'Chhing',
+      mute: 'muteChhing',
       vol: slider(0.23, 0, 1, 0.01),
       cut: slider(7000, 2000, 16000, 50),
       decay: slider(0.055, 0.01, 0.3, 0.005),
@@ -147,6 +152,7 @@ const instruments = {
     },
     chhingOpen: {
       name: 'Chhing open',
+      mute: 'muteChhing',
       vol: slider(0.21, 0, 1, 0.01),
       cut: slider(6000, 1500, 16000, 50),
       decay: slider(0.24, 0.05, 0.8, 0.01),
@@ -154,6 +160,7 @@ const instruments = {
     },
     krap: {
       name: 'Krap',
+      mute: 'muteKrap',
       vol: slider(0.19, 0, 1, 0.01),
       cut: slider(2600, 600, 12000, 20),
       decay: slider(0.04, 0.01, 0.2, 0.005),
@@ -161,6 +168,7 @@ const instruments = {
     },
     fills: {
       name: 'Drum fills',
+      mute: 'muteSkor',
       vol: slider(0.18, 0, 1, 0.01),
       cut: slider(1200, 200, 8000, 10),
       rate: slider(16, 8, 32, 1),
@@ -171,6 +179,7 @@ const instruments = {
     name: 'Gongs',
     thom: {
       name: 'Kong thom',
+      mute: 'muteGong',
       vol: slider(0.22, 0, 1, 0.01),
       cut: slider(300, 60, 2000, 5),
       decay: slider(3.2, 1, 6, 0.1),
@@ -183,6 +192,7 @@ const instruments = {
     name: 'Xylophones',
     low: {
       name: 'Roneat low',
+      mute: 'muteLow',
       vol: slider(0.24, 0, 1, 0.01),
       cut: slider(3500, 100, 12000, 10),
       octave: slider(1, 0, 2, 1),

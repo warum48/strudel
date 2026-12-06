@@ -149,6 +149,7 @@ const instruments = {
     },
     break: {
       name: 'Break',
+      mute: 'muteDrums',
       vol: slider(0.48, 0, 0.9, 0.01),
       hpf: slider(160, 50, 600, 10),
       cut: slider(6500, 50, 10000, 50),
@@ -164,6 +165,7 @@ const instruments = {
     },
     tick: {
       name: 'Ticks',
+      mute: 'muteDrums',
       vol: slider(0.09, 0, 0.4, 0.01),
       cut: slider(3200, 50, 6000, 50),
     },
@@ -172,6 +174,7 @@ const instruments = {
     name: 'Bass',
     sub: {
       name: 'Sub',
+      mute: 'muteLow',
       vol: slider(0.8, 0, 1, 0.01),
       cut: slider(70, 40, 90, 1),
       glide: slider(0.06, 0, 0.2, 0.005),
@@ -179,6 +182,7 @@ const instruments = {
     },
     growl: {
       name: 'Growl',
+      mute: 'muteLow',
       vol: slider(0.45, 0, 1, 0.01),
       cut: slider(240, 50, 600, 5),
       res: slider(9, 0, 24, 0.5),
@@ -189,6 +193,7 @@ const instruments = {
     },
     shred: {
       name: 'Shredder',
+      mute: 'muteLow',
       vol: slider(0.22, 0, 0.7, 0.01),
       cut: slider(1100, 50, 2200, 10),
       fm: slider(6, 0, 16, 0.1),
@@ -200,6 +205,7 @@ const instruments = {
     name: 'Chords',
     stab: {
       name: 'Dub stab',
+      mute: 'muteLead',
       vol: slider(0.24, 0, 0.8, 0.01),
       cut: slider(2600, 50, 6000, 50),
       res: slider(6, 0, 20, 0.5),
@@ -208,6 +214,7 @@ const instruments = {
     },
     ghost: {
       name: 'Echo stab',
+      mute: 'muteLead',
       vol: slider(0.22, 0, 0.5, 0.01),
       cut: slider(1800, 50, 4000, 50),
       decay: slider(0.22, 0.03, 0.8, 0.01),
@@ -217,6 +224,7 @@ const instruments = {
     name: 'Lead',
     arp: {
       name: 'Degree arp',
+      mute: 'muteLead',
       vol: slider(0.3, 0, 0.6, 0.01),
       cut: slider(2600, 50, 5000, 50),
       fm: slider(2.5, 0, 10, 0.1),
@@ -224,6 +232,7 @@ const instruments = {
     },
     knock: {
       name: 'Knock',
+      mute: 'muteLead',
       vol: slider(0.22, 0, 0.5, 0.01),
       cut: slider(1600, 50, 3000, 50),
       fm: slider(3.5, 0, 12, 0.1),
