@@ -443,7 +443,7 @@ $: s('bd').bank('RolandTR909').struct(mode.pick(grooves.kick))
   .lpf(drums.kick.cut).lpq(1)
   .shape(drums.kick.shape)
   .decay(drums.kick.decay).sustain(0).release(0.06)
-  .duckorbit(2).duckdepth(0.62).duckattack(0.012)
+  .duckorbit(2).duckdepth(0.62).duckattack(0.12)
   .mask(gateOf('kick'))
 
 // 909 SNARE + CLAP — backbeat on 2 and 4, ghosts between.

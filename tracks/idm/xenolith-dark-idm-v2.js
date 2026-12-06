@@ -206,7 +206,7 @@ $: s('bd')
   .decay(0.31).sustain(0)
   .shape(0.32)
   .gain(drums.kick.vol.mul(tlOr('kick')))
-  .duckorbit(2).duckdepth(0.46).duckattack(0.008)
+  .duckorbit(2).duckdepth(0.46).duckattack(0.12)
   .mask(gateOf('kick'))
   ._scope()
 

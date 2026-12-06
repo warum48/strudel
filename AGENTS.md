@@ -37,6 +37,19 @@ move. A static `cut` knob is fine when the phrasing itself carries the acid.
 The slider `min` still stays 50 (hard rule above). Details:
 `docs/rules.en.md` → “303 cutoff automation”.
 
+## "Dark" is low and weighty, not high horror
+
+When the user asks for dark / darker, do **not** reach for high-register
+tritones, squeaky resonant leads, b2 clusters in the top octave or "horror
+movie" motifs. Dark = weight and shadow, not a scream.
+
+- Keep exposed leads in the low/mid register (≈A3–A4), not A5 whistles.
+- Prefer minor/modal harmony that stays consonant where the melody is exposed.
+- Tame highs: LPF the lead, modest Q, no self-oscillating resonance.
+- Use b2 / tritone sparingly, in low/mid voices, never as the lead hook.
+- If you remove a dissonance, replace it with weight (low stab, sub, darker
+  pad), not with more high notes.
+
 ## Activity lamps — label shared-sample lanes
 
 **Add `.label('group.inst')` to any `$:` lane whose sample is shared with

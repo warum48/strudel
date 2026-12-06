@@ -233,6 +233,23 @@ $: note(m('[d2,a2]')).s('sawtooth').lpf(cut)
     <code>delaytime</code> seconds, <code>delayfeedback</code> 0–1,
     <code>distort</code> 0–10 (0–2 is plenty).</li>
 </ul>
+<h3>Ableton ↔ Strudel: units, not devices</h3>
+<p>
+  There is no 1:1 device map — the units are where most conversions fail.
+  Full table: <code>docs/ableton-strudel-mapping.en.md</code>.
+</p>
+<ul>
+  <li><code>gain</code> is linear amplitude, not dB: <code>g = 10^(dB/20)</code>;
+    −6 dB ≈ 0.5.</li>
+  <li><code>velocity</code> is 0–1 and multiplies gain: MIDI 1–127 → 0–1.</li>
+  <li><code>pan</code> is 0–1 (0.5 = center), not −1..1.</li>
+  <li><code>lpf</code>/<code>hpf</code> are Hz, but <code>lpq</code> is a real Q
+    (0–50), not Ableton's Resonance %; match the slope with <code>ftype</code>.</li>
+  <li><code>room</code>/<code>delay</code> are send levels 0–1, not dry/wet
+    inserts; <code>delaytime</code> is seconds.</li>
+  <li>FX order is fixed (gain → filters → coarse → crush → shape → distort →
+    tremolo → compressor → pan → phaser → post), unlike Live's insert order.</li>
+</ul>
 <p>
   A 303 is a <strong>low base cutoff + deep filter envelope</strong>, not a
   high base + tiny envelope:
@@ -469,6 +486,20 @@ stack(a.room(.2).orbit(1), b.room(.8).orbit(2))</code></pre>
   on the fly (the reverb is recomputed) and separate <code>orbit</code>s. Keep one
   <code>roomsize</code> per track; add an <code>orbit</code> only if you really
   need a different space or delay.
+</p>
+
+<h3>Ducking (sidechain)</h3>
+<p>
+  <code>duckorbit(2)</code> ducks orbit 2 from the kick envelope;
+  <code>duckdepth</code> is 0–1, and <code>duckattack</code> is the time for the
+  ducked signal to <em>return</em>, not the onset. 0.08–0.2 s reads as a pump;
+  0.01 s is a click. Put the rumble/bass on the target orbit, keep the kick on 1.
+</p>
+<pre><code>s('bd*4').duckorbit(2).duckdepth(0.6).duckattack(0.12)
+s('bd*4').room(0.95).roomsize(7).orbit(2)   // wet rumble gets ducked</code></pre>
+<p>
+  An orbit exists only after a sound plays on it; ducking a not-yet-used orbit
+  logs <code>duck target orbit N does not exist</code> until the first hit.
 </p>
 
 <h2 id="kick">11. Kick: gaps, the "and" of 4, every/mask</h2>

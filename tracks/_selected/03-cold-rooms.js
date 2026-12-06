@@ -357,7 +357,7 @@ $: s('bd').bank('RolandTR606').struct(groove('kick'))
   .lpf(drums.kick.cut).lpq(1)
   .speed(drums.kick.tune)
   .decay(drums.kick.decay).sustain(0).release(0.04)
-  .duckorbit(2).duckdepth(0.5).duckattack(0.01)
+  .duckorbit(2).duckdepth(0.5).duckattack(0.12)
   .filter(audible)
   ._scope()
 

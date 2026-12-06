@@ -117,6 +117,14 @@ Doing it through acid 303 playing around chords with a “pew” sound on every 
 is funny; acid 303 is good for atonal riffs, or arpeggios where few notes change —
 like one note from chord to chord — but not as a means of playing around chords.
 
+DARK ≠ HORROR
+
+"Dark" means low, heavy and modal, not high-register horror. Do not answer a
+dark request with squeaky tritone leads, b2 clusters in the top octave or sharp
+resonant filters. Keep exposed melodies in the low/mid register, LPF the lead,
+use b2/tritone sparingly in low voices, and replace removed dissonance with
+weight (low stab, sub, darker pad), not with more highs.
+
 Kicks by default are as muffled as possible.
 
 We try to make music that is not funny, not to stay in the traditionally

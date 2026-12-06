@@ -690,7 +690,7 @@ $: s('bd')
   .lpf(drums.kick.cut.mul(autoAt('drums.kick.cut'))).lpq(1)
   .speed(drums.kick.tune).shape(drums.kick.shape)
   .decay(drums.kick.decay).sustain(0).release(0.08)
-  .duckorbit(2).duckdepth(duck).duckattack(0.02)
+  .duckorbit(2).duckdepth(duck).duckattack(0.12)
   .mask(gateOf('kick')).filter(audible)
 
 // ТЕЛО БОЧКИ — длина и низ, которых нет у сэмпла.

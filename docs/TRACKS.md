@@ -178,9 +178,12 @@ Style notes: `docs/minimal-techno/README.en.md`.
 | `01-serpent-engine.js` | 145 | 192 | 19 | 90 | play | Full-on psytrance, one root, rolling 12-note bass, offbeat hats, 303, psy lead. |
 | `02-acid-euphoria.js` | 140 | 168 | 18 | 83 | play | Reference-driven psytrance: INTRO3 open hat, GROOVE acid 80→mid, pulse acid in BREAK, gallop in LIFT/drops, 4-chunk break melody, sparse LIFT melody, fat 3×A1 then A0 every 4 bars from intro, rare FX, dynamic cutoff. OUTRO = BREAK 2 + cutoff fade (0–0.2). |
 | `03-forest-spore.js` | 150 | 192 | 18 | 86 | play | Dark forest psytrance built from scratch (no samples/voices reused from other tracks): A phrygian dominant, one root, rolling bass, offbeat hats, dark 303, phrygian question–answer lead, synthesized forest textures (FM insect chirps, sine water drops, pink-noise canopy). |
+| `10-psycore-machinery.js` | 200 | 313 | 12 | 61 | play | Psycore: hybrid 909 + speedcore kick with body, pierced bass over an audible G1 sub, acid, supersaw rave stabs, dark drone, FM siren, rave shouts; intro/break without kick, half/double rate blocks. |
+| `11-math-trance-lattice.js` | 150 | 280 | 20 | 73 | play | Dark math trance, A minor: rolling 16th saw bass, 16th trance arp lead on two detuned saw layers (no supersaw nodes), 8th fat acid line (filter/env only), SBD+909 kick, sidechained Am power-stab, two-saw pad, dark noise bed. Peaks: 909 offbeat ride + two auto-panned air phrases with moving filter. Break/drift: filtered square arp riff + public-domain Schiller poem excerpt every 16 bars. |
 
 Style notes: `docs/psytrance/README.en.md`,
 `docs/psytrance/strudel-recipes.en.md` and `docs/psytrance/pitfalls.en.md`.
+Psycore notes: `docs/psycore/README.en.md`.
 
 ## Techno — `tracks/techno/`
 
@@ -217,8 +220,13 @@ Style notes: `docs/psytrance/README.en.md`,
 | `22-dark-trance-160.js` | 160 | 72 | 13 | 66 | song | E-phrygian dark trance: gabber accent, psy bass, acid, supersaw, Kafka granular. |
 | `22-dark-trance-160-v2.js` | 160 | 96 | 18 | 92 | play | Melodies from the trance examples: rolling bass, arp, pluck, strings, lead. |
 | `23-black-room.js` | 132 | 192 | 15 | 71 | play | Berlin techno: uzu bd + click attack, rumble in sidechained reverb, 7 sections. |
+| `24-saw-partials-ramp.js` | 120 | 208 | 16 | 83 | play | Hard-techno ramp: saw partials, ducked kick bus, 12 sections, relative/absolute automation. |
+| `25-schranz-beton.js` | 150 | 178 | 11 | 50 | play | Schranz: kick + rumble, three drives, 909 ride switch, saw-stab hook, DJ form with gaps. |
+| `25-schranz-beton-v2.js` | 150 | 178 | 12 | 62 | play | v2 synth-as-percussion: static detuned rave stab in the drive grid, short saw bass pulse, no melody; kick ducks bass+rumble. |
+| `25-schranz-beton-v3.js` | 150 | 178 | 18 | 88 | play | v3 canon kit: 909 kick/ride/tom/clap/rim, wet rumble ducked with a 120 ms release, industrial hits, dark noise bed, sparse spoken-digit voice. |
 
 Style notes: `docs/techno/README.en.md`.
+Schranz notes: `docs/schranz/README.en.md`.
 
 ## Trip-hop — `tracks/trip-hop/`
 
