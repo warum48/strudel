@@ -15,6 +15,7 @@ import * as mini from '@strudel/mini';
 import * as tonal from '@strudel/tonal';
 import './viz-stub.mjs';
 import { loudVolumes } from './loud.mjs';
+import { wrapLabels } from './strudel-env.mjs';
 
 mini.miniAllStrings();
 
@@ -34,26 +35,6 @@ if (!decl) {
 const SWITCH_AT = 4; // двигаем слайдер на 4-м такте, то есть посреди фразы
 const CYCLES = 18;
 
-function wrapLabels(code) {
-  const lines = code.split('\n');
-  const out = [];
-  let i = 0;
-  while (i < lines.length) {
-    const line = lines[i];
-    if (line.startsWith('$: ')) {
-      const block = [line.slice(3)];
-      i++;
-      while (i < lines.length) {
-        const next = lines[i];
-        if (next.startsWith('  ')) { block.push(next); i++; continue; }
-        if (next.trim() === '' && i + 1 < lines.length && lines[i + 1].startsWith('  ')) { block.push(next); i++; continue; }
-        break;
-      }
-      out.push('P(' + block[0], ...block.slice(1), ');');
-    } else { out.push(line); i++; }
-  }
-  return out.join('\n');
-}
 
 // имя дорожки = первая строка блока комментариев над её $:
 function labelFor(lines, idx) {

@@ -8,6 +8,8 @@
 //   row.append(label, rk.el, output)
 //   rk.sync() // after changing input.value from outside
 
+import { clamp, clamp01 } from '/web/dom.js';
+
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const R = 14;
 const CIRC = 2 * Math.PI * R;
@@ -30,7 +32,7 @@ function setValue(input, value) {
   const min = Number(input.min) || 0;
   const max = Number(input.max) || 1;
   const step = Number(input.step) || 0;
-  let v = Math.max(min, Math.min(max, value));
+  let v = clamp(value, min, max);
   if (step > 0) v = Math.round(v / step) * step;
   input.value = String(v);
   input.dispatchEvent(new Event('input', { bubbles: true }));
@@ -72,7 +74,7 @@ export function attachRoundKnob(input, opts = {}) {
   const sync = () => {
     const min = Number(input.min) || 0;
     const max = Number(input.max) || 1;
-    const f = max === min ? 0 : Math.max(0, Math.min(1, (kind(input) - min) / (max - min)));
+    const f = max === min ? 0 : clamp01((kind(input) - min) / (max - min));
     valueArc.setAttribute('stroke-dasharray', `${ARC * f} ${CIRC}`);
     readout.textContent = format(kind(input));
     wrap.title = opts.title ? `${opts.title}: ${format(kind(input))}` : format(kind(input));

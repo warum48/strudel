@@ -2,7 +2,7 @@
 // Extracted from panel.js. initPhraseEditor({ getMirror, status }) wires the
 // toolbar button and the popup; all edits go into the document via CodeMirror.
 
-const $ = (id) => document.getElementById(id);
+import { $, clamp } from '/web/dom.js';
 let getMirror = () => null;
 let onStatus = () => {};
 
@@ -258,7 +258,7 @@ function phFitView() {
   if (!r) return;
   const mid = (r.lo + r.hi) / 2;
   const base = Math.round(mid - (PH_VIEW_SPAN - 1) / 2);
-  phViewBase = Math.max(0, Math.min(120 - PH_VIEW_SPAN, base));
+  phViewBase = clamp(base, 0, 120 - PH_VIEW_SPAN);
 }
 
 function phPitchRows() {
@@ -268,7 +268,7 @@ function phPitchRows() {
 }
 
 function phViewShift(dir) {
-  phViewBase = Math.max(0, Math.min(120 - PH_VIEW_SPAN, phViewBase + dir * 12));
+  phViewBase = clamp(phViewBase + dir * 12, 0, 120 - PH_VIEW_SPAN);
   phRenderGrid();
 }
 

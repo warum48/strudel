@@ -1,7 +1,8 @@
 // Saved tracks: a browser-local list, the same idea as strudel.cc's
 // PatternsTab but stored in one localStorage key instead of nanostores.
+import { $ } from '/web/dom.js';
+
 const KEY = 'strudex:saved-tracks';
-const $ = (id) => document.getElementById(id);
 
 let entries = [];
 let selectedId = '';

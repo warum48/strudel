@@ -23,6 +23,7 @@ import * as mini from '@strudel/mini';
 import * as tonal from '@strudel/tonal';
 import './viz-stub.mjs';
 import { loudVolumes } from './loud.mjs';
+import { wrapLabels } from './strudel-env.mjs';
 
 mini.miniAllStrings();
 
@@ -40,26 +41,6 @@ if (!modeDecl) {
 }
 const maxMode = Number(modeDecl[3]);
 
-function wrapLabels(code) {
-  const lines = code.split('\n');
-  const out = [];
-  let i = 0;
-  while (i < lines.length) {
-    const line = lines[i];
-    if (line.startsWith('$: ')) {
-      const block = [line.slice(3)];
-      i++;
-      while (i < lines.length) {
-        const next = lines[i];
-        if (next.startsWith('  ')) { block.push(next); i++; continue; }
-        if (next.trim() === '' && i + 1 < lines.length && lines[i + 1].startsWith('  ')) { block.push(next); i++; continue; }
-        break;
-      }
-      out.push('P(' + block[0], ...block.slice(1), ');');
-    } else { out.push(line); i++; }
-  }
-  return out.join('\n');
-}
 
 // имя дорожки = ПЕРВАЯ строка блока комментариев, который относится к её $:
 // (в блоках вторая-третья строки — пояснение, а не название). Ищем начало

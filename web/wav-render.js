@@ -8,6 +8,7 @@
 // OfflineAudioContext, and follows cps changes. This module is that renderer,
 // adapted to the single `wa` / `core` namespace in web/vendor/strudel.js.
 import { core, wa } from '/web/vendor/strudel.js';
+import { clamp } from '/web/dom.js';
 
 const logger = (...args) => {
   if (typeof core.logger === 'function') core.logger(...args);
@@ -187,7 +188,7 @@ function interleave(left, right) {
 
 function floatTo16BitPCM(view, offset, input) {
   for (let i = 0; i < input.length; i++, offset += 2) {
-    const s = Math.max(-1, Math.min(1, input[i]));
+    const s = clamp(input[i], -1, 1);
     view.setInt16(offset, s < 0 ? s * 0x8000 : s * 0x7fff, true);
   }
 }

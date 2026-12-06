@@ -8,6 +8,8 @@
 // Geometry and per-instrument knobs/grain preferences are stored per track in
 // sessionStorage. TODO(ui): persist the same settings with saved/exported tracks.
 
+import { clamp } from '/web/dom.js';
+
 const OPEN_CLASS = 'flyout-node';
 const Z_BASE = 800; // stay below the intro overlay (z-index 1000)
 const Z_MAX = 999;
@@ -18,7 +20,6 @@ const states = new Map(); // key -> live flyout state
 const nodes = new Map(); // key -> { node, label, ... } from the latest render
 const prefsCache = new Map(); // key -> { roundKnobs?, grainViz? }
 
-const clamp = (n, lo, hi) => Math.max(lo, Math.min(hi, n));
 const controlTarget = (el) => !!el?.closest?.('button, input, select, textarea, a');
 
 const storageKey = (key, part) =>

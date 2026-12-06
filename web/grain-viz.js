@@ -8,6 +8,8 @@
 // All instances share one 30fps rAF loop and one pattern query per tick. Hidden
 // groups are skipped entirely, so a collapsed TONE column costs nothing.
 
+import { clamp, clamp01 } from '/web/dom.js';
+
 const PEAK_BUCKETS = 1024;
 const MAX_BUFFER_CACHE = 8;
 const MAX_TRAIL = 32;
@@ -23,7 +25,6 @@ const num = (value, fallback = 0) => {
   const n = Number(value);
   return Number.isFinite(n) ? n : fallback;
 };
-const clamp01 = (n) => Math.max(0, Math.min(1, n));
 
 function sampleBase(value) {
   if (typeof value !== 'string') return null;
@@ -218,7 +219,7 @@ function drawState(ctx, w, h, meta, haps, now, controls, opts, playing, colors) 
   }
 
   const cps = Math.max(1e-6, num(opts.getCps?.(), 1));
-  const trailSec = 0.3 + Math.min(0.8, Math.max(0, num(controls.echo, 0)) * 1.1);
+  const trailSec = 0.3 + clamp(num(controls.echo, 0) * 1.1, 0, 0.8);
 
   // A Hap's duration getter already multiplies by clip; this is the same
   // event length the scheduler hands to superdough. Without clip, a sample is
@@ -333,7 +334,7 @@ function drawState(ctx, w, h, meta, haps, now, controls, opts, playing, colors) 
       const [begin] = hapWindow(hap);
       const idx = Number.isFinite(nRaw) ? Math.floor(nRaw) : Math.round(begin / slot) % count;
       const cellW = Math.max(5, w * slot - 1);
-      const x = Math.max(0, Math.min(w - cellW, (start - cycle) * w));
+      const x = clamp((start - cycle) * w, 0, w - cellW);
       const activeNow = isAudible(hap) && now >= start;
       ctx.fillStyle = activeNow ? colors.head : (start < now ? '#34402a' : '#1d2519');
       ctx.fillRect(x, stripTop, cellW, stripH);

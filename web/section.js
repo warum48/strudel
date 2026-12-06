@@ -7,7 +7,8 @@
 // returns nothing; openSectionEditor(i) / closeSectionEditor() / syncSectionEditor()
 // are used by panel.js.
 
-const $ = (id) => document.getElementById(id);
+import { $, clamp, EPS } from '/web/dom.js';
+
 let ctx = null;
 let pop = null;
 let anchorEl = null;
@@ -78,7 +79,7 @@ function spSummary(sec) {
   for (const [key, raw] of Object.entries(sec.values || {})) {
     const d = spInfo(key);
     if (d.kind !== 'instrument') continue;
-    if (!(Number(raw) > 0.001)) continue;
+    if (!(Number(raw) > EPS)) continue;
     const ph = phrases[key];
     if (!ph) continue;
     const g = d.group || 'Other';
@@ -111,7 +112,7 @@ function spSummary(sec) {
           o.textContent = name;
           sel.appendChild(o);
         });
-        sel.value = String(Math.max(0, Math.min(ph.names.length - 1, ph.index ?? 0)));
+        sel.value = String(clamp(ph.index ?? 0, 0, ph.names.length - 1));
         sel.addEventListener('change', () => {
           const idx = Number(sel.value);
           if (!Number.isFinite(idx)) return;
@@ -141,7 +142,7 @@ function spSelectorKeys(sec) {
   const out = new Set();
   const phrases = ctx.phrasesFor?.(sec) || {};
   for (const [lane, ph] of Object.entries(phrases)) {
-    if (ph.key && Number(sec?.values?.[lane]) > 0.001) out.add(ph.key);
+    if (ph.key && Number(sec?.values?.[lane]) > EPS) out.add(ph.key);
   }
   return out;
 }
@@ -212,7 +213,7 @@ function spRender() {
   const entries = Object.entries(sec.values || {}).filter(([key, raw]) => {
     if (selKeys.has(key)) return false;
     const d = spInfo(key);
-    return d.kind !== 'instrument' || Number(raw) > 0.001;
+    return d.kind !== 'instrument' || Number(raw) > EPS;
   });
   for (const [key, raw] of entries) {
     const row = document.createElement('div');

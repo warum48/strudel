@@ -2,7 +2,7 @@
 // The whole track is base64-encoded into the URL fragment - no server, no DB.
 import { core } from '/web/vendor/strudel.js';
 
-const $ = (id) => document.getElementById(id);
+import { $ } from '/web/dom.js';
 
 export function encodeCode(code) {
   return core.code2hash(String(code));

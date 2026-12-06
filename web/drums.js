@@ -1,4 +1,4 @@
-const $ = (id) => document.getElementById(id);
+import { $ } from '/web/dom.js';
 let getMirror = () => null;
 let onStatus = () => {};
 

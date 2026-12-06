@@ -7,35 +7,13 @@ import * as core from '@strudel/core';
 import * as mini from '@strudel/mini';
 import * as tonal from '@strudel/tonal';
 import './viz-stub.mjs';
+import { wrapLabeled as wrapLabels } from './strudel-env.mjs';
 mini.miniAllStrings();
 
 const file = process.argv[2];
 const bar = Number(process.argv[3] ?? 34);
 if (!file) { console.error('usage: node tools/levels.mjs <file> [bar]'); process.exit(1); }
 
-function wrapLabels(code) {
-  const lines = code.split('\n');
-  const out = [];
-  const labels = [];
-  let i = 0;
-  while (i < lines.length) {
-    const line = lines[i];
-    if (line.startsWith('$: ')) {
-      const label = line.slice(3).trim().slice(0, 64);
-      const block = [line.slice(3)];
-      i++;
-      while (i < lines.length) {
-        const n = lines[i];
-        if (n.startsWith('  ')) { block.push(n); i++; continue; }
-        if (n.trim() === '' && i + 1 < lines.length && lines[i + 1].startsWith('  ')) { block.push(n); i++; continue; }
-        break;
-      }
-      labels.push(label);
-      out.push('P(' + block[0], ...block.slice(1), ');');
-    } else { out.push(line); i++; }
-  }
-  return { code: out.join('\n'), labels };
-}
 
 const { code, labels } = wrapLabels(fs.readFileSync(file, 'utf8'));
 const pats = [];

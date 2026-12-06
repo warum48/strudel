@@ -55,6 +55,7 @@ import { parseArrangeTrack } from '/web/arrange-parse.js';
 import { attachRoundKnob } from '/web/round-knob.js';
 import { createGrainViz } from '/web/grain-viz.js';
 import { attachFlyoutControl, beginFlyoutRender, collapseAllFlyouts, endFlyoutRender, expandAllFlyouts, getFlyoutPrefs, resetFlyouts, setFlyoutScope } from '/web/flyout.js';
+import { $, cap, clamp, clamp01, EPS } from '/web/dom.js';
 
 const V = await import('/web/vendor/strudel.js');
 const cm = V.cm;
@@ -103,7 +104,6 @@ const trackHeaderInfo = (p, src) => {
   };
 };
 
-const $ = (id) => document.getElementById(id);
 const statusEl = $('status');
 const setStatus = (t, err) => {
   statusEl.textContent = t;
@@ -238,7 +238,7 @@ function setSampleProgress(fraction, done = false) {
   const bar = el.firstElementChild;
   clearTimeout(sampleProgTimer);
   if (fraction > 0) el.classList.add('on');
-  bar.style.width = `${Math.max(0, Math.min(1, fraction)) * 100}%`;
+  bar.style.width = `${clamp01(fraction) * 100}%`;
   if (done) {
     sampleProgTimer = setTimeout(() => {
       el.classList.remove('on');
@@ -765,7 +765,6 @@ function scanLanes(src, sites) {
 }
 
 // Подписи. Приоритет: `name:` из трека → человеческая форма ключа.
-const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 const pretty = (key) => key.replace(/([a-z0-9])([A-Z])/g, '$1 $2').toLowerCase();
 let labels = {}; // 'drums.kick' → 'Kick', заполняется в buildKnobs
 
@@ -1026,7 +1025,7 @@ const transportMax = () => { const k = playKnob(); return k ? Math.round(k.max) 
 const playState = () => {
   const k = playKnob();
   if (!k) return 1;
-  return Math.max(0, Math.min(transportMax(), Math.round(Number(k.value))));
+  return clamp(Math.round(Number(k.value)), 0, transportMax());
 };
 const inHold = () => {
   const k = playKnob();
@@ -1050,7 +1049,7 @@ function setKnobLive(k, v) {
 }
 // HOLD-такт: только в движок (в документ не пишем — это перформанс-состояние).
 function setHoldBar(bar) {
-  const v = Math.max(0, Math.min(Math.max(0, tlTotal() - 1), Math.round(bar)));
+  const v = clamp(Math.round(bar), 0, Math.max(0, tlTotal() - 1));
   holdBarCache = v;
   setKnobLive(holdBarKnob(), v);
 }
@@ -1358,16 +1357,19 @@ function renderPads(list) {
   root.innerHTML = '';
   padButtons.clear();
   if (!list.length) return;
-  const cap = document.createElement('span');
-  cap.className = 'cap';
-  cap.textContent = 'Pads — hold';
-  root.appendChild(cap);
+  const capEl = document.createElement('span');
+  capEl.className = 'cap';
+  capEl.textContent = 'Pads — hold';
+  root.appendChild(capEl);
   list.forEach((k, i) => {
     const b = document.createElement('button');
     b.type = 'button';
     b.className = 'pad';
     const word = k.name.replace(/^pad/, '') || k.name;
-    b.innerHTML = `${cap_(word)}<span class="k">${i + 1}</span>`;
+    const padKey = document.createElement('span');
+    padKey.className = 'k';
+    padKey.textContent = String(i + 1);
+    b.append(cap(word), padKey);
     b.addEventListener('pointerdown', (e) => {
       e.preventDefault();
       try { b.setPointerCapture(e.pointerId); } catch {}
@@ -1382,7 +1384,6 @@ function renderPads(list) {
   });
 }
 
-const cap_ = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 const MUTE_COLORS = ['#e06c5b', '#7fb0ff', '#e3f07a', '#c792ea', '#7bd1a8', '#f2a65a'];
 
 function pressPadAt(i, on) {
@@ -1502,13 +1503,11 @@ function reflowTimeline() {
     at += sec.length;
   }
 }
-const tlKeyLabel = (key) => key;
-
 function updatePlayhead(bar = timelineBar) {
   const el = $('tlPlayhead');
   if (!el) return;
   const total = tlTotal();
-  el.style.left = `${Math.max(0, Math.min(100, (bar / total) * 100))}%`;
+  el.style.left = `${clamp((bar / total) * 100, 0, 100)}%`;
 }
 
 // Перемотка. В main-thread scheduler у Strudel нет setCycle, поэтому
@@ -1518,7 +1517,7 @@ function updatePlayhead(bar = timelineBar) {
 function seekTimeline(bar) {
   if (!mirror) return;
   const total = tlTotal();
-  const target = Math.max(0, Math.min(Math.max(0, total - 1), Math.round(bar)));
+  const target = clamp(Math.round(bar), 0, Math.max(0, total - 1));
   const s = mirror.repl?.scheduler;
   if (s) {
     if (typeof s.setCycle === 'function') {
@@ -1814,7 +1813,7 @@ function renderAutomation() {
     a.points.forEach(([at, v], pi) => {
       const dot = document.createElement('span');
       dot.className = 'dot';
-      dot.style.left = ((Math.max(0, Math.min(total, at)) / total) * 100) + '%';
+      dot.style.left = ((clamp(at, 0, total) / total) * 100) + '%';
       const anchor = a.anchors?.[pi];
       const where = anchor ? ` (${anchor.section} +${fmt(anchor.offset)})` : '';
       dot.title = `bar ${at}${where}: ×${fmt(v)} — click to edit`;
@@ -1833,7 +1832,7 @@ function renderAutomation() {
       if (e.target.closest('.dot')) return;
       const rect = lane.getBoundingClientRect();
       const frac = rect.width ? (e.clientX - rect.left) / rect.width : 0;
-      const bar = Math.max(0, Math.min(total, Math.round(frac * total)));
+      const bar = clamp(Math.round(frac * total), 0, total);
       openAutoPointPopover(i, bar, autoNearest(a.points, bar, a.path), -1, e);
     });
     row.append(nm, cur, lane);
@@ -1843,7 +1842,7 @@ function renderAutomation() {
 
 function updateAutoPlayhead(bar) {
   const total = Math.max(1, tlTotal());
-  const left = ((Math.max(0, Math.min(total, bar)) / total) * 100) + '%';
+  const left = ((clamp(bar, 0, total) / total) * 100) + '%';
   document.querySelectorAll('.auto-row .play').forEach((p) => { p.style.left = left; });
 }
 
@@ -2115,7 +2114,7 @@ function scrollEditorToLine(line) {
   try {
     const ed = mirror.editor;
     const doc = ed.state.doc;
-    const n = Math.max(1, Math.min(doc.lines, line));
+    const n = clamp(line, 1, doc.lines);
     const pos = doc.line(n).from;
     ed.dispatch({ selection: { anchor: pos } });
     const block = ed.lineBlockAt ? ed.lineBlockAt(pos) : null;
@@ -2250,7 +2249,7 @@ function activityTick() {
           for (const vp of l.vols) {
             const k = knobByPath(vp);
             const kv = Number(k?.value);
-            if (!(kv > 0.001)) continue;
+            if (!(kv > EPS)) continue;
             const r = g / kv;
             if (r > 0.02 && r <= 1.35) best = Math.min(best, Math.abs(Math.log(r)));
           }
@@ -2601,7 +2600,9 @@ function renderTone(groups) {
     gd.open = openState.get(g) ?? autoGroup;
     gd.addEventListener('toggle', () => openState.set(g, gd.open));
     const gs = document.createElement('summary');
-    gs.innerHTML = `<span>${groupLabel(g)}</span>`;
+    const gsLabel = document.createElement('span');
+    gsLabel.textContent = groupLabel(g);
+    gs.appendChild(gsLabel);
     gd.appendChild(gs);
     const gbody = document.createElement('div');
     gbody.className = 'body';
@@ -2620,7 +2621,9 @@ function renderTone(groups) {
       id.addEventListener('toggle', () => openState.set(key, id.open));
       const label = instLabel(g, inst);
       const is = document.createElement('summary');
-      is.innerHTML = `<span>${label}</span>`;
+      const isLabel = document.createElement('span');
+      isLabel.textContent = label;
+      is.appendChild(isLabel);
       id.appendChild(is);
       const lane = useGrain ? grainLane(g, inst, own) : null;
       if (lane) {
@@ -2826,7 +2829,7 @@ function paintCmSliders() {
     const min = Number(sl.min);
     const max = Number(sl.max);
     const val = Number(sl.value);
-    const pct = max > min ? Math.max(0, Math.min(100, ((val - min) / (max - min)) * 100)) : 0;
+    const pct = max > min ? clamp(((val - min) / (max - min)) * 100, 0, 100) : 0;
     sl.style.setProperty('--p', pct + '%');
     if (!sl._paintBound) {
       sl._paintBound = true;
@@ -2873,7 +2876,7 @@ const widgetCanvases = {};
 function codeWidth() {
   const el = document.querySelector('#root .cm-content');
   const w = el?.clientWidth || 0;
-  return Math.max(320, Math.min(900, (w || 560) - 48));
+  return clamp((w || 560) - 48, 320, 900);
 }
 
 function widgetCanvas(id, options = {}) {
@@ -3859,7 +3862,7 @@ function phraseMapFor(sec) {
   for (const pick of phrasePicks) {
     const raw = sec.values?.[pick.key];
     if (raw == null) continue;
-    const idx = Math.max(0, Math.min(pick.names.length - 1, Math.round(Number(raw))));
+    const idx = clamp(Math.round(Number(raw)), 0, pick.names.length - 1);
     const name = pick.names[idx];
     if (!name) continue;
     const bars = phraseBars.get(name) || 1;

@@ -1,6 +1,6 @@
 // The overlay studio menu. It sits above every other layer and blurs the
 // background the same way the intro warning does.
-const $ = (id) => document.getElementById(id);
+import { $ } from '/web/dom.js';
 
 let lastFocus = null;
 

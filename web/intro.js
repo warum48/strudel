@@ -1,3 +1,5 @@
+import { clamp01 } from '/web/dom.js';
+
 const GLYPHS = {
   A: ['01110', '10001', '10001', '11111', '10001', '10001', '10001'],
   B: ['11110', '10001', '10001', '11110', '10001', '10001', '11110'],
@@ -650,7 +652,7 @@ export function introTrackOrder() {
 }
 
 function samplePalette(palette, t) {
-  const clamped = Math.min(1, Math.max(0, t));
+  const clamped = clamp01(t);
   const pos = clamped * (palette.length - 1);
   const i = Math.min(palette.length - 2, Math.floor(pos));
   const local = pos - i;

@@ -18,6 +18,7 @@ import * as core from '@strudel/core';
 import * as mini from '@strudel/mini';
 import * as tonal from '@strudel/tonal';
 import './viz-stub.mjs';
+import { wrapLabels } from './strudel-env.mjs';
 
 mini.miniAllStrings();
 
@@ -42,28 +43,6 @@ if (!files.length) {
   process.exit(1);
 }
 
-function wrapLabels(src) {
-  const lines = src.split('\n');
-  const out = [];
-  let i = 0;
-  while (i < lines.length) {
-    const line = lines[i];
-    if (line.startsWith('$: ')) {
-      const block = [line.slice(3)];
-      i++;
-      while (i < lines.length) {
-        const next = lines[i];
-        if (next.startsWith('  ')) { block.push(next); i++; continue; }
-        if (next.trim() === '' && i + 1 < lines.length && lines[i + 1].startsWith('  ')) {
-          block.push(next); i++; continue;
-        }
-        break;
-      }
-      out.push('P(' + block[0], ...block.slice(1), ');');
-    } else { out.push(line); i++; }
-  }
-  return out.join('\n');
-}
 
 // имя дорожки: первый комментарий над блоком $:
 function labelFor(lines, idx) {

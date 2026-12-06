@@ -3,7 +3,7 @@
 import { wa } from '/web/vendor/strudel.js';
 import { renderPatternAudio } from '/web/wav-render.js';
 
-const $ = (id) => document.getElementById(id);
+import { $ } from '/web/dom.js';
 const num = (id, fallback) => {
   const v = Number($(id)?.value);
   return Number.isFinite(v) ? v : fallback;
