@@ -20,6 +20,8 @@ const instruments = {
       name: 'Saw A',
       // output level; two voices at 0.32 ≈ the old single 0.4
       vol: slider(0.34, 0, 1, 0.01),
+      // classic low-pass cutoff; automation is relative (multiplier)
+      cut: slider(2400, 50, 12000, 50),
       // events per bar: 16 = sixteenth-note grid
       seg: slider(16, 1, 32, 1),
       // irand(degrees): random scale degree 0..degrees-1 for every event
@@ -63,6 +65,8 @@ const instruments = {
       name: 'Saw B',
       // output level; two voices at 0.32 ≈ the old single 0.4
       vol: slider(0.34, 0, 1, 0.01),
+      // classic low-pass cutoff; automation is relative (multiplier)
+      cut: slider(2400, 50, 12000, 50),
       // events per bar: 16 = sixteenth-note grid
       seg: slider(16, 1, 32, 1),
       // irand(degrees): random scale degree 0..degrees-1 for every event
@@ -240,6 +244,8 @@ const TIMELINE = [
 const AUTOMATION = [
   { path: 'synth.sawA.partials', absolute: true, points: [['INTRO', 0, 2], ['HOUSE', 0, 12]] },
   { path: 'synth.sawB.partials', absolute: true, points: [['INTRO', 0, 2], ['HOUSE', 0, 12], ['HOUSE', 8, 36]] },
+  { path: 'synth.sawA.cut', points: [['INTRO', 0, 1], ['HOUSE', 0, 1.15], ['HARD', 0, 1.4], ['RELAX', 0, 0.55], ['PEAK', 0, 1.7], ['OUTRO', 0, 1]] },
+  { path: 'synth.sawB.cut', points: [['INTRO', 0, 1], ['HOUSE', 0, 1.1], ['HARD', 0, 1.5], ['RELAX', 0, 0.5], ['PEAK', 0, 1.8], ['OUTRO', 0, 1]] },
   { path: 'synth.sawB.penv', absolute: true, points: [
     ['INTRO', 0, 0], ['HARD', 15, 0],
     ['RELAX', 0, 24], ['RELAX', 12, 48], ['RELAX', 15, 24],
@@ -325,6 +331,11 @@ const partialsAt = (path, base, ref) => {
     .fmap((v) => Math.max(2, Math.round(v)))
 }
 
+const autoAt = (path) =>
+  autoCurve(path).mul(songGate)
+    .add(loopGate)
+    .add(holdBar.fmap((b) => autoValueAt(path, b)).mul(holdGate))
+
 const autoAbsAt = (path, base) =>
   autoCurve(path).mul(songGate)
     .add(base.mul(loopGate))
@@ -336,6 +347,7 @@ $: s('saw')
   .n(irand(synth.sawA.degrees))
   .scale('F1:minor')
   .transpose(synth.sawA.transpose)
+  .lpf(synth.sawA.cut.mul(autoAt('synth.sawA.cut'))).lpq(1)
   .penv(synth.sawA.penv)
   .panchor(synth.sawA.panchor)
   .pdec(synth.sawA.pdec)
@@ -363,6 +375,7 @@ $: s('saw')
   .n(irand(synth.sawB.degrees))
   .scale('F1:minor')
   .transpose(synth.sawB.transpose)
+  .lpf(synth.sawB.cut.mul(autoAt('synth.sawB.cut'))).lpq(1)
   .penv(autoAbsAt('synth.sawB.penv', synth.sawB.penv))
   .panchor(synth.sawB.panchor)
   .pdec(synth.sawB.pdec)
