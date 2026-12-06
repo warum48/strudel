@@ -39,6 +39,7 @@ const instruments = {
       name: 'Kick',
       vol: slider(0.68, 0, 1, 0.01),
       cut: slider(240, 50, 600, 10),
+      thin: slider(0, 0, 0.7, 0.05),
     },
     snare: {
       name: 'Snare',
@@ -235,6 +236,7 @@ $: s('bd')
   ]))
   .sometimesBy(kitIdx.fmap((i) => (i >= 2 ? 0.22 : 0)), (p) => p.ply(2))
   .sometimesBy(kitIdx.fmap((i) => (i >= 2 ? 1 : 0)), (p) => p.lastOf(2, (q) => q.fast(2).sometimesBy(0.4, (x) => x.late(1 / 32))))
+  .degradeBy(drums.kick.thin)
   .lpf(drums.kick.cut)
   .decay(0.31).sustain(0)
   .shape(0.32)

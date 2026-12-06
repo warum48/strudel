@@ -494,6 +494,20 @@ s('bd').struct(m('x*4')).degradeBy(0.1)</code></pre>
   layer with <code>mask</code> or <code>stack</code>.
 </p>
 
+<p>
+  Hit density is the grid, not a "frequency script": the hits come from
+  <code>struct</code>. To make them rarer live, expose a playability knob and
+  thin probabilistically — <code>degradeBy(p)</code> drops each hit with
+  probability <code>p</code> (and always the one at t=0):
+</p>
+<pre><code>// instruments: kick.thin = slider(0, 0, 0.7, 0.05)
+s('bd').struct(m('x*4')).degradeBy(kick.thin)</code></pre>
+<p>
+  The kick's pitch is not automated either: it is a sample, so only
+  <code>lpf</code>/<code>cut</code> changes its tone; the rhythm lives entirely
+  in the structural pattern.
+</p>
+
 <h2 id="loop">12. LOOP / SONG / HOLD</h2>
 <p>
   The transport is declared in the <code>UI</code> manifest; the play slider has
