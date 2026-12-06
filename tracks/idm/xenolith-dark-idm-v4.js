@@ -97,6 +97,16 @@ const instruments = {
       name: 'FM Bells',
       vol: slider(0.22, 0, 0.7, 0.01),
       cut: slider(3600, 50, 9000, 50),
+      res: slider(1, 0.3, 8, 0.1),
+      thin: slider(0, 0, 0.9, 0.05),
+      fm: slider(3.2, 0.5, 12, 0.1),
+      fmh: slider(3, 0.5, 12, 0.1),
+      fmdecay: slider(0.12, 0.01, 1, 0.01),
+      drift: slider(0, 0, 2, 0.05),
+      vib: slider(0, 0, 8, 0.1),
+      vibmod: slider(0, 0, 1, 0.01),
+      unison: slider(1, 1, 4, 1),
+      detune: slider(0, 0, 40, 1),
     },
     sweep: {
       name: 'Noise Choir',
@@ -392,8 +402,12 @@ $: note(m('<[c5 g5 bb5 d6 eb6 c6 bb5] [ab5 g5 eb5 c5 bb4 g4 eb5]>'))
   .struct(m('[x ~ x x ~ x x ~ x ~ x ~]'))
   .shuffle(5)
   .sometimesBy(0.3, (p) => p.add(note(12)))
-  .fm(3.2).fmh(3).fmdecay(0.12)
-  .hpf(600).lpf(synths.bells.cut)
+  .degradeBy(synths.bells.thin)
+  .fm(synths.bells.fm.add(lfoSlow.mul(synths.bells.drift)))
+  .fmh(synths.bells.fmh).fmdecay(synths.bells.fmdecay)
+  .vib(synths.bells.vib).vibmod(synths.bells.vibmod)
+  .unison(synths.bells.unison).detune(synths.bells.detune)
+  .hpf(600).lpf(synths.bells.cut).lpq(synths.bells.res)
   .decay(0.18).sustain(0).release(0.15)
   .pan(rand.range(0.2, 0.8))
   .gain(synths.bells.vol.mul(tlOr('bells')))
