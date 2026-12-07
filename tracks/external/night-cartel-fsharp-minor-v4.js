@@ -139,7 +139,7 @@ const instruments = {
     },
     drone: {
       name: 'Drone',
-      vol: slider(0.18, 0, 0.6, 0.01),
+      vol: slider(0, 0, 0.6, 0.01),
       cut: slider(400, 100, 2000, 10),
     },
   },
@@ -575,6 +575,7 @@ $: note('f#1').s('sawtooth').detune(tapeCents)
   .room(verb.mul(0.8)).roomsize(fx.reverb.size)
   .orbit(4)
   .mask(gateOf('drone'))
+  .filter(audible)
 
 // VINYL — hiss and crackle, the room tone. Clipped to one bar so a new
 // instance never overlaps the previous one.
