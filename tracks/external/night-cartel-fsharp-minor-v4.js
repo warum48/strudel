@@ -173,9 +173,20 @@ const AUTOMATION = [
 ]
 
 const TL_TOTAL = Math.max(...TIMELINE.map((s) => s.at + s.len))
+// Automation points can be numeric [bar, value] or section-anchored
+// ['SECTION', offset, value] — the panel writes the anchored form once edited.
+const sectionStart = (name) => {
+  const sec = TIMELINE.find((s) => s.name === name)
+  return sec ? sec.at : 0
+}
+const autoPoints = (path) => {
+  const pts = AUTOMATION.find((a) => a.path === path)?.points || []
+  return pts.map((p) => (p.length >= 3
+    ? [sectionStart(p[0]) + Number(p[1]), Number(p[2])]
+    : [Number(p[0]), Number(p[1])]))
+}
 const autoCurve = (path) => {
-  const lane = AUTOMATION.find((a) => a.path === path)
-  const pts = lane?.points || []
+  const pts = autoPoints(path)
   if (!pts.length) return pure(1)
   const segs = []
   let pos = 0
@@ -217,7 +228,7 @@ const tlOr = (key, loopLevel = pure(1)) =>
   tlCurve(key).mul(songGate).add(loopLevel.mul(loopGate)).add(sectionValue(key).mul(holdGate))
 const gateOf = (key) => tlOr(key).fmap((v) => v > 0.001)
 const autoValueAt = (path, bar) => {
-  const pts = AUTOMATION.find((a) => a.path === path)?.points || []
+  const pts = autoPoints(path)
   if (!pts.length) return 1
   if (bar < pts[0][0]) return 1
   for (let i = 0; i < pts.length - 1; i++) {
