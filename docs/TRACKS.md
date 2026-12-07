@@ -93,6 +93,7 @@ Style notes: `docs/coldwave/README.en.md`.
 |---|---:|---:|---:|---:|---|---|
 | `01-static-confession.js` | 124 | 104 | 17 | 86 | play | Midtempo darkwave, pulse bass, FM bell, strings, 9 sections. |
 | `02-neon-requiem.js` | 120 | 104 | 17 | 85 | play | Fresh darkwave in D minor + phrygian bII (Eb), with a jazz-leaning, bittersweet colour: descending-thirds harmony Dm9 → Bbmaj7#11 → Gm9 → Ebmaj7#11 (i–bVI–iv–bII), no dominant. D pedal bass with a b2 neighbour; hollow pulse pad, string machine in chorus, Rhodes guide-tone comp (3rds/7ths, not an acoustic piano), chord-derived arpeggio, two lead phrases (verse/chorus). Intro/interlude/outro breathe. |
+| `02-neon-requiem-v2.js` | 120 | 104 | 18 | 91 | play | v2 of Neon Requiem: the busy chorus lead is replaced by a separate **chord stab** on a sparse 3-hit grid (`x ~ ~ x ~ ~ x ~ …`), heavily low-passed + delay, so the chorus is a pulsing filtered chord rather than an intrusive melody; the verse lead stays. Same jazz harmony, Rhodes comp and arrangement as v1. |
 
 Style notes: `docs/darkwave/README.en.md`.
 
