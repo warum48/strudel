@@ -97,10 +97,13 @@ const trackTitle = (p) => {
 const trackHeaderInfo = (p, src) => {
   const first = (src.split('\n')[0] ?? '').replace(/^\/\/\s*/, '').trim();
   const parts = first.split('·').map((v) => v.trim()).filter(Boolean);
+  // BPM — токен с «BPM», где бы он ни стоял (иначе «v2» и прочие метки
+  // с цифрой попадали в позицию BPM и ломали длительность).
+  const bpmPart = parts.find((v) => /BPM/i.test(v));
   return {
     title: parts[1] || trackTitle(p),
     style: parts[0] || '',
-    bpm: parts[2] || '',
+    bpm: bpmPart || parts[2] || '',
   };
 };
 

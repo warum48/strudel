@@ -1,13 +1,14 @@
-// DARKWAVE 02 · NEON REQUIEM · v2 · 120 BPM · D минор (+ фригийская bII = Eb)
+// DARKWAVE 02 · NEON REQUIEM v2 · 120 BPM · D минор (+ фригийская bII = Eb)
 // Тёмная сторона новой волны, свежий материал (не копия 01).
 // Антипоп: гармония — цепь нисходящих терций Dm9 → Bbmaj7#11 → Gm9 → Ebmaj7#11
 // (i–bVI–iv–bII), доминанты нет; Eb — неаполитанская краска, висит; #11 — джаз.
 // Бас — педаль D с b2-соседом Eb, не проход по корням аккордов.
 // Синтетика: TR-909/808, pulse-бас, полый pulse-пэд, string machine,
-// Rhodes (электропиано), арпеджио из аккордов. 104 такта.
-// v2: в припеве навязчивый лид убран — вместо него отдельный chord stab
-// (пунктирная сетка, сильный LPF + delay); куплетный лид остаётся.
-// Форма: INTRO → VERSE → PRE → CHORUS → INTERLUDE → VERSE 2 → CHORUS 2 → OUTRO.
+// Rhodes (электропиано), арпеджио из аккордов. 128 тактов.
+// v2: припевный лид не убран, а уведён в фильтр — глухой призрак под
+// отдельным chord stab (пунктирная сетка, сильный LPF + delay).
+// Форма: INTRO → VERSE → PRE → CHORUS → INTERLUDE → VERSE 2 → CHORUS 2 →
+//        OUTRO → CHORUS 3 → PREOUTRO 2 → OUTRO 2.
 setcpm(120 / 4)
 
 // UI-манифест панели: обычный JS-объект (строки — одинарные).
@@ -15,7 +16,7 @@ const UI = {
   transport: { name: 'play', labels: ['loop', 'song', 'hold'] },
   holdBar: 'holdBar',
   switches: {
-    mode: ['drive', 'push', 'half', 'stomp'],
+    mode: ['drive', 'push', 'half', 'stomp', 'sedate'],
     arpVar: ['low', 'high'],
     leadVar: ['verse', 'chorus'],
   },
@@ -25,10 +26,10 @@ const UI = {
 
 // ── переключатели ────────────────────────────────────────────────
 const play = slider(1, 0, 2, 1)
-const mode = slider(0, 0, 3, 1)
+const mode = slider(0, 0, 4, 1)
 const arpVar = slider(0, 0, 1, 1)
 const leadVar = slider(0, 0, 1, 1)
-const holdBar = slider(0, 0, 103, 1)
+const holdBar = slider(0, 0, 127, 1)
 
 // ── глобальные ───────────────────────────────────────────────────
 const verb = slider(0.9, 0, 1, 0.01)
@@ -135,11 +136,11 @@ const instruments = {
     },
     arp: {
       name: 'Arp', mute: 'muteSynths',
-      vol: slider(0.34, 0, 0.4, 0.01),
+      vol: slider(0.5, 0, 1, 0.01),
       cut: slider(3720, 50, 8000, 20),
       q: slider(2, 0.5, 16, 0.5),
       pw: slider(0.2, 0.05, 0.5, 0.01),
-      decay: slider(0.07, 0.02, 0.3, 0.005),
+      decay: slider(0.09, 0.02, 0.3, 0.005),
       echo: slider(0.38, 0, 0.8, 0.01),
     },
     lead: {
@@ -154,10 +155,10 @@ const instruments = {
     },
     stab: {
       name: 'Chord stab', mute: 'muteSynths',
-      vol: slider(0.09, 0, 0.5, 0.01),
-      cut: slider(650, 50, 4000, 10),
-      res: slider(5, 0, 16, 0.5),
-      decay: slider(0.16, 0.03, 0.6, 0.005),
+      vol: slider(0.34, 0, 1, 0.01),
+      cut: slider(1600, 50, 5000, 20),
+      res: slider(4, 0, 16, 0.5),
+      decay: slider(0.26, 0.03, 0.6, 0.005),
       det: slider(0.12, 0, 0.5, 0.01),
       echo: slider(0.5, 0, 0.9, 0.01),
     },
@@ -188,27 +189,29 @@ const instruments = {
 }
 const { drums, low, keys, atmos, fx } = instruments
 
-// ── TIMELINE: 104 такта ──────────────────────────────────────────
+// ── TIMELINE: 128 тактов ─────────────────────────────────────────
 const TIMELINE = [
   { bars: 8,  name: 'INTRO',     values: { kick: 0, snare: 0, clap: 0, hat: 0, ohat: 0, tom: 0, rim: 0, bass: 0, sub: 0, pad: 1, strings: 0, rhodes: 1, stab: 0, arp: 0, lead: 0, air: 1, tape: 1, riser: 0, mode: 2, arpVar: 0, leadVar: 0 } },
   { bars: 16, name: 'VERSE',     values: { kick: 1, snare: 1, clap: 0, hat: 1, ohat: 0.2, tom: 0.2, rim: 0.3, bass: 1, sub: 0, pad: 1, strings: 0, rhodes: 1, stab: 0, arp: 1, lead: 1, air: 1, tape: 1, riser: 0, mode: 0, arpVar: 0, leadVar: 0 } },
   { bars: 8,  name: 'PRE',       values: { kick: 1, snare: 0.7, clap: 0.4, hat: 1, ohat: 0.4, tom: 0.8, rim: 0.4, bass: 1, sub: 0, pad: 1, strings: 1, rhodes: 1, stab: 0, arp: 1, lead: 1, air: 1, tape: 1, riser: 1, mode: 1, arpVar: 1, leadVar: 0 } },
-  { bars: 16, name: 'CHORUS',    values: { kick: 1, snare: 1, clap: 1, hat: 1, ohat: 0.7, tom: 0.5, rim: 0.2, bass: 1, sub: 1, pad: 1, strings: 1, rhodes: 1, stab: 1, arp: 1, lead: 0, air: 1, tape: 1, riser: 0, mode: 1, arpVar: 1, leadVar: 1 } },
+  { bars: 16, name: 'CHORUS',    values: { kick: 1, snare: 1, clap: 1, hat: 1, ohat: 0.7, tom: 0.5, rim: 0.2, bass: 1, sub: 1, pad: 1, strings: 1, rhodes: 1, stab: 1, arp: 1, lead: 1, air: 1, tape: 1, riser: 0, mode: 1, arpVar: 1, leadVar: 1 } },
   { bars: 8,  name: 'INTERLUDE', values: { kick: 0, snare: 0, clap: 0, hat: 0.3, ohat: 0, tom: 0.5, rim: 0.4, bass: 1, sub: 0, pad: 1, strings: 1, rhodes: 1, stab: 0, arp: 1, lead: 0, air: 1, tape: 1, riser: 0, mode: 3, arpVar: 0, leadVar: 0 } },
   { bars: 16, name: 'VERSE 2',   values: { kick: 1, snare: 1, clap: 0, hat: 0.8, ohat: 0.15, tom: 0.2, rim: 0.3, bass: 1, sub: 0, pad: 1, strings: 0, rhodes: 1, stab: 0, arp: 1, lead: 1, air: 1, tape: 1, riser: 0, mode: 2, arpVar: 0, leadVar: 0 } },
-  { bars: 16, name: 'CHORUS 2',  values: { kick: 1, snare: 1, clap: 1, hat: 1, ohat: 0.7, tom: 0.5, rim: 0.2, bass: 1, sub: 1, pad: 1, strings: 1, rhodes: 1, stab: 1, arp: 1, lead: 0, air: 1, tape: 1, riser: 0, mode: 1, arpVar: 1, leadVar: 1 } },
+  { bars: 16, name: 'CHORUS 2',  values: { kick: 1, snare: 1, clap: 1, hat: 1, ohat: 0.7, tom: 0.5, rim: 0.2, bass: 1, sub: 1, pad: 1, strings: 1, rhodes: 1, stab: 1, arp: 1, lead: 1, air: 1, tape: 1, riser: 0, mode: 1, arpVar: 1, leadVar: 1 } },
   { bars: 8,  name: 'OUTRO',     values: { kick: 0.5, snare: 0, clap: 0, hat: 0.4, ohat: 0, tom: 0.2, rim: 0.2, bass: 1, sub: 0, pad: 1, strings: 1, rhodes: 1, stab: 0, arp: 1, lead: 1, air: 1, tape: 1, riser: 0, mode: 3, arpVar: 0, leadVar: 0 } },
+  { bars: 16, name: 'CHORUS 3',  values: { kick: 0.5, snare: 0, clap: 0, hat: 0.4, ohat: 0, tom: 0.2, rim: 0.2, bass: 1, sub: 1, pad: 1, strings: 1, rhodes: 1, stab: 1, arp: 1, lead: 1, air: 1, tape: 1, riser: 0, mode: 3, arpVar: 1, leadVar: 1 } },
+  { bars: 8,  name: 'PREOUTRO 2', values: { kick: 1, snare: 0, clap: 0, hat: 1, ohat: 0, tom: 0, rim: 0, bass: 1, sub: 0, pad: 1, strings: 1, rhodes: 1, stab: 0, arp: 1, lead: 0, air: 1, tape: 1, riser: 0, mode: 4, arpVar: 0, leadVar: 0 } },
   { bars: 8,  name: 'OUTRO 2',   values: { kick: 0, snare: 0, clap: 0, hat: 0, ohat: 0, tom: 0, rim: 0, bass: 0, sub: 0, pad: 1, strings: 1, rhodes: 1, stab: 0, arp: 0, lead: 0, air: 1, tape: 1, riser: 0, mode: 3, arpVar: 0, leadVar: 0 } },
 ]
 
 // ── AUTOMATION: множители к слайдерам во времени (нативно) ───────
 const AUTOMATION = [
-  { path: 'keys.pad.cut',     points: [['INTRO', 0, 1], ['PRE', 0, 1.4], ['CHORUS', 0, 2.2], ['INTERLUDE', 0, 2.2], ['VERSE 2', 0, 1], ['CHORUS 2', 0, 2.2], ['OUTRO', 0, 1.2], ['OUTRO 2', 8, 0.2]] },
-  { path: 'keys.strings.cut', points: [['INTERLUDE', 0, 1], ['VERSE 2', 0, 2], ['CHORUS 2', 0, 1.6], ['OUTRO', 0, 1.2], ['OUTRO 2', 0, 0.4], ['OUTRO 2', 8, 0.1]] },
-  { path: 'keys.arp.cut',     points: [['VERSE', 0, 0.5], ['PRE', 0, 1.6], ['CHORUS', 0, 2.2], ['CHORUS', 8, 3.2], ['INTERLUDE', 0, 2.2], ['VERSE 2', 0, 1.2], ['CHORUS 2', 0, 3.4], ['OUTRO', 0, 2.4], ['OUTRO 2', 0, 1], ['OUTRO 2', 8, 0.2]] },
+  { path: 'keys.pad.cut',     points: [['INTRO', 0, 1], ['PRE', 0, 1.4], ['CHORUS', 0, 2.2], ['INTERLUDE', 0, 2.2], ['VERSE 2', 0, 1], ['CHORUS 2', 0, 2.2], ['OUTRO', 0, 1.2], ['CHORUS 3', 0, 2], ['PREOUTRO 2', 0, 0.35], ['OUTRO 2', 8, 0.2]] },
+  { path: 'keys.strings.cut', points: [['INTERLUDE', 0, 1], ['VERSE 2', 0, 2], ['CHORUS 2', 0, 1.6], ['OUTRO', 0, 1.2], ['CHORUS 3', 0, 1.5], ['PREOUTRO 2', 0, 0.3], ['OUTRO 2', 0, 0.4], ['OUTRO 2', 8, 0.1]] },
+  { path: 'keys.arp.cut',     points: [['VERSE', 0, 0.5], ['PRE', 0, 1.6], ['CHORUS', 0, 2.2], ['CHORUS', 8, 3.2], ['INTERLUDE', 0, 2.2], ['VERSE 2', 0, 1.2], ['CHORUS 2', 0, 3.4], ['OUTRO', 0, 2.4], ['CHORUS 3', 0, 3], ['CHORUS 3', 15, 3], ['PREOUTRO 2', 0, 1], ['OUTRO 2', 0, 0.2], ['OUTRO 2', 8, 0.2]] },
   { path: 'keys.arp.q',       points: [['VERSE 2', 0, 1], ['VERSE 2', 8, 2], ['CHORUS 2', 0, 1]] },
-  { path: 'keys.lead.cut',    points: [['VERSE', 0, 0.3], ['PRE', 0, 1], ['CHORUS', 0, 0.6], ['CHORUS', 8, 0.5], ['INTERLUDE', 0, 2.6], ['VERSE 2', 0, 1], ['CHORUS 2', 0, 0.5], ['OUTRO', 0, 2.8], ['OUTRO 2', 0, 1.2], ['OUTRO 2', 8, 0.2]] },
-  { path: 'low.bass.cut',     points: [['INTRO', 0, 1], ['PRE', 0, 1], ['CHORUS', 0, 1.3], ['INTERLUDE', 0, 1.3], ['VERSE 2', 0, 1], ['CHORUS 2', 0, 1.3], ['OUTRO', 0, 1], ['OUTRO 2', 0, 1], ['OUTRO 2', 8, 0.3]] },
+  { path: 'keys.lead.cut',    points: [['VERSE', 0, 0.3], ['PRE', 0, 1], ['CHORUS', 0, 0.6], ['CHORUS', 8, 0.5], ['INTERLUDE', 0, 2.6], ['VERSE 2', 0, 1], ['CHORUS 2', 0, 0.5], ['OUTRO', 0, 2.8], ['CHORUS 3', 0, 0.5], ['PREOUTRO 2', 0, 0.3], ['OUTRO 2', 0, 1.2], ['OUTRO 2', 8, 0.2]] },
+  { path: 'low.bass.cut',     points: [['INTRO', 0, 1], ['PRE', 0, 1], ['CHORUS', 0, 1.3], ['INTERLUDE', 0, 1.3], ['VERSE 2', 0, 1], ['CHORUS 2', 0, 1.3], ['OUTRO', 0, 1], ['CHORUS 3', 0, 1.3], ['PREOUTRO 2', 0, 0.5], ['OUTRO 2', 0, 1], ['OUTRO 2', 8, 0.3]] },
 ]
 const TL_TOTAL = TIMELINE.reduce((n, s) => n + s.bars, 0)
 const sectionStart = (name) => {
@@ -318,24 +321,28 @@ const grooves = {
     m('x ~ ~ x ~ ~ x ~ x ~ ~ x ~ ~ x ~'),
     m('x ~ ~ ~ ~ ~ ~ ~ x ~ ~ ~ ~ ~ ~ ~'),
     m('x ~ x ~ x ~ ~ x x ~ x ~ x ~ ~ ~'),
+    m('x ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~'),
   ],
   snare: [
     m('~ ~ ~ ~ x ~ ~ ~ ~ ~ ~ ~ x ~ ~ ~'),
     m('~ ~ x ~ x ~ ~ ~ ~ ~ x ~ x ~ ~ x'),
     m('~ ~ ~ ~ ~ ~ ~ ~ x ~ ~ ~ ~ ~ ~ ~'),
     m('~ ~ ~ ~ x ~ ~ ~ ~ ~ x ~ x ~ x ~'),
+    m('~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~'),
   ],
   hat: [
     m('x ~ x ~ x ~ x ~ x ~ x ~ x ~ x ~'),
     m('x x x x x x x x x x x x x x x x'),
     m('x ~ x x ~ x ~ x x ~ x ~ x x ~ x'),
     m('x ~ x ~ x x ~ x x ~ x ~ x x x ~'),
+    m('x ~ ~ ~ x ~ ~ ~ x ~ ~ ~ x ~ ~ ~'),
   ],
   bass: [
     m('x ~ x ~ x ~ x ~'),
     m('x ~ x x ~ x x ~'),
     m('x ~ ~ ~ x ~ ~ ~'),
     m('x x ~ x x ~ x ~'),
+    m('x ~ ~ ~ x ~ ~ ~'),
   ],
 }
 const groove = (part) => modeAuto.pick(grooves[part])
@@ -490,7 +497,7 @@ $: leadLine
 
 // CHORUS chord stab: пунктирная сетка x~ ~x~ ~ x..., сильный LPF + delay.
 // Заменяет навязчивый припевный лид; работает как фильтрованный пульс, не мелодия.
-$: chords.slow(2).struct(m('x ~ ~ x ~ ~ x ~ ~ ~ ~ ~ ~ ~ ~ ~'))
+$: chords.slow(2).add(note(12)).struct(m('x ~ ~ x ~ ~ x ~ ~ ~ ~ ~ ~ ~ ~ ~'))
   .s(m('sawtooth')).unison(2).detune(keys.stab.det)
   .gain(keys.stab.vol.mul(tlOr('stab')))
   .hpf(160).lpf(keys.stab.cut).lpq(keys.stab.res)

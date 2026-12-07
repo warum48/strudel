@@ -93,7 +93,7 @@ Style notes: `docs/coldwave/README.en.md`.
 |---|---:|---:|---:|---:|---|---|
 | `01-static-confession.js` | 124 | 104 | 17 | 86 | play | Midtempo darkwave, pulse bass, FM bell, strings, 9 sections. |
 | `02-neon-requiem.js` | 120 | 104 | 17 | 85 | play | Fresh darkwave in D minor + phrygian bII (Eb), with a jazz-leaning, bittersweet colour: descending-thirds harmony Dm9 → Bbmaj7#11 → Gm9 → Ebmaj7#11 (i–bVI–iv–bII), no dominant. D pedal bass with a b2 neighbour; hollow pulse pad, string machine in chorus, Rhodes guide-tone comp (3rds/7ths, not an acoustic piano), chord-derived arpeggio, two lead phrases (verse/chorus). Intro/interlude/outro breathe. |
-| `02-neon-requiem-v2.js` | 120 | 104 | 18 | 91 | play | v2 of Neon Requiem: the busy chorus lead is replaced by a separate **chord stab** on a sparse 3-hit grid (`x ~ ~ x ~ ~ x ~ …`), heavily low-passed + delay, so the chorus is a pulsing filtered chord rather than an intrusive melody; the verse lead stays. Same jazz harmony, Rhodes comp and arrangement as v1. |
+| `02-neon-requiem-v2.js` | 120 | 128 | 18 | 91 | play | v2 of Neon Requiem: adds a separate filtered, delayed **chord stab** on a sparse 3-hit grid (`x ~ ~ x ~ ~ x ~ …`) as the chorus chordal hook, while the chorus lead is kept but heavily low-passed under it; the verse lead stays. Same jazz harmony and Rhodes comp as v1. Extends the form with a final **CHORUS 3** after OUTRO (chorus harmony/melodies, OUTRO-light drums, mode 3) and a **PREOUTRO 2** transition into the empty OUTRO 2 (kick only on beat 1, measured quarter hats, melodic layers low-passed; new `sedate` groove). Bars 104 → 128. |
 
 Style notes: `docs/darkwave/README.en.md`.
 
