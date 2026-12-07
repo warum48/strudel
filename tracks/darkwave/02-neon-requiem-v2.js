@@ -309,7 +309,7 @@ const figures = {
   pedal: note(m('<d1 d1 eb1 d1 d1 eb1 d1 d1>')),
   sub: note(m('d1')).slow(2),
   leadVerse: note(m('d4 ~ f4 ~ g4 d4 ~ a3 ~ c4 ~ d4 g4 ~ a3 ~')),
-  leadChorus: note(m('a4 ~ c5 ~ d5 c5 ~ a4 ~ g4 a4 ~ c5 ~ bb4 ~')),
+  leadChorus: note(m('<[d4 ~ f4 ~ g4 d4 ~ a3 ~ c4 ~ d4 g4 ~ a3 ~] [d4 ~ f4 ~ g4 d4 ~ a3 ~ c4 ~ d4 g4 ~ a3 ~] [d4 ~ f4 ~ a4 d4 ~ a3 ~ c4 ~ d4 a4 ~ a3 ~] [d4 ~ f4 ~ a4 d4 ~ a3 ~ c4 ~ d4 a4 ~ a3 ~] [d4 ~ f4 ~ g4 d4 ~ a3 ~ c4 ~ d4 g4 ~ a3 ~] [d4 ~ f4 ~ g4 d4 ~ a3 ~ c4 ~ d4 g4 ~ a3 ~] [d4 ~ f4 ~ a4 d4 ~ a3 ~ c4 ~ d4 a4 ~ a3 ~] [d4 ~ f4 ~ a4 d4 ~ a3 ~ c4 ~ d4 a4 ~ a3 ~] [a4 ~ c5 ~ d5 c5 ~ a4 ~ g4 a4 ~ c5 ~ bb4 ~] [a4 ~ c5 ~ d5 c5 ~ a4 ~ g4 a4 ~ c5 ~ bb4 ~] [a4 ~ c5 ~ f5 c5 ~ a4 ~ g4 a4 ~ c5 ~ bb4 ~] [a4 ~ c5 ~ f5 c5 ~ a4 ~ g4 a4 ~ c5 ~ bb4 ~] [a4 ~ c5 ~ d5 c5 ~ a4 ~ g4 a4 ~ c5 ~ bb4 ~] [a4 ~ c5 ~ d5 c5 ~ a4 ~ g4 a4 ~ c5 ~ bb4 ~] [a4 ~ c5 ~ f5 c5 ~ a4 ~ g4 a4 ~ c5 ~ bb4 ~] [a4 ~ c5 ~ f5 c5 ~ a4 ~ g4 a4 ~ c5 ~ bb4 ~]>')),
   rhodes: note(m('<[f4,c5] [d4,a4] [bb3,f4] [g4,d5]>')).slow(2),
 }
 const { chords } = figures
