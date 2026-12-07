@@ -514,7 +514,7 @@
   #timeline.mode-locked > summary .tl-cap { opacity: 0.3; }
   #timeline.mode-locked > summary { cursor: default; }
   #automation.mode-locked > summary { opacity: 0.3; cursor: default; }
-  #timeline button.tl-block .nm { display: block; font-weight: 700; letter-spacing: 0.04em; }
+  #timeline button.tl-block .nm { display: block; font-weight: 700; letter-spacing: 0.04em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   #timeline button.tl-block .mt { display: block; color: var(--dim); font-size: 9px; margin-top: 2px; }
   #timeline .tl-playhead { position: absolute; top: 20px; bottom: 0; width: 2px; left: 0; background: var(--accent); box-shadow: 0 0 8px var(--accent); pointer-events: none; }
   /* ── SECTION DETAILS popup: hangs under the selected timeline block ── */
