@@ -135,6 +135,20 @@ n(m('0 2 4 7 ~ 4 ~ 2')).scale('F1:minor')   // ~ = rest</code></pre>
   events-per-cycle control (e.g. <code>seg(16)</code> pairs with
   <code>run(16)</code>) for one degree per step.
 </p>
+<p>
+  <strong>Pedal vs pop cycle (trance harmony).</strong> A chain of functional
+  chords — vi–IV–I–V, i.e. <code>Am–F–C–G</code> — immediately reads as pop,
+  because it constantly resolves IV→I / V→I. Dark and psychedelic trance rarely
+  does that: one tonic stays in the bass (a <em>pedal</em>) and only the upper
+  voices recolour the chord, with no cadence. The root never moves:
+</p>
+<pre><code>note("a1*4")                                                    // bass pedal on A
+note("&lt;[a3,c4,e4,g4,b4] [a3,c4,e4,g4,d5] [a3,c4,e4,g4,bb4]&gt;")     // Am9 → Am11 → Am(b2)</code></pre>
+<p>
+  The interest moves to timbre, rhythm and modal colour (the phrygian b2 =
+  <code>bb</code>) instead of chord changes. If you do want motion, use
+  non-functional modal pairs (i–bII, i–bVII), never a IV–V cadence.
+</p>
 
 <h2 id="sound">4. note / s / sound: pitch and sound source</h2>
 <ul>

@@ -92,6 +92,7 @@ Style notes: `docs/coldwave/README.en.md`.
 | File | BPM | Bars | Layers | Sliders | Transport | Description |
 |---|---:|---:|---:|---:|---|---|
 | `01-static-confession.js` | 124 | 104 | 17 | 86 | play | Midtempo darkwave, pulse bass, FM bell, strings, 9 sections. |
+| `02-neon-requiem.js` | 120 | 104 | 17 | 85 | play | Fresh darkwave in D minor + phrygian bII (Eb), with a jazz-leaning, bittersweet colour: descending-thirds harmony Dm9 → Bbmaj7#11 → Gm9 → Ebmaj7#11 (i–bVI–iv–bII), no dominant. D pedal bass with a b2 neighbour; hollow pulse pad, string machine in chorus, Rhodes guide-tone comp (3rds/7ths, not an acoustic piano), chord-derived arpeggio, two lead phrases (verse/chorus). Intro/interlude/outro breathe. |
 
 Style notes: `docs/darkwave/README.en.md`.
 
@@ -180,6 +181,8 @@ Style notes: `docs/minimal-techno/README.en.md`.
 | `03-forest-spore.js` | 150 | 192 | 18 | 86 | play | Dark forest psytrance built from scratch (no samples/voices reused from other tracks): A phrygian dominant, one root, rolling bass, offbeat hats, dark 303, phrygian question–answer lead, synthesized forest textures (FM insect chirps, sine water drops, pink-noise canopy). |
 | `10-psycore-machinery.js` | 200 | 313 | 12 | 61 | play | Psycore: hybrid 909 + speedcore kick with body, pierced bass over an audible G1 sub, acid, supersaw rave stabs, dark drone, FM siren, rave shouts; intro/break without kick, half/double rate blocks. |
 | `11-math-trance-lattice.js` | 150 | 280 | 20 | 73 | play | Dark math trance, A minor: rolling 16th saw bass, 16th trance arp lead on two detuned saw layers (no supersaw nodes), 8th fat acid line (filter/env only), SBD+909 kick, sidechained Am power-stab, two-saw pad, dark noise bed. Peaks: 909 offbeat ride + two auto-panned air phrases with moving filter. Break/drift: filtered square arp riff + public-domain Schiller poem excerpt every 16 bars. |
+| `11-math-trance-lattice-v2.js` | 150 | 280 | 21 | 76 | play | v2 of the math trance: single A pedal, no functional IV–V — the Am chord only recolours (Am9 → Am11 → Am(b2) phrygian) while the bass holds A1; lead rewritten to unfold stepwise inside A minor instead of arpeggiating pop chords; new slow low drone carries the intro, drift and outro. Same rolling bass, 303, SBD+909 kit and break arp as v1. |
+| `11-math-trance-lattice-v3.js` | 138 | 144 | 16 | 65 | play | Leaner techno/IDM cut: soft round 909 kick (no hard SBD layer), straight 4/4 with one broken bar every 8, offbeat 8th bass instead of the gallop, no ride or open hat, light hats and 2/4 clap. Pads are clean consonant Am7 and never sidechained (kick ducks only the bass orbit); one low drone carries intro/break/outro. Short sections (16/32/24/12/36/24) keep it under ~4:10. |
 
 Style notes: `docs/psytrance/README.en.md`,
 `docs/psytrance/strudel-recipes.en.md` and `docs/psytrance/pitfalls.en.md`.

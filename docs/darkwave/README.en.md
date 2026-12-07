@@ -13,6 +13,10 @@ here it is **denser, more dramatic, with a "hook"**.
 Our track: `tracks/darkwave/01-static-confession.js` — A minor, 124 BPM,
 a synthetic lineup (TR-909/808, pulse bass, hollow pad, string machine,
 FM bell, arpeggio, lead), 104 bars, INTERLUDE and a long OUTRO.
+A second, fresh take: `tracks/darkwave/02-neon-requiem.js` — D minor +
+phrygian bII (Eb), jazz-leaning descending-thirds harmony
+`Dm9 → Bbmaj7#11 → Gm9 → Ebmaj7#11` with a Rhodes guide-tone comp,
+120 BPM, 104 bars.
 
 ## 1. Sound
 
