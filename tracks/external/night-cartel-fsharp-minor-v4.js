@@ -84,7 +84,7 @@ const instruments = {
     name: 'Keys',
     rhodes: {
       name: 'Rhodes',
-      vol: slider(0.5, 0, 1, 0.01),
+      vol: slider(0.46, 0, 1, 0.01),
       cut: slider(1400, 200, 6000, 20),
       att: slider(0.03, 0.001, 0.5, 0.001),
       dec: slider(1.4, 0.1, 4, 0.05),
@@ -96,7 +96,7 @@ const instruments = {
     },
     solo: {
       name: 'Solo (Rhodes)',
-      vol: slider(0.5, 0, 1.8, 0.01),
+      vol: slider(0.26, 0, 1.8, 0.01),
       cut: slider(540, 60, 8000, 20),
       res: slider(3.95, 0.3, 8, 0.05),
       att: slider(0.001, 0.001, 0.2, 0.001),
@@ -167,8 +167,8 @@ const TIMELINE = [
 const AUTOMATION = [
   { path: 'keys.rhodes.cut', points: [[0, 0.5], [8, 0.8], [16, 1], [32, 0.7], [40, 1.4], [56, 0.6], [64, 0.4]] },
   { path: 'lead.sax.cut', points: [[24, 0.6], [32, 1.1], [40, 0.9], [48, 1.6], [56, 0.5]] },
-  { path: 'atmos.drone.cut', points: [[0, 0.5], [32, 1.4], [40, 0.6], [56, 1.6], [64, 1.0]] },
-  { path: 'keys.solo.cut', points: [[0, 1], [64, 1]] },
+  { path: 'atmos.drone.cut', points: [[0, 0.5], [32, 1.4], [40, 0.6], [56, 1.6], [64, 1]] },
+  { path: 'keys.solo.cut', points: [[0, 1], ['BASS', 6, 1.3], ['BRUSH', 0, 2.5], ['BRUSH', 7, 2.5], ['BARITONE', 0, 1.4], ['BREAK', 0, 1], ['BREAK', 7, 1], ['NIGHT', 0, 4.2], ['NIGHT', 7, 3.3], ['NIGHT', 8, 2.8], ['LAST CALL', 0, 1], [64, 1]] },
   { path: 'keys.solo.vol', points: [[0, 1], [64, 1]] },
 ]
 
