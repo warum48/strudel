@@ -35,6 +35,12 @@ const verb = slider(0.52, 0, 1, 0.01)
 const tape = slider(0.89, 0, 1, 0.01)
 const air = slider(0.53, 0, 1, 0.01)
 
+// ── cassette wow/flutter (whole track) ──────────────────────────
+const wow = sine.slow(6).range(0.994, 1.006)       // slow ±0.6% drift
+const flutter = sine.fast(9).range(0.999, 1.001)   // tiny fast flutter
+const tapeSpeed = wow.mul(flutter)                 // sample playback rate
+const tapeCents = wow.sub(1).mul(1731)             // same drift, in cents
+
 // ── mixer / tone tree ───────────────────────────────────────────
 const instruments = {
   drums: {
@@ -365,7 +371,7 @@ const HARM_B = note(phrase([
   '~ f3 ~ b3 e4 ~ ~ ~ g#3 ~ a3 ~ b3 ~ ~ ~',
 ]))
 const HARM = harmLevel.pick([note(m('~')), HARM_A, HARM_B])
-const BASS = note(BASS_A)
+const BASS = note(BASS_A).legato(1.4)
 const SUB = note(BASS_A).ctranspose(-12)
 const PAD = note(PAD_A)
 const COMP = note(COMP_A)
@@ -402,7 +408,7 @@ const audible = (hap) => {
 // ── lanes ───────────────────────────────────────────────────────
 
 // KICK — a soft thump, never four on the floor in rubato.
-$: s('bd').bank('crate').struct(modeIdx.pick(grooves.kick))
+$: s('bd').bank('crate').speed(tapeSpeed).struct(modeIdx.pick(grooves.kick))
   .gain(drums.kick.vol.mul(tlOr('kick')))
   .lpf(drums.kick.cut).lpq(1)
   .decay(drums.kick.decay).sustain(0).release(0.08)
@@ -411,7 +417,7 @@ $: s('bd').bank('crate').struct(modeIdx.pick(grooves.kick))
   ._scope()
 
 // BRUSHES — snare with no body: short, high, uneven.
-$: s('sd').bank('crate').struct(modeIdx.pick(grooves.brush))
+$: s('sd').bank('crate').speed(tapeSpeed).struct(modeIdx.pick(grooves.brush))
   .gain(drums.brush.vol.mul(tlOr('brush')).mul(m('<1 .72 .88 .6>')))
   .hpf(1400).lpf(drums.brush.cut)
   .clip(0.09).decay(0.09).sustain(0).release(0.05)
@@ -420,7 +426,7 @@ $: s('sd').bank('crate').struct(modeIdx.pick(grooves.brush))
   .filter(audible)
 
 // RIDE — the tip, low in the mix, swinging on the off-beats.
-$: s('hh').bank('crate').struct(modeIdx.pick(grooves.ride))
+$: s('hh').bank('crate').speed(tapeSpeed).struct(modeIdx.pick(grooves.ride))
   .gain(drums.ride.vol.mul(tlOr('ride')))
   .hpf(6200).lpf(drums.ride.cut)
   .clip(0.22)
@@ -428,7 +434,7 @@ $: s('hh').bank('crate').struct(modeIdx.pick(grooves.ride))
   .mask(gateOf('ride'))
 
 // RIM — a dry wooden accent.
-$: s('rim').bank('crate').struct(modeIdx.pick(grooves.rim))
+$: s('rim').bank('crate').speed(tapeSpeed).struct(modeIdx.pick(grooves.rim))
   .gain(drums.rim.vol.mul(tlOr('rim')))
   .hpf(500)
   .room(verb.mul(0.25)).roomsize(fx.reverb.size)
@@ -438,14 +444,15 @@ $: s('rim').bank('crate').struct(modeIdx.pick(grooves.rim))
 // pitch envelope: the woody front, the fast decay and the missing top are
 // what make a synth read as a double bass.
 const upright = (pat, g, cut) => stack(
-  pat.s('sine').gain(g).penv(0.5).pattack(0.004).pdecay(0.05)
-    .attack(0.004).decay(0.50).sustain(0.45).release(0.30),
-  pat.s('triangle').gain(g.mul(0.26)).penv(1.4).pattack(0.004).pdecay(0.04)
-    .attack(0.003).decay(0.28).sustain(0.20).release(0.18),
+  pat.s('sine').gain(g).penv(0.3).pattack(0.004).pdecay(0.07)
+    .attack(0.004).decay(0.85).sustain(0.6).release(0.5),
+  pat.s('triangle').gain(g.mul(0.24)).penv(0.9).pattack(0.004).pdecay(0.06)
+    .attack(0.003).decay(0.5).sustain(0.35).release(0.35),
   )
   .lpf(cut).lpq(3)
   .hpf(36)
 $: upright(BASS, low.bass.vol.mul(tlOr('bass')), low.bass.cut)
+  .detune(tapeCents)
   .distort(low.bass.grit)
   .pan(0.5).orbit(2)
   .mask(gateOf('bass'))
@@ -498,13 +505,14 @@ const soloRhodes = (pat, oct, g, cut, res, att, dec, hold, bark, bell) => stack(
 
 // RHODES BED — the harmony, long and wet.
 $: rhodes(PAD, keys.rhodes.vol.mul(tlOr('rhodes')), keys.rhodes.cut.mul(autoAt('keys.rhodes.cut')), keys.rhodes.att, keys.rhodes.dec, 2)
+  .detune(tapeCents)
   .room(verb.mul(1.0)).roomsize(fx.reverb.size).roomlp(7000).roomdim(0.3)
   .pan(sine.slow(16).range(0.32, 0.68))
   .orbit(3)
   .mask(gateOf('rhodes'))
 
 // COMP — short chordal jabs between the long chords.
-$: COMP.s('triangle').clip(0.35)
+$: COMP.s('triangle').clip(0.35).detune(tapeCents)
   .gain(keys.comp.vol.mul(tlOr('comp')))
   .lpf(keys.comp.cut).lpq(2)
   .attack(0.004).decay(0.14).sustain(0.05).release(0.25)
@@ -517,13 +525,16 @@ $: COMP.s('triangle').clip(0.35)
 // sits right; a bright, short-decay Rhodes lead over a walking bass is the
 // nu-jazz answer.
 $: leadRhodes(SAX, lead.sax.vol.mul(tlOr('sax')).mul(1.7), lead.sax.cut.mul(autoAt('lead.sax.cut')), lead.sax.att, 0.75, 1)
+  .detune(tapeCents)
   .room(verb.mul(0.6)).roomsize(fx.reverb.size).roomlp(8000)
   .pan(sine.slow(12).range(0.42, 0.58))
   .orbit(4)
   .mask(gateOf('sax'))
+  .filter(audible)
 
 // SOLO — Rhodes improvisation, sparse over the head, busier from BRUSH on.
 $: soloRhodes(SOLO, SOLO_OCT, keys.solo.vol.mul(tlOr('solo')), keys.solo.cut, keys.solo.res, keys.solo.att, keys.solo.dec, 1.4, keys.solo.bark, keys.solo.bell)
+  .detune(tapeCents)
   .chorus(keys.solo.chorus)
   .tremolo(keys.solo.trem).tremolodepth(keys.solo.tremAmt)
   .delay(keys.solo.echo).delaytime(keys.solo.echoTime).delayfeedback(keys.solo.echoFb)
@@ -535,17 +546,18 @@ $: soloRhodes(SOLO, SOLO_OCT, keys.solo.vol.mul(tlOr('solo')), keys.solo.cut, ke
 
 // PIANO (off by default) — the same SOLO notes on a real acoustic piano,
 // so you can raise it in the mixer and A/B against the Rhodes solo.
-$: SOLO.s('piano')
+$: SOLO.s('piano').speed(tapeSpeed)
   .gain(keys.piano.vol.mul(tlOr('solo')))
   .hpf(120).lpf(6500)
   .attack(0.002).decay(1.3).sustain(0.25).release(0.9)
   .room(verb.mul(0.6)).roomsize(fx.reverb.size)
   .pan(sine.slow(12).range(0.42, 0.58))
   .mask(gateOf('solo'))
+  .filter(audible)
   .label('keys.piano')
 
 // HARMONY COMP — an independent chord-tone line under the melody (switch harm).
-$: HARM.s('triangle').fm(2)
+$: HARM.s('triangle').fm(2).detune(tapeCents)
   .gain(keys.harm.vol.mul(tlOr('solo')))
   .lpf(keys.harm.cut).lpq(2)
   .attack(0.006).decay(0.45).sustain(0.12).release(0.5)
@@ -556,7 +568,7 @@ $: HARM.s('triangle').fm(2)
   .label('keys.harm')
 
 // DRONE — one low F# under everything, filter breathing.
-$: note('f#1').s('sawtooth')
+$: note('f#1').s('sawtooth').detune(tapeCents)
   .gain(atmos.drone.vol.mul(tlOr('drone')).mul(0.5))
   .lpf(atmos.drone.cut.mul(autoAt('atmos.drone.cut'))).lpq(3)
   .attack(0.8).release(3)
@@ -566,7 +578,7 @@ $: note('f#1').s('sawtooth')
 
 // VINYL — hiss and crackle, the room tone. Clipped to one bar so a new
 // instance never overlaps the previous one.
-$: s('crackle')
+$: s('crackle').speed(tapeSpeed)
   .gain(atmos.vinyl.vol.mul(tape).mul(tlOr('vinyl')))
   .hpf(1200)
   .clip(1)
