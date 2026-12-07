@@ -168,6 +168,8 @@ const AUTOMATION = [
   { path: 'keys.rhodes.cut', points: [[0, 0.5], [8, 0.8], [16, 1], [32, 0.7], [40, 1.4], [56, 0.6], [64, 0.4]] },
   { path: 'lead.sax.cut', points: [[24, 0.6], [32, 1.1], [40, 0.9], [48, 1.6], [56, 0.5]] },
   { path: 'atmos.drone.cut', points: [[0, 0.5], [32, 1.4], [40, 0.6], [56, 1.6], [64, 1.0]] },
+  { path: 'keys.solo.cut', points: [[0, 1], [64, 1]] },
+  { path: 'keys.solo.vol', points: [[0, 1], [64, 1]] },
 ]
 
 const TL_TOTAL = Math.max(...TIMELINE.map((s) => s.at + s.len))
@@ -533,7 +535,7 @@ $: leadRhodes(SAX, lead.sax.vol.mul(tlOr('sax')).mul(1.7), lead.sax.cut.mul(auto
   .filter(audible)
 
 // SOLO — Rhodes improvisation, sparse over the head, busier from BRUSH on.
-$: soloRhodes(SOLO, SOLO_OCT, keys.solo.vol.mul(tlOr('solo')), keys.solo.cut, keys.solo.res, keys.solo.att, keys.solo.dec, 1.4, keys.solo.bark, keys.solo.bell)
+$: soloRhodes(SOLO, SOLO_OCT, keys.solo.vol.mul(autoAt('keys.solo.vol')).mul(tlOr('solo')), keys.solo.cut.mul(autoAt('keys.solo.cut')), keys.solo.res, keys.solo.att, keys.solo.dec, 1.4, keys.solo.bark, keys.solo.bell)
   .detune(tapeCents)
   .chorus(keys.solo.chorus)
   .tremolo(keys.solo.trem).tremolodepth(keys.solo.tremAmt)
