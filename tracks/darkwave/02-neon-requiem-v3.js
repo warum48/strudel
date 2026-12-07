@@ -321,12 +321,30 @@ const leadThin = autoAbsAt('keys.lead.thin', keys.lead.thin)
 // Dm9 → Bbmaj7#11 → Gm9 → Ebmaj7#11 (i–bVI–iv–bII). Eb — фригийская bII, висит.
 // #11 на мажорах + 9-ки — джазовый «светло-грустный» (лидийский) оттенок;
 // 7/9/#11 не разрешаются, каденций нет.
+// ── Хорус-мелодия: 16 тактов, нарезано на 4-тактовые блоки ─────────
+// A = низкая половина (p1/p2), B = высокая (p3/p4). Порядок блоков задаётся
+// в CH_ORDER (сейчас [B B A A]) — чтобы перевернуть контур припева, поменяй
+// половины здесь, а не длинную строку.
+const CH_A = [
+  '[d4 ~ f4 ~ g4 d4 ~ a3 ~ c4 ~ d4 g4 ~ a3 ~]',
+  '[d4 ~ f4 ~ g4 d4 ~ a3 ~ c4 ~ d4 g4 ~ a3 ~]',
+  '[d4 ~ f4 ~ a4 d4 ~ a3 ~ c4 ~ d4 a4 ~ a3 ~]',
+  '[d4 ~ f4 ~ a4 d4 ~ a3 ~ c4 ~ d4 a4 ~ a3 ~]',
+].join(' ')
+const CH_B = [
+  '[a4 ~ c5 ~ d5 c5 ~ a4 ~ g4 a4 ~ c5 ~ bb4 ~]',
+  '[a4 ~ c5 ~ d5 c5 ~ a4 ~ g4 a4 ~ c5 ~ bb4 ~]',
+  '[a4 ~ c5 ~ f5 c5 ~ a4 ~ g4 a4 ~ c5 ~ bb4 ~]',
+  '[a4 ~ c5 ~ f5 c5 ~ a4 ~ g4 a4 ~ c5 ~ bb4 ~]',
+].join(' ')
+const CH_ORDER = [CH_B, CH_B, CH_A, CH_A]
+
 const figures = {
   chords: note(m('<[d3,f3,a3,c4,e4] [d3,f3,a3,bb3,e4] [g3,bb3,d4,f4,a4] [eb3,g3,bb3,d4,a4]>')),
   pedal: note(m('<d1 d1 eb1 d1 d1 eb1 d1 d1>')),
   sub: note(m('d1')).slow(2),
   leadVerse: note(m('d4 ~ f4 ~ g4 d4 ~ a3 ~ c4 ~ d4 g4 ~ a3 ~')),
-  leadChorus: note(m('<[a4 ~ c5 ~ d5 c5 ~ a4 ~ g4 a4 ~ c5 ~ bb4 ~] [a4 ~ c5 ~ d5 c5 ~ a4 ~ g4 a4 ~ c5 ~ bb4 ~] [a4 ~ c5 ~ f5 c5 ~ a4 ~ g4 a4 ~ c5 ~ bb4 ~] [a4 ~ c5 ~ f5 c5 ~ a4 ~ g4 a4 ~ c5 ~ bb4 ~] [a4 ~ c5 ~ d5 c5 ~ a4 ~ g4 a4 ~ c5 ~ bb4 ~] [a4 ~ c5 ~ d5 c5 ~ a4 ~ g4 a4 ~ c5 ~ bb4 ~] [a4 ~ c5 ~ f5 c5 ~ a4 ~ g4 a4 ~ c5 ~ bb4 ~] [a4 ~ c5 ~ f5 c5 ~ a4 ~ g4 a4 ~ c5 ~ bb4 ~] [d4 ~ f4 ~ g4 d4 ~ a3 ~ c4 ~ d4 g4 ~ a3 ~] [d4 ~ f4 ~ g4 d4 ~ a3 ~ c4 ~ d4 g4 ~ a3 ~] [d4 ~ f4 ~ a4 d4 ~ a3 ~ c4 ~ d4 a4 ~ a3 ~] [d4 ~ f4 ~ a4 d4 ~ a3 ~ c4 ~ d4 a4 ~ a3 ~] [d4 ~ f4 ~ g4 d4 ~ a3 ~ c4 ~ d4 g4 ~ a3 ~] [d4 ~ f4 ~ g4 d4 ~ a3 ~ c4 ~ d4 g4 ~ a3 ~] [d4 ~ f4 ~ a4 d4 ~ a3 ~ c4 ~ d4 a4 ~ a3 ~] [d4 ~ f4 ~ a4 d4 ~ a3 ~ c4 ~ d4 a4 ~ a3 ~]>')),
+  leadChorus: note(m('<' + CH_ORDER.join(' ') + '>')),
   rhodes: note(m('<[f4,c5] [d4,a4] [bb3,f4] [g4,d5]>')).slow(2),
 }
 const { chords } = figures
@@ -545,7 +563,11 @@ $: leadLine
 
 // CHORUS chord stab: 1 удар/такт в первой половине припева (8 тактов), 3 удара —
 // во второй; сильный LPF + delay, фильтрованный пульс, не мелодия.
-const STAB_RHY = m('<[x ~ ~ x ~ ~ x ~ ~ ~ ~ ~ ~ ~ ~ ~] [x ~ ~ x ~ ~ x ~ ~ ~ ~ ~ ~ ~ ~ ~] [x ~ ~ x ~ ~ x ~ ~ ~ ~ ~ ~ ~ ~ ~] [x ~ ~ x ~ ~ x ~ ~ ~ ~ ~ ~ ~ ~ ~] [x ~ ~ x ~ ~ x ~ ~ ~ ~ ~ ~ ~ ~ ~] [x ~ ~ x ~ ~ x ~ ~ ~ ~ ~ ~ ~ ~ ~] [x ~ ~ x ~ ~ x ~ ~ ~ ~ ~ ~ ~ ~ ~] [x ~ ~ x ~ ~ x ~ ~ ~ ~ ~ ~ ~ ~ ~] [x ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~] [x ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~] [x ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~] [x ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~] [x ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~] [x ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~] [x ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~] [x ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~]>')
+// Стаб-рисунок: 3 удара/такт ×8, затем 1 удар/такт ×8 — чтобы на фазе 8
+// первый припев получил 1 удар в первой половине, 3 — во второй.
+const STAB_RHY = m('<' +
+  Array(8).fill('[x ~ ~ x ~ ~ x ~ ~ ~ ~ ~ ~ ~ ~ ~]').join(' ') + ' ' +
+  Array(8).fill('[x ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~]').join(' ') + '>')
 $: chords.slow(2).add(note(12)).struct(STAB_RHY)
   .s(m('sawtooth')).unison(2).detune(keys.stab.det)
   .gain(keys.stab.vol.mul(tlOr('stab')))
