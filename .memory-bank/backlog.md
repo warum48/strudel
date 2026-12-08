@@ -28,6 +28,29 @@ header returns to auto layout.
 risk is the existing auto-placement (`phPlace` / `phSize`), which must yield once
 the user takes control.
 
+### I-002 — Tension arc — measure A/I curves, then draw → generate [MED, IDEA, 2026-12-08]
+
+**Why:** see the form at a glance (build / climax / release per beat/bar), and
+the reverse: a human draws the two curves and Strudel code fills events/notes
+from them. Full design, formulas, prototype evidence and risks:
+`docs/tension-arc.en.md`.
+
+**Deferred scope (not scheduled):**
+
+- [x] `tools/arc.mjs` + `tools/arc-lib.mjs` + `tools/arc-lib.test.mjs` — reuse
+      the `verify` loader; per-bar A/I table + sparkline; `--beats`, `--json`,
+      `--from/--to/--every`, `--raw-vols`; heuristic `BUILD / DROP / RELAX`.
+- [ ] `CONDUCT` + `curveAt` / mapper helpers (`density`, `instab`) in a track.
+- [ ] Panel: arc strip under `#timeline`; optional canvas curve editor.
+- [ ] Closed loop: overlay realized curves over the drawn ones.
+
+**DoD:** the computed arc reproduces the intended form on Neon Requiem v3 and
+Night Cartel v4; drawn curves generate a reproducible pattern; realized vs drawn
+divergence is visible.
+
+**Notes:** two axes (Activation, Instability), not one scalar. Symbolic analysis
+sees controls, not audio; effects need the optional offline-render route.
+
 ## Architectural Decisions (ADR)
 
 ## Rejected Ideas

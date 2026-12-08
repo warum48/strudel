@@ -43,6 +43,16 @@ and the **code** must stay in sync with its source file. Current mapping:
 | `03-dnb-live-v3.js` | 174 | — | 12 | 39 | loop | Adds a per-bar drone with a moving filter. |
 | `04-dnb-live-v4.js` | 174 | — | 12 | 46 | loop | Adds a Bb→C→F bassline with a pressure-sensitive filter. |
 
+## Ambient — `tracks/ambient/`
+
+| File | BPM | Bars | Layers | Sliders | Transport | Description |
+|---|---:|---:|---:|---:|---|---|
+| `01-slow-water.js` | 70 | — | 9 | 34 | loop | Slow harmonic water: drone, pad, sparse grains. |
+| `02-slow-water-cpu.js` | 70 | — | 9 | 34 | loop | Same music, leaner graph for weak machines. |
+| `03-phasing-glass.js` | 96 | — | 10 | 30 | loop | Reich/Glass skeleton: four lines on 16/15/12/7 notes per bar. |
+| `04-phasing-glass-v2.js` | 96 | — | 10 | 30 | loop | Softer voicings (sus2/add9), triangle/sine lines, filtered reverb. |
+| `05-endless-field.js` | 56 | 144 | 9 | 33 | loop | Generative ambient, **one continuous form**: a 12×12 SHAPE matrix drives per-layer density, coprime perlin LFOs (5/7/11/13/17/19/23) keep it from repeating, additive + FM palette (partials, inharmonic `fmh`), pentatonic pitch pools. No drums, no sections, 0 worklets/s. |
+
 ## Dark hip-hop — `tracks/hip-hop/`
 
 | File | BPM | Bars | Layers | Sliders | Transport | Description |

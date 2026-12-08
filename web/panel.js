@@ -671,6 +671,12 @@ function sliderNumbers(src, pos) {
   return out;
 }
 
+function sliderVarName(src, pos) {
+  const before = src.slice(Math.max(0, pos - 64), pos);
+  const m = /(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*=\s*$/.exec(before);
+  return m ? m[1] : '';
+}
+
 // Effective volumes for the eval that is about to start: muted / non-soloed
 // instruments begin at 0 instead of the document's base value.
 function computeInitOverrides(src) {
@@ -687,6 +693,31 @@ function computeInitOverrides(src) {
     }
   }
   return map;
+}
+
+// HOLD bar is live state (never written to the document), so a plain eval would
+// start the new pattern with the code default 0 and the engine would play the
+// first section for a moment before the post-eval restore arrives. Seed the
+// same override the mute lanes use, so the very first hap already sits on the
+// held section. Scoped to the transport that is actually in HOLD in the new code.
+function holdBarInitOverride(src, map) {
+  if (!inHold() || !holdBarName) return;
+  const { sites } = scanSliders(src);
+  let hold = null;
+  let playSite = null;
+  for (const s of sites) {
+    if (s.path.length) continue;
+    const name = sliderVarName(src, s.pos);
+    if (name === holdBarName) hold = s;
+    else if (name === transportName) playSite = s;
+  }
+  if (!hold) return;
+  if (playSite) {
+    const a = sliderNumbers(src, playSite.pos);
+    if (a.length >= 3 && Math.round(a[0]) !== Math.round(a[2])) return;
+  }
+  const start = sliderArgStart(src, hold.pos);
+  if (start >= 0) map.set('slider_' + start, holdBarCache);
 }
 
 // `$:`-блоки по порядку. Для каждого собираем: group.inst, которые он
@@ -1056,6 +1087,12 @@ function setHoldBar(bar) {
   holdBarCache = v;
   setKnobLive(holdBarKnob(), v);
 }
+// Entering HOLD from the mode switch holds the section the user picked (green
+// selection) if there is one; otherwise it freezes the current playhead bar.
+function holdStartBar() {
+  const sec = timelineSel >= 0 ? timeline[timelineSel] : null;
+  return sec ? sec.at : timelineBar;
+}
 // В LOOP таймлайн и автоматика не работают: сворачиваем и блокируем их,
 // чтобы никто не тыкал в то, что не реагирует. Возврат в SONG/HOLD
 // разворачивает таймлайн и возвращает автоматику как было.
@@ -1186,10 +1223,13 @@ function buildKnobs() {
     });
   }
   activityLanes = scanLanes(src, sites);
+  // Restore the HOLD snapshot bar before the timeline is drawn: it lives only
+  // in the engine, so a fresh eval rebuilt this knob at the code default (0).
+  // Without this the held block would flash back to the first section.
+  if (inHold()) setKnobLive(holdBarKnob(), holdBarCache);
   renderTimeline();
   render();
   applyModeLock();
-  if (inHold()) setKnobLive(holdBarKnob(), holdBarCache);
   if (!defaultMutesApplied && /^[ \t]*\/\/[ \t]*@defaultMutes/m.test(src)) {
     applyDefaultMutes();
   }
@@ -1270,7 +1310,7 @@ function renderModeSwitch(k, root) {
       e.stopPropagation();
       k.value = v;
       setKnob(k, v);
-      if (v === transportMax()) setHoldBar(timelineBar);
+      if (v === transportMax()) setHoldBar(holdStartBar());
       renderTimeline();
       render();
       applyModeLock();
@@ -1315,7 +1355,7 @@ function renderSwitches(list) {
         k.value = v;
         setKnob(k, v);
         if (k.name === transportName) {
-          if (v === transportMax()) setHoldBar(timelineBar);
+          if (v === transportMax()) setHoldBar(holdStartBar());
           renderTimeline();
         }
         for (const other of btns) other.classList.toggle('on', other === b);
@@ -1600,7 +1640,14 @@ function renderTimeline() {
       if (timelineReadOnly) return;
       const pk = playKnob();
       if (!pk) return;
-      if (!inHold()) setKnob(pk, transportMax());
+      if (!inHold()) {
+        setKnob(pk, transportMax());
+        // The mode switch is drawn from knob values, so a programmatic HOLD
+        // (double-click) must repaint it: otherwise the section is held but the
+        // HOLD button still looks unpressed.
+        render();
+        applyModeLock();
+      }
       setHoldBar(sec.at);
       timelineSel = i;
       seekTimeline(sec.at);
@@ -3468,6 +3515,7 @@ async function boot() {
     beforeEval: () => {
       const src = mirror?.editor?.state?.doc?.toString();
       initOverrides = src ? computeInitOverrides(src) : new Map();
+      if (src) holdBarInitOverride(src, initOverrides);
     },
     onUpdateState: (s) => {
       if (s?.evalError) setStatus(s.evalError.message, true);

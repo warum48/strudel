@@ -38,6 +38,7 @@ URL instructions in `docs/DEPLOY.md`.
 ```text
 tracks/                 tracks grouped by style
   01-dnb-live.js …      root drum & bass series
+  ambient/              ambient: phasing studies and generative fields
   breakcore/            breakcore and hardcore
   coldwave/             coldwave
   darkwave/             darkwave
@@ -51,7 +52,7 @@ tracks/                 tracks grouped by style
   techno/               techno, dub techno, trance, acid jazz
   trip-hop/             trip-hop / acid jazz
 web/                    local panel (index.html, panel.js, help.html)
-tools/                  verify/gains/tension/cpu/live and the dev server
+tools/                  verify/gains/tension/cpu/live/render and the dev server
 docs/                   docs, style playbooks and the track catalog
 ```
 
@@ -169,6 +170,7 @@ research dumps under `docs/thoughts/` and scraped forum threads under
 | `docs/theory.en.html` | Running theory notebook (mini-notation, filters, form) |
 | `docs/switchangel-recipes.en.md` | Slide, 303, accent and fill recipes |
 | `docs/slider-bug.en.md` | Slider widget desync and the in-track patch |
+| `docs/tension-arc.en.md` | Activation/instability arc: `tools/arc.mjs` + draw → generate design |
 
 Style playbooks live under `docs/<style>/` (`breakcore`, `coldwave`,
 `darkwave`, `dub-techno`, `experimental`, `idm`, `khmer`, `minimal-techno`,

@@ -28,6 +28,9 @@ Verified 2026-11-12 (HTTP 200). If something breaks, fix it freely.
   acid/psy lead/squelch, arrangement, mix, sources.
 - `docs/psytrance/strudel-recipes.en.md` — working Strudel chunks for psytrance.
 - `docs/psytrance/pitfalls.en.md` — anti-patterns and the before-commit checklist.
+- `docs/generative-ambient/README.en.md` — generative ambient: Eno's systems,
+  non-repetition by coprime periods, why pads fail, pentatonic pools, additive
+  (`partials`) and FM palette, the SHAPE-matrix form, cost model, checklist.
 
 ## Strudel docs
 

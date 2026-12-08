@@ -17,6 +17,9 @@
     "cpu": "node tools/cpu.mjs",
     "web": "node tools/serve.mjs",
     "live": "node tools/live.mjs",
+    "render": "node tools/render.mjs",
+    "arc": "node tools/arc.mjs",
+    "test:arc": "node --test tools/arc-lib.test.mjs",
     "postinstall": "node tools/patch-strudel.mjs"
   },
   "dependencies": {

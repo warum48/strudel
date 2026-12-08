@@ -117,6 +117,35 @@ later must be checked in LOOP or with their gate raised.
 High worklet count is not the only load. Many voices, long releases and a large
 reverb also cost; `levels` and the actual browser are the second opinion.
 
+## `render`
+
+The only check that looks at **audio** instead of at the pattern. Renders a bar
+range offline through the panel's own exporter and prints the spectral balance.
+
+```bash
+npm run render -- tracks/ambient/05-endless-field.js 0 12
+npm run render -- tracks/ambient/05-endless-field.js 0 12 /tmp/dense.wav
+```
+
+Output: duration, peak/rms/side in dBFS, then per band (`20-60 … 8-16k Hz`) the
+95th percentile relative to the global peak and how often that band is within
+20 dB of it. Read it as a balance sheet, not a grade:
+
+- a band at `-40 dB` with `0%` presence means nothing lives there — usually a
+  layer you thought was audible and is not;
+- everything within `0…-10 dB` with a wide presence is a wall;
+- a quiet bed (low bands `-3…-10 dB`) plus a mid band around `-5 dB` and a soft
+  top at `-12…-20 dB` is a normal dark ambient mix.
+
+It caught a real 15 dB imbalance in `05-endless-field`: the drone was so loud
+that the bell, the clicks and the arp measured `0.0%` presence above 1 kHz.
+
+**Blind spot:** the exporter only accepts `begin = 0`
+(`getExportCheckpoints` drops every checkpoint pair that ends before `begin`, so
+the list collapses to one point and `OfflineAudioContext` throws
+“number of frames provided (0)”). To measure a late section, temporarily rotate
+the form so that state is first, or render from 0 and accept the length.
+
 ## `latch`
 
 Shows on which bar a harmony switch changes. Useful for “8-bar latch” behavior.
@@ -130,6 +159,32 @@ Prints per-layer energy at a given bar, plus event counts. Warnings:
 
 Use it at a heavy section, not at bar 1 of an intro.
 
+## `arc`
+
+Form analyzer: per-bar **Activation** (density, energy, brightness, low weight,
+layers, novelty) and **Instability** (novelty, harmonic roughness, opening
+filter motion, riser/build lanes), plus section averages and a heuristic
+`BUILD / DROP / RELAX` list.
+
+```bash
+npm run arc -- tracks/darkwave/02-neon-requiem-v3.js
+npm run arc -- tracks/external/night-cartel-fsharp-minor-v4.js --beats
+npm run arc -- tracks/... --from 32 --to 56 --every 2 --json
+npm run arc -- tracks/... --svg /tmp/arc.svg
+```
+
+- `--beats` — four quarter-note buckets per bar (density / energy / brightness);
+- `--json` — machine-readable rows and phases;
+- `--svg [path|-]` — dark SVG with section bands, A/I lines and phase markers
+  (default `$TMPDIR/arc-<track>.svg`);
+- `--raw-vols` — real slider volumes instead of `loudVolumes` (many tracks start
+  silent, so the default flattens volumes to make the arrangement shape visible);
+- `--from/--to/--every` — window and table thinning; `--smooth` — phase window.
+
+It is a **shape** tool, not a mix or loudness grade: it sees controls, not
+effects; random lanes need a seed/average. Design and caveats:
+`docs/tension-arc.en.md`.
+
 ## What to run before shipping
 
 1. `npm run verify` — no exit 1.
@@ -137,5 +192,7 @@ Use it at a heavy section, not at bar 1 of an intro.
 3. `npm run tension` — no unintentional tension.
 4. `npm run cpu` — worst mode under ~150/s.
 5. `npm run levels` — at the densest bar.
-6. `npm run live` — eval ok, pattern plays, no quote/sample errors.
-7. Check the track in stock strudel.cc once, by hand.
+6. `npm run render -- <file> 0 12` — the spectrum has content in the band you
+   think the lead lives in.
+7. `npm run live` — eval ok, pattern plays, no quote/sample errors.
+8. Check the track in stock strudel.cc once, by hand.
