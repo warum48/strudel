@@ -503,7 +503,15 @@ function bindMaster() {
 // ── 3. spectrum ───────────────────────────────────────────────────
 // Канвас 440×132 в разметке, CSS 220×66: рисуем в двойном разрешении, браузер
 // сжимает — так полосы не мылятся. Угол фиксированный, см. #scope в CSS.
-function drawSpectrum() {
+let spectrumBuf = null;
+let lastSpectrumPaint = 0;
+function drawSpectrum(ts = 0) {
+  // ~30 fps is plenty for a peak meter; halves canvas work on dense tracks.
+  if (ts && ts - lastSpectrumPaint < 30) {
+    requestAnimationFrame(drawSpectrum);
+    return;
+  }
+  lastSpectrumPaint = ts;
   const cv = $('scope');
   const g = cv.getContext('2d');
   const w = cv.width;
@@ -514,7 +522,9 @@ function drawSpectrum() {
     return;
   }
 
-  const data = new Uint8Array(analyser.frequencyBinCount);
+  const n = analyser.frequencyBinCount;
+  if (!spectrumBuf || spectrumBuf.length !== n) spectrumBuf = new Uint8Array(n);
+  const data = spectrumBuf;
   analyser.getByteFrequencyData(data);
 
   const nyquist = ctx.sampleRate / 2;
@@ -1022,6 +1032,7 @@ let timelineSel = -1;
 let timelineTimer = null;
 let timelineBar = 0;
 let timelineLoop = true;
+let tlTickKey = ''; // last (playState|bar) applied — skip redundant DOM work
 let timelineLines = []; // line of each TIMELINE section
 let automationLines = []; // line of each AUTOMATION entry
 let pendingSeek = null;
@@ -1047,6 +1058,7 @@ let playerWarned = false; // the edit notice was already shown for this track
 let activityLanes = []; // { insts:Set, samples:[{base,n}], vols:[…] }
 let actTimer = null;
 const actSeen = new Map(); // 'drums.kick' → performance.now()
+const actDotState = new WeakMap(); // dot element → last on/off (skip redundant toggles)
 const ACT_TTL = 200;
 let defaultMutesApplied = false;
 const knobByAnchor = new Map(); // widget id → { input, out }
@@ -1631,6 +1643,7 @@ function seekTimeline(bar) {
     }
   }
   timelineBar = target;
+  tlTickKey = '';
   updatePlayhead(target);
   if (!playing) {
     pendingSeek = target;
@@ -1944,6 +1957,7 @@ function renderAutomation() {
     row.append(nm, cur, lane);
     root.appendChild(row);
   });
+  tlTickKey = ''; // re-apply automation on the next tick after an edit
 }
 
 function updateAutoPlayhead(bar) {
@@ -2252,11 +2266,13 @@ function scrollToInstrumentPattern(group, inst) {
 
 function startTimeline() {
   stopTimeline();
+  tlTickKey = '';
   timelineTimer = setInterval(timelineTick, 120);
 }
 function stopTimeline() {
   if (timelineTimer) clearInterval(timelineTimer);
   timelineTimer = null;
+  tlTickKey = '';
   restoreAutomation();
   timelineBar = 0;
   updatePlayhead(0);
@@ -2266,7 +2282,11 @@ function stopTimeline() {
 function paintActivity(t = performance.now()) {
   for (const dot of document.querySelectorAll('.act-dot')) {
     const inst = dot.dataset.inst;
-    dot.classList.toggle('on', t - (actSeen.get(inst) || 0) < ACT_TTL);
+    const on = t - (actSeen.get(inst) || 0) < ACT_TTL;
+    if (actDotState.get(dot) !== on) {
+      dot.classList.toggle('on', on);
+      actDotState.set(dot, on);
+    }
   }
 }
 const knobByPath = (path) => knobs.find((k) => k.path.join('.') === path);
@@ -2292,6 +2312,7 @@ function laneHasGain(lane, h) {
 }
 function activityTick() {
   if (!playing || !mirror) return;
+  if (document.hidden) return;
   const sched = mirror.repl?.scheduler;
   const pat = sched?.pattern;
   const now = sched?.now?.();
@@ -2401,16 +2422,25 @@ function timelineTick() {
     return;
   }
   const st = playState();
-  if (st !== 1) {
-    const bar = inHold() ? holdBarValue() : 0;
-    timelineBar = bar;
-    updatePlayhead(bar);
-    applyAutomation(bar);
-    return;
-  }
-  timelineBar = timelineLoop ? Math.floor(now) % total : Math.min(total, Math.floor(now));
-  updatePlayhead(timelineBar);
-  applyAutomation(timelineBar);
+  const bar =
+    st !== 1
+      ? inHold()
+        ? holdBarValue()
+        : 0
+      : timelineLoop
+        ? Math.floor(now) % total
+        : Math.min(total, Math.floor(now));
+  timelineBar = bar;
+  // Hidden tab: keep the transport state above (stop/advance at the end still
+  // work) but skip playhead/AUTOMATION DOM work; the next visible tick repaints.
+  if (document.hidden) return;
+  // Playhead and AUTOMATION only change when the bar (or play state) changes.
+  // The tick is 120 ms, the bar is ~4 s — skip the other ~32/33 calls.
+  const key = st + '|' + bar;
+  if (key === tlTickKey) return;
+  tlTickKey = key;
+  updatePlayhead(bar);
+  applyAutomation(bar);
 }
 
 async function applyTimeline() {
@@ -2888,6 +2918,7 @@ function setKnob(k, v) {
   const change = knobChange(k, v, src, scanSliders(src).sites);
   if (change) mirror.editor.dispatch({ changes: change });
   applyKnob(k, v);
+  schedulePaintCmSliders();
 }
 
 // Drag path: coalesce all slider input changes into one source scan + one
@@ -2921,6 +2952,7 @@ function flushKnobQueue() {
     changes.sort((a, b) => a.from - b.from);
     mirror.editor.dispatch({ changes });
   }
+  schedulePaintCmSliders();
 }
 
 // ── 5. editor theme and visualizer ────────────────────────────────
@@ -2931,19 +2963,46 @@ lockDetailsToggle('automation');
 // variables are --bg/--panel/--text/--accent, they do not collide, so the panel
 // keeps its lime accent whatever theme the code wears.
 function paintCmSliders() {
+  if (document.hidden) return;
   document.querySelectorAll('.cm-slider input[type="range"]').forEach((sl) => {
     const min = Number(sl.min);
     const max = Number(sl.max);
     const val = Number(sl.value);
     const pct = max > min ? clamp(((val - min) / (max - min)) * 100, 0, 100) : 0;
-    sl.style.setProperty('--p', pct + '%');
+    const p = pct + '%';
+    if (sl._p !== p) {
+      sl.style.setProperty('--p', p);
+      sl._p = p;
+    }
     if (!sl._paintBound) {
       sl._paintBound = true;
       sl.addEventListener('input', () => paintCmSliders());
     }
   });
 }
-setInterval(paintCmSliders, 250);
+// Event-driven instead of polling every 250 ms: CodeMirror re-creates slider
+// widgets on scroll/eval, so repaint on DOM mutations (coalesced to one rAF).
+let sliderPaintRaf = 0;
+function schedulePaintCmSliders() {
+  if (sliderPaintRaf) return;
+  sliderPaintRaf = requestAnimationFrame(() => {
+    sliderPaintRaf = 0;
+    paintCmSliders();
+  });
+}
+let sliderObserver = null;
+function watchSliders() {
+  const root = document.getElementById('root');
+  if (!root) {
+    setTimeout(watchSliders, 300);
+    return;
+  }
+  if (sliderObserver) sliderObserver.disconnect();
+  sliderObserver = new MutationObserver(schedulePaintCmSliders);
+  sliderObserver.observe(root, { childList: true, subtree: true });
+  schedulePaintCmSliders();
+}
+watchSliders();
 
 function fillThemes() {
   const sel = $('theme');
