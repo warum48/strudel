@@ -221,6 +221,9 @@ export function buildArcSvg({
     out.push(
       `<line x1="${x2.toFixed(1)}" y1="${top}" x2="${x2.toFixed(1)}" y2="${top + plotH}" stroke="${C.grid}" stroke-width="1"/>`,
     );
+    // The panel strip sits right under the timeline, which already names the
+    // sections; repeating them here only collides with phase markers.
+    if (compact) return;
     const bandW = x2 - x1;
     if (bandW < 52) {
       // narrow bands: lay the name down the band instead of colliding with the

@@ -247,8 +247,9 @@ only in the JSON/section summary as a convenience scalar.
 
 ### 5.2 Panel
 
-- Implemented: a thin arc strip under `#timeline` **and above `#automation`**,
-  showing A and I as two lines with section bands and phase markers. It is
+- Implemented: a collapsible **Tensions** strip under `#timeline` **and above
+  `#automation`** (same `<details>` arrow behavior as its neighbours), showing A
+  and I as two lines with section bands and phase markers. It is
   auto-loaded on track load via `/api/arc` (local Node server) and hidden in
   LOOP or when the endpoint is absent (static host). `--svg` is the same
   geometry; the strip uses a compact variant.

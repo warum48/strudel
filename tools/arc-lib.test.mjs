@@ -37,6 +37,15 @@ test('buildArcSvg renders lines, sections, phases and escapes text', () => {
   assert.ok(svg.includes('DROP'));
   assert.ok((svg.match(/<polyline/g) || []).length >= 4);
   assert.ok(svg.includes('#5ec8f2') && svg.includes('#ff8a5c'));
+  const compact = buildArcSvg({
+    rows,
+    sections: [
+      { at: 0, len: 4, name: 'VERSE & A' },
+      { at: 4, len: 4, name: 'CHORUS' },
+    ],
+    compact: true,
+  });
+  assert.ok(!compact.includes('VERSE &amp; A'), 'compact strip leaves section names to the timeline');
   assert.equal(buildArcSvg({ rows: [] }).startsWith('<svg'), true);
 });
 

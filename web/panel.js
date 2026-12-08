@@ -1135,10 +1135,11 @@ function syncArcVisibility() {
 
 async function loadArc(p) {
   const strip = $('arcStrip');
-  if (!strip) return;
+  const body = $('arcBody');
+  if (!strip || !body) return;
   const req = ++arcRequest;
   strip.dataset.loaded = '';
-  strip.innerHTML = '<span class="arc-load">arc…</span>';
+  body.innerHTML = '<span class="arc-load">arc…</span>';
   strip.hidden = playState() === 0;
   if (!p || !p.startsWith('/tracks/')) {
     strip.hidden = true;
@@ -1151,13 +1152,13 @@ async function loadArc(p) {
     const svg = await r.text();
     if (req !== arcRequest) return;
     if (!svg.trim().startsWith('<svg')) throw new Error('bad arc');
-    strip.innerHTML = svg;
+    body.innerHTML = svg;
     strip.dataset.loaded = '1';
     syncArcVisibility();
   } catch {
     if (req !== arcRequest) return;
     strip.dataset.loaded = '';
-    strip.innerHTML = '';
+    body.innerHTML = '';
     syncArcVisibility();
   }
 }
