@@ -137,6 +137,23 @@
   #automation[open] > summary::before { content: '▾'; }
   #automation .tl-cap { color: var(--text); }
   #automation .hint { color: var(--dim); font-size: 10px; text-transform: none; letter-spacing: 0; }
+  /* one header row for Timeline / Tensions / Automation */
+  #timeline > summary,
+  #arcStrip > summary,
+  #automation > summary {
+    list-style: none;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 7px 12px;
+    cursor: pointer;
+    color: var(--dim);
+    font-size: 10px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    user-select: none;
+    background: #11140f;
+  }
   #automation[open] .hint { display: none; }
   .auto-body { padding: 2px 12px 8px; display: flex; flex-direction: column; gap: 0; max-height: 160px; overflow: auto; }
   .auto-row { position: relative; height: 22px; min-height: 22px; flex: 0 0 22px; }
