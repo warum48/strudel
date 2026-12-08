@@ -143,7 +143,7 @@ const instruments = {
       name: 'Pad',
       vol: slider(0.2, 0, 0.5, 0.01),
       cut: slider(1600, 50, 4200, 10),
-      atk: slider(2.4, 0.2, 8, 0.1),
+      atk: slider(1.2, 0.2, 8, 0.1),
       det: slider(0.09, 0, 0.4, 0.01),
     },
     halo: {
@@ -167,7 +167,7 @@ const instruments = {
       name: 'Acid Tail',
       vol: slider(0.12, 0, 0.4, 0.01),
       cut: slider(1600, 50, 6000, 20),
-      dec: slider(1.6, 0.2, 4, 0.05),
+      dec: slider(0.6, 0.2, 4, 0.05),
     },
     acid2: {
       name: 'Acid II',
@@ -213,7 +213,7 @@ const instruments = {
     name: 'FX',
     reverb: {
       name: 'Reverb',
-      size: slider(8, 2, 12, 0.5),
+      size: slider(6, 2, 12, 0.5),
     },
     echo: {
       name: 'Echo',
@@ -358,7 +358,7 @@ $: note(PAD).s('sawtooth').unison(2).detune(body.pad.det)
   .gain(body.pad.vol.mul(level('pad')))
   .lpf(body.pad.cut.mul(openCurve).mul(sway(13)))
   .lpq(0.7)
-  .attack(body.pad.atk).decay(1.5).sustain(0.8).release(5).clip(1)
+  .attack(body.pad.atk).decay(1.0).sustain(0.7).release(2.0).clip(1)
   .pan(perlin.slow(17).sub(0.5).mul(drift).mul(0.5).add(0.5))
   .room(verb.mul(0.9)).roomsize(fx.reverb.size).roomlp(5000)
   .orbit(3)
@@ -375,7 +375,7 @@ $: note(HALO_POOL).s('sine').partials(HALO_SPEC)
   .lpf(body.halo.cut.mul(openCurve).mul(sway(11)))
   .attack(3).decay(1.2).sustain(0.6).release(body.halo.dec)
   .pan(perlin.slow(7).sub(0.5).mul(drift).mul(0.6).add(0.5))
-  .room(verb.mul(1)).roomsize(fx.reverb.size).roomlp(7800)
+  .room(verb.mul(1)).roomsize(fx.reverb.size).roomlp(6500)
   .orbit(4)
   .label('body.halo')
   .mask(live('halo')).filter(audible)
@@ -399,7 +399,7 @@ $: note(ACID).s('sawtooth')
   .nudge(rand.range(0, 0.01))
   .delay(space.mul(0.5).add(0.4)).delaytime(dtime).delayfeedback(fx.echo.fb)
   .pan(perlin.slow(11).sub(0.5).mul(drift).mul(0.5).add(0.5))
-  .room(verb.mul(1)).roomsize(fx.reverb.size).roomlp(7000)
+  .room(verb.mul(1)).roomsize(fx.reverb.size).roomlp(5000)
   .orbit(3)
   .label('voices.acid')
   .mask(live('acid')).filter(audible)
@@ -415,12 +415,12 @@ $: note(ACID).s('sawtooth')
   .gain(voices.acidTail.vol.mul(level('acid')).mul(0.7))
   .lpf(voices.acidTail.cut.mul(openCurve).mul(sway(19)))
   .lpq(2)
-  .attack(0.01).decay(voices.acidTail.dec).sustain(0).release(3)
+  .attack(0.01).decay(voices.acidTail.dec).sustain(0).release(1.0)
   .delay(space.mul(0.4).add(0.45))
   .delaytime(dtime.mul(0.5))
   .delayfeedback(fx.echo.fb.mul(0.85))
   .pan(perlin.slow(19).sub(0.5).mul(drift).mul(0.85).add(0.5))
-  .room(verb.mul(1)).roomsize(fx.reverb.size).roomlp(7200)
+  .room(verb.mul(1)).roomsize(fx.reverb.size).roomlp(6500)
   .orbit(4)
   .label('voices.acidTail')
   .mask(live('acid')).filter(audible)
@@ -476,7 +476,7 @@ $: stack(
   .lpdepth(voices.dubBass.wob.mul(1.2)).lpsync(0.25).lpdc(0)
   .attack(0.008).decay(1.0).sustain(0.4).release(1.8).clip(1)
   .delay(0.4).delaytime(dtime).delayfeedback(fx.echo.fb)
-  .room(verb.mul(0.5)).roomsize(fx.reverb.size).roomlp(1500)
+  .room(verb.mul(0.5)).roomsize(fx.reverb.size).roomlp(5000)
   .orbit(3)
   .label('voices.dubBass')
   .mask(dubGate)

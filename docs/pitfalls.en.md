@@ -133,8 +133,18 @@ writing a track. Every item is a real breakage, not theory.
   `autoAt = autoCurve*songGate + loopGate + snapshot*holdGate` (in LOOP → ×1,
   in HOLD → the value at `holdBar`). Otherwise the track “drifts” in filters
   during the loop.
-- Different `roomsize` values per layer = impulse response rebuild and dropouts.
-  Keep one shared `fx.reverb.size` and mix with `room(...)`.
+- **One reverb config per orbit, not per lane.** `superdough` keeps one
+  `ConvolverNode` per orbit and **regenerates its impulse response** whenever
+  `roomsize`, `roomfade`, `roomlp`, `roomdim` or `ir` differs from the last
+  value it saw on that orbit (`Cc(t,e) => t !== undefined && t !== e` →
+  `reverbNode.generate(...)`). Lanes that share an orbit but pass different
+  `roomlp` (e.g. 5000 / 7000 / 1500) make it rebuild the IR on **nearly every
+  event** — an 8 s IR recreated several times a second. That, not the
+  oscillators, is what drops the sound. Keep **one `roomsize` and one `roomlp`
+  per orbit**; get “darker/brighter tail” from `room(...)` send or the dry
+  filter, not from per-lane `roomlp`. If a lane truly needs a different tail,
+  give it its own orbit (costs one more convolver) — but prefer unifying.
+  Checked in `06-acid-haze`; unifying `roomlp` per orbit fixed the dropouts.
 - `gain` before `stut()`/`echo()` is useless: they overwrite `gain`
   (`pow(feedback, i)`), the first copy goes out at 1.0 past the knob. Use
   `echoWith`/`withValue` or put the volume after.
