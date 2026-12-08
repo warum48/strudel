@@ -1,7 +1,11 @@
 # Berlin techno — production playbook
 
 Strudel practice card: `docs/practice-atlas.en.md` §6. Full grids, low-end
-recipes and bar map: `docs/techno/02-practice.en.md`.
+recipes and bar map: `docs/techno/02-practice.en.md`. Bass **patterns** (modern:
+octave jumps, semitone shifts, gates, layering, sidechain, hat/ride dynamics,
+arps): `docs/techno/03-bass-patterns.en.md`. Bass **sound design** (FM, partials,
+wavetable, unison/Reese, waveshaping, formant, pitch env, the "fat bass" stack):
+`docs/techno/04-bass-sound-design.en.md`.
 
 "Serious" Berlin techno is not a set of sounds but **pressure, repetition
 and a few sounds that do all the work**. No pop dramaturgy:

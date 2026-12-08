@@ -67,6 +67,7 @@
   <a href="#samples">13. Samples and why they "don't load"</a>
   <a href="#banks">13.1 Sample banks: .bank()</a>
   <a href="#bank-count">13.2 Sample count: darbuka(20) and hearing all</a>
+  <a href="#native">14. Strudel, TidalCycles and native desktop</a>
 </div>
 
 <h2 id="cycle">1. Cycle = bar</h2>
@@ -668,6 +669,40 @@ s("darbuka").n("0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19")</code></pre>
   <code>n(run(20))</code> and <code>darbuka:0 … :19</code> select the same thing;
   the <code>:</code> form reads better. <code>run(20)</code> is just
   <code>0 1 2 … 19</code> over one cycle.
+</p>
+
+<h2 id="native">14. Strudel, TidalCycles and native desktop</h2>
+<p>
+  Strudel ports the <strong>pattern language</strong> of TidalCycles, not the
+  whole Tidal stack. Tidal = Haskell patterns + OSC + SuperDirt/SuperCollider.
+  Strudel = JS pattern core + mini-notation parser + its own Web Audio synth
+  layer (superdough), with MIDI and OSC output as alternatives. Pattern
+  semantics are the portable part: a pattern is queried as
+  <code>pattern.queryArc(begin, end)</code> and returns time spans with values.
+</p>
+<p>
+  The scheduler is separate from the UI: <code>Cyclist</code> queries each
+  upcoming arc ahead of time (<code>latency = 0.1</code> by default) and passes
+  each onset to <code>onTrigger</code>. The clock can also live in a
+  SharedWorker (<code>clockworker.js</code>). Sound rendering, not pattern
+  evaluation, is where most CPU goes.
+</p>
+<div class="note">
+  Upstream already has a Tauri desktop build (<code>src-tauri</code>,
+  <code>@strudel/desktopbridge</code>). The Rust side only bridges
+  <code>midir</code> (MIDI) and <code>rosc</code> (OSC); the interface and Web
+  Audio still run in the WebView. It preserves the Strudel workflow exactly but
+  does not make the sound engine native. A full Rust port would mean
+  reimplementing the pattern core, mini parser, controls and every synth/effect
+  in the DSP layer; Tidal is GPLv3 and Strudel AGPLv3, so a derivative port
+  stays under copyleft.
+</div>
+<p>
+  Our local CPU probe counts <code>AudioWorkletNode</code> allocations per bar
+  (<code>npm run cpu -- &lt;track&gt;</code>): superdough creates a new worklet
+  per event for <code>shape</code>, <code>crush</code>, <code>coarse</code>,
+  <code>distort</code> and <code>ftype("ladder")</code>. That is the concrete
+  cost to attack before blaming the browser.
 </p>
 
 <h2>Links to the official theory</h2>
