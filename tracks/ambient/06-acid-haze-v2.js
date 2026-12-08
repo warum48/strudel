@@ -150,9 +150,9 @@ const instruments = {
     pad: {
       name: 'Pad',
       vol: slider(0.2, 0, 0.5, 0.01),
-      cut: slider(1600, 50, 4200, 10),
-      atk: slider(1.2, 0.2, 8, 0.1),
-      det: slider(0.09, 0, 0.4, 0.01),
+      cut: slider(1740, 50, 4200, 10),
+      atk: slider(5.3, 0.2, 8, 0.1),
+      det: slider(0.24, 0, 0.4, 0.01),
     },
     halo: {
       name: 'Halo',
@@ -165,8 +165,8 @@ const instruments = {
     name: 'Voices',
     acid: {
       name: 'Acid',
-      vol: slider(0.28, 0, 0.5, 0.01),
-      cut: slider(200, 50, 6000, 20),
+      vol: slider(0.12, 0, 0.5, 0.01),
+      cut: slider(710, 50, 6000, 20),
       q: slider(3, 0, 12, 0.5),
       env: slider(1.0, 0, 4, 0.1),
       dec: slider(0.16, 0.03, 0.6, 0.01),
@@ -174,13 +174,13 @@ const instruments = {
     acidTail: {
       name: 'Acid Tail',
       vol: slider(0.12, 0, 0.4, 0.01),
-      cut: slider(1600, 50, 6000, 20),
-      dec: slider(0.6, 0.2, 4, 0.05),
+      cut: slider(950, 50, 6000, 20),
+      dec: slider(2.65, 0.2, 4, 0.05),
     },
     acid2: {
       name: 'Acid II',
       vol: slider(0.15, 0, 0.4, 0.01),
-      cut: slider(2200, 50, 7000, 20),
+      cut: slider(1030, 50, 7000, 20),
       dec: slider(0.22, 0.03, 0.8, 0.01),
     },
     pulse: {
@@ -188,7 +188,7 @@ const instruments = {
       vol: slider(0.15, 0, 0.5, 0.01),
       cut: slider(180, 50, 1400, 5),
       dec: slider(0.22, 0.05, 0.8, 0.01),
-      wah: slider(0.7, 0, 1, 0.01),
+      wah: slider(0.31, 0, 1, 0.01),
     },
     dubBass: {
       name: 'Dub Bass',
@@ -199,7 +199,7 @@ const instruments = {
     stab: {
       name: 'Dub Stab',
       vol: slider(0.12, 0, 0.4, 0.01),
-      cut: slider(300, 50, 9000, 20),
+      cut: slider(1030, 50, 9000, 20),
       dec: slider(0.45, 0.05, 2, 0.01),
       fb: slider(0.85, 0, 0.9, 0.01),
     },
@@ -213,7 +213,7 @@ const instruments = {
     },
     hiss: {
       name: 'Hiss',
-      vol: slider(0.04, 0, 0.2, 0.01),
+      vol: slider(0.02, 0, 0.2, 0.01),
       cut: slider(2400, 50, 8000, 50),
     },
   },
