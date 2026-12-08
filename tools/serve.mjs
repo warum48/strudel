@@ -5,6 +5,8 @@ import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { load as loadTrackEngine, buildRows } from './arc.mjs';
+import { parseTimeline, buildArcSvg, detectPhases } from './arc-lib.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 // HOST/PORT для контейнера на VPS: там панель должна слушать 0.0.0.0.
@@ -24,7 +26,36 @@ const MIME = {
   '.mp3': 'audio/mpeg',
 };
 
-const server = http.createServer((req, res) => {
+// /api/arc: compute the tension arc for a track file and return SVG. Cached by
+// mtime so reloading the same file does not re-evaluate it.
+const arcCache = new Map();
+async function arcSvgFor(abs) {
+  const st = fs.statSync(abs);
+  const hit = arcCache.get(abs);
+  if (hit && hit.mtimeMs === st.mtimeMs && hit.size === st.size) return hit.svg;
+  const { original, pats } = await loadTrackEngine(abs, false);
+  if (!pats.length) return '';
+  const { sections, total } = parseTimeline(original);
+  if (!sections.length) return '';
+  const rows = buildRows(pats, sections, total);
+  const phases = detectPhases(rows, { smoothWindow: 3 });
+  const bpm = /setcpm\(\s*([0-9.]+)\s*\/\s*4\s*\)/.exec(original)?.[1];
+  const svg = buildArcSvg({
+    rows,
+    sections,
+    phases,
+    title: path.basename(abs),
+    subtitle: `lanes ${pats.length} · bars ${total}${bpm ? ` · ~${bpm} BPM` : ''}`,
+    smoothWindow: 3,
+    width: 1200,
+    height: 170,
+    compact: true,
+  });
+  arcCache.set(abs, { mtimeMs: st.mtimeMs, size: st.size, svg });
+  return svg;
+}
+
+const server = http.createServer(async (req, res) => {
   // new URL(...).pathname, а не split: за прокси браузер вправе прислать
   // absolute-form ("GET http://host/web/x.js HTTP/1.1", RFC 7230 §5.3.2), и
   // path.join(root, 'http://host/web/x.js') давал ENOENT → 404 на живых файлах.
@@ -104,6 +135,33 @@ const server = http.createServer((req, res) => {
       'cache-control': 'no-store',
     });
     res.end(JSON.stringify(out));
+    return;
+  }
+
+  // Tension arc SVG for the panel strip (see docs/tension-arc.en.md).
+  if (url === '/api/arc') {
+    try {
+      const file = new URL(req.url ?? '/', 'http://localhost').searchParams.get('file') || '';
+      const relTrack = decodeURIComponent(file).replace(/^\/+/, '');
+      const abs = path.resolve(root, relTrack);
+      const tracksRoot = path.join(root, 'tracks');
+      const selectedRoot = path.join(tracksRoot, '_selected');
+      const inTracks = abs.startsWith(tracksRoot + path.sep) && abs.endsWith('.js');
+      const allowed = isLocal || abs.startsWith(selectedRoot + path.sep);
+      if (!inTracks || !allowed || !fs.existsSync(abs)) {
+        res.writeHead(404, { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store' }).end('no track');
+        return;
+      }
+      const svg = await arcSvgFor(abs);
+      if (!svg) {
+        res.writeHead(204, { 'cache-control': 'no-store' }).end();
+        return;
+      }
+      res.writeHead(200, { 'content-type': 'image/svg+xml; charset=utf-8', 'cache-control': 'no-store' });
+      res.end(svg);
+    } catch (e) {
+      res.writeHead(500, { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store' }).end('arc failed: ' + e.message);
+    }
     return;
   }
 

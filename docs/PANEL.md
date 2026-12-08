@@ -39,7 +39,8 @@ always `STRUDEL EXTENSION`.
   `docs/GRANULAR.md`;
 - switches and scenes in a collapsible panel above the mixer, plus mutes and
   pads when the track declares them;
-- a horizontal timeline with sections, automation and LOOP / SONG / HOLD;
+- a horizontal timeline with sections, automation and LOOP / SONG / HOLD,
+  plus a tension-arc strip under it;
 - a small spectrum analyzer;
 - a lime hamburger opening an overlay studio menu with offline WAV export,
   browser-saved tracks and strudel.cc-style share links.
@@ -194,6 +195,12 @@ use `UI` plus `const TIMELINE` / `const AUTOMATION`.
 - In LOOP the timeline and automation are collapsed and disabled (the engine
   plays the loop values). SONG follows the sections. HOLD freezes the playhead
   and uses the section under `holdBar`.
+- Under the timeline and above AUTOMATION the panel shows a **tension arc**:
+  two curves, Activation (A) and Instability (I), per bar with section bands
+  and BUILD / DROP / RELAX markers. It is computed from the track file by the
+  local server (`/api/arc` → `tools/arc.mjs`; see `docs/tension-arc.en.md`) and
+  refreshes when a track is loaded. On a plain static host the endpoint is
+  absent, the fetch fails and the strip stays hidden; in LOOP it is hidden too.
 - `const AUTOMATION` is a list of `{ path, points }`; the panel shows one lane
   per path and a live value while SONG/HOLD is running. Points may be absolute
   or section-relative:

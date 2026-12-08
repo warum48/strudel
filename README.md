@@ -170,7 +170,7 @@ research dumps under `docs/thoughts/` and scraped forum threads under
 | `docs/theory.en.html` | Running theory notebook (mini-notation, filters, form) |
 | `docs/switchangel-recipes.en.md` | Slide, 303, accent and fill recipes |
 | `docs/slider-bug.en.md` | Slider widget desync and the in-track patch |
-| `docs/tension-arc.en.md` | Activation/instability arc: `tools/arc.mjs` + draw → generate design |
+| `docs/tension-arc.en.md` | Activation/instability arc: CLI + panel strip; draw → generate design |
 
 Style playbooks live under `docs/<style>/` (`breakcore`, `coldwave`,
 `darkwave`, `dub-techno`, `experimental`, `idm`, `khmer`, `minimal-techno`,

@@ -84,6 +84,7 @@ if (cm.themes && cm.themes.sublime && !cm.themes[ROOMV]) {
 // дать другому и открыть тот же трек.
 const DEFAULT_TRACK = '/tracks/techno/12-slowtrap-v3.js';
 let track = DEFAULT_TRACK;
+let arcRequest = 0;
 const AUTOSAVE_KEY = 'strudex:autosave';
 let baseCode = '';
 let lastAutosaveCode = '';
@@ -1124,7 +1125,43 @@ function applyModeLock() {
       au.open = !!was;
     }
   }
+  syncArcVisibility();
 }
+function syncArcVisibility() {
+  const strip = $('arcStrip');
+  if (!strip) return;
+  strip.hidden = strip.dataset.loaded !== '1' || playState() === 0;
+}
+
+async function loadArc(p) {
+  const strip = $('arcStrip');
+  if (!strip) return;
+  const req = ++arcRequest;
+  strip.dataset.loaded = '';
+  strip.innerHTML = '<span class="arc-load">arc…</span>';
+  strip.hidden = playState() === 0;
+  if (!p || !p.startsWith('/tracks/')) {
+    strip.hidden = true;
+    return;
+  }
+  try {
+    const r = await fetch('/api/arc?file=' + encodeURIComponent(p), { cache: 'no-store' });
+    if (req !== arcRequest) return;
+    if (r.status === 204 || !r.ok) throw new Error('no arc');
+    const svg = await r.text();
+    if (req !== arcRequest) return;
+    if (!svg.trim().startsWith('<svg')) throw new Error('bad arc');
+    strip.innerHTML = svg;
+    strip.dataset.loaded = '1';
+    syncArcVisibility();
+  } catch {
+    if (req !== arcRequest) return;
+    strip.dataset.loaded = '';
+    strip.innerHTML = '';
+    syncArcVisibility();
+  }
+}
+
 function lockDetailsToggle(id) {
   const el = $(id);
   const summary = el?.querySelector('summary');
@@ -3251,6 +3288,7 @@ async function loadTrack(p, opts = {}) {
     dropStaleMixer(err);
   }
   scheduleSwitchPanelAuto(swToken);
+  void loadArc(p);
 }
 
 // ── PLAYER: the intro screen as a playlist (dev only) ────────────
@@ -3550,6 +3588,7 @@ async function boot() {
   requestAnimationFrame(drawSpectrum);
   setStatus('ready — hit PLAY');
   warmSampleNetwork();
+  void loadArc(track);
 }
 
 let audioReady;

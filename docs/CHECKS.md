@@ -181,6 +181,10 @@ npm run arc -- tracks/... --svg /tmp/arc.svg
   silent, so the default flattens volumes to make the arrangement shape visible);
 - `--from/--to/--every` — window and table thinning; `--smooth` — phase window.
 
+The panel loads the same analysis automatically on track load and draws it
+under the timeline (`/api/arc`, above AUTOMATION); the CLI is for experiments
+and JSON.
+
 It is a **shape** tool, not a mix or loudness grade: it sees controls, not
 effects; random lanes need a seed/average. Design and caveats:
 `docs/tension-arc.en.md`.

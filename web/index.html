@@ -119,6 +119,10 @@
     font-weight: 600; box-shadow: inset 0 0 0 1px rgba(179, 216, 13, 0.16);
   }
   /* автоматизация под таймлайном: точки выровнены по шкале TIMELINE */
+  #arcStrip { flex: none; border-bottom: 1px solid var(--line); background: #0f1319; padding: 4px 12px 6px; }
+  #arcStrip[hidden] { display: none; }
+  #arcStrip .arc-load { display: block; padding: 10px 0; color: var(--dim); font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase; }
+  #arcStrip svg { display: block; width: 100%; height: auto; }
   #automation { flex: none; border-bottom: 1px solid var(--line); background: var(--panel); }
   #automation > summary { cursor: pointer; list-style: none; display: flex; align-items: center; gap: 10px; padding: 7px 14px; }
   #automation > summary::-webkit-details-marker { display: none; }
@@ -1362,6 +1366,9 @@
     </div>
   </div>
 </details>
+
+<!-- ── TENSION ARC: вычисляется при загрузке трека, под TIMELINE ── -->
+<div id="arcStrip" hidden aria-label="tension arc"></div>
 
 <!-- ── AUTOMATION: изменения слайдеров во времени, под TIMELINE ── -->
 <details id="automation" open>

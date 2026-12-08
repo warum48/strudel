@@ -1,7 +1,9 @@
 # Tension arc — measure a track's energy/instability, then draw it back
 
-**Status:** analysis is implemented as `tools/arc.mjs` (`npm run arc -- <file>`);
-drawing curves and generating code from them are still a design idea. This file
+**Status:** analysis is implemented as `tools/arc.mjs` (`npm run arc -- <file>`)
+and as the auto-loaded **arc strip under the timeline** (`/api/arc` in
+`tools/serve.mjs` + `#arcStrip` in the panel). Drawing curves and generating
+code from them are still a design idea. This file
 records the original idea, the proposed model, implementation options and the
 technical details we do not want to lose.
 
@@ -245,10 +247,11 @@ only in the JSON/section summary as a convenience scalar.
 
 ### 5.2 Panel
 
-- A thin arc strip under `#timeline` **and above `#automation`**, aligned to
-  sections (same coordinate system as `.tl-block`), showing A and I as two
-  lines and marking build/drop. The `--svg` renderer is the geometry prototype
-  for that strip.
+- Implemented: a thin arc strip under `#timeline` **and above `#automation`**,
+  showing A and I as two lines with section bands and phase markers. It is
+  auto-loaded on track load via `/api/arc` (local Node server) and hidden in
+  LOOP or when the endpoint is absent (static host). `--svg` is the same
+  geometry; the strip uses a compact variant.
 - A canvas editor: draw points per bar (or a 2D `(A, I)` path), snap to the
   section grid, serialize to a `CONDUCT` block or to `AUTOMATION` lanes.
 - Overlay realized curves after evaluate.

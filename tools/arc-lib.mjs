@@ -170,6 +170,7 @@ export function buildArcSvg({
   smoothWindow = 3,
   width = 1200,
   height = 380,
+  compact = false,
 } = {}) {
   if (!rows?.length) return '<svg xmlns="http://www.w3.org/2000/svg"></svg>';
   const C = {
@@ -184,10 +185,10 @@ export function buildArcSvg({
     DROP: '#ff5d5d',
     RELAX: '#6fb3ff',
   };
-  const left = 46;
-  const right = 18;
-  const top = 58;
-  const bottom = 34;
+  const left = compact ? 6 : 46;
+  const right = compact ? 6 : 18;
+  const top = compact ? 30 : 58;
+  const bottom = compact ? 20 : 34;
   const plotW = width - left - right;
   const plotH = height - top - bottom;
   const total = Math.max(1, rows.length);
@@ -226,7 +227,7 @@ export function buildArcSvg({
       // next section's label
       if (bandW >= 14) {
         out.push(
-          `<text transform="translate(${(x1 + bandW / 2).toFixed(1)},${top + 6}) rotate(90)" fill="${C.muted}" font-size="8" letter-spacing="0.2">${xmlEsc(s.name)}</text>`,
+          `<text transform="translate(${(x1 + bandW / 2).toFixed(1)},${top + 4}) rotate(90)" fill="${C.muted}" font-size="8" letter-spacing="0.2">${xmlEsc(s.name)}</text>`,
         );
       }
       return;
@@ -234,7 +235,7 @@ export function buildArcSvg({
     const maxChars = Math.max(3, Math.floor((bandW - 20) / 5.2));
     const label = s.name.length > maxChars ? s.name.slice(0, maxChars - 1) + '…' : s.name;
     out.push(
-      `<text x="${(x1 + 4).toFixed(1)}" y="${top + 13}" fill="${C.muted}" font-size="9" letter-spacing="0.3">${xmlEsc(label)}</text>`,
+      `<text x="${(x1 + 4).toFixed(1)}" y="${top + (compact ? 11 : 13)}" fill="${C.muted}" font-size="9" letter-spacing="0.3">${xmlEsc(label)}</text>`,
     );
   });
 
@@ -244,9 +245,11 @@ export function buildArcSvg({
     out.push(
       `<line x1="${left}" y1="${yy}" x2="${left + plotW}" y2="${yy}" stroke="${C.grid}" stroke-width="1" stroke-dasharray="${v === 0 || v === 1 ? '0' : '2 4'}"/>`,
     );
-    out.push(
-      `<text x="${left - 8}" y="${(Number(yy) + 3).toFixed(1)}" fill="${C.muted}" font-size="9" text-anchor="end">${v.toFixed(2).replace(/0$/, '')}</text>`,
-    );
+    if (!compact) {
+      out.push(
+        `<text x="${left - 8}" y="${(Number(yy) + 3).toFixed(1)}" fill="${C.muted}" font-size="9" text-anchor="end">${v.toFixed(2).replace(/0$/, '')}</text>`,
+      );
+    }
   }
 
   // vertical bar ticks
@@ -294,17 +297,20 @@ export function buildArcSvg({
   }
 
   // header + legend
-  out.push(
-    `<text x="${left}" y="24" fill="${C.text}" font-size="14" font-weight="600">${xmlEsc(title)}</text>`,
-  );
-  if (subtitle) {
-    out.push(`<text x="${left}" y="41" fill="${C.muted}" font-size="10">${xmlEsc(subtitle)}</text>`);
+  if (!compact) {
+    out.push(
+      `<text x="${left}" y="24" fill="${C.text}" font-size="14" font-weight="600">${xmlEsc(title)}</text>`,
+    );
+    if (subtitle) {
+      out.push(`<text x="${left}" y="41" fill="${C.muted}" font-size="10">${xmlEsc(subtitle)}</text>`);
+    }
   }
-  const lx = width - right - 168;
-  out.push(`<line x1="${lx}" y1="20" x2="${lx + 22}" y2="20" stroke="${C.A}" stroke-width="2.2"/>`);
-  out.push(`<text x="${lx + 28}" y="23" fill="${C.muted}" font-size="10">A activation</text>`);
-  out.push(`<line x1="${lx}" y1="36" x2="${lx + 22}" y2="36" stroke="${C.I}" stroke-width="2.2"/>`);
-  out.push(`<text x="${lx + 28}" y="39" fill="${C.muted}" font-size="10">I instability</text>`);
+  const lx = width - right - (compact ? 150 : 168);
+  const ly = compact ? 12 : 20;
+  out.push(`<line x1="${lx}" y1="${ly}" x2="${lx + 22}" y2="${ly}" stroke="${C.A}" stroke-width="2.2"/>`);
+  out.push(`<text x="${lx + 28}" y="${ly + 3}" fill="${C.muted}" font-size="${compact ? 9 : 10}">A activation</text>`);
+  out.push(`<line x1="${lx}" y1="${ly + 16}" x2="${lx + 22}" y2="${ly + 16}" stroke="${C.I}" stroke-width="2.2"/>`);
+  out.push(`<text x="${lx + 28}" y="${ly + 19}" fill="${C.muted}" font-size="${compact ? 9 : 10}">I instability</text>`);
   out.push('</svg>');
   return out.join('\n');
 }
