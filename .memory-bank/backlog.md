@@ -40,16 +40,26 @@ from them. Full design, formulas, prototype evidence and risks:
 - [x] `tools/arc.mjs` + `tools/arc-lib.mjs` + `tools/arc-lib.test.mjs` — reuse
       the `verify` loader; per-bar A/I table + sparkline; `--beats`, `--json`,
       `--from/--to/--every`, `--raw-vols`; heuristic `BUILD / DROP / RELAX`.
-- [ ] `CONDUCT` + `curveAt` / mapper helpers (`density`, `instab`) in a track.
-- [ ] Panel: arc strip under `#timeline`; optional canvas curve editor.
-- [ ] Closed loop: overlay realized curves over the drawn ones.
+- [x] Panel: auto-loaded Tensions strip under `#timeline`; collapsible headers;
+      compact SVG; `/api/arc` (mtime cache).
+- [x] Perf: inline visualizers only while playing; adaptive draw loop; stale
+      loops cancelled; visualizations checkbox stops loops.
+- [ ] Bake: explicit button + CLI writes a marked `// @conduct` block
+      (`CONDUCT` + `arc()`), idempotent replace, baseline analysis (strip the
+      generated block before computing), TIMELINE tracks only.
+- [ ] Later: silent auto-refresh only for an untouched generated block
+      (hash + file + TIMELINE); otherwise show "out of date".
+- [ ] Optional canvas curve editor; closed loop (realized vs drawn).
 
 **DoD:** the computed arc reproduces the intended form on Neon Requiem v3 and
 Night Cartel v4; drawn curves generate a reproducible pattern; realized vs drawn
 divergence is visible.
 
 **Notes:** two axes (Activation, Instability), not one scalar. Symbolic analysis
-sees controls, not audio; effects need the optional offline-render route.
+sees controls, not audio; effects need the optional offline-render route. Bake
+decisions and the session record are in `docs/tension-arc.en.md` §9–10: explicit
+Bake first, baseline analysis, markers/hash, no silent injection; runtime A/I
+signal is not part of the default path.
 
 ## Architectural Decisions (ADR)
 

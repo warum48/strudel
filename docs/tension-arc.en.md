@@ -1,11 +1,12 @@
 # Tension arc — measure a track's energy/instability, then draw it back
 
 **Status:** analysis is implemented as `tools/arc.mjs` (`npm run arc -- <file>`)
-and as the auto-loaded **arc strip under the timeline** (`/api/arc` in
-`tools/serve.mjs` + `#arcStrip` in the panel). Drawing curves and generating
-code from them are still a design idea. This file
-records the original idea, the proposed model, implementation options and the
-technical details we do not want to lose.
+and as the auto-loaded **Tensions strip under the timeline** (`/api/arc` in
+`tools/serve.mjs` + `#arcStrip` in the panel), with unified collapsible headers
+and the UI-lag fixes from the same session. Baking the curves into the track is
+**decided but not implemented** (section 9). Drawing a curve with the mouse is
+still an idea. This file records the original idea, the proposed model,
+implementation options and the technical details we do not want to lose.
 
 Relevant tools: `tools/arc.mjs` (A/I analyzer, `--beats`, `--json`),
 `tools/arc-lib.mjs` (pure helpers), `tools/verify.mjs` (runs a track through the
@@ -252,7 +253,10 @@ only in the JSON/section summary as a convenience scalar.
   and I as two lines with section bands and phase markers. It is
   auto-loaded on track load via `/api/arc` (local Node server) and hidden in
   LOOP or when the endpoint is absent (static host). `--svg` is the same
-  geometry; the strip uses a compact variant.
+  geometry; the strip uses a compact variant (no duplicated section names, the
+  timeline above already has them).
+- Timeline / Tensions / Automation share one header row: 10 px uppercase caps,
+  same letter-spacing, padding and arrow gap.
 - A canvas editor: draw points per bar (or a 2D `(A, I)` path), snap to the
   section grid, serialize to a `CONDUCT` block or to `AUTOMATION` lanes.
 - Overlay realized curves after evaluate.
@@ -310,3 +314,82 @@ written back into the document for editability.
 - Replacing the composer: the curves are macro controls, not a song generator
   on their own.
 - Imitating acoustic instruments / vocals (project-wide rule).
+
+---
+
+## 9. Baking the curves into the track — decisions (2026-12)
+
+Agreed direction: on **explicit Bake**, write a generated, portable block into
+the track. Copy-paste / export then works in stock strudel.cc. Auto-update is a
+later, guarded step — not the first move.
+
+Decisions:
+
+1. **Explicit Bake first** (button + CLI). No silent injection on load.
+2. **Analyze the baseline** — strip the generated block before computing, so
+   `cut *= A` cannot feed back into the next analysis. If stripping proves hard,
+   fall back to deriving the arc from `TIMELINE`/`AUTOMATION` only. A `srcHash`
+   is only an optimization gate, not the correctness fix.
+3. **TIMELINE tracks only** by default. Loop tracks / the 64-bar window are
+   opt-in, never baked silently.
+4. **Marked block, idempotent replace**:
+   `// @conduct begin (generated v1, src=<hash>)` … `// @conduct end`.
+   `CONDUCT` and the small `arc()` helper live inside the block so replacements
+   stay localized.
+5. **Explicit Bake is a normal edit** (undo and autosave are fine). Any later
+   auto-refresh must be silent: no undo entry, no dirty/autosave flip, and only
+   when the block is marked generated, its hash is unchanged, the track is
+   file-backed and it has a `TIMELINE`.
+6. If the block was edited by hand — show **out of date** and offer Refresh;
+   never overwrite it automatically.
+7. **Rejected now:** auto-injection on every load; baking loop tracks;
+   TIMELINE-only analysis as the main path; hash-only drift fix; live `ARC` as
+   the default; overwriting hand-edited blocks.
+8. **Later:** smooth segments via `saw.range(v1, v2).slow(bars)` instead of
+   per-bar steps.
+
+Block sketch:
+
+```js
+// @conduct begin (generated v1, src=<hash>)
+const CONDUCT = {
+  activation:  [[8, .10], [16, .30], [16, .80], [8, .40], [8, .20]], // [bars, value]
+  instability: [[8, .20], [24, .40], [8, .90], [16, .30], [8, .10]],
+}
+const arc = (name) => arrange(...CONDUCT[name].map(([bars, v]) => [bars, pure(v)]))
+// @conduct end
+```
+
+Mapping example (a multiplier, not an absolute value):
+
+```js
+const A = arc('activation')
+$: s('saw').cut(1200).mul(A.range(0.6, 2.2))
+```
+
+Why this shape:
+
+- **Pros:** portable to stock strudel.cc; editable/diffable; no runtime
+  dependency; the strip and the music can share one `CONDUCT` block.
+- **Cons:** generated code noise; needs marker discipline; the curve freezes at
+  bake time; in LOOP the baked curve still walks the whole form unless gated by
+  `songGate`; baking is only meaningful for tracks with a real form.
+
+## 10. Session record (2026-12)
+
+Shipped in this session:
+
+- `tools/arc.mjs`, `tools/arc-lib.mjs`, `tools/arc-lib.test.mjs`: per-bar A/I,
+  features, phase heuristics; `--beats`, `--json`, `--svg`, `--raw-vols`,
+  `--from/--to/--every`, `--smooth`.
+- full and compact SVG; `/api/arc` in `tools/serve.mjs` (mtime cache);
+  auto-loaded strip; collapsible **Tensions**; unified header row.
+- UI performance: inline visualizers only run while playing; stale draw loops
+  are cancelled on load/stop; `Pattern.draw` is adaptive (cost-based back-off);
+  `_scope`/`_spectrum` draw on a cheap pattern (analyser stays live); only
+  painter widgets use the editor drawer; the visualizations checkbox stops the
+  loops, not just the canvases. Idle CPU went from ~97 % busy to ~97 % idle and
+  the Tensions toggle from ~400+ ms to ~25–85 ms in the headless profile.
+- Runtime A/I variable: **none**. The curves are static analysis (SVG/JSON).
+  To modulate `cut` today, bake a `CONDUCT` block (section 9); a panel-injected
+  `ARC` signal remains an optional experiment.
