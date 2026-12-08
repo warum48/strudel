@@ -382,6 +382,13 @@ esm.sh loads separate `@strudel/core` instances. In Node there is no
 roll. On strudel.cc the same roll is empty until the track volume is raised —
 that is engine behavior, not a broken track.
 
+Performance: inline visualizers only run while the transport is playing. When
+stopped their `requestAnimationFrame` loops are cancelled, so the idle panel is
+not eaten by pattern re-queries. While playing, each loop measures its own frame
+cost and backs off (heavy tracks repaint less often, cheap ones stay ~10 fps),
+and the **visualizations** checkbox stops the loops entirely (and disables the
+editor drawer) instead of just hiding the canvases.
+
 ## Themes and master chain
 
 - Themes use `@strudel/codemirror` themes; the panel itself stays lime.

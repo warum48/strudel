@@ -85,6 +85,10 @@ if (cm.themes && cm.themes.sublime && !cm.themes[ROOMV]) {
 const DEFAULT_TRACK = '/tracks/techno/12-slowtrap-v3.js';
 let track = DEFAULT_TRACK;
 let arcRequest = 0;
+let stopVizDraws = () => {};
+let vizEnabled = (() => {
+  try { return localStorage.getItem('strudex:viz') !== '0'; } catch { return true; }
+})();
 const AUTOSAVE_KEY = 'strudex:autosave';
 let baseCode = '';
 let lastAutosaveCode = '';
@@ -1127,6 +1131,20 @@ function applyModeLock() {
   }
   syncArcVisibility();
 }
+// The editor's draw loop repaints every pattern each frame. On a slow machine
+// that loop alone can eat the whole main thread (the Night Cartel form is heavy
+// to query), so it is only started for tracks that actually paint inline
+// visualizers. _pianoroll and _scope/_spectrum draw through their own (now
+// throttled) Pattern.draw loop; only the painter-based widgets need drawer.
+function syncDrawer(src) {
+  const drawer = mirror?.drawer;
+  if (!drawer) return;
+  if (!drawer.__origStart) drawer.__origStart = drawer.start.bind(drawer);
+  const need = vizEnabled && /\.(_punchcard|_spiral|_pitchwheel)\s*\(/.test(src);
+  drawer.start = need ? drawer.__origStart : () => {};
+  if (!need) drawer.stop?.();
+}
+
 function syncArcVisibility() {
   const strip = $('arcStrip');
   if (!strip) return;
@@ -2996,6 +3014,69 @@ const vizHaps = (haps) =>
 function registerInlineViz() {
   const P = core.Pattern.prototype;
 
+  // Visualizer draw loops (scope, pianoroll, punchcard, ...) repaint from their
+  // own requestAnimationFrame. On a heavy pattern one frame can be hundreds of
+  // milliseconds, which starves clicks and details toggles on a slow machine.
+  // Replace core's loop with an adaptive one: a cheap pattern repaints ~10 fps,
+  // an expensive one backs off so it never owns the main thread.
+  const vizLoops = new Map();
+  stopVizDraws = () => {
+    for (const state of vizLoops.values()) if (state.raf) cancelAnimationFrame(state.raf);
+    vizLoops.clear();
+  };
+  const vizNow = () => {
+    try {
+      return typeof wa?.getAudioContextCurrentTime === 'function'
+        ? wa.getAudioContextCurrentTime()
+        : performance.now() / 1000;
+    } catch {
+      return performance.now() / 1000;
+    }
+  };
+
+  P.draw = function (paint, options = {}) {
+    if (typeof window === 'undefined') return this;
+    // Inline visualizers are live: while stopped there is nothing to animate,
+    // and on a heavy track their query loops are pure CPU noise.
+    if (!vizEnabled || !(playing || startingPlay)) return this;
+    const { id = 1, lookbehind = 0, lookahead = 0 } = options;
+    const behind = Math.abs(lookbehind);
+    const self = this;
+    let state = vizLoops.get(id);
+    if (state?.raf) cancelAnimationFrame(state.raf);
+    if (!state) {
+      state = { raf: 0, haps: [], prevU: null, nextAt: 0 };
+      vizLoops.set(id, state);
+    }
+    const start = Math.max(vizNow(), 0);
+    state.haps = state.haps.filter((h) => !h.isInFuture(start));
+    state.haps = state.haps.concat(self.queryArc(start, start + lookahead).filter((h) => h.hasOnset()));
+    state.prevU = null;
+    state.nextAt = performance.now();
+
+    const tick = () => {
+      try {
+        if (performance.now() >= state.nextAt) {
+          const t = vizNow();
+          const u = t + lookahead;
+          state.haps = state.haps.filter((h) => h.isInNearPast(behind, t));
+          const from = Math.max(u - 0.25, state.prevU ?? u - 0.1);
+          state.haps = state.haps.concat(self.queryArc(from, u).filter((h) => h.hasOnset()));
+          state.prevU = u;
+          const t0 = performance.now();
+          paint(state.haps, t, u, self);
+          const cost = performance.now() - t0;
+          state.nextAt = performance.now() + Math.min(6000, Math.max(100, cost * 8));
+        }
+      } catch (e) {
+        console.warn('draw error', e);
+      }
+      if (vizLoops.get(id) === state) state.raf = requestAnimationFrame(tick);
+    };
+    state.raf = requestAnimationFrame(tick);
+    return this;
+  };
+
   P._pianoroll = function (id, options = {}) {
     const ctx = widgetCanvas(id, options);
     const shadow = this.withHaps(vizHaps).tag(id);
@@ -3038,11 +3119,16 @@ function registerInlineViz() {
     );
   };
 
+  // Scope/spectrum read the audio analyser; the pattern query only supplies a
+  // colour. Drawing the widget on a cheap silent pattern keeps the live audio
+  // lane (analyze) but stops each frame from re-querying a heavy arrangement.
   if (typeof P.scope === 'function') {
     P._scope = function (id, options = {}) {
       const opts = { width: 500, height: 58, pos: 0.5, scale: 1, ...options };
       const ctx = widgetCanvas(id, opts);
-      return this.tag(id).scope({ ...opts, ctx, id });
+      const live = this.analyze(id);
+      core.pure(0).tag(id).scope({ ...opts, ctx, id });
+      return live;
     };
   }
   if (typeof P.spectrum === 'function') {
@@ -3050,7 +3136,9 @@ function registerInlineViz() {
       const size = options.size || 200;
       const opts = { width: size, height: size, ...options, size: size / 5 };
       const ctx = widgetCanvas(id, opts);
-      return this.tag(id).spectrum({ ...opts, ctx, id });
+      const live = this.analyze(id);
+      core.pure(0).tag(id).spectrum({ ...opts, ctx, id });
+      return live;
     };
   }
 }
@@ -3059,6 +3147,7 @@ function registerInlineViz() {
 let mirror;
 let code = '';
 let playing = false;
+let startingPlay = false;
 
 async function fillTrackSelect() {
   const sel = $('track');
@@ -3565,6 +3654,7 @@ async function boot() {
     afterEval: () => {
       if (!mirror) return;
       buildKnobs();
+      syncDrawer(editorCode());
     },
   });
 
@@ -3579,6 +3669,7 @@ async function boot() {
   rootEl.style.fontSize = '13px';
 
   // the track itself syncs sliders through window.strudelMirror
+  syncDrawer(code);
   window.strudelMirror = mirror;
   window.__mirror = mirror;
   window.__cm = cm;
@@ -3602,13 +3693,20 @@ async function play() {
   await audioReady;
   if (!eq) buildMasterChain();
   setStatus('starting…');
-  await mirror.evaluate();
+  stopVizDraws();
+  startingPlay = true;
+  try {
+    await mirror.evaluate();
+  } finally {
+    startingPlay = false;
+  }
   // The engine swallows eval errors: evaluate() resolves and keeps the previous
   // pattern (if any). Without this check the panel goes on to rebuild the mixer
   // from the NEW text against the OLD widgets — values land on wrong knobs.
   const evalError = mirror.repl?.state?.evalError;
   if (evalError) {
     playing = false;
+    stopVizDraws();
     $('play')?.classList.remove('on');
     throw evalError;
   }
@@ -3635,6 +3733,7 @@ function stop() {
   if (!mirror) return;
   stopTimeline();
   stopActivity();
+  stopVizDraws();
   mirror.stop();
   playing = false;
   $('play').classList.remove('on');
@@ -3742,13 +3841,14 @@ $('root').addEventListener(
 function bindVizToggle() {
   const cb = $('vizToggle');
   if (!cb) return;
-  let on = true;
-  try { on = localStorage.getItem('strudex:viz') !== '0'; } catch {}
-  cb.checked = on;
-  document.body.classList.toggle('viz-off', !on);
+  cb.checked = vizEnabled;
+  document.body.classList.toggle('viz-off', !vizEnabled);
   cb.addEventListener('change', () => {
-    document.body.classList.toggle('viz-off', !cb.checked);
-    try { localStorage.setItem('strudex:viz', cb.checked ? '1' : '0'); } catch {}
+    vizEnabled = cb.checked;
+    document.body.classList.toggle('viz-off', !vizEnabled);
+    try { localStorage.setItem('strudex:viz', vizEnabled ? '1' : '0'); } catch {}
+    stopVizDraws();
+    syncDrawer(editorCode());
   });
 }
 
