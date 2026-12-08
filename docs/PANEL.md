@@ -199,8 +199,9 @@ use `UI` plus `const TIMELINE` / `const AUTOMATION`.
   two curves, Activation (A) and Instability (I), per bar with section bands
   and BUILD / DROP / RELAX markers. It is computed from the track file by the
   local server (`/api/arc` → `tools/arc.mjs`; see `docs/tension-arc.en.md`) and
-  refreshes when a track is loaded. On a plain static host the endpoint is
-  absent, the fetch fails and the strip stays hidden; in LOOP it is hidden too.
+  refreshes when a track is loaded. A track without `TIMELINE` is analyzed over a
+  fixed 64-bar window. On a plain static host the endpoint is absent, the fetch
+  fails and the strip stays hidden; in LOOP it is hidden too.
 - `const AUTOMATION` is a list of `{ path, points }`; the panel shows one lane
   per path and a live value while SONG/HOLD is running. Points may be absolute
   or section-relative:

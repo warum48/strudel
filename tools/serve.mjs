@@ -36,8 +36,10 @@ async function arcSvgFor(abs) {
   const { original, pats } = await loadTrackEngine(abs, false);
   if (!pats.length) return '';
   const { sections, total } = parseTimeline(original);
-  if (!sections.length) return '';
-  const rows = buildRows(pats, sections, total);
+  // Tracks without TIMELINE still get a curve: analyze a fixed window instead
+  // of hiding the strip entirely.
+  const bars = total || 64;
+  const rows = buildRows(pats, sections, bars);
   const phases = detectPhases(rows, { smoothWindow: 3 });
   const bpm = /setcpm\(\s*([0-9.]+)\s*\/\s*4\s*\)/.exec(original)?.[1];
   const svg = buildArcSvg({
@@ -45,7 +47,7 @@ async function arcSvgFor(abs) {
     sections,
     phases,
     title: path.basename(abs),
-    subtitle: `lanes ${pats.length} · bars ${total}${bpm ? ` · ~${bpm} BPM` : ''}`,
+    subtitle: `lanes ${pats.length} · bars ${bars}${bpm ? ` · ~${bpm} BPM` : ''}`,
     smoothWindow: 3,
     width: 1200,
     height: 170,
