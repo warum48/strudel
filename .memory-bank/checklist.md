@@ -3,6 +3,19 @@
 ## Active
 - ⬜ (none) — all tracked work is complete; next work is ear-tuning listed in `status.md` → Roadmap → Next.
 
+## Deferred / Backlog
+- ⬜ Panel perf P2 — measure first, then optimize. Add a tiny overlay:
+  `PerformanceObserver(longtask)` + timing around `activityTick` / `timelineTick`;
+  play a dense track. Only if `activityTick` is hot: feed lamps from the
+  scheduler trigger callback instead of a second `queryArc`. Merge
+  activity+timeline into one tick only on evidence. Cheap/situational: pause
+  inline visualizers when the panel is collapsed.
+  Context: local note `docs/_check_perf.md` (untracked); already shipped —
+  reverb per-orbit `roomlp` fix, timeline tick early-out, event-driven slider paint.
+- ⬜ Audio fallback if dropouts return: drop the 4th orbit (move Dub Stab to
+  orbit 4) or `Reverb size → 5`; 4 orbits × `roomsize 6` is the remaining
+  realtime cost in `06-acid-haze`.
+
 ## Done (archived)
 - Full completed history → `reports/checklist-done-archive-2026-12-04.md`.
 - Earlier detail → `progress.md` (append-only) and `reports/status-metrics-archive-2026-12-04.md`.

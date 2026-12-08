@@ -60,6 +60,7 @@
   <a href="#structure">8. Form: arrange and TIMELINE</a>
   <a href="#phrase-add">8.1 Adding a phrase to a section selector</a>
   <a href="#auto-values">8.2 Automation: absolute values vs multipliers</a>
+  <a href="#generative-form">8.3 “Generative” form vs a fixed score</a>
   <a href="#granular">9. Granular: striate / chop</a>
   <a href="#space">10. Reverb, delay, jux</a>
   <a href="#kick">11. Kick: gaps, the "and" of 4, every/mask</a>
@@ -453,6 +454,29 @@ acidStage: 3</code></pre>
   its own path with its own helper. To mark a lane as absolute in the panel's
   automation editor, add <code>absolute: true</code> to its
   <code>AUTOMATION</code> entry; its lane line is drawn in a muted purple.
+</p>
+
+<h3 id="generative-form">8.3 “Generative” form vs a fixed score</h3>
+<p>
+  A fixed <code>arrange(...)</code> curve is a timeline in disguise. If a track
+  builds a density/brightness table (a <code>SHAPE</code> matrix) and feeds it
+  through <code>arrange(...row.map((v) =&gt; [bars, pure(v)]))</code>, the macro
+  arc is deterministic: state 1, state 2, … every <code>sum(bars)</code> bars.
+  That is the same family as <code>TIMELINE</code>, just data instead of named
+  sections.
+</p>
+<p>
+  What is actually generative there is the <em>surface</em>: per-event
+  <code>choose()</code>, <code>degradeBy()</code>, <code>iter()</code> rotation
+  and <code>perlin</code>-modulated density/cutoff/pan. The score repeats, the
+  events do not — “composed form with a generative surface”, not a formless piece.
+</p>
+<p>
+  To make the <strong>form itself</strong> non-repeating, do not drive density from
+  a finite table: use long incommensurable <code>perlin.slow()</code> /
+  <code>berlin()</code> curves (periods that do not divide the loop), let layers
+  run coprime phrase lengths, or pick material with <code>chooseCycles</code> of
+  unequal lengths so there is no global 128-bar reset.
 </p>
 
 <h2 id="granular">9. Granular: striate / chop</h2>
