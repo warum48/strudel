@@ -26,10 +26,22 @@ function persist() {
 
 const uid = () => globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
 
+function headerLineOf(code) {
+  for (const raw of String(code).split('\n').slice(0, 12)) {
+    const line = raw.replace(/^\/\/\s?/, '').trim();
+    // Skip blank lines and box-drawing rules (`// ═══════`).
+    if (!line || !/[A-Za-z0-9\u0400-\u04FF]/.test(line) || /^[═=\-*_~#\s]+$/.test(line)) continue;
+    return line;
+  }
+  return '';
+}
 function titleOf(code, fallback = 'untitled') {
-  const line = String(code).split('\n').find((l) => l.trim().startsWith('//'));
-  const title = line?.replace(/^\/\/\s*/, '').trim();
-  return title ? title.slice(0, 90) : fallback;
+  const line = headerLineOf(code);
+  const parts = line.split('·').map((v) => v.trim()).filter(Boolean);
+  const hasStrudel = parts.some((v) => /^strudel/i.test(v));
+  // Production: STYLE · TITLE → parts[1]. Ambient: TITLE · STYLE · Strudel → parts[0].
+  const title = hasStrudel ? parts[0] : parts[1] ?? parts[0];
+  return (title || line || fallback).slice(0, 90);
 }
 
 const stamp = (entry) => {

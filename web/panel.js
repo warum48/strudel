@@ -99,16 +99,30 @@ const trackTitle = (p) => {
   const base = trackName(p).split('/').pop() ?? p;
   return base.replace(/^\d+-/, '').replace(/-/g, ' ');
 };
+// A header line is real text, not a box-drawing rule/blank:
+// `// ═══════════` and `//` are skipped, `// ACID HAZE · …` is used.
+const headerText = (line) => (line ?? '').replace(/^\/\/\s?/, '').trim();
+const isHeaderGarbage = (s) => !s || !/[A-Za-z0-9\u0400-\u04FF]/.test(s) || /^[═=\-*_~#\s]+$/.test(s);
+const headerParts = (src) => {
+  for (const raw of String(src).split('\n').slice(0, 12)) {
+    const line = headerText(raw);
+    if (isHeaderGarbage(line)) continue;
+    const parts = line.split('·').map((v) => v.trim()).filter(Boolean);
+    if (parts.length >= 2) return parts;
+  }
+  return [];
+};
 const trackHeaderInfo = (p, src) => {
-  const first = (src.split('\n')[0] ?? '').replace(/^\/\/\s*/, '').trim();
-  const parts = first.split('·').map((v) => v.trim()).filter(Boolean);
-  // BPM — токен с «BPM», где бы он ни стоял (иначе «v2» и прочие метки
-  // с цифрой попадали в позицию BPM и ломали длительность).
+  const parts = headerParts(src);
+  // Two header conventions coexist:
+  //   STYLE · TITLE · BPM · KEY        (production, e.g. ACID JAZZ · JAZZY BREAKS)
+  //   TITLE · STYLE · Strudel · BPM · KEY (ambient; the `Strudel` token marks it)
+  const hasStrudel = parts.some((v) => /^strudel/i.test(v));
   const bpmPart = parts.find((v) => /BPM/i.test(v));
   return {
-    title: parts[1] || trackTitle(p),
-    style: parts[0] || '',
-    bpm: bpmPart || parts[2] || '',
+    title: hasStrudel ? parts[0] || trackTitle(p) : parts[1] || parts[0] || trackTitle(p),
+    style: hasStrudel ? parts[1] || '' : parts[0] || '',
+    bpm: bpmPart || '',
   };
 };
 

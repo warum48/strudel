@@ -558,11 +558,17 @@ function parseHeader(src) {
     .split('\n')
     .slice(0, 12)
     .map((line) => line.replace(/^\/\/\s?/, '').trim())
-    .filter((line) => line && /[A-Za-z0-9]/.test(line) && !/^[═=\-*_~#\s]+$/.test(line));
+    .filter((line) => line && /[A-Za-z0-9\u0400-\u04FF]/.test(line) && !/^[═=\-*_~#\s]+$/.test(line));
 
   for (const line of lines) {
     const parts = line.split('·').map((v) => v.trim()).filter(Boolean);
     if (parts.length < 2) continue;
+    // Ambient headers are TITLE · STYLE · Strudel · BPM · KEY; production ones
+    // are STYLE · TITLE · BPM · KEY and have no `Strudel` token.
+    const hasStrudel = parts.some((v) => /^strudel/i.test(v));
+    if (hasStrudel) {
+      return { title: parts[0], genre: parts[1] || '' };
+    }
     if (parts[1].toLowerCase() === 'strudel') continue;
     return {
       title: parts[1],
