@@ -30,6 +30,14 @@ function wrap(code) {
           i++;
           continue;
         }
+        // A closing delimiter may sit at column 0 (`$: stack(` ... `)`), and
+        // the chained methods after it are indented. Without this the lane was
+        // cut at the `)` and the wrapper produced invalid P(stack(...)); .sustain(...).
+        if (/^[)\]}.,]/.test(next)) {
+          block.push(next);
+          i++;
+          continue;
+        }
         if (next.trim() === '' && i + 1 < lines.length && lines[i + 1].startsWith('  ')) {
           block.push(next);
           i++;

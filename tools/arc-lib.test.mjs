@@ -18,6 +18,7 @@ import {
   W_ACT,
   W_INST,
 } from './arc-lib.mjs';
+import { wrapLabeled } from './strudel-env.mjs';
 
 test('buildArcSvg renders lines, sections, phases and escapes text', () => {
   const rows = Array.from({ length: 8 }, (_, bar) => ({
@@ -209,4 +210,13 @@ test('upsertArcCode replaces values in place', () => {
   assert.ok(twice.includes('src=bbbbbbbb'));
   assert.equal((twice.match(/@conduct begin/g) || []).length, 1);
   assert.ok(twice.includes('[1, 1]'));
+});
+
+test('wrapLabeled keeps a column-0 closing paren inside a $: lane', () => {
+  const src = "$: stack(\n  s('bd'),\n  s('sd'),\n)\n  .gain(0.5)\n";
+  const { code, labels } = wrapLabeled(src);
+  assert.equal(labels.length, 1);
+  assert.ok(code.startsWith('P(stack('));
+  assert.ok(code.includes(')\n  .gain(0.5)\n);'));
+  assert.equal((code.match(/^P\(/gm) || []).length, 1);
 });
