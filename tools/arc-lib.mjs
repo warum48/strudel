@@ -187,7 +187,7 @@ export function buildArcSvg({
   };
   const left = compact ? 6 : 46;
   const right = compact ? 6 : 18;
-  const top = compact ? 30 : 58;
+  const top = compact ? 0 : 58;
   const bottom = compact ? 20 : 34;
   const plotW = width - left - right;
   const plotH = height - top - bottom;
@@ -308,7 +308,7 @@ export function buildArcSvg({
       out.push(`<text x="${left}" y="41" fill="${C.muted}" font-size="10">${xmlEsc(subtitle)}</text>`);
     }
   }
-  const lx = width - right - (compact ? 150 : 168);
+  const lx = compact ? left : width - right - 168;
   const ly = compact ? 12 : 20;
   out.push(`<line x1="${lx}" y1="${ly}" x2="${lx + 22}" y2="${ly}" stroke="${C.A}" stroke-width="2.2"/>`);
   out.push(`<text x="${lx + 28}" y="${ly + 3}" fill="${C.muted}" font-size="${compact ? 9 : 10}">A activation</text>`);
