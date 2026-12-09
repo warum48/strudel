@@ -102,6 +102,32 @@ strings and fail (`"3 4 5" is not a number`, missing kick/perc). The local panel
 calls `miniAllStrings()` and hides this, so always verify the track in
 strudel.cc too. Details: `docs/pitfalls.en.md` → Rule #1.
 
+### AI delivery gate (track code)
+
+Before saying a track is done:
+
+1. **No bare mini strings**, including variables and receivers:
+   - bad: `const p = '<0 3 2 -1>/2'; p.mul(2)` → `p.mul is not a function`
+   - bad: `n('~ 0@6 ~'.add(roots))`
+   - good: `const p = m('<0 3 2 -1>/2')`, `n(m('~ 0@6 ~').add(roots))`
+   A string used as a pattern (or with `.mul/.add/.struct/.fast/...`) must be
+   `m(...)`; plain data strings stay plain single-quoted strings.
+2. **Run both gates** on the file and fix until exit 0:
+   ```bash
+   npm run verify -- tracks/<style>/<file>.js
+   npm run arc    -- tracks/<style>/<file>.js
+   ```
+   `arc` evaluates the track in Node; a runtime error (e.g. `X.mul is not a
+   function`) means no Tensions analysis and is a delivery blocker.
+3. Run the usual `gains`, `cpu`, `levels`; open stock strudel.cc once and play.
+4. Do not trust an external/AI-generated track: audit it with the same gate.
+   The browser transpiler is more forgiving than the Node checks; “plays in the
+   panel” is not enough.
+
+Typical eval errors: `X.mul is not a function` (bare string variable),
+`"..." is not a number` (bare single-quoted notes), empty `s`/`struct` grid
+(bare mini string), `missing ) after argument list` (broken lane/chain).
+
 
 ## Production tracks (`tracks/_selected/`)
 

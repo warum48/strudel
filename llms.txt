@@ -27,8 +27,19 @@ automation). It is designed to be driven by an AI agent as well as a human.
    edit it, `window.strudex.setCode(edited)` again.
 
 Hard rules: sound must work in stock strudel.cc; mini-notation only through
-`m(...)`; automation only via native `autoCurve`/`arrange`; no negative literals
-in `slider(...)`.
+`m(...)` — including variables and receivers (`const p = m('...')`, never
+`const p = '...'` then `p.mul(...)`); automation only via native
+`autoCurve`/`arrange`; no negative literals in `slider(...)`.
+
+Before delivering a track, run both gates and fix until exit 0:
+
+```bash
+npm run verify -- tracks/<style>/<file>.js
+npm run arc    -- tracks/<style>/<file>.js   # also prevents a hidden Tensions strip
+```
+
+A Node eval error (`X.mul is not a function`, `"..." is not a number`, broken
+lane chain) is a delivery blocker even if the browser panel happens to play it.
 
 This is **not SUNO**: you generate code for browser synthesizers, not audio.
 Never imitate acoustic instruments (saxophone, flute, violin, trumpet, winds) and

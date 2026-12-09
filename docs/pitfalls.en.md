@@ -9,7 +9,11 @@
 > so a track can work in the panel and fall apart in strudel.cc.
 > Rule: notes, `n`, `struct`, `s` with `*`/`<>`/`~`/`[]` — always `m('...')`.
 > Plain data strings (UI manifest, sample names) — in single quotes.
-> `verify` catches only strings in variables, not literals inside a chain.
+> Variables and receivers count too: `const p = '<0 3 2 -1>/2'; p.mul(2)` gives
+> `p.mul is not a function`; write `const p = m('<0 3 2 -1>/2')` and
+> `n(m('~ 0@6 ~').add(roots))`, not `'~ 0@6 ~'.add(...)`.
+> `verify`/`arc` catch many of these at runtime, but a non-evaluated path can
+> still slip — `m()` is the rule, not a workaround.
 
 A short list of the gotchas we have already stepped on. Read it before
 writing a track. Every item is a real breakage, not theory.

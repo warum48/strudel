@@ -8,6 +8,10 @@
 > `miniAllStrings()` and masks this, so check the track in strudel.cc as well.
 > Any rhythm/pitch string — `m('...')`; data strings
 > (UI manifest, sample names) — plain single quotes.
+> The same applies to **variables and receivers**:
+> `const p = '<0 3 2 -1>/2'; p.mul(2)` → `p.mul is not a function`;
+> `n('~ 0@6 ~'.add(roots))` also fails.
+> Write `const p = m('<0 3 2 -1>/2')` and `n(m('~ 0@6 ~').add(roots))`.
 
 A template for AI. Copy the block between the `BEGIN PROMPT` / `END PROMPT` markers,
 replace `{{...}}` and send it to the model. When publishing, replace internal
@@ -152,6 +156,7 @@ Run and fix until exit 0:
 
 ```bash
 npm run verify -- tracks/{{style}}/NN-{{slug}}.js
+npm run arc    -- tracks/{{style}}/NN-{{slug}}.js
 npm run gains  -- tracks/{{style}}/NN-{{slug}}.js
 npm run cpu    -- tracks/{{style}}/NN-{{slug}}.js
 npm run levels -- tracks/{{style}}/NN-{{slug}}.js 34   # balance: lead not quieter than pad
@@ -162,6 +167,10 @@ Instrument levels are constant across sections; energy is density/filter/decay,
 not volume (percussion is the exception).
 
 - `verify` — parsing and the real 1/16 grid, the number of lanes/hits/sliders.
+- `arc` — evaluates the track in Node (same rules as the Tensions strip). Any
+  eval error (`X.mul is not a function`, `"..." is not a number`, broken lane
+  chain) is a delivery blocker: fix the track, do not rely on the panel
+  transpiler to mask it.
 - `gains` — the track must mute to zero; otherwise look for `stut`/`echo` after `gain`.
 - `cpu` — worklets/s; budget ~150/s. Remember: it looks at the first 8 bars,
   check layers from later sections separately.
@@ -170,7 +179,7 @@ not volume (percussion is the exception).
 - `tension` — only if there is `// @roots`; it is a random-dirt detector,
   deliberate dissonance can stay.
 
-In the final answer: file path, BPM/key, list of sections, `verify`/`cpu`
+In the final answer: file path, BPM/key, list of sections, `verify`/`arc`/`cpu`
 numbers, and what you left to your taste.
 
 # Delivery
