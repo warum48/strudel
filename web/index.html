@@ -127,12 +127,14 @@
   #arcStrip[open] > summary::before { content: '▾'; }
   #arcStrip .tl-cap { color: var(--text); }
   #arcStrip .hint { color: var(--dim); font-size: 10px; text-transform: none; letter-spacing: 0; }
+  #arcStrip .arc-key { display: inline-block; width: 12px; height: 2px; margin: 0 4px 2px 0; vertical-align: middle; background: #5ec8f2; }
+  #arcStrip .arc-key.i { background: #ff8a5c; }
   #arcStrip .arc-bake { margin-left: auto; height: 20px; padding: 0 8px; font: inherit; font-size: 9px; letter-spacing: 0.08em; text-transform: uppercase; border: 1px solid var(--line); border-radius: 3px; background: transparent; color: var(--dim); cursor: pointer; }
   #arcStrip .arc-bake:hover { border-color: var(--accent); color: var(--text); }
   #arcStrip .arc-bake:disabled { opacity: 0.45; cursor: default; }
   #arcStrip .arc-body { padding: 0 12px 8px; }
   #arcStrip .arc-load { display: block; padding: 10px 0; color: var(--dim); font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase; }
-  #arcStrip svg { display: block; width: 100%; height: auto; }
+  #arcStrip svg { display: block; width: 100%; height: 128px; }
   #automation { flex: none; border-bottom: 1px solid var(--line); background: var(--panel); }
   #automation > summary { cursor: pointer; list-style: none; display: flex; align-items: center; gap: 10px; padding: 7px 14px; }
   #automation > summary::-webkit-details-marker { display: none; }
@@ -158,7 +160,7 @@
     background: #11140f;
   }
   #automation[open] .hint { display: none; }
-  .auto-body { padding: 2px 12px 8px; display: flex; flex-direction: column; gap: 0; max-height: 160px; overflow: auto; }
+  .auto-body { padding: 2px 12px 8px; display: flex; flex-direction: column; gap: 0; max-height: 120px; overflow: auto; }
   .auto-row { position: relative; height: 22px; min-height: 22px; flex: 0 0 22px; }
   .auto-row .nm { position: absolute; left: 2px; top: 0; z-index: 2; color: var(--dim); font-size: 10px; letter-spacing: .04em; max-width: 45%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; }
   .auto-row .nm:hover { color: var(--warn); }
@@ -1398,7 +1400,7 @@
 <details id="arcStrip" hidden open aria-label="tension arc">
   <summary>
     <span class="tl-cap">Tensions</span>
-    <span class="hint">A activation · I instability</span>
+    <span class="hint"><i class="arc-key"></i>A activation · <i class="arc-key i"></i>I instability</span>
     <button id="arcBake" class="arc-bake" type="button" hidden title="write A/I into the track as a portable CONDUCT block">BAKE</button>
   </summary>
   <div class="arc-body" id="arcBody"></div>

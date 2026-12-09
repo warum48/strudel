@@ -51,7 +51,7 @@ async function arcSvgFor(abs) {
     subtitle: `lanes ${pats.length} · bars ${bars}${bpm ? ` · ~${bpm} BPM` : ''}`,
     smoothWindow: 3,
     width: 1200,
-    height: 170,
+    height: 128,
     compact: true,
   });
   const out = { mtimeMs: st.mtimeMs, size: st.size, svg, timeline: sections.length > 0 };

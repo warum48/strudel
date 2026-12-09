@@ -27,7 +27,9 @@ automation). It is designed to be driven by an AI agent as well as a human.
    edit it, `window.strudex.setCode(edited)` again.
 
 Hard rules: sound must work in stock strudel.cc; mini-notation only through
-`m(...)` — including variables and receivers (`const p = m('...')`, never
+`m(...)` with single quotes inside (`m('...')`, never `m("...")` — the browser
+transpiler double-wraps double quotes and can throw `cannot parse as numeral:
+"object"`), including variables and receivers (`const p = m('...')`, never
 `const p = '...'` then `p.mul(...)`); automation only via native
 `autoCurve`/`arrange`; no negative literals in `slider(...)`.
 

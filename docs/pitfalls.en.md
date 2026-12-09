@@ -12,6 +12,11 @@
 > Variables and receivers count too: `const p = '<0 3 2 -1>/2'; p.mul(2)` gives
 > `p.mul is not a function`; write `const p = m('<0 3 2 -1>/2')` and
 > `n(m('~ 0@6 ~').add(roots))`, not `'~ 0@6 ~'.add(...)`.
+> Inside `m` use **single quotes**: `m('...')`, never `m("...")`. The browser
+> transpiler wraps double-quoted strings again, leaving a Pattern object inside
+> a control: `[query] error: cannot parse as numeral: "object"` repeats while
+> the track plays. Node checks do not catch this; scan each file with
+> `rg -n 'm\("'`.
 > `verify`/`arc` catch many of these at runtime, but a non-evaluated path can
 > still slip — `m()` is the rule, not a workaround.
 

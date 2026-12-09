@@ -63,6 +63,36 @@ decisions and the session record are in `docs/tension-arc.en.md` §9–10: expli
 Bake first, baseline analysis, markers/hash, no silent injection; runtime A/I
 signal is not part of the default path.
 
+### I-003 — Hybrid deploy: keep rsync for quick iteration, add a git/tag release path [MED, NEW, 2026-12-10]
+
+**Why:** `tools/deploy-vps.sh` rsyncs the **working tree**, so uncommitted
+experiments go live and there is no exact “what is deployed” record. Git-based
+deploy gives reproducibility and rollback, while rsync stays useful for fast
+content-only iterations. Full deploy notes: `docs/DEPLOY.md`.
+
+**Deferred scope (not scheduled):**
+
+- [ ] `tools/deploy-git.sh`: SSH to the VPS, ensure `/opt/strudel` is a clean
+      checkout of `origin/main` (or a tag), `git fetch --prune`,
+      `git reset --hard <ref>`, `docker compose up -d --build`, health check.
+      Refuse when the VPS tree is dirty or the ref is missing; support `--tag`.
+- [ ] VPS access: deploy key / SSH alias; keep `backup/`, `refs/`, `dumps/`,
+      `node_modules/` out of git and off the image; do not add secrets.
+- [ ] Keep `deploy-vps.sh` for `--sync-only` / quick content edits; document
+      the two lanes and when to use which.
+- [ ] Optional CI: GitHub Actions on a `deploy` tag or `main` push → run the
+      git deploy over SSH (secrets in the repo settings, not in code).
+- [ ] Rollback recipe: previous tag/commit + `deploy-git.sh --tag <old>`; note
+      that public hosts still serve only `tracks/_selected/`.
+
+**DoD:** deploying a tag reproduces exactly that commit on the VPS; rollback to
+the previous tag works; no uncommitted files reach production in the git lane;
+health check passes; `docs/DEPLOY.md` describes both modes.
+
+**Notes:** the panel runs in Docker on the VPS with no host Node; content dirs
+are bind-mounted. The current rsync lane is intentionally simple — don't remove
+it, add the release lane beside it.
+
 ## Architectural Decisions (ADR)
 
 ## Rejected Ideas

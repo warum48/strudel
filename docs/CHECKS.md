@@ -203,5 +203,6 @@ effects; random lanes need a seed/average. Design and caveats:
 6. `npm run render -- <file> 0 12` — the spectrum has content in the band you
    think the lead lives in.
 7. `npm run arc -- <file>` — no eval error; the Tensions strip can compute.
-8. `npm run live` — eval ok, pattern plays, no quote/sample errors.
-9. Check the track in stock strudel.cc once, by hand.
+8. `rg -n 'm\("' <file>` — must be empty; use `m('...')` (single quotes).
+9. `npm run live` — eval ok, pattern plays, no quote/sample errors.
+10. Check the track in stock strudel.cc once, by hand.

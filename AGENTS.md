@@ -112,6 +112,10 @@ Before saying a track is done:
    - good: `const p = m('<0 3 2 -1>/2')`, `n(m('~ 0@6 ~').add(roots))`
    A string used as a pattern (or with `.mul/.add/.struct/.fast/...`) must be
    `m(...)`; plain data strings stay plain single-quoted strings.
+   Inside `m` use **single quotes**: `m('...')`, never `m("...")`. The browser
+   transpiler auto-wraps double-quoted strings again, which can leave a Pattern
+   object inside a control and spam `[query] error: cannot parse as numeral:
+   "object"`. Static guard: `rg -n 'm\("' <file>` must be empty.
 2. **Run both gates** on the file and fix until exit 0:
    ```bash
    npm run verify -- tracks/<style>/<file>.js

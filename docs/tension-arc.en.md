@@ -256,8 +256,10 @@ only in the JSON/section summary as a convenience scalar.
   and I as two lines with section bands and phase markers. It is
   auto-loaded on track load via `/api/arc` (local Node server) and hidden in
   LOOP or when the endpoint is absent (static host). `--svg` is the same
-  geometry; the strip uses a compact variant (no duplicated section names, the
-  timeline above already has them).
+  geometry; the strip uses a compact, **graphics-only** variant: fixed 128 px
+  height, width 100 %, `preserveAspectRatio="none"`, no in-SVG text (section
+  names and the bar ruler are in the timeline above; the A/I legend is HTML in
+  the Tensions header).
 - Timeline / Tensions / Automation share one header row: 10 px uppercase caps,
   same letter-spacing, padding and arrow gap.
 - A canvas editor: draw points per bar (or a 2D `(A, I)` path), snap to the

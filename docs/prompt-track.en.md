@@ -8,6 +8,10 @@
 > `miniAllStrings()` and masks this, so check the track in strudel.cc as well.
 > Any rhythm/pitch string — `m('...')`; data strings
 > (UI manifest, sample names) — plain single quotes.
+> Inside `m` use **single quotes** (`m('...')`, not `m("...")`): the browser
+> transpiler wraps double-quoted strings again, leaving Pattern objects inside
+> controls and spamming `[query] error: cannot parse as numeral: "object"`.
+> Static guard: `rg -n 'm\("' <file>` must be empty.
 > The same applies to **variables and receivers**:
 > `const p = '<0 3 2 -1>/2'; p.mul(2)` → `p.mul is not a function`;
 > `n('~ 0@6 ~'.add(roots))` also fails.
@@ -170,7 +174,8 @@ not volume (percussion is the exception).
 - `arc` — evaluates the track in Node (same rules as the Tensions strip). Any
   eval error (`X.mul is not a function`, `"..." is not a number`, broken lane
   chain) is a delivery blocker: fix the track, do not rely on the panel
-  transpiler to mask it.
+  transpiler to mask it. Node does not catch the double-quote-in-`m()` problem —
+  check `rg -n 'm\("' <file>` separately.
 - `gains` — the track must mute to zero; otherwise look for `stut`/`echo` after `gain`.
 - `cpu` — worklets/s; budget ~150/s. Remember: it looks at the first 8 bars,
   check layers from later sections separately.

@@ -53,6 +53,8 @@ test('buildArcSvg renders lines, sections, phases and escapes text', () => {
     compact: true,
   });
   assert.ok(!compact.includes('VERSE &amp; A'), 'compact strip leaves section names to the timeline');
+  assert.ok(!compact.includes('<text'), 'compact strip is graphics-only; text lives in the panel header');
+  assert.ok(compact.includes('preserveAspectRatio="none"'));
   assert.equal(buildArcSvg({ rows: [] }).startsWith('<svg'), true);
 });
 
