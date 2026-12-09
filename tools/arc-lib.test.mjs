@@ -10,6 +10,7 @@ import {
   energyNovelty,
   buildArcSvg,
   hashText,
+  arcSourceHash,
   stripConductBlock,
   formatConductBlock,
   upsertArcCode,
@@ -188,6 +189,15 @@ test('upsertArcCode inserts helpers+CONDUCT before lanes and is idempotent', () 
   assert.equal(twice, once);
   assert.equal((once.match(/@arc helpers begin/g) || []).length, 1);
   assert.equal((once.match(/@conduct begin/g) || []).length, 1);
+});
+
+test('arcSourceHash ignores generated blocks', () => {
+  const src = "const x = 1\n$: s('bd')\n";
+  const block = formatConductBlock([{ A: 0.2, I: 0.7 }], 'deadbeef');
+  const baked = upsertArcCode(src, block);
+  assert.equal(arcSourceHash(baked), arcSourceHash(src));
+  const dataOnlyGone = stripConductBlock(baked);
+  assert.equal(arcSourceHash(dataOnlyGone), arcSourceHash(src));
 });
 
 test('upsertArcCode replaces values in place', () => {
