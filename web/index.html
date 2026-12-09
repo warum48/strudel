@@ -127,6 +127,9 @@
   #arcStrip[open] > summary::before { content: '▾'; }
   #arcStrip .tl-cap { color: var(--text); }
   #arcStrip .hint { color: var(--dim); font-size: 10px; text-transform: none; letter-spacing: 0; }
+  #arcStrip .arc-bake { margin-left: auto; height: 20px; padding: 0 8px; font: inherit; font-size: 9px; letter-spacing: 0.08em; text-transform: uppercase; border: 1px solid var(--line); border-radius: 3px; background: transparent; color: var(--dim); cursor: pointer; }
+  #arcStrip .arc-bake:hover { border-color: var(--accent); color: var(--text); }
+  #arcStrip .arc-bake:disabled { opacity: 0.45; cursor: default; }
   #arcStrip .arc-body { padding: 0 12px 8px; }
   #arcStrip .arc-load { display: block; padding: 10px 0; color: var(--dim); font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase; }
   #arcStrip svg { display: block; width: 100%; height: auto; }
@@ -1396,6 +1399,7 @@
   <summary>
     <span class="tl-cap">Tensions</span>
     <span class="hint">A activation · I instability</span>
+    <button id="arcBake" class="arc-bake" type="button" hidden title="write A/I into the track as a portable CONDUCT block">BAKE</button>
   </summary>
   <div class="arc-body" id="arcBody"></div>
 </details>

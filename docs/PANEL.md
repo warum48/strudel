@@ -203,6 +203,13 @@ use `UI` plus `const TIMELINE` / `const AUTOMATION`.
   refreshes when a track is loaded. A track without `TIMELINE` is analyzed over a
   fixed 64-bar window. On a plain static host the endpoint is absent, the fetch
   fails and the strip stays hidden; in LOOP it is hidden too.
+- **BAKE** in the Tensions header writes the current A/I curves into the track
+  as a portable `// @conduct` block plus stable `arc`/`arcMul` helpers. It is
+  explicit (button or `npm run arc -- --bake`), idempotent, and only for tracks
+  with a `TIMELINE`. Re-running with unchanged music says “already up to date”.
+  Removing only the generated data block leaves neutral multipliers, so filters
+  still use their defaults. The default conflict rule with AUTOMATION is stack
+  (`base × autoAt × arcMul`), not merge.
 - `const AUTOMATION` is a list of `{ path, points }`; the panel shows one lane
   per path and a live value while SONG/HOLD is running. Points may be absolute
   or section-relative:

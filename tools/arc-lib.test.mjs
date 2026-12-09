@@ -9,6 +9,11 @@ import {
   axisScore,
   energyNovelty,
   buildArcSvg,
+  hashText,
+  stripConductBlock,
+  formatConductBlock,
+  upsertArcCode,
+  ARC_HELPERS,
   W_ACT,
   W_INST,
 } from './arc-lib.mjs';
@@ -156,4 +161,42 @@ test('sectionAverages groups contiguous bars and averages A/I', () => {
     secs.map((s) => [s.name, s.start, s.end, s.A, s.I]),
     [['A', 0, 2, 0.5, 0.5], ['B', 2, 3, 0.5, 0.5]],
   );
+});
+
+test('hashText is stable and source-sensitive', () => {
+  assert.equal(hashText('abc'), hashText('abc'));
+  assert.notEqual(hashText('abc'), hashText('abd'));
+  assert.match(hashText('abc'), /^[0-9a-f]{8}$/);
+});
+
+test('stripConductBlock removes data but keeps helpers and code', () => {
+  const block = '// @conduct begin (generated v1, src=abc)\nconst CONDUCT = {}\n// @conduct end';
+  const src = `const x = 1\n${ARC_HELPERS}\n${block}\n$: s('bd')\n`;
+  const out = stripConductBlock(src);
+  assert.ok(!out.includes('@conduct begin'));
+  assert.ok(out.includes('@arc helpers begin'));
+  assert.ok(out.includes("$: s('bd')"));
+});
+
+test('upsertArcCode inserts helpers+CONDUCT before lanes and is idempotent', () => {
+  const rows = Array.from({ length: 4 }, (_, i) => ({ A: i / 3, I: 1 - i / 3 }));
+  const block = formatConductBlock(rows, 'deadbeef');
+  const once = upsertArcCode("const x = 1\n$: s('bd')\n", block);
+  assert.ok(once.indexOf('@arc helpers begin') < once.indexOf("$: s('bd')"));
+  assert.ok(once.indexOf('@conduct begin') < once.indexOf("$: s('bd')"));
+  const twice = upsertArcCode(once, block);
+  assert.equal(twice, once);
+  assert.equal((once.match(/@arc helpers begin/g) || []).length, 1);
+  assert.equal((once.match(/@conduct begin/g) || []).length, 1);
+});
+
+test('upsertArcCode replaces values in place', () => {
+  const rows1 = [{ A: 0, I: 0 }];
+  const rows2 = [{ A: 1, I: 1 }];
+  const once = upsertArcCode("$: s('bd')\n", formatConductBlock(rows1, 'aaaaaaaa'));
+  const twice = upsertArcCode(once, formatConductBlock(rows2, 'bbbbbbbb'));
+  assert.ok(!twice.includes('src=aaaaaaaa'));
+  assert.ok(twice.includes('src=bbbbbbbb'));
+  assert.equal((twice.match(/@conduct begin/g) || []).length, 1);
+  assert.ok(twice.includes('[1, 1]'));
 });

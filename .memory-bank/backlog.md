@@ -44,11 +44,13 @@ from them. Full design, formulas, prototype evidence and risks:
       compact SVG; `/api/arc` (mtime cache).
 - [x] Perf: inline visualizers only while playing; adaptive draw loop; stale
       loops cancelled; visualizations checkbox stops loops.
-- [ ] Bake: explicit button + CLI writes a marked `// @conduct` block
-      (`CONDUCT` + `arc()`), idempotent replace, baseline analysis (strip the
-      generated block before computing), TIMELINE tracks only.
+- [x] Bake: explicit BAKE button + CLI writes stable helpers + a marked
+      `// @conduct` block (`CONDUCT`, `arc`, `arcMul`), idempotent replace,
+      baseline analysis (strip data before computing), TIMELINE tracks only.
 - [ ] Later: silent auto-refresh only for an untouched generated block
       (hash + file + TIMELINE); otherwise show "out of date".
+- [ ] Optional: merge AUTOMATION + arc into one lane with simplification; the
+      default remains stack (`base × autoAt × arcMul`).
 - [ ] Optional canvas curve editor; closed loop (realized vs drawn).
 
 **DoD:** the computed arc reproduces the intended form on Neon Requiem v3 and

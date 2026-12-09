@@ -4,8 +4,8 @@
 and as the auto-loaded **Tensions strip under the timeline** (`/api/arc` in
 `tools/serve.mjs` + `#arcStrip` in the panel), with unified collapsible headers
 and the UI-lag fixes from the same session. Baking the curves into the track is
-**decided but not implemented** (section 9). Drawing a curve with the mouse is
-still an idea. This file records the original idea, the proposed model,
+implemented as an explicit **BAKE** action (panel button + CLI, section 9);
+silent auto-refresh is still later. Drawing a curve with the mouse is an idea. This file records the original idea, the proposed model,
 implementation options and the technical details we do not want to lose.
 
 Relevant tools: `tools/arc.mjs` (A/I analyzer, `--beats`, `--json`),
@@ -239,6 +239,9 @@ npm run arc -- tracks/... --svg /tmp/arc.svg
 - `--svg [path|-]`: self-contained dark SVG (section bands, A/I lines, phase
   markers on the curves); default path is `$TMPDIR/arc-<track>.svg`, `-` prints
   to stdout for piping;
+- `--bake [--write]`: build the `CONDUCT` block from the baseline analysis.
+  Without `--write` it prints the stable helpers + block; with `--write` it
+  inserts/replaces them in the file. Requires a `TIMELINE`;
 - `--raw-vols`: use the track's real slider volumes instead of `loudVolumes`;
 - `--from/--to`: bar range; `--every N`: thin the table; `--smooth N`: phase
   smoothing window.
@@ -319,9 +322,13 @@ written back into the document for editability.
 
 ## 9. Baking the curves into the track — decisions (2026-12)
 
-Agreed direction: on **explicit Bake**, write a generated, portable block into
-the track. Copy-paste / export then works in stock strudel.cc. Auto-update is a
-later, guarded step — not the first move.
+Implemented as an **explicit Bake** (panel BAKE button + `npm run arc -- --bake`).
+It writes a generated, portable block into the track; copy-paste / export then
+works in stock strudel.cc. Auto-update remains a later, guarded step.
+
+The stable helpers live outside the generated data block. Removing only the
+`@conduct` block leaves `arc()` = 0.5 and `arcMul()` = 1, so filters keep their
+default values and nothing throws.
 
 Decisions:
 
@@ -363,17 +370,29 @@ const arc = (name) => arrange(...CONDUCT[name].map(([bars, v]) => [bars, pure(v)
 Mapping example (a multiplier, not an absolute value):
 
 ```js
-const A = arc('activation')
-$: s('saw').cut(1200).mul(A.range(0.6, 2.2))
+$: s('saw').cut(pure(1200).mul(arcMul('activation', 0.25)))
+// or, with a slider base:
+$: s('saw').cut(keys.lead.cut.mul(arcMul('activation', 0.5)))
 ```
+
+`arcMul` is the multiplier form; do not chain `.mul()` after a control
+(`.cut(1200).mul(...)` warns “Can't do arithmetic on control pattern”). Put the
+multiplier inside the control argument.
 
 Why this shape:
 
 - **Pros:** portable to stock strudel.cc; editable/diffable; no runtime
-  dependency; the strip and the music can share one `CONDUCT` block.
+  dependency; the strip and the music can share one `CONDUCT` block; removing
+  the data block is safe (neutral multipliers).
 - **Cons:** generated code noise; needs marker discipline; the curve freezes at
   bake time; in LOOP the baked curve still walks the whole form unless gated by
   `songGate`; baking is only meaningful for tracks with a real form.
+
+**Conflict with AUTOMATION:** default is **stack**, not merge —
+`base × autoAt(path) × arcMul(name, depth)`, clamped. Keep `AUTOMATION` sparse
+and the arc separate. Merging `AUTOMATION` + arc into one lane is opt-in, with
+curve simplification (≈16–32 points) and a saved result; runtime-only merging is
+not portable and is not part of this path.
 
 ## 10. Session record (2026-12)
 
@@ -391,5 +410,9 @@ Shipped in this session:
   loops, not just the canvases. Idle CPU went from ~97 % busy to ~97 % idle and
   the Tensions toggle from ~400+ ms to ~25–85 ms in the headless profile.
 - Runtime A/I variable: **none**. The curves are static analysis (SVG/JSON).
-  To modulate `cut` today, bake a `CONDUCT` block (section 9); a panel-injected
-  `ARC` signal remains an optional experiment.
+- Bake (explicit): `POST /api/arc/bake` + panel BAKE button + `--bake [--write]`.
+  It strips the `@conduct` block before analysis (baseline), hashes only the
+  musical source, and inserts stable helpers + `CONDUCT` (idempotent; second
+  Bake says “already up to date”). Removing the data block leaves neutral
+  multipliers.
+- A panel-injected live `ARC` signal remains an optional experiment.

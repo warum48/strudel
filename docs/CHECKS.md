@@ -171,12 +171,16 @@ npm run arc -- tracks/darkwave/02-neon-requiem-v3.js
 npm run arc -- tracks/external/night-cartel-fsharp-minor-v4.js --beats
 npm run arc -- tracks/... --from 32 --to 56 --every 2 --json
 npm run arc -- tracks/... --svg /tmp/arc.svg
+npm run arc -- tracks/... --bake          # print helpers + CONDUCT block
+npm run arc -- tracks/... --bake --write  # insert/replace them in the file
 ```
 
 - `--beats` — four quarter-note buckets per bar (density / energy / brightness);
 - `--json` — machine-readable rows and phases;
 - `--svg [path|-]` — dark SVG with section bands, A/I lines and phase markers
   (default `$TMPDIR/arc-<track>.svg`);
+- `--bake [--write]` — portable `CONDUCT` + stable helpers (`arc`, `arcMul`);
+  requires `TIMELINE`, strips the old block for the baseline, stable hash;
 - `--raw-vols` — real slider volumes instead of `loudVolumes` (many tracks start
   silent, so the default flattens volumes to make the arrangement shape visible);
 - `--from/--to/--every` — window and table thinning; `--smooth` — phase window.

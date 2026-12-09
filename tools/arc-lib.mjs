@@ -317,3 +317,128 @@ export function buildArcSvg({
   out.push('</svg>');
   return out.join('\n');
 }
+
+// ── Bake helpers ─────────────────────────────────────────────────
+// A generated CONDUCT block is data; the helpers that read it are stable and
+// live outside it, so removing the block leaves the track working (neutral
+// multiplier) instead of throwing.
+
+const RE_CONDUCT_BEGIN = /^[ \t]*\/\/[ \t]*@conduct begin[^\n]*$/m;
+const RE_CONDUCT_END = /^[ \t]*\/\/[ \t]*@conduct end[^\n]*$/m;
+const RE_HELPERS_BEGIN = /^[ \t]*\/\/[ \t]*@arc helpers begin[^\n]*$/m;
+const RE_HELPERS_END = /^[ \t]*\/\/[ \t]*@arc helpers end[^\n]*$/m;
+
+export function hashText(text) {
+  let h = 2166136261 >>> 0;
+  for (let i = 0; i < text.length; i++) {
+    h ^= text.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return (h >>> 0).toString(16).padStart(8, '0');
+}
+
+function blockRange(src, beginRe, endRe) {
+  const b = beginRe.exec(src);
+  if (!b) return null;
+  const tail = src.slice(b.index);
+  const e = endRe.exec(tail);
+  if (!e) return null;
+  return { start: b.index, end: b.index + e.index + e[0].length };
+}
+
+// Remove only the CONDUCT data block; the helpers stay, so the track evaluates
+// with arc() = 0.5 (arcMul() = 1) while we measure the baseline arrangement.
+export function stripConductBlock(src) {
+  const r = blockRange(src, RE_CONDUCT_BEGIN, RE_CONDUCT_END);
+  if (!r) return src;
+  let out = src.slice(0, r.start) + src.slice(r.end);
+  out = out.replace(/\n{3,}/g, '\n\n');
+  return out;
+}
+
+export function stripArcHelpers(src) {
+  const r = blockRange(src, RE_HELPERS_BEGIN, RE_HELPERS_END);
+  if (!r) return src;
+  let out = src.slice(0, r.start) + src.slice(r.end);
+  return out.replace(/\n{3,}/g, '\n\n');
+}
+
+// Hash of the musical source only: no generated CONDUCT/helpers, blank-line
+// differences ignored. Stable across re-bakes.
+export function arcSourceHash(src) {
+  const body = stripArcHelpers(stripConductBlock(src))
+    .replace(/\r\n/g, '\n')
+    .replace(/\n{2,}/g, '\n')
+    .trim();
+  return hashText(body);
+}
+
+const fmtNum = (v) => {
+  const n = Number(v);
+  return Number.isFinite(n) ? Math.max(0, Math.min(1, n)).toFixed(3).replace(/\.?0+$/, '') : '0.5';
+};
+
+function formatPairs(pairs) {
+  const rows = [];
+  for (let i = 0; i < pairs.length; i += 8) rows.push('    ' + pairs.slice(i, i + 8).join(', ') + ',');
+  return `[\n${rows.join('\n')}\n  ]`;
+}
+
+export function formatConductBlock(rows, hash = '00000000') {
+  const act = rows.map((r) => `[1, ${fmtNum(r.A)}]`);
+  const inst = rows.map((r) => `[1, ${fmtNum(r.I)}]`);
+  return `// @conduct begin (generated v1, src=${hash})
+const CONDUCT = {
+  activation: ${formatPairs(act)},
+  instability: ${formatPairs(inst)},
+}
+// @conduct end`;
+}
+
+export const ARC_HELPERS = `// @arc helpers begin (stable)
+const _arcVal = (v) => { const n = Number(v); return Number.isFinite(n) ? Math.max(0, Math.min(1, n)) : 0.5 }
+const arc = (name) => {
+  const pts = (typeof CONDUCT !== 'undefined' && CONDUCT[name]) || []
+  const ok = Array.isArray(pts) ? pts.filter((p) => Array.isArray(p) && Number(p[0]) > 0) : []
+  return ok.length ? arrange(...ok.map(([bars, v]) => [bars, pure(_arcVal(v))])) : pure(0.5)
+}
+// multiplier: cut(pure(1200).mul(arcMul('activation', .25)))
+const arcMul = (name, depth = 1) => arc(name).fmap((v) => 1 + (v - 0.5) * 2 * depth)
+// @arc helpers end`;
+
+function insertBeforeLanes(src, text) {
+  const m = /^[ \t]*\$:/m.exec(src);
+  const pos = m ? m.index : src.length;
+  const before = src.slice(0, pos);
+  const after = src.slice(pos);
+  const lead = before && !before.endsWith('\n') ? '\n' : '';
+  return `${before}${lead}${text}${after ? '\n\n' : '\n'}${after}`;
+}
+
+// Idempotent: existing helper/CONDUCT blocks are replaced in place; missing
+// ones are inserted before the first `$:` lane (or at the end).
+export function upsertArcCode(src, conductBlock) {
+  let out = src;
+  const conduct = blockRange(out, RE_CONDUCT_BEGIN, RE_CONDUCT_END);
+  if (conduct) {
+    out = out.slice(0, conduct.start) + conductBlock + out.slice(conduct.end);
+  }
+  const helpers = blockRange(out, RE_HELPERS_BEGIN, RE_HELPERS_END);
+  if (helpers) {
+    out = out.slice(0, helpers.start) + ARC_HELPERS + out.slice(helpers.end);
+  }
+
+  const hasConduct = !!blockRange(out, RE_CONDUCT_BEGIN, RE_CONDUCT_END);
+  const hasHelpers = !!blockRange(out, RE_HELPERS_BEGIN, RE_HELPERS_END);
+  if (!hasConduct && !hasHelpers) return insertBeforeLanes(out, `${ARC_HELPERS}\n\n${conductBlock}`);
+
+  if (!hasHelpers) {
+    const c = blockRange(out, RE_CONDUCT_BEGIN, RE_CONDUCT_END);
+    out = out.slice(0, c.start) + ARC_HELPERS + '\n\n' + out.slice(c.start);
+  }
+  if (!hasConduct) {
+    const h = blockRange(out, RE_HELPERS_BEGIN, RE_HELPERS_END);
+    out = out.slice(0, h.end) + '\n\n' + conductBlock + out.slice(h.end);
+  }
+  return out;
+}

@@ -1193,16 +1193,24 @@ async function loadArc(p) {
     const r = await fetch('/api/arc?file=' + encodeURIComponent(p), { cache: 'no-store' });
     if (req !== arcRequest) return;
     if (r.status === 204 || !r.ok) throw new Error('no arc');
+    const timeline = r.headers.get('x-arc-timeline');
+    const bakeable = r.headers.get('x-arc-bake');
     const svg = await r.text();
     if (req !== arcRequest) return;
     if (!svg.trim().startsWith('<svg')) throw new Error('bad arc');
     body.innerHTML = svg;
     strip.dataset.loaded = '1';
+    strip.dataset.timeline = timeline === '1' ? '1' : '0';
+    const bake = $('arcBake');
+    if (bake) bake.hidden = strip.dataset.timeline !== '1' || bakeable === '0';
     syncArcVisibility();
   } catch {
     if (req !== arcRequest) return;
     strip.dataset.loaded = '';
+    strip.dataset.timeline = '';
     body.innerHTML = '';
+    const bake = $('arcBake');
+    if (bake) bake.hidden = true;
     syncArcVisibility();
   }
 }
@@ -3911,6 +3919,38 @@ $('root').addEventListener(
 );
 
 // ── mobile header menu + copy-code button ────────────────────────
+function bindArcBake() {
+  const btn = $('arcBake');
+  if (!btn) return;
+  btn.addEventListener('click', async (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (!mirror || !track || track.startsWith('untitled')) return;
+    btn.disabled = true;
+    setStatus('baking arc…');
+    try {
+      const res = await fetch('/api/arc/bake', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ file: track, code: editorCode() }),
+      });
+      if (!res.ok) throw new Error((await res.text()) || String(res.status));
+      const data = await res.json();
+      if (data.changed) {
+        mirror.editor.dispatch({ changes: { from: 0, to: mirror.editor.state.doc.length, insert: data.code } });
+        updateEditedFlag();
+        setStatus(`arc baked (${data.bars} bars) — Ctrl+Enter to apply`);
+      } else {
+        setStatus('arc already up to date');
+      }
+    } catch (err) {
+      setStatus('arc bake: ' + (err?.message || 'failed'), true);
+    } finally {
+      btn.disabled = false;
+    }
+  });
+}
+
 function bindVizToggle() {
   const cb = $('vizToggle');
   if (!cb) return;
@@ -4069,6 +4109,7 @@ initSavedTracks(studioBridge);
 initShare(studioBridge);
 bindPadKeys();
 bindVizToggle();
+bindArcBake();
 bindRoundKnobs();
 bindGrainVizToggle();
 bindFlyoutBar();

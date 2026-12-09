@@ -28,6 +28,11 @@ import {
   sectionAverages,
   spark,
   buildArcSvg,
+  stripConductBlock,
+  arcSourceHash,
+  formatConductBlock,
+  upsertArcCode,
+  ARC_HELPERS,
   W_ACT,
   W_INST,
 } from './arc-lib.mjs';
@@ -55,7 +60,7 @@ const fmt = (x, n = 2) => Number(x).toFixed(n);
 // Loading @strudel/core prints a banner (and sometimes a window warning) at
 // import time. Silence console around the dynamic imports so --json is clean;
 // restore it before the track itself runs.
-async function load(file, rawVols) {
+async function loadSource(original, filename, rawVols) {
   const saved = { log: console.log, warn: console.warn, error: console.error };
   console.log = console.warn = console.error = () => {};
   let core, mini, tonal;
@@ -72,7 +77,6 @@ async function load(file, rawVols) {
     console.error = saved.error;
   }
   mini.miniAllStrings();
-  const original = fs.readFileSync(file, 'utf8');
   const src = rawVols ? original : loudVolumes(original);
   const { code, labels } = wrapLabeled(src);
   const pats = [];
@@ -90,8 +94,12 @@ async function load(file, rawVols) {
     console,
   };
   vm.createContext(ctx);
-  vm.runInContext(code, ctx, { filename: path.basename(file) });
+  vm.runInContext(code, ctx, { filename });
   return { original, pats, labels };
+}
+
+async function load(file, rawVols) {
+  return loadSource(fs.readFileSync(file, 'utf8'), path.basename(file), rawVols);
 }
 
 // One bar of symbolic features. Frame-accurate onsets come from queryArc; the
@@ -288,6 +296,8 @@ function parseArgs(argv) {
     json: has('--json'),
     svg: svgIdx >= 0,
     svgPath,
+    bake: has('--bake'),
+    write: has('--write'),
     rawVols: has('--raw-vols'),
     from: numArg('--from', 0),
     to: numArg('--to', Infinity),
@@ -300,7 +310,7 @@ function parseArgs(argv) {
 async function main() {
   const opts = parseArgs(process.argv.slice(2));
   if (!opts.file) {
-    console.error('usage: npm run arc -- <track.js> [--beats] [--json] [--svg [path|-]] [--raw-vols]');
+    console.error('usage: npm run arc -- <track.js> [--beats] [--json] [--svg [path|-]] [--bake [--write]] [--raw-vols]');
     console.error('       [--from N] [--to N] [--bars N] [--every N] [--smooth N]');
     process.exit(1);
   }
@@ -309,17 +319,38 @@ async function main() {
     process.exit(1);
   }
 
-  const { original, pats, labels } = await load(opts.file, opts.rawVols);
+  const fileSource = fs.readFileSync(opts.file, 'utf8');
+  const baseline = stripConductBlock(fileSource);
+  const { original, pats, labels } = await loadSource(baseline, path.basename(opts.file), opts.rawVols);
   if (!pats.length) {
     console.error('в треке нет ни одной дорожки ($:)');
     process.exit(1);
   }
   const { sections, total: tlTotal } = parseTimeline(original);
+  if (opts.bake && !sections.length) {
+    console.error('bake needs a TIMELINE (loop tracks are not baked by default)');
+    process.exit(1);
+  }
   const total = tlTotal || opts.bars || 64;
   const rows = buildRows(pats, sections, total);
   const phases = detectPhases(rows, { smoothWindow: opts.smooth });
   const from = Math.max(0, opts.from);
   const to = Math.min(total - 1, Number.isFinite(opts.to) ? opts.to : total - 1);
+
+  if (opts.bake) {
+    const block = formatConductBlock(rows, arcSourceHash(baseline));
+    if (opts.write) {
+      const next = upsertArcCode(fileSource, block);
+      fs.writeFileSync(opts.file, next);
+      console.log(`BAKED ${opts.file}  (${total} bars, ${pats.length} lanes)`);
+    } else {
+      console.log('// paste before the first $: lane, or rerun with --write');
+      console.log(ARC_HELPERS);
+      console.log('');
+      console.log(block);
+    }
+    return;
+  }
 
   if (opts.json) {
     console.log(
@@ -437,7 +468,7 @@ async function main() {
   }
 }
 
-export { load, readBar, buildRows, beatRow, main };
+export { load, loadSource, readBar, buildRows, beatRow, main };
 
 const isDirect = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
 if (isDirect) {

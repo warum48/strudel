@@ -5,8 +5,8 @@ import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { load as loadTrackEngine, buildRows } from './arc.mjs';
-import { parseTimeline, buildArcSvg, detectPhases } from './arc-lib.mjs';
+import { loadSource, buildRows } from './arc.mjs';
+import { parseTimeline, buildArcSvg, detectPhases, stripConductBlock, arcSourceHash, formatConductBlock, upsertArcCode } from './arc-lib.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 // HOST/PORT для контейнера на VPS: там панель должна слушать 0.0.0.0.
@@ -32,9 +32,10 @@ const arcCache = new Map();
 async function arcSvgFor(abs) {
   const st = fs.statSync(abs);
   const hit = arcCache.get(abs);
-  if (hit && hit.mtimeMs === st.mtimeMs && hit.size === st.size) return hit.svg;
-  const { original, pats } = await loadTrackEngine(abs, false);
-  if (!pats.length) return '';
+  if (hit && hit.mtimeMs === st.mtimeMs && hit.size === st.size) return hit;
+  const baseline = stripConductBlock(fs.readFileSync(abs, 'utf8'));
+  const { original, pats } = await loadSource(baseline, path.basename(abs), false);
+  if (!pats.length) return { svg: '', timeline: false };
   const { sections, total } = parseTimeline(original);
   // Tracks without TIMELINE still get a curve: analyze a fixed window instead
   // of hiding the strip entirely.
@@ -53,8 +54,26 @@ async function arcSvgFor(abs) {
     height: 170,
     compact: true,
   });
-  arcCache.set(abs, { mtimeMs: st.mtimeMs, size: st.size, svg });
-  return svg;
+  const out = { mtimeMs: st.mtimeMs, size: st.size, svg, timeline: sections.length > 0 };
+  arcCache.set(abs, out);
+  return out;
+}
+
+function readJson(req) {
+  return new Promise((resolve, reject) => {
+    let body = '';
+    req.on('data', (chunk) => {
+      body += chunk;
+      if (body.length > 2_000_000) {
+        reject(new Error('body too large'));
+        req.destroy();
+      }
+    });
+    req.on('end', () => {
+      try { resolve(JSON.parse(body || '{}')); } catch (e) { reject(e); }
+    });
+    req.on('error', reject);
+  });
 }
 
 const server = http.createServer(async (req, res) => {
@@ -154,17 +173,59 @@ const server = http.createServer(async (req, res) => {
         res.writeHead(404, { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store' }).end('no track');
         return;
       }
-      const svg = await arcSvgFor(abs);
-      if (!svg) {
+      const arc = await arcSvgFor(abs);
+      if (!arc.svg) {
         res.writeHead(204, { 'cache-control': 'no-store' }).end();
         return;
       }
-      res.writeHead(200, { 'content-type': 'image/svg+xml; charset=utf-8', 'cache-control': 'no-store' });
-      res.end(svg);
+      res.writeHead(200, {
+        'content-type': 'image/svg+xml; charset=utf-8',
+        'cache-control': 'no-store',
+        'x-arc-timeline': arc.timeline ? '1' : '0',
+        'x-arc-bake': isLocal ? '1' : '0',
+      });
+      res.end(arc.svg);
     } catch (e) {
       res.writeHead(500, { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store' }).end('arc failed: ' + e.message);
     }
     return;
+  }
+
+  // Bake A/I into a portable, marked CONDUCT block. The request carries the
+  // current editor code, so unsaved edits are included. Local panel only.
+  if (url === '/api/arc/bake' && req.method === 'POST') {
+    if (!isLocal) {
+      res.writeHead(403, { 'cache-control': 'no-store' }).end('local only');
+      return;
+    }
+    try {
+      const data = await readJson(req);
+      const relTrack = String(data.file || '').replace(/^\/+/, '');
+      const abs = path.resolve(root, relTrack);
+      const tracksRoot = path.join(root, 'tracks');
+      if (!abs.startsWith(tracksRoot + path.sep) || !abs.endsWith('.js') || !fs.existsSync(abs)) {
+        res.writeHead(400, { 'cache-control': 'no-store' }).end('no track');
+        return;
+      }
+      const code = String(data.code || '');
+      const baseline = stripConductBlock(code);
+      const { original, pats } = await loadSource(baseline, path.basename(abs), false);
+      const { sections, total } = parseTimeline(original);
+      if (!sections.length) {
+        res.writeHead(400, { 'cache-control': 'no-store' }).end('bake needs a TIMELINE');
+        return;
+      }
+      const rows = buildRows(pats, sections, total);
+      const hash = arcSourceHash(baseline);
+      const block = formatConductBlock(rows, hash);
+      const next = upsertArcCode(code, block);
+      res.writeHead(200, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' });
+      res.end(JSON.stringify({ code: next, hash, bars: total, lanes: pats.length, changed: next !== code }));
+      return;
+    } catch (e) {
+      res.writeHead(500, { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store' }).end('bake failed: ' + e.message);
+      return;
+    }
   }
 
   let rel = url === '/' ? '/web/index.html' : url;
