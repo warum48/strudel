@@ -1,8 +1,8 @@
 // ══════════════════════════════════════════════════════════════════
 //  EXPERIMENTAL 02 · COMPLEX BASS — SHOWCASE · Strudel · 160 BPM
 //
-//  Витрина тембров, а не песня. 10 басов из 01-complex-bass идут
-//  строго по одному, по 8 тактов каждый, и повторяются по кругу:
+//  A timbre showcase, not a song. The 10 basses from 01-complex-bass play
+//  strictly one at a time, 8 bars each, looping:
 //
 //    WT1 dbass       → FM1 sine
 //    WT2 distorted   → FM2 sawtooth
@@ -10,19 +10,19 @@
 //    WT4 raw         → FM4 triangle
 //    WT5 bitreduced  → FM5 sine
 //
-//  Басовая линия берётся из 12 риффов исходного трека: переключатель
-//  `riff` листает паттерны (не тембры). Внутри секции звучит ровно один
-//  голос: остальные гасятся гейтом и filter(audible), поэтому движок не
-//  строит их осцилляторы и процессор не захлёбывается даже на слабой машине.
+//  The bass line comes from the source track's 12 riffs: the `riff` switch
+//  cycles patterns (not timbres). Only one voice sounds inside a section:
+//  the rest are gated out and dropped by filter(audible), so the engine never
+//  builds their oscillators and the CPU stays light even on a weak machine.
 //
-//  Транспорт: LOOP крутит WT1, SONG идёт по TIMELINE, HOLD замораживает
-//  секцию под holdBar (клик по секции таймлайна — и она лупится по кругу).
+//  Transport: LOOP loops WT1, SONG follows TIMELINE, HOLD freezes the section
+//  under holdBar (click a timeline section and it loops that voice).
 //
-//  Бочка — как в исходном (hardcore kick + sub) и с сайдчейном на orbit 7:
-//  она дакает бас, поэтому с ней слышно, как бас держит низ. При muteKick
-//  пропадает и дакинг — это нормально.
+//  Kick — same as the source (hardcore kick + sub) with sidechain on orbit 7:
+//  it ducks the bass, so the low end is audible against it. Muting the kick
+//  via muteKick also removes the ducking — expected.
 //
-//  Низ: D1/F1/G1/A1/C2/D2.
+//  Low end: D1/F1/G1/A1/C2/D2.
 //  @roots d d d d d d d d
 // ══════════════════════════════════════════════════════════════════
 
@@ -30,7 +30,7 @@ const BPM = 160
 setcpm(BPM / 4)
 
 // ══════════════════════════════════════════════════════════════════
-//  ШИРИНА СЛАЙДЕРОВ + СИНХРОНИЗАЦИЯ
+//  SLIDER WIDTH + SYNC
 // ══════════════════════════════════════════════════════════════════
 const SLIDER_PX = 180
 if (typeof document !== 'undefined' && !document.getElementById('slider-w')) {
@@ -78,7 +78,7 @@ const verb = slider(0.3, 0, 1, 0.01)
 const verbSize = slider(12, 1, 20, 0.5)
 
 // ══════════════════════════════════════════════════════════════════
-//  СЭМПЛЫ / ИНСТРУМЕНТЫ
+//  SAMPLES / INSTRUMENTS
 // ══════════════════════════════════════════════════════════════════
 if (typeof samples === 'function') {
   samples('bubo:waveforms')
@@ -340,8 +340,8 @@ const audible = (hap) => {
 const unmuted = (m) => m.fmap((v) => (v ? 0 : 1))
 
 // ══════════════════════════════════════════════════════════════════
-//  ТАЙМЛАЙН / ТРАНСПОРТ · LOOP → SONG → HOLD
-//  HOLD замораживает секцию под holdBar и крутит её по кругу.
+//  TIMELINE / TRANSPORT · LOOP → SONG → HOLD
+//  HOLD freezes the section under holdBar and loops it.
 // ══════════════════════════════════════════════════════════════════
 const TIMELINE = [
   { bars: 8, name: 'WT1', values: { voice: 0 } },
@@ -388,12 +388,12 @@ const tlOr = (key, loopLevel = pure(1)) => {
   return base.add(sectionValue(key).mul(holdGate))
 }
 
-// LOOP крутит WT1; SONG идёт по TIMELINE; HOLD — секция под holdBar.
+// LOOP loops WT1; SONG follows TIMELINE; HOLD freezes the holdBar section.
 const voiceAuto = tlOr('voice', pure(0))
 const solo = (i) => voiceAuto.fmap((v) => (Math.round(v) === i ? 1 : 0))
 
 // ══════════════════════════════════════════════════════════════════
-//  ПАРНЫЕ LFO — управляющие осцилляторы, не звук
+//  PAIRED LFOs — control oscillators, not audio
 // ══════════════════════════════════════════════════════════════════
 const lfo1 = sine.range(0, 1).fast(lfo.lfo1.rate)
 const lfo2 = sine.range(0, 1).fast(lfo.lfo2.rate)
@@ -402,7 +402,7 @@ const lfo4 = sine.range(0, 1).fast(lfo.lfo4.rate)
 const lfo5 = sine.range(0, 1).fast(lfo.lfo5.rate)
 
 // ══════════════════════════════════════════════════════════════════
-//  12 БАСОВЫХ РИФФОВ — переключаются кнопкой `riff`
+//  12 BASS RIFFS — switched by the `riff` button
 // ══════════════════════════════════════════════════════════════════
 const phrase = (bars) => m('<' + bars.join(' ') + '>')
 
@@ -542,12 +542,12 @@ const RIFF = riff.pick([R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12])
 const ACCENT = m('1 .7 1 .8 1 .6 1 .7 1 .8 1 .6 1 .7')
 
 // ══════════════════════════════════════════════════════════════════
-//  БОЧКА — 4/4, как в исходном, дакает orbit 7
+//  KICK — 4/4 as in the source, ducks orbit 7
 // ══════════════════════════════════════════════════════════════════
 const kickPat = m('x ~ ~ ~ x ~ ~ ~ x ~ ~ ~ x ~ ~ ~')
 
 // ══════════════════════════════════════════════════════════════════
-//  10 ОСЦИЛЛЯТОРОВ · ПО ОДНОМУ НА СЕКЦИЮ
+//  10 OSCILLATORS · ONE PER SECTION
 // ══════════════════════════════════════════════════════════════════
 const WT1 = note(RIFF).fast(wt.wt1.pace.fmap((p) => p / 16))
   .add(note(wt.wt1.oct.mul(12))).s('wt_dbass')
@@ -720,12 +720,12 @@ const FM5 = note(RIFF).fast(fm.fm5.pace.fmap((p) => p / 16))
   .filter(audible)
 
 // ══════════════════════════════════════════════════════════════════
-//  ВИТРИНА · 10 голосов, но звучит только выбранный секцией
+//  SHOWCASE · 10 voices, but only the section's voice sounds
 // ══════════════════════════════════════════════════════════════════
 $: stack(WT1, FM1, WT2, FM2, WT3, FM3, WT4, FM4, WT5, FM5)
 
 // ══════════════════════════════════════════════════════════════════
-//  БОЧКА / САБ — играют во всех секциях и дакают бас через orbit 7
+//  KICK / SUB — play in every section and duck the bass on orbit 7
 // ══════════════════════════════════════════════════════════════════
 $: s('bd')
   .struct(kickPat)

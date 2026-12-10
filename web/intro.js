@@ -214,6 +214,7 @@ const TRACK_GROUPS = {
     {
       label: "Experimental Sketches",
       tracks: [
+        { path: "/tracks/experimental/02-complex-bass-showcase.js" },
         { path: "/tracks/synthesis/01-fm-sine.js" },
         { path: "/tracks/techno/24-saw-partials-ramp.js" },
         { path: "/tracks/hip-hop/04-black-ice-v4.js" },
