@@ -109,7 +109,9 @@ serialized as standard mini-notation inside the existing strings.
   `N changed` counter, `draft restored` on reopen, and a close confirmation.
   Verified: toggle → draft stored; reload → `ab4` restored, 1 bar dirty;
   Apply → draft removed and 0 dirty.
-- ⬜ Note preview on click/drag.
+- ✅ Note preview: a `preview` checkbox (localStorage preference) plays a short
+  triangle reference tone on placement/drag, using the studio AudioContext or a
+  lazy local one.
 - ⬜ Playhead highlight and auto-follow across bar pages.
 - ⬜ Top horizontal scrollbar / minimap; zoom/fit (cell 6–24px).
 - ⬜ Revert bar/phrase action (dirty markers exist).

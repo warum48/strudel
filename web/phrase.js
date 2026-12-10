@@ -49,6 +49,10 @@ let phClipboard = null;
 let phUndoStack = [];
 let phRedoStack = [];
 let phDrag = null;
+let phPreviewOn = true;
+let phLastPreview = 0;
+let phPreviewAc = null;
+try { phPreviewOn = localStorage.getItem('strudex:phrasePreview') !== '0'; } catch {}
 let phKey = '';
 let phAnchor = null;
 let phViewBase = 48; // lowest MIDI note of the visible three-octave window
@@ -391,6 +395,36 @@ function phViewShift(dir) {
   phRenderGrid();
 }
 
+function phPreviewNote(midi) {
+  if (!phPreviewOn || !Number.isFinite(midi)) return;
+  const now = performance.now();
+  if (now - phLastPreview < 50) return;
+  phLastPreview = now;
+  let ac = null;
+  try { ac = window.getAudioContext?.() || null; } catch {}
+  if (!ac) {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    if (!phPreviewAc) phPreviewAc = new AC();
+    ac = phPreviewAc;
+  }
+  if (!ac || ac.state === 'closed') return;
+  if (ac.state === 'suspended') {
+    try { ac.resume?.().catch?.(() => {}); } catch {}
+  }
+  const t = ac.currentTime;
+  const osc = ac.createOscillator();
+  const gain = ac.createGain();
+  osc.type = 'triangle';
+  osc.frequency.value = 440 * Math.pow(2, (midi - 69) / 12);
+  gain.gain.setValueAtTime(0.0001, t);
+  gain.gain.exponentialRampToValueAtTime(0.07, t + 0.006);
+  gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.14);
+  osc.connect(gain).connect(ac.destination);
+  osc.start(t);
+  osc.stop(t + 0.16);
+}
+
 function phToggleStep(barIndex, step, midi) {
   const bar = phWorkingBars[barIndex];
   if (!bar || step >= bar.length) return;
@@ -400,6 +434,7 @@ function phToggleStep(barIndex, step, midi) {
   phActiveBar = barIndex;
   phPushUndo();
   phSetStepValue(barIndex, step, placing ? phMidiLabel(midi) : '~');
+  if (placing) phPreviewNote(midi);
   phSaveWorking();
   phSaveDraft();
   phSetStatus('unsaved — Apply to code');
@@ -414,6 +449,7 @@ function phDragApply(barIndex, step, midi) {
   const value = phDrag.mode === 'erase' ? '~' : phMidiLabel(midi);
   if (phSetStepValue(barIndex, step, value)) {
     phDrag.changed = true;
+    if (phDrag.mode !== 'erase') phPreviewNote(midi);
     phSetStatus('unsaved — Apply to code');
   }
 }
@@ -748,6 +784,7 @@ function ensurePhrasePop() {
     <div class="ph-head">
       <label>phrase <select id="phName"></select></label>
       <label>steps <select id="phSteps"><option value="auto" selected>auto</option><option value="4">4</option><option value="8">8</option><option value="12">12</option><option value="16">16</option></select></label>
+      <label class="ph-prev"><input type="checkbox" id="phPreview" /> preview</label>
       <span class="ph-pages" id="phPages" hidden>
         <button type="button" id="phBarsPrev" title="previous bars">‹</button>
         <span id="phBarsLabel"></span>
@@ -777,6 +814,14 @@ function ensurePhrasePop() {
       <button type="button" id="phClose">Close</button>
     </div>`;
   document.body.appendChild(el);
+  const previewBox = $('phPreview');
+  if (previewBox) {
+    previewBox.checked = phPreviewOn;
+    previewBox.addEventListener('change', () => {
+      phPreviewOn = previewBox.checked;
+      try { localStorage.setItem('strudex:phrasePreview', phPreviewOn ? '1' : '0'); } catch {}
+    });
+  }
   $('phBody').addEventListener('click', (e) => {
     const head = e.target.closest?.('.ph-barhead');
     if (head) {

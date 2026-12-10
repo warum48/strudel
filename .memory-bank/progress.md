@@ -308,6 +308,9 @@
   restore shows `draft restored`; closing with changes confirms and keeps the
   draft; Apply removes it. Verified toggle → draft → reload restore (ab4) →
   Apply clears draft/markers. Next: note preview/playhead.
+- 2026-12-11: P2.3a shipped. `preview` checkbox (persisted) plays a short
+  triangle reference tone on placement/drag via the studio AudioContext (or a
+  lazy local one, throttled). Next: playhead/auto-follow.
 
 
 

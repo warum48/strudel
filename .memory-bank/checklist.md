@@ -8,7 +8,8 @@
   - ✅ P1.2 bar window/pages (4 bars, prev/next)
   - ✅ P2.1 drag-paint, bar select, clear/copy/paste/dup, in-memory undo/redo
   - ✅ P2.2 dirty-bar markers, "N changed", localStorage drafts, close warning
-  - ⬜ P2.3 note preview, playhead + auto-follow, top scroll/minimap, zoom
+  - ✅ P2.3a note preview (short reference tone, toggle persisted)
+  - ⬜ P2.3b playhead + auto-follow, top scroll/minimap, zoom
   - ⬜ P2.4 select search/groups + unsupported reason
   - ⬜ P3 durations, short notes (<1 step) and micro-grid offsets (deferred
     until after P0–P2; recorded in the plan)
