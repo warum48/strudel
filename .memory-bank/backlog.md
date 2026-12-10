@@ -2,6 +2,21 @@
 
 ## Ideas
 
+### I-003 — Arrange migration — make native `arrange` the arrangement [HIGH, PROPOSED, 2026-12-11]
+
+**Why:** `TIMELINE` is a value/gate layer, not an arrangement; it duplicates
+the form, keeps phrase phase global and evaluates all lanes. Full analysis:
+`notes/2026-12-11_arrange-vs-timeline.md`.
+
+**Target:** native `arrange` as the single structure + a small derived section
+metadata/values map for live panel controls; panel seek/HOLD support. Do not
+maintain two full arrangements; migrate incrementally, don't rewrite working
+tracks without a reason.
+
+**Open questions:** values map shape (per section/instrument), HOLD seek-loop
+vs scheduler-level loop, `AUTOMATION` section anchors and Tensions/BAKE with
+arrange, read-only import vs editable sections.
+
 
 ### I-001 — Floating windows — drag + resize for panel popups [MED, NEW, 2026-11-28]
 

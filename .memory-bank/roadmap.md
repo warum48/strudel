@@ -42,3 +42,4 @@
 - A second Khmer character (mahori / arak / boxing standalone).
 - A documented sample-pack inventory for offline checks.
 - Panel: floating windows (drag + resize for phrase/section popups) — backlog I-001.
+- Arrange-first arrangement backend — backlog I-003 + `notes/2026-12-11_arrange-vs-timeline.md`; likely migration for new structural work.

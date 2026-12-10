@@ -40,6 +40,11 @@ Root causes:
 Make the editor safe for long phrases (16 bars) and for note durations /
 off-grid starts, without changing the track format.
 
+Backend note (2026-12-11): the editor is independent of `TIMELINE` vs native
+`arrange`; only the playhead/auto-follow depends on how the phrase is
+instantiated. Finish P2.4 and P3 now; defer the playhead until the arrangement
+migration decision or implement an isolated audition.
+
 Keep `phrase([...])` / `solos([...])` string arrays as the source of truth.
 `m()` already supports `@` weights, so durations and subdivisions can be
 serialized as standard mini-notation inside the existing strings.
