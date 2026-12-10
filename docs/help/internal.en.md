@@ -1,0 +1,178 @@
+---
+title: STRUDEX · Internal help
+---
+
+::: note
+For source users, AI and friends who run the repository locally. The official
+browser-only help is [`/web/help.html`](/web/help.html).
+:::
+
+## Run
+
+```bash
+npm install
+npm run web                 # http://127.0.0.1:8080/
+```
+
+Put a track in `tracks/<genre>/<name>.js`, pick it in the top-left dropdown,
+press PLAY, then Ctrl/Cmd+Enter. The server is a plain static server and
+exposes `/api/tracks`, so any `.js` under `tracks/` appears in the dropdown.
+
+Local reference scripts, if present, live in the git-ignored `refs/strudel/`
+directory and appear below a “REFS” delimiter in the dropdown.
+
+## Track contract
+
+A track gets the full UI from its source:
+
+1. `const instruments = { ... }` — the mixer/tone tree.
+2. Top-level `slider(...)` calls — global knobs and switches.
+3. `const UI = { ... }` — transport, hold bar and switch labels (recommended;
+   legacy `@switches` / `@scenes` / `@mutes` markers still work as a fallback).
+4. Optional `const TIMELINE = [...]` — the arrangement view.
+5. Optional `const AUTOMATION = [...]` — native parameter curves.
+
+### Instruments
+
+Groups are keys at two spaces, instruments at four, parameters at six. Every
+parameter must be on its own line; each instrument needs `name` and `vol`.
+
+```js
+const instruments = {
+  drums: {
+    name: 'Drums',
+    kick: {
+      name: 'Kick',
+      vol: slider(0.4, 0, 1, 0.01),
+      cut: slider(180, 50, 4000, 10),
+      decay: slider(0.3, 0.05, 1, 0.01),
+    },
+  },
+  low: {
+    name: 'Low',
+    bass: {
+      name: 'Bass',
+      vol: slider(0.5, 0, 1, 0.01),
+      cut: slider(80, 40, 220, 1),
+    },
+  },
+}
+const { drums, low } = instruments
+```
+
+Wire every parameter into sound; otherwise the knob is dead:
+
+```js
+$: s('bd')
+  .gain(drums.kick.vol)
+  .lpf(drums.kick.cut)
+  .decay(drums.kick.decay)
+```
+
+`vol` becomes the mixer volume and the Mute/Solo target; other parameters go to
+the Tone column. Instruments that slice a sample (`begin`/`end`, `striate`,
+`slice`, `chop`) get a waveform/slice panel. Shared-sample lanes should carry
+`.label('group.inst')` so the lamps and panels match the right instrument.
+
+### Sliders and switches
+
+```js
+const verb = slider(0.4, 0, 1, 0.01)   // global knob
+```
+
+The first argument must be a numeric literal. A top-level slider with `min: 0`
+and `step: 1` is a switch. Declare labels in `UI`:
+
+```js
+const UI = {
+  transport: { name: 'play', labels: ['loop', 'song', 'hold'] },
+  holdBar: 'holdBar',
+  switches: {
+    mode: ['boom', 'break', 'half', 'roll'],
+    harmony: ['quartal', 'ninth'],
+  },
+}
+const mode = slider(0, 0, 3, 1)
+const harmony = slider(0, 0, 1, 1)
+```
+
+Values are indices; use `mode.pick([...])` or gate with `fmap`.
+
+### Timeline and automation
+
+Sections are contiguous and measured in `bars`; `at` is derived. `values` are
+multipliers or switch values. Edits in the section inspector are written to the
+literal immediately — there is no APPLY button; Ctrl/Cmd+Enter re-evaluates.
+A plain `arrange(...)` track is imported read-only: add `const TIMELINE` to make
+the timeline editable.
+
+```js
+const TIMELINE = [
+  { bars: 8,  name: 'INTRO', values: { kick: 1, bass: 0, pad: 1 } },
+  { bars: 16, name: 'DROP',  values: { kick: 1, bass: 1, pad: 1 } },
+  { bars: 8,  name: 'OUTRO', values: { kick: 0, bass: 0, pad: 1 } },
+]
+```
+
+See `docs/PANEL.md` for the full TIMELINE/AUTOMATION model, section inspector,
+Tensions strip and BAKE.
+
+### Transport in code
+
+```js
+const TOTAL = TIMELINE.reduce((n, s) => n + s.bars, 0)
+const play = slider(1, 0, 2, 1)        // 0 LOOP · 1 SONG · 2 HOLD
+const holdBar = slider(0, 0, TOTAL - 1, 1)
+```
+
+`tlCurve(key)` builds the section curve; `tlOr(key, loopLevel)` mixes LOOP,
+SONG and HOLD. See `docs/PANEL.md`.
+
+### Samples
+
+```js
+if (typeof samples === 'function') {
+  samples({ bd: ['bd/11_bd_mot4i.wav'] }, 'https://cdn.jsdelivr.net/gh/tidalcycles/uzu-drumkit@main/')
+  samples({ quote: ['samples/de-quote/kafka.wav'] }, './')
+}
+```
+
+Prefer jsDelivr or local files over `raw.githubusercontent.com` (503s look like
+“samples do not load”).
+
+<!-- include: _shared/transport.md -->
+
+<!-- include: _shared/timeline.md -->
+
+## Mini-notation and safety rules
+
+Any mini-notation string must go through `m(...)` — `note(m('e2 e2 f2 g2'))`,
+`n(m('3 4 5'))`, `s(m('bd*4'))`. In stock strudel.cc only double-quoted strings
+are auto-wrapped; single quotes stay plain strings and fail. Use single quotes
+inside `m`: `m('...')`, never `m("...")`.
+
+Every cutoff slider's lower bound is 50 (bass may go to 40). A disabled layer
+must not play: gate at the pattern level and `.filter(audible)`.
+
+Full rules: `docs/rules.en.md`, `docs/pitfalls.en.md`, `docs/PANEL.md`,
+`docs/TIMELINE-MIGRATION.md`, `docs/ARRANGE-PARSER.md`.
+
+## Checks
+
+```bash
+npm run verify  -- tracks/<style>/<file>.js
+npm run arc     -- tracks/<style>/<file>.js
+npm run cpu     -- tracks/<style>/<file>.js
+npm run gains   -- tracks/<style>/<file>.js
+npm run levels  -- tracks/<style>/<file>.js <bar>
+npm run tension -- tracks/<style>/<file>.js
+npm run doubles -- tracks/<style>/<file>.js
+```
+
+`verify` and `arc` must exit 0 before delivery. The others are diagnostics, not
+style judges.
+
+## AI in the same tab
+
+See `docs/agent-browser.en.md` for the relay/extension setup, the
+`window.strudex` API and security caveats.

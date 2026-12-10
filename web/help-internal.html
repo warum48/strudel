@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="robots" content="noindex" />
+<!-- Generated from docs/help/internal.en.md; run npm run build:help after editing. -->
+
+<link rel="icon" type="image/svg+xml" href="/web/favicon.svg" />
+<title>STRUDEX · Internal help</title>
+<style>
+  :root {
+    --bg: #0d0f0c; --panel: #151814; --line: #262b22; --text: #e8e8e8;
+    --dim: #7d8776; --accent: #b3d80d; --warn: #e3f07a;
+    --code: #11140f;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--text); }
+  body {
+    font: 14px/1.6 ui-monospace, SFMono-Regular, Menlo, monospace;
+    padding: 28px 20px 80px;
+  }
+  .wrap { max-width: 920px; margin: 0 auto; }
+  header {
+    display: flex; align-items: center; gap: 14px;
+    padding-bottom: 18px; border-bottom: 1px solid var(--line); margin-bottom: 26px;
+  }
+  h1 { margin: 0; font-size: 15px; letter-spacing: 0.14em; text-transform: uppercase; }
+  h2 { font-size: 14px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); margin: 34px 0 10px; }
+  h3 { font-size: 13px; margin: 22px 0 8px; color: var(--text); }
+  p, li { color: #cfd4c8; }
+  a { color: var(--accent); }
+  code { background: var(--code); border: 1px solid var(--line); border-radius: 3px; padding: 1px 5px; }
+  pre { background: var(--code); border: 1px solid var(--line); border-radius: 4px; padding: 12px 14px; overflow: auto; }
+  pre code { border: 0; padding: 0; background: none; }
+  .btn {
+    display: inline-block; color: var(--text); background: #1d211a; border: 1px solid var(--line);
+    border-radius: 3px; padding: 7px 14px; text-decoration: none; white-space: nowrap;
+  }
+  .btn:hover { border-color: #3a4234; }
+  .spacer { flex: 1; }
+  .lead { font-size: 15px; color: #e2e7da; }
+  .note { border-left: 2px solid var(--accent); padding: 6px 12px; background: #121610; margin: 14px 0; }
+  .warn { border-left: 2px solid var(--warn); padding: 6px 12px; background: #151408; margin: 14px 0; }
+  table { border-collapse: collapse; width: 100%; margin: 10px 0; }
+  th, td { text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); padding: 7px 10px; }
+  th { color: var(--dim); font-weight: 600; font-size: 12px; letter-spacing: 0.06em; text-transform: uppercase; }
+  .footer { margin-top: 50px; padding-top: 18px; border-top: 1px solid var(--line); display: flex; }
+  .dim { color: var(--dim); }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <h1>STRUDEX · Internal help</h1>
+  <span class="spacer"></span>
+  <a class="btn" href="/">← Back to home</a>
+</header>
+
+<div class="note"><p>For source users, AI and friends who run the repository locally. The official browser-only help is <a href="/web/help.html"><code>/web/help.html</code></a>.</p></div>
+<h2>Run</h2>
+<pre><code>npm install
+npm run web                 # http://127.0.0.1:8080/</code></pre>
+<p>Put a track in <code>tracks/&lt;genre&gt;/&lt;name&gt;.js</code>, pick it in the top-left dropdown, press PLAY, then Ctrl/Cmd+Enter. The server is a plain static server and exposes <code>/api/tracks</code>, so any <code>.js</code> under <code>tracks/</code> appears in the dropdown.</p>
+<p>Local reference scripts, if present, live in the git-ignored <code>refs/strudel/</code> directory and appear below a “REFS” delimiter in the dropdown.</p>
+<h2>Track contract</h2>
+<p>A track gets the full UI from its source:</p>
+<ol><li><code>const instruments = { ... }</code> — the mixer/tone tree.</li><li>Top-level <code>slider(...)</code> calls — global knobs and switches.</li><li><code>const UI = { ... }</code> — transport, hold bar and switch labels (recommended; legacy <code>@switches</code> / <code>@scenes</code> / <code>@mutes</code> markers still work as a fallback).</li><li>Optional <code>const TIMELINE = [...]</code> — the arrangement view.</li><li>Optional <code>const AUTOMATION = [...]</code> — native parameter curves.</li></ol>
+<h3>Instruments</h3>
+<p>Groups are keys at two spaces, instruments at four, parameters at six. Every parameter must be on its own line; each instrument needs <code>name</code> and <code>vol</code>.</p>
+<pre><code>const instruments = {
+  drums: {
+    name: 'Drums',
+    kick: {
+      name: 'Kick',
+      vol: slider(0.4, 0, 1, 0.01),
+      cut: slider(180, 50, 4000, 10),
+      decay: slider(0.3, 0.05, 1, 0.01),
+    },
+  },
+  low: {
+    name: 'Low',
+    bass: {
+      name: 'Bass',
+      vol: slider(0.5, 0, 1, 0.01),
+      cut: slider(80, 40, 220, 1),
+    },
+  },
+}
+const { drums, low } = instruments</code></pre>
+<p>Wire every parameter into sound; otherwise the knob is dead:</p>
+<pre><code>$: s('bd')
+  .gain(drums.kick.vol)
+  .lpf(drums.kick.cut)
+  .decay(drums.kick.decay)</code></pre>
+<p><code>vol</code> becomes the mixer volume and the Mute/Solo target; other parameters go to the Tone column. Instruments that slice a sample (<code>begin</code>/<code>end</code>, <code>striate</code>, <code>slice</code>, <code>chop</code>) get a waveform/slice panel. Shared-sample lanes should carry <code>.label('group.inst')</code> so the lamps and panels match the right instrument.</p>
+<h3>Sliders and switches</h3>
+<pre><code>const verb = slider(0.4, 0, 1, 0.01)   // global knob</code></pre>
+<p>The first argument must be a numeric literal. A top-level slider with <code>min: 0</code> and <code>step: 1</code> is a switch. Declare labels in <code>UI</code>:</p>
+<pre><code>const UI = {
+  transport: { name: 'play', labels: ['loop', 'song', 'hold'] },
+  holdBar: 'holdBar',
+  switches: {
+    mode: ['boom', 'break', 'half', 'roll'],
+    harmony: ['quartal', 'ninth'],
+  },
+}
+const mode = slider(0, 0, 3, 1)
+const harmony = slider(0, 0, 1, 1)</code></pre>
+<p>Values are indices; use <code>mode.pick([...])</code> or gate with <code>fmap</code>.</p>
+<h3>Timeline and automation</h3>
+<p>Sections are contiguous and measured in <code>bars</code>; <code>at</code> is derived. <code>values</code> are multipliers or switch values. Edits in the section inspector are written to the literal immediately — there is no APPLY button; Ctrl/Cmd+Enter re-evaluates. A plain <code>arrange(...)</code> track is imported read-only: add <code>const TIMELINE</code> to make the timeline editable.</p>
+<pre><code>const TIMELINE = [
+  { bars: 8,  name: 'INTRO', values: { kick: 1, bass: 0, pad: 1 } },
+  { bars: 16, name: 'DROP',  values: { kick: 1, bass: 1, pad: 1 } },
+  { bars: 8,  name: 'OUTRO', values: { kick: 0, bass: 0, pad: 1 } },
+]</code></pre>
+<p>See <code>docs/PANEL.md</code> for the full TIMELINE/AUTOMATION model, section inspector, Tensions strip and BAKE.</p>
+<h3>Transport in code</h3>
+<pre><code>const TOTAL = TIMELINE.reduce((n, s) =&gt; n + s.bars, 0)
+const play = slider(1, 0, 2, 1)        // 0 LOOP · 1 SONG · 2 HOLD
+const holdBar = slider(0, 0, TOTAL - 1, 1)</code></pre>
+<p><code>tlCurve(key)</code> builds the section curve; <code>tlOr(key, loopLevel)</code> mixes LOOP, SONG and HOLD. See <code>docs/PANEL.md</code>.</p>
+<h3>Samples</h3>
+<pre><code>if (typeof samples === 'function') {
+  samples({ bd: ['bd/11_bd_mot4i.wav'] }, 'https://cdn.jsdelivr.net/gh/tidalcycles/uzu-drumkit@main/')
+  samples({ quote: ['samples/de-quote/kafka.wav'] }, './')
+}</code></pre>
+<p>Prefer jsDelivr or local files over <code>raw.githubusercontent.com</code> (503s look like “samples do not load”).</p>
+<h2>Playing a track</h2>
+<p>Press <strong>▶</strong> in the timeline header to start, <strong>■</strong> to stop. <code>Ctrl/Cmd+Enter</code> runs the current code; <code>Ctrl+.</code> stops it. The status line in the header shows the number of controls and whether the track is playing.</p>
+<p>The transport can offer three states, depending on the track:</p>
+<table><tr><th>State</th><th>What it does</th></tr><tr><td>LOOP</td><td>Plays the loop values and ignores the timeline.</td></tr><tr><td>SONG</td><td>Follows the arrangement section by section.</td></tr><tr><td>HOLD</td><td>Freezes the section under the hold bar and loops it.</td></tr></table>
+<p>In HOLD, click a timeline section to move the hold point there. The playhead follows the song in SONG and stays inside the held section in HOLD. Tracks without a timeline simply loop.</p>
+<h2>Timeline and automation</h2>
+<p>The timeline shows the arrangement as contiguous sections. Click the ruler or an empty spot to seek; click a section block to select it and open its details. Section edits are applied immediately — press <code>Ctrl/Cmd+Enter</code> to hear the result.</p>
+<p>An imported track may show a read-only timeline: you can still seek and follow the playhead, but the sections cannot be edited.</p>
+<p>Under the timeline, <strong>AUTOMATION</strong> lists the parameter curves that the track itself defines. The panel draws the curves and the live playhead; the movement is part of the music, not a separate control you need to run.</p>
+<p><strong>Tensions</strong> is an optional analysis strip: two curves (activation and instability) across the song, with the section bands. It is informational and does not change the sound.</p>
+<h2>Mini-notation and safety rules</h2>
+<p>Any mini-notation string must go through <code>m(...)</code> — <code>note(m('e2 e2 f2 g2'))</code>, <code>n(m('3 4 5'))</code>, <code>s(m('bd*4'))</code>. In stock strudel.cc only double-quoted strings are auto-wrapped; single quotes stay plain strings and fail. Use single quotes inside <code>m</code>: <code>m('...')</code>, never <code>m("...")</code>.</p>
+<p>Every cutoff slider's lower bound is 50 (bass may go to 40). A disabled layer must not play: gate at the pattern level and <code>.filter(audible)</code>.</p>
+<p>Full rules: <code>docs/rules.en.md</code>, <code>docs/pitfalls.en.md</code>, <code>docs/PANEL.md</code>, <code>docs/TIMELINE-MIGRATION.md</code>, <code>docs/ARRANGE-PARSER.md</code>.</p>
+<h2>Checks</h2>
+<pre><code>npm run verify  -- tracks/&lt;style&gt;/&lt;file&gt;.js
+npm run arc     -- tracks/&lt;style&gt;/&lt;file&gt;.js
+npm run cpu     -- tracks/&lt;style&gt;/&lt;file&gt;.js
+npm run gains   -- tracks/&lt;style&gt;/&lt;file&gt;.js
+npm run levels  -- tracks/&lt;style&gt;/&lt;file&gt;.js &lt;bar&gt;
+npm run tension -- tracks/&lt;style&gt;/&lt;file&gt;.js
+npm run doubles -- tracks/&lt;style&gt;/&lt;file&gt;.js</code></pre>
+<p><code>verify</code> and <code>arc</code> must exit 0 before delivery. The others are diagnostics, not style judges.</p>
+<h2>AI in the same tab</h2>
+<p>See <code>docs/agent-browser.en.md</code> for the relay/extension setup, the <code>window.strudex</code> API and security caveats.</p>
+
+<div class="footer">
+  <a class="btn" href="/">← Back to home</a>
+  <span class="spacer"></span>
+  <a class="btn" href="https://strudel.cc/" target="_blank" rel="noreferrer">Strudel ↗</a>
+</div>
+
+</div>
+</body>
+</html>
