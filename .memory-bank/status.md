@@ -28,9 +28,10 @@ architecture. Do not rewrite dnb/02, breakcore/01, or idm/01 — new work = new 
   `tracks/dubstep/dubstep_140-v2.js` (originals untouched). Decisions: pure `arrange`, per-control
   AUTOMATION lanes (acid vol), lane `off` → neutral 1, live section knobs
   dropped, HOLD/seek deferred. Lane off/step and panel toggles are done; pilot
-  sources `bigbeat/04-acid-breaks-v5.js` and `dubstep_140-v2.js` exist with the
-  helpers. Next: structural `arrange` rewrite of the pilots. Phrase editor is
-  paused; P3b is backlog I-004.
+  sources exist. `bigbeat/04-acid-breaks-v5.js` is structurally migrated to
+  `scene(values)` + `arrange` (verify/arc 0; imported timeline 15 sections;
+  acid vol is a step lane). Next: A/B listen, then dubstep v2 (nested `sec`
+  content). Phrase editor is paused; P3b is backlog I-004.
 
 ### 📋 Next
 - Tune by ear: breakcore/02 kick + pad, techno/17-v2 growl/Moog, idm/01 grain/bass/acid,

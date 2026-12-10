@@ -9,8 +9,10 @@
   - ✅ step/hold point interpolation + panel button
   - ✅ pilot sources: `bigbeat/04-acid-breaks-v5.js` + `dubstep_140-v2.js`
     (helpers honor off/step; originals untouched)
-  - ⬜ structural arrange rewrite: bigbeat v5 (acid vol → automation lane)
-  - ⬜ structural arrange rewrite: dubstep v2
+  - ✅ structural arrange rewrite: bigbeat v5 (15 scenes, absolute automation,
+    acid vol step lane; verify/arc 0)
+  - ⬜ A/B listen bigbeat v5 vs v4
+  - ⬜ structural arrange rewrite: dubstep v2 (nested `sec` content)
   - ⬜ A/B sound + verify/arc/cpu/gains/levels; no TIMELINE left
 
 ## Paused

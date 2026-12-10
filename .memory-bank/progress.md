@@ -336,6 +336,11 @@
   `bigbeat/04-acid-breaks-v5.js` and `dubstep_140-v2.js` created; helpers honor
   off→1 and step→hold. Dubstep v2 bare mini strings wrapped in `m()` so
   `verify` passes. Structural arrange rewrite next.
+- 2026-12-11: bigbeat v5 migrated to native arrange. 15 explicit
+  `scene(values)` consts + one `$: arrange(...)`; removed TIMELINE/tlCurve/
+  tlOr/gateOf; AUTOMATION is absolute; `keys.acid.vol` is a step lane and uses
+  `v.acid > 0` as the section gate. verify/arc 0; panel parses 15 sections and
+  8 automation lanes; 579 lines vs 614 in v4. Next: A/B listen, then dubstep v2.
 
 
 
