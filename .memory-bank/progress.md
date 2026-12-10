@@ -311,6 +311,9 @@
 - 2026-12-11: P2.3a shipped. `preview` checkbox (persisted) plays a short
   triangle reference tone on placement/drag via the studio AudioContext (or a
   lazy local one, throttled). Next: playhead/auto-follow.
+- 2026-12-11: P2.4a shipped. `scanPhrases` records the first unsupported
+  reason (`bar N: mini-notation accents` / `bar N: non-note token "x"`);
+  the select option title and the popup message show it. Tests 6/6.
 
 
 

@@ -115,8 +115,9 @@ serialized as standard mini-notation inside the existing strings.
 - ⬜ Playhead highlight and auto-follow across bar pages.
 - ⬜ Top horizontal scrollbar / minimap; zoom/fit (cell 6–24px).
 - ⬜ Revert bar/phrase action (dirty markers exist).
+- ✅ Unsupported reason: `bar N: mini-notation accents` or
+  `bar N: non-note token "x"` in the select tooltip and the popup message.
 - ⬜ Select: bars/steps per option, search; group "Other" or infer from lanes.
-- ⬜ Unsupported reason (`bar 5: [`, `bar 2: *`) in the hint.
 
 ### P3 — durations, short notes and micro-grid (deferred)
 

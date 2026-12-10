@@ -337,6 +337,7 @@ function phRebuildSelect() {
       const o = document.createElement('option');
       o.value = p.name;
       o.textContent = p.unsupported ? `${p.name} (unsupported)` : p.name;
+      o.title = p.unsupported ? p.reason || 'unsupported' : '';
       o.disabled = p.unsupported;
       og.appendChild(o);
     }
@@ -582,7 +583,13 @@ function phRenderGrid() {
     if (octWrap) octWrap.hidden = true;
     const pages = $('phPages');
     if (pages) pages.hidden = true;
-    body.innerHTML = '<div class="ph-empty">this phrase uses mini-notation accents (* / , &lt;…&gt;) or non-note tokens — piano editing is off for it</div>';
+    body.innerHTML = '';
+    const empty = document.createElement('div');
+    empty.className = 'ph-empty';
+    empty.textContent = phSel.reason
+      ? `piano editing is off — ${phSel.reason}`
+      : 'this phrase uses mini-notation accents or non-note tokens — piano editing is off for it';
+    body.appendChild(empty);
     $('phApply').disabled = true;
     $('phHint').textContent = phSel.name;
     return;

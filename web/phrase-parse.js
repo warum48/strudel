@@ -93,6 +93,13 @@ function stringLiterals(src, from, to) {
   return out;
 }
 
+function barReason(text) {
+  const { inner } = unwrapBar(text);
+  if (PH_ACCENT.test(inner) || inner.includes('[') || inner.includes(']')) return 'mini-notation accents';
+  const bad = inner.split(/\s+/).find((t) => t && t !== '~' && noteMidi(t) === null);
+  return bad ? `non-note token "${bad}"` : 'unsupported bar';
+}
+
 export function scanPhrases(src) {
   const list = [];
   const re = /const\s+([A-Za-z_$][\w$]*)\s*=\s*(phrase|solos)\s*\(\s*\[/g;
@@ -105,6 +112,9 @@ export function scanPhrases(src) {
     if (!strings.length) continue;
     const bars = strings.map((s) => s.value.trim());
     const tokens = bars.map(barTokens);
+    const reason = bars
+      .map((b, i) => (tokens[i] === null ? `bar ${i + 1}: ${barReason(b)}` : null))
+      .find(Boolean) || '';
     list.push({
       name: m[1],
       kind: m[2],
@@ -112,6 +122,7 @@ export function scanPhrases(src) {
       strings,
       tokens,
       unsupported: tokens.some((t) => t === null),
+      reason,
     });
   }
   return list;

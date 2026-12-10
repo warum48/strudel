@@ -291,7 +291,8 @@ const SOLO_A = solos([ 'c4 ~ ~ c4 …', … ])
   playing track picks the new riff up immediately. The editor works on plain
   whitespace-separated bars; one optional outer `[ … ]` per bar is accepted and
   preserved. Inner brackets or other mini-notation accents (`* / , <…>`) and
-  non-note tokens make the phrase `(unsupported)` and read-only.
+  non-note tokens make the phrase `(unsupported)` and read-only; the select
+  tooltip and the popup name the first offending bar/token.
 
 ### Groove editor (drum grid)
 

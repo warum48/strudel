@@ -26,7 +26,8 @@ architecture. Do not rewrite dnb/02, breakcore/01, or idm/01 — new work = new 
 - Phrase editor v2 (`plans/phrase-editor.md`): P0 + P1 + P2.1 + P2.2 + P2.3a
   done. 16-bar phrases render as 4 pages, steps preserved, drag-paint/bar
   tools/undo, dirty markers + localStorage drafts + close warning, and a
-  preview tone on placement. Next: playhead/auto-follow, then select search.
+  preview tone on placement, and unsupported reasons in the select tooltip /
+  popup. Next: playhead/auto-follow, then select search.
   P3 (note lengths, short notes, micro-grid) is recorded and deferred until
   after P0–P2.
 

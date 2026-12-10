@@ -41,15 +41,19 @@ test('scanner finds phrase and solos constants', () => {
     const A = phrase(['[a2 ~ c3]', '[d3 ~ ~]'])
     const B = solos(['c4 ~ ~ c4', 'd4 ~ ~ ~'])
     const C = phrase(['[a2 [c3 d3]]'])
+    const D = phrase(['[a2 bd c3]'])
   `;
   const list = scanPhrases(src);
-  assert.deepEqual(list.map((p) => p.name), ['A', 'B', 'C']);
-  assert.deepEqual(list.map((p) => p.kind), ['phrase', 'solos', 'phrase']);
-  assert.deepEqual(list.map((p) => p.bars.length), [2, 2, 1]);
+  assert.deepEqual(list.map((p) => p.name), ['A', 'B', 'C', 'D']);
+  assert.deepEqual(list.map((p) => p.kind), ['phrase', 'solos', 'phrase', 'phrase']);
+  assert.deepEqual(list.map((p) => p.bars.length), [2, 2, 1, 1]);
   assert.equal(list[0].unsupported, false);
   assert.deepEqual(list[0].tokens, [['a2', '~', 'c3'], ['d3', '~', '~']]);
   assert.equal(list[1].unsupported, false);
   assert.equal(list[2].unsupported, true);
+  assert.match(list[2].reason, /^bar 1: mini-notation accents$/);
+  assert.equal(list[3].unsupported, true);
+  assert.match(list[3].reason, /^bar 1: non-note token "bd"$/);
 });
 
 test('resample keeps a full-length grid and moves hits between resolutions', () => {
