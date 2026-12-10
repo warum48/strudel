@@ -104,11 +104,15 @@ serialized as standard mini-notation inside the existing strings.
   clear/copy/paste/dup, in-memory undo/redo with buttons + Ctrl/Cmd+Z.
   Verified in the browser: drag across 3 cells paints them, undo/redo restores,
   clear/undo restores the bar, keyboard undo works.
+- ✅ Draft persistence in `localStorage` (`strudex:phraseDrafts` keyed by
+  track + phrase, invalidated by the phrase source), dirty-bar dots +
+  `N changed` counter, `draft restored` on reopen, and a close confirmation.
+  Verified: toggle → draft stored; reload → `ab4` restored, 1 bar dirty;
+  Apply → draft removed and 0 dirty.
 - ⬜ Note preview on click/drag.
 - ⬜ Playhead highlight and auto-follow across bar pages.
 - ⬜ Top horizontal scrollbar / minimap; zoom/fit (cell 6–24px).
-- ⬜ Dirty-bar markers, "changed N bars", revert bar/phrase.
-- ⬜ Draft persistence (localStorage keyed by track + phrase) and close warning.
+- ⬜ Revert bar/phrase action (dirty markers exist).
 - ⬜ Select: bars/steps per option, search; group "Other" or infer from lanes.
 - ⬜ Unsupported reason (`bar 5: [`, `bar 2: *`) in the hint.
 

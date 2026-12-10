@@ -1110,6 +1110,7 @@
   #phrasePop .ph-bartools button { padding: 3px 7px; font-size: 9px; line-height: 1.2; text-transform: uppercase; letter-spacing: 0.04em; }
   #phrasePop .ph-bartools button:disabled { opacity: 0.35; cursor: default; }
   #phrasePop #phBarSelLabel { min-width: 44px; font-size: 10px; }
+  #phrasePop #phDirtyCount { color: var(--warn); font-size: 10px; }
   #phrasePop .ph-hint { flex: 1 1 100%; color: var(--dim); font-size: 10px; }
   #phrasePop .ph-body {
     flex: 1; min-height: 0; overflow: auto;
@@ -1130,6 +1131,8 @@
     position: sticky; top: 0; z-index: 2;
   }
   #phrasePop th.ph-barhead.sel { background: #2a3024; color: var(--accent); }
+  #phrasePop th.ph-barhead.dirty { color: #ffb46a; }
+  #phrasePop th.ph-barhead.dirty::after { content: '•'; margin-left: 3px; }
   #phrasePop th.ph-barhead:first-of-type { border-left: 1px solid #1d211a; }
   #phrasePop th.ph-step {
     width: var(--ph-cell, 24px); min-width: var(--ph-cell, 24px); height: var(--ph-cell, 24px); padding: 0;

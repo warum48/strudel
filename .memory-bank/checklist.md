@@ -7,8 +7,7 @@
   - ✅ P1.1 event delegation + in-place cell updates
   - ✅ P1.2 bar window/pages (4 bars, prev/next)
   - ✅ P2.1 drag-paint, bar select, clear/copy/paste/dup, in-memory undo/redo
-  - ⬜ P2.2 dirty-bar markers, "changed N bars", drafts in localStorage,
-    close warning
+  - ✅ P2.2 dirty-bar markers, "N changed", localStorage drafts, close warning
   - ⬜ P2.3 note preview, playhead + auto-follow, top scroll/minimap, zoom
   - ⬜ P2.4 select search/groups + unsupported reason
   - ⬜ P3 durations, short notes (<1 step) and micro-grid offsets (deferred

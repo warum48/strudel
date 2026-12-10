@@ -303,6 +303,11 @@
   + Ctrl/Cmd+Z, Shift for redo). Verified in the browser: drag across 3 cells,
   undo/redo, clear+undo, keyboard undo. Next: dirty markers + localStorage
   drafts, then note preview/playhead.
+- 2026-12-11: P2.2 shipped. Dirty dots per bar + `N changed` counter; drafts in
+  `strudex:phraseDrafts` keyed by track+phrase, invalidated by phrase source;
+  restore shows `draft restored`; closing with changes confirms and keeps the
+  draft; Apply removes it. Verified toggle → draft → reload restore (ab4) →
+  Apply clears draft/markers. Next: note preview/playhead.
 
 
 

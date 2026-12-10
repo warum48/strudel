@@ -268,8 +268,11 @@ const SOLO_A = solos([ 'c4 ~ ~ c4 …', … ])
   to draw (start on an empty cell) or erase (start on a filled one). Click a
   bar header to select it; **clear / copy / paste / dup** act on that bar.
   **undo / redo** (or Ctrl/Cmd+Z, Shift+Ctrl/Cmd+Z) cover the working copy and
-  reset on phrase/grid change and Apply. Undo history is in-memory; drafts are
-  not saved yet.
+  reset on phrase/grid change and Apply. Changed bars get a dot and the
+  `N changed` counter in the bar tools. The working copy is saved as a draft in
+  `localStorage` per track + phrase and restored when you reopen the editor
+  (status `draft restored`); closing with changes asks for confirmation and
+  keeps the draft. Apply removes the draft and writes the code.
 - **Grid** — always three octaves (36 semitones), so the popup height does not
   jump when the phrase changes. Width is the priority: cells are sized to fit
   the editor width (never below 14px) and the leftover width goes to the key

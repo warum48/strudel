@@ -14,6 +14,7 @@ import {
   resampleForGrid,
 } from '/web/phrase-parse.js';
 let getMirror = () => null;
+let getTrack = () => '';
 let onStatus = () => {};
 
 // ── PHRASE EDITOR: piano-roll for note phrases ──────────────────
@@ -31,6 +32,7 @@ const PH_GROUP_DEFS = [
 const PH_GROUP_OTHER = { id: 'other', title: 'Other' };
 const PH_BLACK = new Set([1, 3, 6, 8, 10]);
 const PH_STORE_KEY = 'strudex:phraseSel';
+const PH_DRAFT_KEY = 'strudex:phraseDrafts';
 const PH_VIEW_SPAN = 36; // three octaves are always visible
 const PH_CELL_MIN = 14; // width-fit floor — past this the body scrolls
 const PH_KEY_MIN = 30; // key column floor; leftover width goes to the keys
@@ -77,6 +79,90 @@ function phSaveWorking() {
   if (phKey) phEdits.set(phKey, phWorkingBars.map((b) => b.slice()));
 }
 
+function phSourceKey() {
+  return phSel ? phSel.bars.join('\u0000') : '';
+}
+
+function phDirtyBars() {
+  if (!phSel) return [];
+  const out = [];
+  for (let i = 0; i < phSel.bars.length; i++) {
+    const orig = phSel.tokens[i] || [];
+    const cur = phWorkingBars[i] || [];
+    if (orig.length !== cur.length || orig.some((t, j) => t !== cur[j])) out.push(i);
+  }
+  return out;
+}
+
+function phTrackKey() {
+  try {
+    return getTrack() || 'untitled';
+  } catch {
+    return 'untitled';
+  }
+}
+
+function phReadDraftStore() {
+  try {
+    return JSON.parse(localStorage.getItem(PH_DRAFT_KEY) || '{}') || {};
+  } catch {
+    return {};
+  }
+}
+
+function phWriteDraftStore(store) {
+  try {
+    localStorage.setItem(PH_DRAFT_KEY, JSON.stringify(store));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function phReadDraft(name) {
+  if (!phSel) return null;
+  const store = phReadDraftStore();
+  const draft = store[phTrackKey()]?.[name];
+  if (!draft || !Array.isArray(draft.bars) || !Array.isArray(draft.steps)) return null;
+  if (draft.source !== phSourceKey()) return null;
+  if (draft.bars.length !== phSel.bars.length || draft.steps.length !== phSel.bars.length) return null;
+  if (draft.bars.some((b, i) => !Array.isArray(b) || b.length !== draft.steps[i])) return null;
+  const grid = draft.grid === 'auto' ? 'auto' : Number(draft.grid);
+  if (grid !== 'auto' && !(grid > 0)) return null;
+  return { ...draft, grid };
+}
+
+function phSaveDraft() {
+  if (!phSel) return true;
+  const track = phTrackKey();
+  const store = phReadDraftStore();
+  if (!store[track]) store[track] = {};
+  const dirty = phDirtyBars();
+  if (!dirty.length) {
+    delete store[track][phSel.name];
+  } else {
+    store[track][phSel.name] = {
+      grid: phGrid,
+      bars: phWorkingBars.map((b) => b.slice()),
+      steps: phBarSteps.slice(),
+      source: phSourceKey(),
+      at: Date.now(),
+    };
+  }
+  if (!Object.keys(store[track]).length) delete store[track];
+  return phWriteDraftStore(store);
+}
+
+function phRemoveDraft(name = phSel?.name) {
+  if (!name) return;
+  const track = phTrackKey();
+  const store = phReadDraftStore();
+  if (!store[track]?.[name]) return;
+  delete store[track][name];
+  if (!Object.keys(store[track]).length) delete store[track];
+  phWriteDraftStore(store);
+}
+
 function phResetHistory() {
   phUndoStack = [];
   phRedoStack = [];
@@ -98,6 +184,7 @@ function phRestoreSnapshot(snap, label = 'undo') {
   phWorkingBars = snap.bars.map((b) => b.slice());
   phBarSteps = snap.steps.slice();
   phSaveWorking();
+  phSaveDraft();
   phRenderGrid();
   phCenterScroll();
   phSetStatus(`${label} — unsaved`);
@@ -120,11 +207,19 @@ function phRedo() {
 function phUpdateBarTools() {
   const total = phBarCount();
   const active = total ? Math.min(Math.max(0, phActiveBar), total - 1) : 0;
+  const dirty = new Set(phDirtyBars());
   for (const th of document.querySelectorAll('#phBody .ph-barhead')) {
-    th.classList.toggle('sel', Number(th.dataset.bar) === active);
+    const bar = Number(th.dataset.bar);
+    th.classList.toggle('sel', bar === active);
+    th.classList.toggle('dirty', dirty.has(bar));
   }
   const label = $('phBarSelLabel');
   if (label) label.textContent = total ? `bar ${active + 1}` : 'bar —';
+  const count = $('phDirtyCount');
+  if (count) {
+    count.textContent = dirty.size ? `${dirty.size} changed` : '';
+    count.title = dirty.size ? `bars ${[...dirty].map((i) => i + 1).join(', ')}` : '';
+  }
   const set = (id, off) => {
     const el = $(id);
     if (el) el.disabled = !!off;
@@ -185,10 +280,29 @@ function phLoad(name) {
   phSel = phList.find((p) => p.name === name) || phSel;
   if (!phSel) { phWorkingBars = []; phBarSteps = []; phRenderGrid(); return; }
   try { localStorage.setItem(PH_STORE_KEY, phSel.name); } catch {}
-  phGrid = 'auto';
   phWinStart = 0;
   phActiveBar = 0;
   phClipboard = null;
+  const draft = phReadDraft(name);
+  if (draft) {
+    phGrid = draft.grid;
+    phWorkingBars = draft.bars.map((b) => b.slice());
+    phBarSteps = draft.steps.slice();
+    phKey = `${phSel.name}#${phGridKey()}`;
+    phSaveWorking();
+    const draftSel = $('phSteps');
+    if (draftSel) draftSel.value = String(draft.grid);
+    if (phDirtyBars().length) {
+      phResetHistory();
+      if (phSel.name !== prevName) phFitView();
+      phRenderGrid();
+      phCenterScroll();
+      phSetStatus('draft restored — unsaved');
+      return;
+    }
+    phRemoveDraft(name);
+  }
+  phGrid = 'auto';
   const stepsSel = $('phSteps');
   if (stepsSel) stepsSel.value = 'auto';
   phEnsureWorking();
@@ -287,6 +401,7 @@ function phToggleStep(barIndex, step, midi) {
   phPushUndo();
   phSetStepValue(barIndex, step, placing ? phMidiLabel(midi) : '~');
   phSaveWorking();
+  phSaveDraft();
   phSetStatus('unsaved — Apply to code');
   phUpdateBarTools();
 }
@@ -340,6 +455,7 @@ function phPointerUp() {
   phDrag = null;
   if (changed) phSaveWorking();
   else phUndoStack.pop();
+  phSaveDraft();
   phUpdateBarTools();
 }
 
@@ -361,6 +477,7 @@ function phBarClear() {
   phPushUndo();
   phWorkingBars[i] = new Array(phBarSteps[i] || 1).fill('~');
   phSaveWorking();
+  phSaveDraft();
   phRenderGrid();
   phSetStatus('bar cleared — Apply to code');
 }
@@ -379,6 +496,7 @@ function phBarPaste() {
   phPushUndo();
   phWorkingBars[i] = phResample(phClipboard, phBarSteps[i] || 1);
   phSaveWorking();
+  phSaveDraft();
   phRenderGrid();
   phSetStatus(`bar ${i + 1} pasted — Apply to code`);
 }
@@ -390,6 +508,7 @@ function phBarDup() {
   phWorkingBars[i + 1] = phResample(phWorkingBars[i] || [], phBarSteps[i + 1] || 1);
   phActiveBar = i + 1;
   phSaveWorking();
+  phSaveDraft();
   phRenderGrid();
   phSetStatus(`bar ${i + 1} duplicated to ${i + 2} — Apply to code`);
 }
@@ -599,6 +718,7 @@ async function phApply() {
   for (const k of [...phEdits.keys()]) if (k.startsWith(name + '#')) phEdits.delete(k);
   phList = phScanPhrases(getMirror().editor.state.doc.toString());
   phSel = phList.find((p) => p.name === name) || phSel;
+  phRemoveDraft(name);
   phGrid = 'auto';
   phWinStart = 0;
   phActiveBar = 0;
@@ -644,6 +764,7 @@ function ensurePhrasePop() {
       </span>
       <span class="ph-bartools">
         <span id="phBarSelLabel">bar 1</span>
+        <span id="phDirtyCount"></span>
         <button type="button" id="phBarClear" title="clear this bar">clear</button>
         <button type="button" id="phBarCopy" title="copy this bar">copy</button>
         <button type="button" id="phBarPaste" title="paste into this bar">paste</button>
@@ -732,6 +853,7 @@ function ensurePhrasePop() {
       phSetStatus(`re-grid ${n} — Apply to code`);
     }
     phResetHistory();
+    phSaveDraft();
     phRenderGrid();
     phCenterScroll();
   });
@@ -771,6 +893,14 @@ function openPhraseEditor(btn) {
 function closePhraseEditor() {
   const el = $('phrasePop');
   if (!el) return;
+  const dirty = phDirtyBars().length;
+  if (dirty) {
+    const saved = phSaveDraft();
+    const msg = saved
+      ? `Close with ${dirty} changed bar${dirty === 1 ? '' : 's'}? They are kept as a draft.`
+      : `Draft could not be saved. Close and lose ${dirty} changed bar${dirty === 1 ? '' : 's'}?`;
+    if (!window.confirm(msg)) return;
+  }
   phCancelDrag();
   el.classList.remove('open');
   phAnchor?.classList.remove('on');
@@ -792,6 +922,7 @@ function bindPhraseEditor() {
 export function initPhraseEditor(deps = {}) {
   if (typeof deps.getMirror === 'function') getMirror = deps.getMirror;
   if (typeof deps.status === 'function') onStatus = deps.status;
+  if (typeof deps.getTrack === 'function') getTrack = deps.getTrack;
   bindPhraseEditor();
 }
 

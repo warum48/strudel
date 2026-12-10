@@ -4242,7 +4242,11 @@ const sectionValueLabel = (key) => {
 };
 
 if (panelFeature('phraseEditor')) {
-  initPhraseEditor({ getMirror: () => mirror, status: (t, e) => setStatus(t, e) });
+  initPhraseEditor({
+    getMirror: () => mirror,
+    status: (t, e) => setStatus(t, e),
+    getTrack: () => track,
+  });
 }
 if (panelFeature('drumEditor')) {
   initDrumEditor({ getMirror: () => mirror, status: (t, e) => setStatus(t, e) });
