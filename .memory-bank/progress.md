@@ -330,6 +330,12 @@
   `plans/arrange-migration.md` (I-005): pure arrange, per-control AUTOMATION
   lanes, lane `off` → 1, section levels baked/automated, live section knobs
   dropped, HOLD deferred. Pilots: bigbeat/04 + dubstep/140.
+- 2026-12-11: AUTOMATION `off` + `step` implemented (panel scanner/writer,
+  on/off and lin/step buttons, dashed step lane, step-aware live value; toggles
+  don't move points, so section bands stay aligned). Pilot next versions
+  `bigbeat/04-acid-breaks-v5.js` and `dubstep_140-v2.js` created; helpers honor
+  off→1 and step→hold. Dubstep v2 bare mini strings wrapped in `m()` so
+  `verify` passes. Structural arrange rewrite next.
 
 
 

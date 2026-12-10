@@ -136,7 +136,7 @@ const holdBar = slider(0, 0, TOTAL - 1, 1)</code></pre>
 <h2>Timeline and automation</h2>
 <p>The timeline shows the arrangement as contiguous sections. Click the ruler or an empty spot to seek; click a section block to select it and open its details. Section edits are applied immediately — press <code>Ctrl/Cmd+Enter</code> to hear the result.</p>
 <p>An imported track may show a read-only timeline: you can still seek and follow the playhead, but the sections cannot be edited.</p>
-<p>Under the timeline, <strong>AUTOMATION</strong> lists the parameter curves that the track itself defines. The panel draws the curves and the live playhead; the movement is part of the music, not a separate control you need to run.</p>
+<p>Under the timeline, <strong>AUTOMATION</strong> lists the parameter curves that the track itself defines. The panel draws the curves and the live playhead; the movement is part of the music. Each lane has <strong>on/off</strong> and <strong>lin/step</strong>: off makes the automation neutral so the knob is back in control, step holds a value until the next point instead of ramping. These edits are written to the lane and re-run the track.</p>
 <p><strong>Tensions</strong> is an optional analysis strip: two curves (activation and instability) across the song, with the section bands. It is informational and does not change the sound.</p>
 <h2>Mini-notation and safety rules</h2>
 <p>Any mini-notation string must go through <code>m(...)</code> — <code>note(m('e2 e2 f2 g2'))</code>, <code>n(m('3 4 5'))</code>, <code>s(m('bd*4'))</code>. In stock strudel.cc only double-quoted strings are auto-wrapped; single quotes stay plain strings and fail. Use single quotes inside <code>m</code>: <code>m('...')</code>, never <code>m("...")</code>.</p>

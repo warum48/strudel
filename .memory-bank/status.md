@@ -24,11 +24,13 @@ architecture. Do not rewrite dnb/02, breakcore/01, or idm/01 — new work = new 
 
 ### 🔄 In Progress
 - Arrange migration (I-005, `plans/arrange-migration.md`) on branch
-  `arrange-migration`. Pilots: `bigbeat/04-acid-breaks-v4.js` and
-  `tracks/dubstep/dubstep_140.js`. Decisions: pure `arrange`, per-control
+  `arrange-migration`. Pilots: `bigbeat/04-acid-breaks-v5.js` and
+  `tracks/dubstep/dubstep_140-v2.js` (originals untouched). Decisions: pure `arrange`, per-control
   AUTOMATION lanes (acid vol), lane `off` → neutral 1, live section knobs
-  dropped, HOLD/seek deferred. Next: lane-off toggle + step points, then the
-  first pilot. Phrase editor is paused; P3b is backlog I-004.
+  dropped, HOLD/seek deferred. Lane off/step and panel toggles are done; pilot
+  sources `bigbeat/04-acid-breaks-v5.js` and `dubstep_140-v2.js` exist with the
+  helpers. Next: structural `arrange` rewrite of the pilots. Phrase editor is
+  paused; P3b is backlog I-004.
 
 ### 📋 Next
 - Tune by ear: breakcore/02 kick + pad, techno/17-v2 growl/Moog, idm/01 grain/bass/acid,

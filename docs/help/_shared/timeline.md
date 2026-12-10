@@ -10,7 +10,10 @@ the playhead, but the sections cannot be edited.
 
 Under the timeline, **AUTOMATION** lists the parameter curves that the track
 itself defines. The panel draws the curves and the live playhead; the movement
-is part of the music, not a separate control you need to run.
+is part of the music. Each lane has **on/off** and **lin/step**: off makes the
+automation neutral so the knob is back in control, step holds a value until the
+next point instead of ramping. These edits are written to the lane and re-run
+the track.
 
 **Tensions** is an optional analysis strip: two curves (activation and
 instability) across the song, with the section bands. It is informational and

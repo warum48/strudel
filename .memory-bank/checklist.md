@@ -5,10 +5,12 @@
   - ✅ merge feature/tension-arc → main, branch `arrange-migration`
   - ✅ decisions: pure `arrange`, per-control AUTOMATION lanes, lane `off`,
     live section knobs dropped, HOLD deferred
-  - ⬜ AUTOMATION lane `off` flag + panel toggle (neutral 1)
-  - ⬜ step/hold point interpolation for discrete section levels
-  - ⬜ pilot `bigbeat/04-acid-breaks-v4.js` (acid vol → automation lane)
-  - ⬜ pilot `dubstep/dubstep_140.js`
+  - ✅ AUTOMATION lane `off` flag + panel toggle (neutral 1)
+  - ✅ step/hold point interpolation + panel button
+  - ✅ pilot sources: `bigbeat/04-acid-breaks-v5.js` + `dubstep_140-v2.js`
+    (helpers honor off/step; originals untouched)
+  - ⬜ structural arrange rewrite: bigbeat v5 (acid vol → automation lane)
+  - ⬜ structural arrange rewrite: dubstep v2
   - ⬜ A/B sound + verify/arc/cpu/gains/levels; no TIMELINE left
 
 ## Paused

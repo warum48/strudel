@@ -27,6 +27,17 @@ breaking existing `TIMELINE` tracks. A migrated track must sound the same
    never changed them live). Empty/absent section values are not a regression.
 5. **HOLD/seek/imported section editor** for `arrange` is deferred until the
    panel supports parsing boundaries + seek; existing `TIMELINE` tracks keep it.
+
+## Progress
+
+- ✅ AUTOMATION lane metadata: `off`, `step`; panel writes them, draws a dashed
+  step lane, live value uses step-hold; toggles don't move points so section
+  bands stay aligned.
+- ✅ Track helpers in `bigbeat/04-acid-breaks-v5.js` and
+  `dubstep/dubstep_140-v2.js` honor off → 1 and step → hold-until-next-point.
+- ✅ Pilot files created (next versions); originals untouched.
+- ⬜ Structural `arrange` rewrite of the two pilot files.
+- ⬜ A/B and gates.
 6. **Migration is incremental.** Existing tracks stay on `TIMELINE` until
    deliberately migrated; no mass rewrite.
 

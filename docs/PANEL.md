@@ -210,9 +210,9 @@ use `UI` plus `const TIMELINE` / `const AUTOMATION`.
   Removing only the generated data block leaves neutral multipliers, so filters
   still use their defaults. The default conflict rule with AUTOMATION is stack
   (`base × autoAt × arcMul`), not merge.
-- `const AUTOMATION` is a list of `{ path, points }`; the panel shows one lane
-  per path and a live value while SONG/HOLD is running. Points may be absolute
-  or section-relative:
+- `const AUTOMATION` is a list of `{ path, points, off?, step? }`; the panel
+  shows one lane per path and a live value while SONG/HOLD is running. Points
+  may be absolute or section-relative:
   ```js
   points: [[24, 1.4], ['VERSE', 4, 2]]
   ```
@@ -225,9 +225,18 @@ use `UI` plus `const TIMELINE` / `const AUTOMATION`.
   immediately (same as Ctrl/Cmd+Enter). New/edited points are stored as section
   anchors so they follow a section-length change; points outside the form stay
   absolute.
+- Each lane header has **on/off** and **lin/step**. `off: true` makes the
+  automation neutral (`1`) so the knob/base stays in control; the lane still
+  draws but no longer shapes the sound. `step: true` holds a point's value until
+  the next point (staircase) instead of ramping. Both flags live in the lane
+  object, are written by the panel, and re-evaluate the track.
+- Toggling off/step never moves points, so timeline section bands and the
+  automation lane stay aligned; new points still snap to section + offset via
+  the existing anchors.
 
-The panel only renders the data; the sound is produced by the track code
-(`tlCurve` / `tlOr` / `gateOf` / `autoAt`).
+The panel renders and edits lane metadata; the sound is produced by the track
+code (`autoCurve`/`autoAt`). The track helper must treat `off` as `1` and
+`step` as hold-until-next-point for the toggles to affect audio.
 
 ### Plain `arrange(...)` tracks
 

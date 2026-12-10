@@ -1869,6 +1869,8 @@ function scanAutomation(src) {
       return {
         path: a.path,
         absolute: a.absolute === true,
+        off: a.off === true,
+        step: a.step === true,
         points: raw.map((x) => [x.bar, x.value]),
         anchors: raw.map((x) => x.anchor),
       };
@@ -1883,11 +1885,12 @@ function autoLabel(path) {
   return `${inst} · ${param}`;
 }
 
-function autoValue(points, bar) {
+function autoValue(points, bar, step = false) {
   let prev = null;
   for (const [at, v] of points) {
     if (bar < at) {
       if (!prev) return null;
+      if (step) return prev[1];
       const [pa, pv] = prev;
       const t = at === pa ? 0 : (bar - pa) / (at - pa);
       return pv + (v - pv) * t;
@@ -1895,7 +1898,7 @@ function autoValue(points, bar) {
     if (bar === at) return v;
     prev = [at, v];
   }
-  return null;
+  return prev ? prev[1] : null;
 }
 
 function restoreAutomation() {
@@ -1914,12 +1917,12 @@ function applyAutomation(bar) {
   updateAutoPlayhead(at);
   const inSong = playState() === 1;
   automation.forEach((a, i) => {
-    const v = inSong || held ? autoValue(a.points, at) : null;
+    const v = a.off ? 1 : (inSong || held ? autoValue(a.points, at, a.step) : null);
     const row = document.querySelector(`.auto-row[data-auto="${i}"]`);
     if (row) {
-      row.classList.toggle('active', v != null);
+      row.classList.toggle('active', v != null && !a.off);
       const cur = row.querySelector('.cur');
-      if (cur) cur.textContent = v == null ? '×1' : '×' + fmt(v);
+      if (cur) cur.textContent = a.off ? 'off' : v == null ? '×1' : '×' + fmt(v);
     }
   });
 }
@@ -1933,15 +1936,30 @@ function renderAutomation() {
   const total = Math.max(1, tlTotal());
   automation.forEach((a, i) => {
     const row = document.createElement('div');
-    row.className = 'auto-row' + (a.absolute ? ' absolute' : '');
+    row.className = 'auto-row' + (a.absolute ? ' absolute' : '')
+      + (a.off ? ' off' : '') + (a.step ? ' step' : '');
     row.dataset.auto = String(i);
     const nm = document.createElement('span');
     nm.className = 'nm';
     nm.textContent = autoLabel(a.path);
     nm.title = `${a.path} — ${a.absolute ? 'absolute' : 'relative'} — click to scroll to code`;
+    const mode = document.createElement('button');
+    mode.type = 'button';
+    mode.className = 'tog';
+    mode.textContent = a.step ? 'step' : 'lin';
+    mode.title = a.step
+      ? 'step/hold — click for linear interpolation'
+      : 'linear — click for step/hold interpolation';
+    mode.addEventListener('click', () => toggleAutoStep(i));
+    const power = document.createElement('button');
+    power.type = 'button';
+    power.className = 'tog';
+    power.textContent = a.off ? 'off' : 'on';
+    power.title = a.off ? 'automation disabled — click to enable' : 'automation on — click to disable';
+    power.addEventListener('click', () => toggleAutoOff(i));
     const cur = document.createElement('span');
     cur.className = 'cur';
-    cur.textContent = '×1';
+    cur.textContent = a.off ? 'off' : '×1';
     cur.title = 'click to scroll to code';
     cur.addEventListener('click', () => scrollEditorToLine(automationLines[i]));
     const lane = document.createElement('div');
@@ -1972,7 +1990,7 @@ function renderAutomation() {
       const bar = clamp(Math.round(frac * total), 0, total);
       openAutoPointPopover(i, bar, autoNearest(a.points, bar, a.path), -1, e);
     });
-    row.append(nm, cur, lane);
+    row.append(nm, mode, power, cur, lane);
     root.appendChild(row);
   });
   tlTickKey = ''; // re-apply automation on the next tick after an edit
@@ -2073,6 +2091,20 @@ function closeAutoPopover() {
   const el = $('autoPop');
   if (el) el.classList.remove('open');
   autoPopEdit = null;
+}
+
+function toggleAutoOff(i) {
+  const a = automation[i];
+  if (!a) return;
+  a.off = !a.off;
+  commitAutomationChange();
+}
+
+function toggleAutoStep(i) {
+  const a = automation[i];
+  if (!a) return;
+  a.step = !a.step;
+  commitAutomationChange();
 }
 
 async function commitAutomationChange() {
@@ -2200,7 +2232,7 @@ function formatAutomationLiteral() {
         ? `[${autoQuote(anchor.section)}, ${fmt(anchor.offset)}, ${fmt(v)}]`
         : `[${fmt(at)}, ${fmt(v)}]`;
     }).join(', ');
-    lines.push(`  { path: ${autoQuote(a.path)},${a.absolute ? ' absolute: true,' : ''} points: [${pts}] },`);
+    lines.push(`  { path: ${autoQuote(a.path)},${a.absolute ? ' absolute: true,' : ''}${a.off ? ' off: true,' : ''}${a.step ? ' step: true,' : ''} points: [${pts}] },`);
   }
   lines.push(']');
   return lines.join('\n');
