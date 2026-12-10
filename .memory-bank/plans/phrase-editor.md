@@ -126,7 +126,7 @@ serialized as standard mini-notation inside the existing strings.
   Grouping is still prefix-based (`Other` for R1..R12 etc.).
 - ⬜ Infer groups from lanes / sort or search "Other".
 
-### P3 — durations, short notes and micro-grid (P3a done)
+### P3 — durations, short notes and micro-grid (P3a done; P3b → backlog I-004)
 
 P3a (2026-12-11): whole-step durations are implemented. `barTokens` expands
 `note@n` / `~@n` into per-step tokens (`-` = sustain), the grid renders the
@@ -135,15 +135,16 @@ note, and Apply serializes back to `@n` while preserving the outer `[ ]`.
 Round-trip tests cover parse/serialize; resampling drops sustains instead of
 turning them into notes.
 
-P3b still to do: short notes (<1 step) and micro-grid offsets. Do this
-**after P0–P2** (agreed 2026-12-11). This phase covers three related
-but separate things:
+P3b is moved to backlog **I-004** (short notes <1 step + micro-grid offsets).
+Design notes:
+This phase covers three related but separate things:
 
 1. **Note lengths** — a note lasting several steps.
 2. **Short notes** — a note shorter than one grid step (e.g. a 1/32 on a
    16-step bar, staccato). Options: fractional `@` weights such as
-   `c3@0.5`, or a finer resolution (32/96). Fractional weights already parse,
-   but the editor needs sub-step rendering and snapping rules; defer.
+   `c3@0.5`, or a finer resolution (32/96). Fractional weights are valid
+   Strudel but the editor parser rejects them today; the editor needs
+   sub-step rendering and snapping rules.
 3. **Micro-grid offsets** — a start between the selected grid steps (swing,
    2/3 of a beat, microtiming). Use rational resolutions (48/96) or fractional
    rests (`~@0.5`); truly arbitrary float offsets are a separate structured

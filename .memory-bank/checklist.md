@@ -14,10 +14,9 @@
   - ✅ P2.4b select filter, bar counts, tooltip with steps/reason
   - ⬜ P2.4c group "Other" inference/sorting
   - ✅ P3a whole-step durations (`@n` parse/serialize, hold blocks, `len`)
-  - ⬜ P3b short notes (<1 step) and micro-grid offsets (deferred until after
-    P0–P2; recorded in the plan)
 
 ## Deferred / Backlog
+- ⬜ Phrase editor P3b — short notes (<1 step) + micro-grid offsets; see backlog I-004.
 - ⬜ Panel perf P2 — measure first, then optimize. Add a tiny overlay:
   `PerformanceObserver(longtask)` + timing around `activityTick` / `timelineTick`;
   play a dense track. Only if `activityTick` is hot: feed lamps from the

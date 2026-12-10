@@ -322,6 +322,10 @@
   (1–8) applies on placement, clicking a hold clears the whole note, Apply
   serializes back to `@n` and preserves `[ ]`. Parser tests 8/8; browser
   verified `a3@4` round-trip. P3b (sub-step/micro-grid) deferred.
+- 2026-12-11: P3b moved to backlog I-004 (short notes + micro-grid). Phrase
+  editor paused with P0–P2 except playhead/zoom and P3a done. Arrange migration
+  (I-003) is the next candidate; migration caveats for sound/phase/mix recorded
+  in `notes/2026-12-11_arrange-vs-timeline.md`.
 
 
 

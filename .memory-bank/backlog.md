@@ -15,7 +15,20 @@ tracks without a reason.
 
 **Open questions:** values map shape (per section/instrument), HOLD seek-loop
 vs scheduler-level loop, `AUTOMATION` section anchors and Tensions/BAKE with
-arrange, read-only import vs editable sections.
+arrange, read-only vs editable sections.
+
+### I-004 — Phrase editor P3b: short notes + micro-grid [MED, BACKLOG, 2026-12-11]
+
+**Why:** P3a (whole-step durations, `@n`, hold blocks) is done. Remaining:
+notes shorter than one step (<1 grid step) and starts between grid steps
+(swing, triplets, micro-grid). Backend-independent (works on phrase strings).
+
+**Scope:** finer per-phrase editor resolution (2×/3×/4×), parse/serialize
+fractional `@` weights (e.g. `c3@0.5`), render short notes and off-grid starts,
+adaptive page size for the finer grid, tests for round-trip and resampling.
+
+**DoD:** place a note on a half-step; Apply writes and reopens it losslessly;
+no regression for whole-step phrases; browser check on a 16-bar phrase.
 
 
 ### I-001 — Floating windows — drag + resize for panel popups [MED, NEW, 2026-11-28]

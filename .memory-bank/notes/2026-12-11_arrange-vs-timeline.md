@@ -25,3 +25,16 @@ controls, and panel seek/HOLD support. Do not keep two full arrangements.
 Phrase editor is backend-independent; only playhead/auto-follow depends on how
 the phrase is instantiated. Finish durations/short notes/micro-grid and select
 search now; defer playhead or use an isolated audition.
+
+Migration sound caveats (2026-12-11):
+- Note/timbre content and the static mix can stay identical if section values
+  are baked into the arrange section patterns; live per-section knobs are lost
+  unless a values layer remains.
+- Phase: TIMELINE keeps phrases running globally; arrange re-instantiates them
+  per section. If a section length differs from the phrase length, phase can
+  shift. Check sections whose length is not a multiple of the phrase.
+- `AUTOMATION`: absolute points survive; section-relative anchors need a
+  name→start map. Effect tails and sidechains across section boundaries may
+  differ if patterns restart.
+- Existing tracks can stay on TIMELINE; migrate incrementally and A/B each one.
+
