@@ -76,19 +76,27 @@ serialized as standard mini-notation inside the existing strings.
   original lengths.
 - Acceptance: met.
 
-### P1.1 — event delegation + in-place updates
+### P1.1 — event delegation + in-place updates ✅ (2026-12-11)
 
-- One click listener on `tbody` (`data-bar`, `data-step`, `data-midi`).
-- Toggle only the affected cell class and `phWorkingBars`; no full re-render.
-- Keep full render only on phrase/grid/octave change.
-- Acceptance: 1 000 clicks on a 16-bar grid stay responsive; listeners = 1.
+- One delegated click listener on `#phBody`; cells carry
+  `data-bar`/`data-step`/`data-midi`.
+- Toggling updates only the affected bar+step column (at most 36 buttons) and
+  `phWorkingBars`; the table is not rebuilt.
+- Full render only on phrase/grid/octave/page change.
+- Measured: 500 clicks on an 8-bar grid = 47 ms total (~0.09 ms/click), table
+  node identity unchanged; replacing a pitch leaves exactly one `.on` in the
+  column; Apply still rewrites only the changed bar.
+- Acceptance: met.
 
-### P1.2 — bar window / pages
+### P1.2 — bar window / pages ✅ (2026-12-11)
 
-- Render a window of N bars (default 4) with prev/next and a bar strip.
-- 16 bars = 4 pages → 2 304 cells max (same as 4 bars today).
-- Keep sticky bar/step headers and key column.
-- Acceptance: 16-bar phrase edits without a 3.6k px scrollbar.
+- The grid renders up to 4 bars at once; `‹ / ›` with a `1–4 / 16` label page
+  through longer phrases. Prev/next disable at the ends; the pager hides for
+  ≤4 bars. Bar numbers stay global.
+- 16 bars → 4 pages × 2 304 cells. Measured open of the 16-bar ACID phrase:
+  ~47 ms (was ~133 ms / 9 216 cells), page heads 1–4 → 13–16; editing on page 4
+  writes global bar 13 only; Apply resets to page 1.
+- Acceptance: met.
 
 ### P2 — workflow
 

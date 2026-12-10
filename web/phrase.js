@@ -34,12 +34,14 @@ const PH_STORE_KEY = 'strudex:phraseSel';
 const PH_VIEW_SPAN = 36; // three octaves are always visible
 const PH_CELL_MIN = 14; // width-fit floor — past this the body scrolls
 const PH_KEY_MIN = 30; // key column floor; leftover width goes to the keys
+const PH_WIN_BARS = 4; // bars rendered at once; pages for longer phrases
 
 let phList = [];
 let phSel = null;
 let phGrid = 'auto'; // 'auto' keeps each bar's own steps; a number re-grids
 let phBarSteps = [];
 let phWorkingBars = [];
+let phWinStart = 0;
 let phKey = '';
 let phAnchor = null;
 let phViewBase = 48; // lowest MIDI note of the visible three-octave window
@@ -47,7 +49,17 @@ const phEdits = new Map();
 
 const phGroupOf = (name) => PH_GROUP_DEFS.find((g) => g.re.test(name)) || PH_GROUP_OTHER;
 const phGridKey = () => (phGrid === 'auto' ? 'auto' : String(phGrid));
-const phSumSteps = () => phBarSteps.reduce((n, s) => n + s, 0);
+const phBarCount = () => (phSel ? phSel.bars.length : 0);
+const phWinSize = () => Math.min(PH_WIN_BARS, phBarCount());
+const phWinStartMax = () => Math.max(0, phBarCount() - phWinSize());
+const phWinIndices = () => {
+  const total = phBarCount();
+  if (!total) return [];
+  const start = Math.min(Math.max(0, phWinStart), phWinStartMax());
+  const size = Math.min(phWinSize(), total - start);
+  return Array.from({ length: size }, (_, i) => start + i);
+};
+const phVisibleSteps = () => phWinIndices().reduce((n, b) => n + (phBarSteps[b] || 1), 0);
 const phStepsText = () => {
   const set = [...new Set(phBarSteps)];
   if (!set.length) return 'no bars';
@@ -83,6 +95,7 @@ function phLoad(name) {
   if (!phSel) { phWorkingBars = []; phBarSteps = []; phRenderGrid(); return; }
   try { localStorage.setItem(PH_STORE_KEY, phSel.name); } catch {}
   phGrid = 'auto';
+  phWinStart = 0;
   const stepsSel = $('phSteps');
   if (stepsSel) stepsSel.value = 'auto';
   phEnsureWorking();
@@ -175,10 +188,39 @@ function phToggleStep(barIndex, step, midi) {
   if (!bar || step >= bar.length) return;
   const cur = bar[step];
   const curMidi = cur && cur !== '~' ? phNoteMidi(cur) : null;
-  bar[step] = curMidi === midi ? '~' : phMidiLabel(midi);
+  const placing = curMidi !== midi;
+  bar[step] = placing ? phMidiLabel(midi) : '~';
   if (phKey) phEdits.set(phKey, phWorkingBars.map((b) => b.slice()));
-  phRenderGrid();
+  // Update only this bar+step column: never rebuild the table on a click.
+  const body = $('phBody');
+  if (body) {
+    for (const btn of body.querySelectorAll(`.ph-cell[data-bar="${barIndex}"][data-step="${step}"]`)) {
+      const on = placing && Number(btn.dataset.midi) === midi;
+      btn.classList.toggle('on', on);
+      const note = phMidiLabel(Number(btn.dataset.midi));
+      btn.setAttribute(
+        'aria-label',
+        `${on ? 'clear' : 'place'} ${note} on bar ${barIndex + 1} step ${step + 1}`,
+      );
+    }
+  }
   phSetStatus('unsaved — Apply to code');
+}
+
+function phUpdatePager() {
+  const pager = $('phPages');
+  if (!pager) return;
+  const total = phBarCount();
+  const size = phWinSize();
+  pager.hidden = total <= size;
+  const start = Math.min(Math.max(0, phWinStart), phWinStartMax());
+  const end = Math.min(start + size, total);
+  const label = $('phBarsLabel');
+  if (label) label.textContent = total ? `${start + 1}–${end} / ${total}` : '';
+  const prev = $('phBarsPrev');
+  const next = $('phBarsNext');
+  if (prev) prev.disabled = start <= 0;
+  if (next) next.disabled = start >= phWinStartMax();
 }
 
 function phRenderGrid() {
@@ -188,12 +230,16 @@ function phRenderGrid() {
   const octWrap = document.querySelector('#phrasePop .ph-oct');
   if (!phSel) {
     if (octWrap) octWrap.hidden = true;
+    const pages = $('phPages');
+    if (pages) pages.hidden = true;
     body.innerHTML = '<div class="ph-empty">no phrase constants found in this track</div>';
     $('phApply').disabled = true;
     return;
   }
   if (phSel.unsupported) {
     if (octWrap) octWrap.hidden = true;
+    const pages = $('phPages');
+    if (pages) pages.hidden = true;
     body.innerHTML = '<div class="ph-empty">this phrase uses mini-notation accents (* / , &lt;…&gt;) or non-note tokens — piano editing is off for it</div>';
     $('phApply').disabled = true;
     $('phHint').textContent = phSel.name;
@@ -201,6 +247,8 @@ function phRenderGrid() {
   }
   if (octWrap) octWrap.hidden = false;
   if (!phWorkingBars.length || phWorkingBars.length !== phSel.bars.length) phEnsureWorking();
+  phWinStart = Math.min(Math.max(0, phWinStart), phWinStartMax());
+  const vis = phWinIndices();
   const rows = phPitchRows();
   const bars = phSel.bars.length;
   const table = document.createElement('table');
@@ -214,7 +262,7 @@ function phRenderGrid() {
   corner.rowSpan = 2;
   corner.textContent = 'bar';
   barRow.appendChild(corner);
-  for (let b = 0; b < bars; b++) {
+  for (const b of vis) {
     const th = document.createElement('th');
     th.className = 'ph-barhead';
     th.colSpan = phBarSteps[b] || 1;
@@ -225,7 +273,7 @@ function phRenderGrid() {
 
   const stepRow = document.createElement('tr');
   stepRow.className = 'ph-steps';
-  for (let b = 0; b < bars; b++) {
+  for (const b of vis) {
     const steps = phBarSteps[b] || 1;
     for (let s = 0; s < steps; s++) {
       const th = document.createElement('th');
@@ -247,7 +295,7 @@ function phRenderGrid() {
     key.className = 'ph-key ' + (PH_BLACK.has(pc) ? 'black' : 'white') + (pc === 0 ? ' ph-c' : '');
     key.textContent = phMidiLabel(midi);
     tr.appendChild(key);
-    for (let b = 0; b < bars; b++) {
+    for (const b of vis) {
       const bar = phWorkingBars[b] || [];
       const steps = phBarSteps[b] || 1;
       for (let s = 0; s < steps; s++) {
@@ -261,9 +309,11 @@ function phRenderGrid() {
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.className = 'ph-cell' + (on ? ' on' : '');
+        btn.dataset.bar = String(b);
+        btn.dataset.step = String(s);
+        btn.dataset.midi = String(midi);
         btn.title = `${phMidiLabel(midi)} · bar ${b + 1} step ${s + 1}`;
         btn.setAttribute('aria-label', `${on ? 'clear' : 'place'} ${phMidiLabel(midi)} on bar ${b + 1} step ${s + 1}`);
-        btn.addEventListener('click', () => phToggleStep(b, s, midi));
         td.appendChild(btn);
         tr.appendChild(td);
       }
@@ -285,6 +335,7 @@ function phRenderGrid() {
   }
   $('phApply').disabled = false;
   phPlace();
+  phUpdatePager();
 }
 
 // The popup covers #root exactly. Width is the priority: cells are sized from
@@ -302,7 +353,7 @@ function phPlace() {
 
   const body = $('phBody');
   if (!body) return;
-  const steps = Math.max(1, phSumSteps());
+  const steps = Math.max(1, phVisibleSteps());
   const innerW = Math.max(0, body.clientWidth - 2);
   // Fit by width first, then plug the rest with the key column.
   const cell = Math.max(PH_CELL_MIN, Math.floor((innerW - PH_KEY_MIN) / steps));
@@ -358,6 +409,7 @@ async function phApply() {
   phList = phScanPhrases(getMirror().editor.state.doc.toString());
   phSel = phList.find((p) => p.name === name) || phSel;
   phGrid = 'auto';
+  phWinStart = 0;
   const stepsSel = $('phSteps');
   if (stepsSel) stepsSel.value = 'auto';
   phEnsureWorking();
@@ -383,6 +435,11 @@ function ensurePhrasePop() {
     <div class="ph-head">
       <label>phrase <select id="phName"></select></label>
       <label>steps <select id="phSteps"><option value="auto" selected>auto</option><option value="4">4</option><option value="8">8</option><option value="12">12</option><option value="16">16</option></select></label>
+      <span class="ph-pages" id="phPages" hidden>
+        <button type="button" id="phBarsPrev" title="previous bars">‹</button>
+        <span id="phBarsLabel"></span>
+        <button type="button" id="phBarsNext" title="next bars">›</button>
+      </span>
       <span class="ph-hint" id="phHint"></span>
     </div>
     <div class="ph-body" id="phBody"></div>
@@ -397,6 +454,26 @@ function ensurePhrasePop() {
       <button type="button" id="phClose">Close</button>
     </div>`;
   document.body.appendChild(el);
+  $('phBody').addEventListener('click', (e) => {
+    const btn = e.target.closest?.('.ph-cell');
+    if (!btn) return;
+    const bar = Number(btn.dataset.bar);
+    const step = Number(btn.dataset.step);
+    const midi = Number(btn.dataset.midi);
+    if (Number.isFinite(bar) && Number.isFinite(step) && Number.isFinite(midi)) {
+      phToggleStep(bar, step, midi);
+    }
+  });
+  $('phBarsPrev').addEventListener('click', () => {
+    phWinStart = Math.max(0, phWinStart - phWinSize());
+    phRenderGrid();
+    phCenterScroll();
+  });
+  $('phBarsNext').addEventListener('click', () => {
+    phWinStart = Math.min(phWinStartMax(), phWinStart + phWinSize());
+    phRenderGrid();
+    phCenterScroll();
+  });
   $('phName').addEventListener('change', () => {
     phLoad($('phName').value);
   });

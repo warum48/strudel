@@ -254,10 +254,11 @@ const SOLO_A = solos([ 'c4 ~ ~ c4 …', … ])
   chosen over "instrument first, then phrase": a single action, no half-filled
   state, and the instrument stays visible in the list. The choice is remembered
   in `localStorage` (`strudex:phraseSel`).
-- **Whole phrase, not one bar** — the grid shows every bar of the phrase side
-  by side, with a `bar N` ruler above the step numbers and a heavier separator
-  at each bar start. Cells shrink to fit the editor width; at the 14px floor
-  they stop and the body scrolls horizontally. Longer phrases use the same rule.
+- **Bar pages** — the grid shows up to four bars side by side, with a `bar N`
+  ruler above the step numbers and a heavier separator at each bar start.
+  Longer phrases page four bars at a time with `‹ / ›` and a `1–4 / 16` label;
+  a click only updates that cell, it never rebuilds the table. Cells shrink to
+  fit the editor width; at the 14px floor the page scrolls horizontally.
 - **steps** — `auto` keeps each bar's own length (the default; 14/15/17
   steps stay intact). Choosing 4/8/12/16 is an explicit re-grid applied to the
   working copy; only Apply writes it to the code. Downsampling keeps the first

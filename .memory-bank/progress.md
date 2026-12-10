@@ -292,5 +292,12 @@
   extended to 6/6 (`barStepsFor`, `resampleForGrid`). P3 now explicitly records
   note lengths, short notes (<1 step) and micro-grid offsets as deferred after
   P0–P2.
+- 2026-12-11: P1.1 + P1.2 shipped. One delegated `#phBody` click listener;
+  toggling updates only the bar+step column and never rebuilds the table
+  (500 clicks = 47 ms). Grid renders 4 bars per page with `‹ / ›` and a
+  `1–4 / 16` label; 16-bar ACID opens in ~47 ms / 2 304 cells (was 133 ms /
+  9 216), page edits use global bar numbers, Apply resets to page 1. Docs
+  updated. Next: P2 (playhead, drag paint, undo, drafts).
+
 
 

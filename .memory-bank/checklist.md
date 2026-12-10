@@ -4,8 +4,8 @@
 - 🔄 Phrase editor v2 — plan: `plans/phrase-editor.md`
   - ✅ P0.1 accept one outer `[...]` + wrapper-preserving Apply + parser tests
   - ✅ P0.2 preserve per-bar step lengths; auto grid + explicit re-grid
-  - ⬜ P1.1 event delegation + in-place cell updates
-  - ⬜ P1.2 bar window/pages (4 bars, prev/next)
+  - ✅ P1.1 event delegation + in-place cell updates
+  - ✅ P1.2 bar window/pages (4 bars, prev/next)
   - ⬜ P2 workflow: playhead, top scroll/minimap, drag paint, undo, drafts
   - ⬜ P3 durations, short notes (<1 step) and micro-grid offsets (deferred
     until after P0–P2; recorded in the plan)
