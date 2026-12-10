@@ -1,32 +1,32 @@
-import { clamp01 } from '/web/dom.js';
+import { clamp01 } from "/web/dom.js";
 
 const GLYPHS = {
-  A: ['01110', '10001', '10001', '11111', '10001', '10001', '10001'],
-  B: ['11110', '10001', '10001', '11110', '10001', '10001', '11110'],
-  C: ['01111', '10000', '10000', '10000', '10000', '10000', '01111'],
-  D: ['11110', '10001', '10001', '10001', '10001', '10001', '11110'],
-  E: ['11111', '10000', '10000', '11110', '10000', '10000', '11111'],
-  F: ['11111', '10000', '10000', '11110', '10000', '10000', '10000'],
-  G: ['01111', '10000', '10000', '10000', '10011', '10001', '01111'],
-  H: ['10001', '10001', '10001', '11111', '10001', '10001', '10001'],
-  I: ['11111', '00100', '00100', '00100', '00100', '00100', '11111'],
-  J: ['00111', '00010', '00010', '00010', '00010', '10010', '01100'],
-  K: ['10001', '10010', '10100', '11000', '10100', '10010', '10001'],
-  L: ['10000', '10000', '10000', '10000', '10000', '10000', '11111'],
-  M: ['10001', '11011', '10101', '10101', '10001', '10001', '10001'],
-  N: ['10001', '11001', '10101', '10011', '10001', '10001', '10001'],
-  O: ['01110', '10001', '10001', '10001', '10001', '10001', '01110'],
-  P: ['11110', '10001', '10001', '11110', '10000', '10000', '10000'],
-  Q: ['01110', '10001', '10001', '10001', '10101', '10010', '01101'],
-  R: ['11110', '10001', '10001', '11110', '10100', '10010', '10001'],
-  S: ['01111', '10000', '10000', '01110', '00001', '00001', '11110'],
-  T: ['11111', '00100', '00100', '00100', '00100', '00100', '00100'],
-  U: ['10001', '10001', '10001', '10001', '10001', '10001', '01110'],
-  V: ['10001', '10001', '10001', '10001', '10001', '01010', '00100'],
-  W: ['10001', '10001', '10001', '10101', '10101', '11011', '10001'],
-  X: ['10001', '10001', '01010', '00100', '01010', '10001', '10001'],
-  Y: ['10001', '10001', '01010', '00100', '00100', '00100', '00100'],
-  Z: ['11111', '00001', '00010', '00100', '01000', '10000', '11111'],
+  A: ["01110", "10001", "10001", "11111", "10001", "10001", "10001"],
+  B: ["11110", "10001", "10001", "11110", "10001", "10001", "11110"],
+  C: ["01111", "10000", "10000", "10000", "10000", "10000", "01111"],
+  D: ["11110", "10001", "10001", "10001", "10001", "10001", "11110"],
+  E: ["11111", "10000", "10000", "11110", "10000", "10000", "11111"],
+  F: ["11111", "10000", "10000", "11110", "10000", "10000", "10000"],
+  G: ["01111", "10000", "10000", "10000", "10011", "10001", "01111"],
+  H: ["10001", "10001", "10001", "11111", "10001", "10001", "10001"],
+  I: ["11111", "00100", "00100", "00100", "00100", "00100", "11111"],
+  J: ["00111", "00010", "00010", "00010", "00010", "10010", "01100"],
+  K: ["10001", "10010", "10100", "11000", "10100", "10010", "10001"],
+  L: ["10000", "10000", "10000", "10000", "10000", "10000", "11111"],
+  M: ["10001", "11011", "10101", "10101", "10001", "10001", "10001"],
+  N: ["10001", "11001", "10101", "10011", "10001", "10001", "10001"],
+  O: ["01110", "10001", "10001", "10001", "10001", "10001", "01110"],
+  P: ["11110", "10001", "10001", "11110", "10000", "10000", "10000"],
+  Q: ["01110", "10001", "10001", "10001", "10101", "10010", "01101"],
+  R: ["11110", "10001", "10001", "11110", "10100", "10010", "10001"],
+  S: ["01111", "10000", "10000", "01110", "00001", "00001", "11110"],
+  T: ["11111", "00100", "00100", "00100", "00100", "00100", "00100"],
+  U: ["10001", "10001", "10001", "10001", "10001", "10001", "01110"],
+  V: ["10001", "10001", "10001", "10001", "10001", "01010", "00100"],
+  W: ["10001", "10001", "10001", "10101", "10101", "11011", "10001"],
+  X: ["10001", "10001", "01010", "00100", "01010", "10001", "10001"],
+  Y: ["10001", "10001", "01010", "00100", "00100", "00100", "00100"],
+  Z: ["11111", "00001", "00010", "00100", "01000", "10000", "11111"],
 };
 
 const CELL_W = 5;
@@ -38,16 +38,19 @@ const SPACE_W = 3;
 function pixelLogo(lines) {
   const width = Math.max(
     ...lines.map((line) =>
-      [...line].reduce((w, ch) => w + (ch === ' ' ? SPACE_W : CELL_W) + TRACKING, -TRACKING),
+      [...line].reduce(
+        (w, ch) => w + (ch === " " ? SPACE_W : CELL_W) + TRACKING,
+        -TRACKING,
+      ),
     ),
   );
   const height = lines.length * CELL_H + (lines.length - 1) * LEADING;
-  let rects = '';
+  let rects = "";
 
   lines.forEach((line, row) => {
     let x = 0;
     for (const ch of line) {
-      if (ch === ' ') {
+      if (ch === " ") {
         x += SPACE_W + TRACKING;
         continue;
       }
@@ -56,7 +59,7 @@ function pixelLogo(lines) {
         const y0 = row * (CELL_H + LEADING);
         for (let gy = 0; gy < CELL_H; gy++) {
           for (let gx = 0; gx < CELL_W; gx++) {
-            if (glyph[gy][gx] === '1') {
+            if (glyph[gy][gx] === "1") {
               rects += `<rect x="${x + gx}" y="${y0 + gy}" width="1" height="1"/>`;
             }
           }
@@ -83,12 +86,14 @@ const CONTENT = {
         <p class="se-green">! This app does not generate vocals and does not imitate live instruments: JavaScript uses the browser's classic oscillators. But you can ask an AI to find and use openly available samples on the internet.</p>
       `,
     ],
-    intro: 'Intro',
-    close: 'Close',
-    next: 'next page',
-    step: 'Step',
-    pick: 'Pick a track',
-    language: 'Language',
+    intro: "Intro",
+    close: "Close",
+    next: "next page",
+    back: "back",
+    ahead: "next",
+    step: "Step",
+    pick: "Pick a track",
+    language: "Language",
   },
   ru: {
     pages: [
@@ -103,12 +108,14 @@ const CONTENT = {
         <p class="se-green">! Это приложение не генерирует вокал и не имитирует живые инструменты: JavaScript использует классические осцилляторы браузера. Но можно попросить ИИ найти и использовать открытые сэмплы в интернете.</p>
       `,
     ],
-    intro: 'Интро',
-    close: 'Закрыть',
-    next: 'далее',
-    step: 'Шаг',
-    pick: 'Выбери трек',
-    language: 'Язык',
+    intro: "Интро",
+    close: "Закрыть",
+    next: "далее",
+    back: "назад",
+    ahead: "далее",
+    step: "Шаг",
+    pick: "Выбери трек",
+    language: "Язык",
   },
   ai: {
     pages: [
@@ -123,16 +130,18 @@ const CONTENT = {
         <button type="button" class="se-copy-prompt" id="seCopyPrompt">COPY PROMPT</button>
       `,
     ],
-    intro: 'STRUDEX — for AI agents',
-    close: 'Close',
-    next: 'next page',
-    step: 'Step',
-    pick: 'Pick a track',
-    language: 'Language',
+    intro: "STRUDEX — for AI agents",
+    close: "Close",
+    next: "next page",
+    back: "back",
+    ahead: "next",
+    step: "Step",
+    pick: "Pick a track",
+    language: "Language",
   },
 };
 
-let lang = 'en';
+let lang = "en";
 
 // Right side of the intro is data-driven. Each column has its own visible
 // label (spaces are fine) and `tracks` are the rows: objects with a `path`
@@ -141,49 +150,81 @@ let lang = 'en';
 const TRACK_GROUPS = {
   columns: [
     {
-      label: 'Chill out',
+      label: "Ambient",
       tracks: [
-        { path: '/tracks/_selected/00-jazzy-breaks.js' },
-        { path: '/tracks/_selected/01-mekong-sunrise.js' },
-        { path: '/tracks/_selected/02-bodhi.js' },
-        { path: '/tracks/_selected/03-cold-rooms.js' },
-        { path: '/tracks/_selected/04-ein-fest.js' },
-        { path: '/tracks/ambient/04-phasing-glass-v2.js' },
-        { path: '/tracks/techno/14-acid-jazz-v2.js' },
-        //
-        
+        { path: "/tracks/ambient/05-endless-field.js" },
+        { path: "/tracks/ambient/06-acid-haze-v2.js" },
+        { path: "/tracks/ambient/04-phasing-glass-v2.js" },
+        { path: "/tracks/external/claude_music_files/boc-hazel-82.js" },
+      ],
+    },
+
+    {
+      label: "Chill out",
+      tracks: [
+        { path: "/tracks/external/claude_music_files/bonobo-96-v3.js" },
+        { path: "/tracks/_selected/01-mekong-sunrise.js" }, // same as /tracks/techno/18-khmer-dub-v5.js
+        { path: "/tracks/_selected/02-bodhi.js" }, // same as /tracks/techno/17-halfstep-dub-v3.js
+        { path: "/tracks/external/night-cartel-fsharp-minor-v4.js" },
+        { path: "/tracks/techno/14-acid-jazz-v2.js" },
+      ],
+    },
+
+    {
+      label: "IDM, Breaks",
+      tracks: [
+        { path: "/tracks/external/claude_music_files/idm-dark-122-v4.js" },
+        { path: "/tracks/external/claude_music_files/jazzidm-112.js" },
+        { path: "/tracks/external/claude_music_files/mathidm-118.js" },
+        { path: "/tracks/idm/xenolith-dark-idm-v4.js" },
+        { path: "/tracks/idm/idm-dark-122-v3.js" },
+      ],
+    },
+
+    {
+      label: "Dancehall",
+      tracks: [
+        { path: "/tracks/_selected/05-bright-road.js" }, // same as /tracks/psytrance/02-acid-euphoria.js
+        {
+          path: "/tracks/external/claude_music_files/09-voidfire-gabber-160.js",
+        },
+        { path: "/tracks/psytrance/darkhakken-175.js" },
+        { path: "/tracks/psytrance/forest-158-v2.js" },
+        { path: "/tracks/external/claude_music_files/darkpsy-148.js" },
       ],
     },
     {
-      label: 'Dancehall',
+      label: "SynthWave",
       tracks: [
-        { path: '/tracks/_selected/05-bright-road.js' },
-        { path: '/tracks/external/claude_music_files/09-voidfire-gabber-160.js' },
-        { path: '/tracks/idm/idm-dark-122-v3.js' },
-        { path: '/tracks/psytrance/darkhakken-175.js' },
-        { path: '/tracks/psytrance/forest-158-v2.js' },
-        { path: '/tracks/idm/xenolith-dark-idm-v4.js' },
-        { path: '/tracks/external/claude_music_files/darkpsy-148.js' },
+        { path: "/tracks/_selected/03-cold-rooms.js" }, // same as /tracks/coldwave/03-cold-rooms-v3.js
+        { path: "/tracks/_selected/04-ein-fest.js" }, // same as /tracks/darkwave/01-static-confession.js
+        { path: "/tracks/darkwave/02-neon-requiem-v3.js" },
+        { path: "/tracks/external/claude_music_files/darkwave-120.js" },
+        { path: "/tracks/external/claude_music_files/dm-violet-112-v2.js" },
       ],
     },
     {
-      label: 'IDM, Breaks',
+      label: "DNB",
       tracks: [
-        { path: '/tracks/external/claude_music_files/idm-dark-122-v4.js' },
-        { path: '/tracks/external/claude_music_files/jazzidm-112.js' },
-        { path: '/tracks/external/claude_music_files/mathidm-118.js' },
-        { path: '/tracks/darkwave/02-neon-requiem-v3.js' },
-        { path: '/tracks/external/claude_music_files/atmos-dnb-165_2.js' },
-        { path: '/tracks/external/night-cartel-fsharp-minor-v4.js' },
-        { path: '/tracks/external/claude_music_files/darkpsy-148.js' },
+        { path: "/tracks/_selected/00-jazzy-breaks.js" }, // same as /tracks/bigbeat/04-acid-breaks-v4.js
+        { path: "/tracks/external/claude_music_files/atmos-dnb-165_2.js" },
+      ],
+    },
+
+    {
+      label: "Experimental Sketches",
+      tracks: [
+        { path: "/tracks/synthesis/01-fm-sine.js" },
+        { path: "/tracks/techno/24-saw-partials-ramp.js" },
+        { path: "/tracks/hip-hop/04-black-ice-v4.js" },
       ],
     },
   ],
 };
 
-const MAX_AUTO_TRACKS = 0;// 6;
+const MAX_AUTO_TRACKS = 0;
 
-const EXCLUDED_TRACKS = new Set(['/tracks/_selected/new-track.js']);
+const EXCLUDED_TRACKS = new Set(["/tracks/_selected/new-track.js"]);
 
 // Green → yellow → orange → red → pink → purple → blue. The middle stops keep
 // the shades the intro used before; only the first one is the green accent.
@@ -241,7 +282,7 @@ const STYLE = `
     padding: 0;
     background: transparent;
     border: 1px solid #2b3226;
-    border-radius: 3px;
+    border-radius: 50%;
     color: #7d8776;
     font-size: 18px;
     line-height: 1;
@@ -431,8 +472,8 @@ const STYLE = `
     flex: 1;
     min-height: 0;
     display: grid;
-    grid-auto-flow: column;
-    grid-auto-columns: minmax(0, 1fr);
+    grid-template-columns: repeat(var(--se-groups-cols, 1), minmax(0, 1fr));
+    grid-auto-rows: minmax(0, 1fr);
     gap: 12px;
     overflow: auto;
   }
@@ -461,6 +502,7 @@ const STYLE = `
     overflow-y: auto;
   }
   .se-intro .se-track {
+    position: relative;
     flex: 1 1 0;
     display: flex;
     flex-direction: column;
@@ -482,26 +524,92 @@ const STYLE = `
     border-color: var(--track-color, #b3d80d);
   }
   .se-intro .se-track-title {
-    display: -webkit-box;
     max-width: 100%;
     overflow: hidden;
-    font-size: 17px;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    font-size: 13px;
     font-weight: 700;
     line-height: 1.15;
     letter-spacing: 0.02em;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 2;
   }
   .se-intro .se-track-genre {
+    max-width: calc(100% - 12px);
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
     color: #7d8776;
     font-size: 9.5px;
     letter-spacing: 0.18em;
     text-transform: uppercase;
   }
+  .se-intro .se-track-bpm {
+    position: absolute;
+    right: 10px;
+    bottom: 8px;
+    color: #7d8776;
+    font-size: 9px;
+    line-height: 1;
+    letter-spacing: 0.04em;
+    pointer-events: none;
+  }
   .se-intro .se-groups-note {
     padding: 6px 2px;
     color: #7d8776;
     font-size: 11px;
+  }
+
+  .se-intro .se-pager {
+    flex: none;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-top: 16px;
+    padding-top: 14px;
+    border-top: 1px solid #262b22;
+  }
+  .se-intro .se-pager[hidden] { display: none; }
+  .se-intro .se-pager-side {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+  }
+  .se-intro .se-pager-side.se-pager-next {
+    justify-content: flex-end;
+    text-align: right;
+  }
+  .se-intro .se-pager-btn {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 8px;
+    background: transparent;
+    border: 1px solid #2b3226;
+    border-radius: 3px;
+    color: #9aa58d;
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    line-height: 1;
+    text-transform: uppercase;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+  .se-intro .se-pager-btn:hover:not(:disabled) { color: #e8e8e8; border-color: #b3d80d; }
+  .se-intro .se-pager-btn:disabled { opacity: 0.32; cursor: default; }
+  .se-intro .se-pager-labels {
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    color: #7d8776;
+    font-size: 9.5px;
+    letter-spacing: 0.16em;
+    line-height: 1.2;
+    text-transform: uppercase;
   }
 
   .se-intro button:focus-visible {
@@ -529,8 +637,8 @@ const STYLE = `
       border-top: 1px solid #262b22;
     }
     .se-intro .se-groups {
-      grid-auto-flow: row;
-      grid-auto-columns: auto;
+      grid-template-columns: 1fr;
+      grid-auto-rows: auto;
       overflow: visible;
     }
     .se-intro .se-group-list { overflow: visible; }
@@ -543,36 +651,54 @@ const STYLE = `
 `;
 
 function fallbackTitle(path) {
-  const base = path.split('/').pop() ?? path;
-  return base.replace(/\.js$/, '').replace(/^\d+-/, '').replace(/-/g, ' ');
+  const base = path.split("/").pop() ?? path;
+  return base.replace(/\.js$/, "").replace(/^\d+-/, "").replace(/-/g, " ");
 }
 
 function fallbackGenre(path) {
-  const parts = path.replace(/^\/tracks\//, '').split('/');
+  const parts = path.replace(/^\/tracks\//, "").split("/");
   if (parts.length > 1) return parts[0];
-  return parts[0].replace(/^\d+-/, '').split('-')[0] || 'track';
+  return parts[0].replace(/^\d+-/, "").split("-")[0] || "track";
+}
+
+function parseBpm(token) {
+  const m = /(\d+(?:\.\d+)?)/.exec(String(token || ""));
+  return m ? m[1] : "";
 }
 
 function parseHeader(src) {
   const lines = src
-    .split('\n')
+    .split("\n")
     .slice(0, 12)
-    .map((line) => line.replace(/^\/\/\s?/, '').trim())
-    .filter((line) => line && /[A-Za-z0-9\u0400-\u04FF]/.test(line) && !/^[═=\-*_~#\s]+$/.test(line));
+    .map((line) => line.replace(/^\/\/\s?/, "").trim())
+    .filter(
+      (line) =>
+        line &&
+        /[A-Za-z0-9\u0400-\u04FF]/.test(line) &&
+        !/^[═=\-*_~#\s]+$/.test(line),
+    );
 
   for (const line of lines) {
-    const parts = line.split('·').map((v) => v.trim()).filter(Boolean);
+    const parts = line
+      .split("·")
+      .map((v) => v.trim())
+      .filter(Boolean);
     if (parts.length < 2) continue;
     // Ambient headers are TITLE · STYLE · Strudel · BPM · KEY; production ones
     // are STYLE · TITLE · BPM · KEY and have no `Strudel` token.
     const hasStrudel = parts.some((v) => /^strudel/i.test(v));
     if (hasStrudel) {
-      return { title: parts[0], genre: parts[1] || '' };
+      return {
+        title: parts[0],
+        genre: parts[1] || "",
+        bpm: parseBpm(parts[3]),
+      };
     }
-    if (parts[1].toLowerCase() === 'strudel') continue;
+    if (parts[1].toLowerCase() === "strudel") continue;
     return {
       title: parts[1],
-      genre: parts.length >= 3 ? `${parts[0]} · ${parts[2]}` : parts[0],
+      genre: parts[0],
+      bpm: parseBpm(parts[2]),
     };
   }
   return null;
@@ -581,27 +707,31 @@ function parseHeader(src) {
 async function trackMeta(path) {
   let title = fallbackTitle(path);
   let genre = fallbackGenre(path);
+  let bpm = "";
   try {
-    const res = await fetch(path, { cache: 'no-store' });
+    const res = await fetch(path, { cache: "no-store" });
     if (res.ok) {
       const header = parseHeader(await res.text());
       if (header) {
         title = header.title;
         genre = header.genre;
+        bpm = header.bpm;
       }
     }
   } catch {}
-  return { title, genre };
+  return { title, genre, bpm };
 }
 
 async function loadTrackGroups() {
   let all = [];
   try {
-    const res = await fetch('/api/tracks');
+    const res = await fetch("/api/tracks");
     if (res.ok) {
       const data = await res.json();
       if (Array.isArray(data)) {
-        all = data.filter((p) => typeof p === 'string' && !EXCLUDED_TRACKS.has(p));
+        all = data.filter(
+          (p) => typeof p === "string" && !EXCLUDED_TRACKS.has(p),
+        );
       }
     }
   } catch {}
@@ -611,18 +741,20 @@ async function loadTrackGroups() {
   const groups = TRACK_GROUPS.columns.map((col) => ({
     label: col.label,
     rows: (Array.isArray(col.tracks) ? col.tracks : [])
-      .filter((row) => row && typeof row.path === 'string')
+      .filter((row) => row && typeof row.path === "string")
       .map((row) => ({ ...row })),
   }));
 
   // Explicit `tracks` lists are authoritative: a commented-out row stays out.
   // Only non-curated tracks can be appended automatically to "More".
-  const known = new Set(groups.flatMap((group) => group.rows.map((row) => row.path)));
+  const known = new Set(
+    groups.flatMap((group) => group.rows.map((row) => row.path)),
+  );
   const extras = all
-    .filter((path) => !known.has(path) && !path.includes('/_selected/'))
+    .filter((path) => !known.has(path) && !path.includes("/_selected/"))
     .slice(0, MAX_AUTO_TRACKS);
   if (extras.length) {
-    groups.push({ label: 'More', rows: extras.map((path) => ({ path })) });
+    groups.push({ label: "More", rows: extras.map((path) => ({ path })) });
   }
 
   const rows = groups.flatMap((group) => group.rows);
@@ -631,6 +763,7 @@ async function loadTrackGroups() {
       const meta = await trackMeta(row.path);
       row.title = row.title || meta.title;
       row.genre = row.genre || meta.genre;
+      row.bpm = row.bpm || meta.bpm;
     }),
   );
 
@@ -653,7 +786,7 @@ export function introTrackOrder() {
   return TRACK_GROUPS.columns.flatMap((col) =>
     (col.tracks || [])
       .map((row) => row && row.path)
-      .filter((path) => typeof path === 'string'),
+      .filter((path) => typeof path === "string"),
   );
 }
 
@@ -668,52 +801,62 @@ function samplePalette(palette, t) {
 }
 
 function renderTrackGroups(trackList, groups) {
-  trackList.textContent = '';
+  trackList.textContent = "";
 
   // Cell order is row-major: 1-2 / 3-4 / 5-6, not 1-4 / 2-3 / 3-6.
-  const rowCount = groups.reduce((max, group) => Math.max(max, group.rows.length), 0);
+  const rowCount = groups.reduce(
+    (max, group) => Math.max(max, group.rows.length),
+    0,
+  );
   const cellOrder = new Map();
   let total = 0;
   for (let row = 0; row < rowCount; row++) {
     for (let col = 0; col < groups.length; col++) {
-      if (row < groups[col].rows.length) cellOrder.set(`${col}:${row}`, total++);
+      if (row < groups[col].rows.length)
+        cellOrder.set(`${col}:${row}`, total++);
     }
   }
 
   groups.forEach((group, col) => {
-    const column = document.createElement('div');
-    column.className = 'se-group';
+    const column = document.createElement("div");
+    column.className = "se-group";
 
-    const label = document.createElement('div');
-    label.className = 'se-group-label';
+    const label = document.createElement("div");
+    label.className = "se-group-label";
     label.textContent = group.label;
 
-    const list = document.createElement('div');
-    list.className = 'se-group-list';
+    const list = document.createElement("div");
+    list.className = "se-group-list";
 
     group.rows.forEach((row, rowIdx) => {
       const order = cellOrder.get(`${col}:${rowIdx}`) ?? 0;
       const t = total > 1 ? order / (total - 1) : 0;
       const [r, g, b] = samplePalette(TRACK_PALETTE, t);
 
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'se-track';
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "se-track";
       btn.dataset.path = row.path;
-      btn.style.setProperty('--track-color', `rgb(${r}, ${g}, ${b})`);
-      btn.style.setProperty('--track-bg', `rgba(${r}, ${g}, ${b}, 0.10)`);
-      btn.style.setProperty('--track-bg-hover', `rgba(${r}, ${g}, ${b}, 0.20)`);
-      btn.style.setProperty('--track-border', `rgba(${r}, ${g}, ${b}, 0.42)`);
+      btn.style.setProperty("--track-color", `rgb(${r}, ${g}, ${b})`);
+      btn.style.setProperty("--track-bg", `rgba(${r}, ${g}, ${b}, 0.10)`);
+      btn.style.setProperty("--track-bg-hover", `rgba(${r}, ${g}, ${b}, 0.20)`);
+      btn.style.setProperty("--track-border", `rgba(${r}, ${g}, ${b}, 0.42)`);
 
-      const title = document.createElement('span');
-      title.className = 'se-track-title';
+      const title = document.createElement("span");
+      title.className = "se-track-title";
       title.textContent = row.title;
 
-      const genre = document.createElement('span');
-      genre.className = 'se-track-genre';
+      const genre = document.createElement("span");
+      genre.className = "se-track-genre";
       genre.textContent = row.genre;
 
       btn.append(title, genre);
+      if (row.bpm) {
+        const bpm = document.createElement("span");
+        bpm.className = "se-track-bpm";
+        bpm.textContent = row.bpm;
+        btn.append(bpm);
+      }
       list.appendChild(btn);
     });
 
@@ -723,18 +866,18 @@ function renderTrackGroups(trackList, groups) {
 }
 
 function mount() {
-  const style = document.createElement('style');
+  const style = document.createElement("style");
   style.textContent = STYLE;
   document.head.appendChild(style);
 
-  const overlay = document.createElement('div');
-  overlay.className = 'se-intro';
+  const overlay = document.createElement("div");
+  overlay.className = "se-intro";
   overlay.innerHTML = `
     <div class="se-modal" role="dialog" aria-modal="true" aria-label="Intro">
       <button type="button" class="se-x" aria-label="Close">×</button>
       <section class="se-left">
         <div class="se-brand" role="img" aria-label="STRUDEX — Strudel Expander">
-          ${pixelLogo(['STRUDEX'])}
+          ${pixelLogo(["STRUDEX"])}
           <span class="se-tagline">Strudel Expander</span>
         </div>
         <div class="se-copy" id="seCopy" aria-live="polite"></div>
@@ -756,26 +899,49 @@ function mount() {
         <div class="se-groups" id="seTracks">
           <div class="se-groups-note">loading…</div>
         </div>
+        <div class="se-pager" id="sePager" hidden>
+          <div class="se-pager-side">
+            <button type="button" class="se-pager-btn" id="sePrevGroup">
+              <span aria-hidden="true">←</span><span class="se-pager-word">back</span>
+            </button>
+            <span class="se-pager-labels" id="sePrevGroupLabels"></span>
+          </div>
+          <div class="se-pager-side se-pager-next">
+            <span class="se-pager-labels" id="seNextGroupLabels"></span>
+            <button type="button" class="se-pager-btn" id="seNextGroup">
+              <span class="se-pager-word">next</span><span aria-hidden="true">→</span>
+            </button>
+          </div>
+        </div>
       </aside>
     </div>`;
 
-  document.body.classList.add('intro-open');
+  document.body.classList.add("intro-open");
   document.body.appendChild(overlay);
 
-  const modal = overlay.querySelector('.se-modal');
-  const copy = overlay.querySelector('#seCopy');
-  const dots = overlay.querySelector('#seDots');
-  const langGroup = overlay.querySelector('#seLang');
-  const modeGroup = overlay.querySelector('#seMode');
-  const next = overlay.querySelector('#seNext');
-  const trackList = overlay.querySelector('#seTracks');
-  const closeBtn = overlay.querySelector('.se-x');
-  const rightCap = overlay.querySelector('.se-right-cap');
+  const modal = overlay.querySelector(".se-modal");
+  const copy = overlay.querySelector("#seCopy");
+  const dots = overlay.querySelector("#seDots");
+  const langGroup = overlay.querySelector("#seLang");
+  const modeGroup = overlay.querySelector("#seMode");
+  const next = overlay.querySelector("#seNext");
+  const trackList = overlay.querySelector("#seTracks");
+  const closeBtn = overlay.querySelector(".se-x");
+  const rightCap = overlay.querySelector(".se-right-cap");
+  const pager = overlay.querySelector("#sePager");
+  const prevGroupBtn = overlay.querySelector("#sePrevGroup");
+  const nextGroupBtn = overlay.querySelector("#seNextGroup");
+  const prevGroupLabels = overlay.querySelector("#sePrevGroupLabels");
+  const nextGroupLabels = overlay.querySelector("#seNextGroupLabels");
+
+  const GROUPS_PER_PAGE = 3;
 
   let page = 0;
-  let mode = 'human'; // human | ai
+  let mode = "human"; // human | ai
+  let allGroups = [];
+  let groupPage = 0;
 
-  const activeContent = () => (mode === 'ai' ? CONTENT.ai : CONTENT[lang]);
+  const activeContent = () => (mode === "ai" ? CONTENT.ai : CONTENT[lang]);
   const promptForAgent = () =>
     `Open ${location.origin} . Read /llms.txt and /docs/prompt-track.en.md. ` +
     `Close the intro with window.strudex.closeIntro(). Study /tracks/_selected/ examples. ` +
@@ -788,39 +954,92 @@ function mount() {
     dots.innerHTML = t.pages
       .map(
         (_, i) =>
-          `<button type="button" class="se-dot${i === page ? ' on' : ''}" data-page="${i}" aria-label="${t.step} ${
+          `<button type="button" class="se-dot${i === page ? " on" : ""}" data-page="${i}" aria-label="${t.step} ${
             i + 1
-          }"${i === page ? ' aria-current="step"' : ''}></button>`,
+          }"${i === page ? ' aria-current="step"' : ""}></button>`,
       )
-      .join('');
+      .join("");
+  };
+
+  const groupPageSlices = () => {
+    const total = allGroups.length;
+    if (total <= GROUPS_PER_PAGE) return total ? [allGroups] : [];
+    const pages = Math.ceil(total / GROUPS_PER_PAGE);
+    const base = Math.floor(total / pages);
+    const extra = total % pages;
+    const slices = [];
+    let index = 0;
+    for (let p = 0; p < pages; p++) {
+      const size = base + (p < extra ? 1 : 0);
+      slices.push(allGroups.slice(index, index + size));
+      index += size;
+    }
+    return slices;
+  };
+
+  const renderPager = () => {
+    const slices = groupPageSlices();
+    if (slices.length <= 1) {
+      pager.hidden = true;
+      return;
+    }
+    const t = activeContent();
+    pager.hidden = false;
+    const prevSlice = groupPage > 0 ? slices[groupPage - 1] : [];
+    const nextSlice =
+      groupPage < slices.length - 1 ? slices[groupPage + 1] : [];
+    prevGroupBtn.disabled = groupPage === 0;
+    nextGroupBtn.disabled = groupPage >= slices.length - 1;
+    prevGroupBtn.querySelector(".se-pager-word").textContent = t.back;
+    nextGroupBtn.querySelector(".se-pager-word").textContent = t.ahead;
+    prevGroupLabels.textContent = prevSlice
+      .map((group) => group.label)
+      .join(" · ");
+    nextGroupLabels.textContent = nextSlice
+      .map((group) => group.label)
+      .join(" · ");
+  };
+
+  const renderGroupsPage = () => {
+    const slices = groupPageSlices();
+    groupPage = Math.min(
+      Math.max(0, groupPage),
+      Math.max(slices.length - 1, 0),
+    );
+    const visible = slices[groupPage] || [];
+    const cols = Math.max(visible.length, 1);
+    trackList.style.setProperty("--se-groups-cols", String(cols));
+    renderTrackGroups(trackList, visible);
+    renderPager();
   };
 
   const renderPage = () => {
     const t = activeContent();
-    copy.innerHTML = t.pages[page].replaceAll('{PROMPT}', promptForAgent());
-    copy.classList.remove('se-page-in');
+    copy.innerHTML = t.pages[page].replaceAll("{PROMPT}", promptForAgent());
+    copy.classList.remove("se-page-in");
     void copy.offsetWidth;
-    copy.classList.add('se-page-in');
+    copy.classList.add("se-page-in");
     renderDots();
     const last = page === t.pages.length - 1;
-    next.textContent = last ? '✓' : `${t.next} →`;
-    next.setAttribute('aria-label', last ? t.close : t.next);
-    closeBtn.setAttribute('aria-label', t.close);
-    modal.setAttribute('aria-label', t.intro);
-    modal.setAttribute('lang', mode === 'ai' ? 'en' : lang);
-    langGroup.setAttribute('aria-label', t.language);
-    langGroup.style.display = mode === 'ai' ? 'none' : '';
+    next.textContent = last ? "✓" : `${t.next} →`;
+    next.setAttribute("aria-label", last ? t.close : t.next);
+    closeBtn.setAttribute("aria-label", t.close);
+    modal.setAttribute("aria-label", t.intro);
+    modal.setAttribute("lang", mode === "ai" ? "en" : lang);
+    langGroup.setAttribute("aria-label", t.language);
+    langGroup.style.display = mode === "ai" ? "none" : "";
     rightCap.textContent = t.pick;
-    for (const btn of modeGroup.querySelectorAll('[data-mode]')) {
+    for (const btn of modeGroup.querySelectorAll("[data-mode]")) {
       const on = btn.dataset.mode === mode;
-      btn.classList.toggle('on', on);
-      btn.setAttribute('aria-pressed', String(on));
+      btn.classList.toggle("on", on);
+      btn.setAttribute("aria-pressed", String(on));
     }
-    for (const btn of langGroup.querySelectorAll('[data-lang]')) {
+    for (const btn of langGroup.querySelectorAll("[data-lang]")) {
       const on = btn.dataset.lang === lang;
-      btn.classList.toggle('on', on);
-      btn.setAttribute('aria-pressed', String(on));
+      btn.classList.toggle("on", on);
+      btn.setAttribute("aria-pressed", String(on));
     }
+    if (allGroups.length) renderPager();
   };
 
   const setLanguage = (nextLang) => {
@@ -831,7 +1050,8 @@ function mount() {
   };
 
   const setMode = (nextMode) => {
-    if (nextMode === mode || (nextMode !== 'human' && nextMode !== 'ai')) return;
+    if (nextMode === mode || (nextMode !== "human" && nextMode !== "ai"))
+      return;
     mode = nextMode;
     page = 0;
     renderPage();
@@ -849,9 +1069,9 @@ function mount() {
   };
 
   const close = () => {
-    document.removeEventListener('keydown', onKey, true);
+    document.removeEventListener("keydown", onKey, true);
     overlay.remove();
-    document.body.classList.remove('intro-open');
+    document.body.classList.remove("intro-open");
   };
   // agent API hook: window.strudex.closeIntro()
   window.__strudelCloseIntro = () => {
@@ -860,15 +1080,17 @@ function mount() {
   };
 
   function onKey(e) {
-    if (e.key === 'Escape') {
+    if (e.key === "Escape") {
       e.preventDefault();
       close();
       return;
     }
-    if (e.key !== 'Tab') return;
-    const focusables = [...modal.querySelectorAll('button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])')].filter(
-      (el) => el.offsetParent !== null && !el.disabled,
-    );
+    if (e.key !== "Tab") return;
+    const focusables = [
+      ...modal.querySelectorAll(
+        'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])',
+      ),
+    ].filter((el) => el.offsetParent !== null && !el.disabled);
     if (!focusables.length) return;
     const first = focusables[0];
     const last = focusables[focusables.length - 1];
@@ -881,55 +1103,71 @@ function mount() {
     }
   }
 
-  overlay.addEventListener('pointerdown', (e) => {
+  overlay.addEventListener("pointerdown", (e) => {
     if (e.target === overlay) close();
   });
-  closeBtn.addEventListener('click', close);
-  next.addEventListener('click', nextPage);
-  langGroup.addEventListener('click', (e) => {
-    const btn = e.target.closest('[data-lang]');
+  closeBtn.addEventListener("click", close);
+  next.addEventListener("click", nextPage);
+  prevGroupBtn.addEventListener("click", () => {
+    if (groupPage > 0) {
+      groupPage -= 1;
+      renderGroupsPage();
+    }
+  });
+  nextGroupBtn.addEventListener("click", () => {
+    if (groupPage < groupPageSlices().length - 1) {
+      groupPage += 1;
+      renderGroupsPage();
+    }
+  });
+  langGroup.addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-lang]");
     if (!btn) return;
     setLanguage(btn.dataset.lang);
   });
-  modeGroup.addEventListener('click', (e) => {
-    const btn = e.target.closest('[data-mode]');
+  modeGroup.addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-mode]");
     if (!btn) return;
     setMode(btn.dataset.mode);
   });
-  copy.addEventListener('click', async (e) => {
-    const btn = e.target.closest('#seCopyPrompt');
+  copy.addEventListener("click", async (e) => {
+    const btn = e.target.closest("#seCopyPrompt");
     if (!btn) return;
     const text = promptForAgent();
     try {
       await navigator.clipboard.writeText(text);
     } catch {
-      const ta = document.createElement('textarea');
+      const ta = document.createElement("textarea");
       ta.value = text;
       document.body.appendChild(ta);
       ta.select();
-      try { document.execCommand('copy'); } catch {}
+      try {
+        document.execCommand("copy");
+      } catch {}
       ta.remove();
     }
     const old = btn.textContent;
-    btn.textContent = 'COPIED';
-    setTimeout(() => { btn.textContent = old; }, 1200);
+    btn.textContent = "COPIED";
+    setTimeout(() => {
+      btn.textContent = old;
+    }, 1200);
   });
-  dots.addEventListener('click', (e) => {
-    const dot = e.target.closest('.se-dot');
+  dots.addEventListener("click", (e) => {
+    const dot = e.target.closest(".se-dot");
     if (!dot) return;
     page = Number(dot.dataset.page) || 0;
     renderPage();
     copy.scrollTop = 0;
   });
 
-  trackList.addEventListener('click', async (e) => {
-    const btn = e.target.closest('.se-track');
+  trackList.addEventListener("click", async (e) => {
+    const btn = e.target.closest(".se-track");
     if (!btn) return;
     const path = btn.dataset.path;
     if (!path) return;
     close();
     const pick = window.__strudelPickTrack;
-    if (typeof pick === 'function') {
+    if (typeof pick === "function") {
       try {
         await pick(path);
       } catch (err) {
@@ -938,11 +1176,15 @@ function mount() {
     }
   });
 
-  document.addEventListener('keydown', onKey, true);
+  document.addEventListener("keydown", onKey, true);
   renderPage();
   next.focus();
 
-  introGroups().then((groups) => renderTrackGroups(trackList, groups));
+  introGroups().then((groups) => {
+    allGroups = groups;
+    groupPage = 0;
+    renderGroupsPage();
+  });
 }
 
 mount();

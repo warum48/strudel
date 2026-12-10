@@ -1,81 +1,36 @@
-// ══════════════════════════════════════════════════════════════════
-//  ACID HAZE v2 · composed ambient · Strudel · 60 BPM · A
-//
-//  Сестра «Endless Field» (05). Тот же принцип — одна форма без
-//  секций, SHAPE-матрица плотности и несовпадающие perlin-LFO, — но
-//  другой характер: меньше стекла и воздуха, больше пилы, резонанса
-//  и арпеджио. Генеративный эмбиент, в который подмешали эйсид, не
-//  превращая его в «пиу-пиу»: пила здесь играет в среднем регистре,
-//  фильтр открыт, резонанс умеренный, никаких серпантинных лидов.
-//
-//  ── ПОЧЕМУ A, А НЕ D ────────────────────────────────────────────
-//  05 стоит в D (d f g a c). Этот — в A (a c d e g). Общие ноты —
-//  a c d g; корень сдвигается на квинту вверх (d → a), а f меняется
-//  на e. Это модуляция по общим тонам, а не транспозиция: если этот
-//  трек идёт после 05, слышно мягкий подъём к доминанте, без скачка
-//  и без диссонанса. Обе укладки — минорная пентатоника, поэтому
-//  стык звучит как смена света, а не как смена тональности.
-//
-//  ── ЧТО ЗДЕСЬ ВМЕСТО КОЛОКОЛОВ 05 ──────────────────────────────
-// 05 держался на FM-колоколе и аддитивном органе. Здесь событийный
-//  слой — кислотное арпеджио на пиле, а «плавающее» — два пэда:
-//   • pad   — пила (unison 2), кварто-квинтовые созвучия a→c→d→e,
-//             медленно плывёт по фильтру и панораме;
-//   • halo  — высокий аддитивный шиммер, одна нота на два такта,
-//             добавляет воздух над арпеджио.
-//  Низ — пульс-бас, который живёт весь трек: 2 в такт на тихих местах,
-//  ломаный 3 в подъёме, 4 в долю в активных, а на самом громком участке
-//  уходит вниз в даб-бас (саб + пила, срез ≈120 Гц, широкое эхо). Плюс
-//  очень редкий даб-стаб Am7 — намёк на даб, не жанр.
-//  Кислота идёт тремя слоями: сухая пила (acid), её тёмный дилей-двойник
-//  (acidTail) и полый аддитивный голос (acid2) со своим сдвигом сетки.
-//  Ноты короткие, а длину им дают дилей и три разных реверб-посыла —
-//  капли тонут в облаке повторов, а не тянутся, как пэд.
-//
-//  ── ЭЙСИД БЕЗ «МЯУ» ─────────────────────────────────────────────
-//  Классический 303-квак — это фильтр-огибающая на каждой ноте:
-//  lpenv + очень короткая атака + спад. Она стоит, но неглубоко
-//  (≈1.0 октавы) и на низком срезе (дефолт ≈200 Гц, открывается ручкой),
-//  а резонанс держится около 3, не 14. То есть нота «говорит», а не
-//  свистит. Регистр арпеджио — a3…e4, октавный подъём редок и невысок.
-//  Пила проходит через biquad-фильтр из пула, без ladder/drive/shape:
-//  весь трек — ноль worklet-эффектов (см. cost model 05).
-//
-//  ── ФОРМА: TIMELINE, А НЕ SHAPE-МАТРИЦА ─────────────────────────
-//  v1 строила ту же арку через SHAPE + arrange. Здесь она записана
-//  штатным TIMELINE: 16 секций × 8 тактов = 128 тактов. SONG играет
-//  ровно ту же дугу, что и v1; LOOP игнорирует форму и держит полный
-//  живой микс; HOLD держит снимок секции под holdBar. Секции — только
-//  плотность/яркость/гейты; звук и события те же: те же голоса, те же
-//  паттерны, те же perlin-LFO и iter/choose/degrade поверх арки.
-//
-//  ── АВТОМАТИЗАЦИЯ ───────────────────────────────────────────────
-//  AUTOMATION считает кривые поверх TIMELINE (autoCurve/autoAt) и
-//  читается и панелью, и кодом. Стартовые кривые — единицы, звук не
-//  меняют: это заготовки под правку в редакторе. В LOOP autoAt = ×1,
-//  в HOLD — снимок на holdBar.
-//
-//  ── ОТСТУПЛЕНИЯ (осознанно) ─────────────────────────────────────
-//  • Уровень слоя тянется за формой (0.35…1.0 от vol): громкость и
-//    плотность — две разные ручки (degradeBy), «тише» ≠ «реже».
-//  • Пульс-бас сделан с срезом выше 80 — это не низ трека, а кислотный
-//    толчок; самый низ держат саб (sine, cut 80) и даб-бас (cut 120).
-//  • У главного acid дефолтный срез намеренно низкий (200 Гц): линия
-//    стартует тёмной и открывается ручкой. Нижняя граница — обычные 50.
-//
-//  ── НАГРУЗКА ────────────────────────────────────────────────────
-//  Пила — один-два осциллятора на голос, фильтры biquad, partials
-//  как PeriodicWave, fm нет. Кислота намеренно топит ноты в дилее и
-//  ревербе (три времени эха). Тяжелее всего длинный реверб (roomsize 6)
-//  и 12 каналов. Если рвётся — roomsize 5, verb 0.5.
-// ══════════════════════════════════════════════════════════════════
+// AMBIENT · ACID HAZE · 60 BPM · A
+
+// One form, no shape matrix: a TIMELINE of 16 sections × 8 bars = 128 bars.
+// SONG plays the arc, LOOP holds the full live mix, HOLD freezes the section
+// under holdBar. Sections only set density/brightness/gates; voices and
+// events stay the same, with perlin LFOs and iter/choose/degrade on top.
+
+// Voices: a saw pad in two unison voices (quartal/quintal a→c→d→e, filter
+// and pan drifting independently); a high additive halo shimmer; a pulse
+// bass that thickens into a dub bass (sub + saw, ~120 Hz cutoff, wide echo);
+// a rare Am7 dub stab; and three acid layers — a dry saw, its darker quieter
+// delay twin, and a hollow odd-harmonic voice on its own grid offset.
+
+// 303 style kept tame: shallow filter envelope (~1 octave), low cutoff,
+// resonance ~3 — notes speak but do not whistle. The acid arp sits in the
+// mid register (a3…e4). Pulses run through pooled biquad filters, no worklet
+// effects.
+
+// AUTOMATION curves default to ones (no audible change) — templates for
+// editing in the panel. Layer level follows the form (0.35…1.0 of vol) while
+// density is a separate degradeBy (quieter ≠ sparser). The pulse bass uses a
+// cutoff above 80 — it is an acid push, not the bottom; sub (sine, cut 80)
+// and dub bass (cut 120) hold the low end.
+
+// Cost: saw is one or two oscillators per voice, filters are biquads,
+// partials are PeriodicWaves, no fm. The acid deliberately drowns notes in
+// delay and reverb (three echo times). Heaviest: long reverb (roomsize 6)
+// and 12 channels — if it chokes, roomsize 5, verb 0.5.
 
 const BPM = 60
-setcpm(BPM / 4) // один цикл = один такт 4/4 = 4.0 с
+setcpm(BPM / 4) // one cycle = one 4/4 bar = 4.0 s
 
-// ══════════════════════════════════════════════════════════════════
-//  ШИРИНА СЛАЙДЕРОВ + СИНХРОНИЗАЦИЯ
-// ══════════════════════════════════════════════════════════════════
+// Slider width + sync
 const SLIDER_PX = 180
 if (typeof document !== 'undefined' && !document.getElementById('slider-w')) {
   const st = document.createElement('style')
@@ -84,7 +39,7 @@ if (typeof document !== 'undefined' && !document.getElementById('slider-w')) {
   document.head.appendChild(st)
 }
 
-// Заплатка на рассинхрон виджета слайдера в strudel.cc (docs/slider-bug.md).
+// Workaround for the strudel.cc slider widget desync (docs/slider-bug.md).
 if (typeof document !== 'undefined' && !window.__sliderSync) {
   const syncSliders = () => {
     const m = window.strudelMirror
@@ -103,9 +58,7 @@ if (typeof document !== 'undefined' && !window.__sliderSync) {
   document.addEventListener('pointerdown', syncSliders, true)
 }
 
-// ══════════════════════════════════════════════════════════════════
-//  ПЕРЕКЛЮЧАТЕЛИ
-// ══════════════════════════════════════════════════════════════════
+// Switches
 const UI = {
   transport: { name: 'play', labels: ['loop', 'song', 'hold'] },
   holdBar: 'holdBar',
@@ -116,20 +69,18 @@ const UI = {
 }
 // @switches figure=broken,rising,wide colour=aeolian,dorian,quartal
 const play = slider(1, 0, 2, 1) // 0 LOOP, 1 SONG, 2 HOLD
-const holdBar = slider(0, 0, 127, 1) // такт снимка AUTOMATION для HOLD
+const holdBar = slider(0, 0, 127, 1) // bar at which AUTOMATION is sampled for HOLD
 const figure = slider(0, 0, 2, 1) // 0 broken / 1 rising / 2 wide
 const colour = slider(0, 0, 2, 1) // 0 aeolian / 1 dorian / 2 quartal
 
-// Глобальные ручки: пространство, время эха и глубина дрейфа.
-const verb = slider(0.65, 0, 1, 0.01) // посыл в реверб
-const space = slider(0.4, 0, 1, 0.01) // посыл в дилей
-const dtime = slider(0.75, 0.1, 2, 0.01) // общее время делея (в тактах)
-const drift = slider(1, 0, 1, 0.01) // глубина всех медленных LFO
-const grit = slider(0.5, 0, 1, 0.01) // дыхание и лента
+// Global knobs: space, echo time, drift depth.
+const verb = slider(0.65, 0, 1, 0.01) // reverb send
+const space = slider(0.4, 0, 1, 0.01) // delay send
+const dtime = slider(0.75, 0.1, 2, 0.01) // shared delay time (in bars)
+const drift = slider(1, 0, 1, 0.01) // depth of all slow LFOs
+const grit = slider(0.5, 0, 1, 0.01) // breath and tape
 
-// ══════════════════════════════════════════════════════════════════
-//  МИКШЕР + ТЕМБР
-// ══════════════════════════════════════════════════════════════════
+// Mixer + timbre
 const instruments = {
   low: {
     name: 'Low',
@@ -231,12 +182,10 @@ const instruments = {
 }
 const { low, body, voices, air, fx } = instruments
 
-// ══════════════════════════════════════════════════════════════════
-//  TIMELINE: 16 секций × 8 тактов = 128 тактов
-// ══════════════════════════════════════════════════════════════════
-// Значения — плотность слоя (0…1) плюс open (яркость), wah (глубина
-// вау на пульсе) и гейты dub/stab. SONG играет эту арку, LOOP её
-// игнорирует (полный живой микс), HOLD держит секцию под holdBar.
+// Timeline: 16 sections × 8 bars = 128 bars
+// Values are layer density (0…1) plus open (brightness), wah (pulse-bass wah
+// depth) and the dub/stab gates. SONG plays this arc, LOOP ignores it (full
+// live mix), HOLD holds the section under holdBar.
 const TIMELINE = [
   { bars: 8, name: 'S1',  values: { sub: 1, drone: 1, hiss: 0.45, breath: 0.85, pad: 0,    halo: 0,    acid: 0.15, pulse: 1, open: 0.55, wah: 0,    dub: 0, stab: 0 } },
   { bars: 8, name: 'S2',  values: { sub: 1, drone: 1, hiss: 0.45, breath: 0.65, pad: 0,    halo: 0,    acid: 0.3,  pulse: 1, open: 0.62, wah: 0,    dub: 0, stab: 1 } },
@@ -256,8 +205,8 @@ const TIMELINE = [
   { bars: 8, name: 'S16', values: { sub: 1, drone: 1, hiss: 0.45, breath: 0.42, pad: 0,    halo: 0,    acid: 0,    pulse: 1, open: 0.52, wah: 0,    dub: 0, stab: 1 } },
 ]
 
-// ── AUTOMATION: заготовки (единицы — звук не меняют) ──────────────
-// Правятся в панели; нативно те же значения считает autoCurve.
+// AUTOMATION: defaults — all ones, so no audible change. Edited in the
+// panel; autoCurve computes the same values natively.
 const AUTOMATION = [
   { path: 'voices.acid.cut',   points: [['S1', 0, 1], ['S16', 0, 1]] },
   { path: 'voices.acid.q',     points: [['S1', 0, 1], ['S16', 0, 1]] },
@@ -320,7 +269,7 @@ const sectionAt = (bar) => {
 const holdIndex = holdBar.fmap((bar) => sectionAt(Math.max(0, Math.round(bar))))
 const sectionValue = (key) =>
   holdIndex.pick(TIMELINE.map((sec) => pure(sec.values[key] ?? 0)))
-// SONG → TIMELINE, LOOP → loopLevel, HOLD → значение секции.
+// SONG → TIMELINE, LOOP → loopLevel, HOLD → section value.
 const tlOr = (key, loopLevel = pure(1)) => {
   const base = tlCurve(key).mul(songGate).add(loopLevel.mul(loopGate))
   return base.add(sectionValue(key).mul(holdGate))
@@ -341,36 +290,35 @@ const autoAt = (path) =>
     .add(loopGate)
     .add(holdBar.fmap((b) => autoValueAt(path, b)).mul(holdGate))
 
-// Плотность → вероятность выпадения ноты. 1 не превращается в ровно 0:
-// degradeBy(0) съедает первый удар такта, а на 0.03 это незаметно.
+// Density → note drop probability. 1 never becomes exactly 0: degradeBy(0)
+// eats the first hit of the bar, at 0.03 it is invisible.
 const dens = (k) => tlOr(k, pure(1))
 const drop = (k) => dens(k).fmap((d) => 1 - d * 0.97)
 const live = (k) => dens(k).fmap((v) => v > 0.02)
 const level = (k) => dens(k).fmap((v) => 0.35 + 0.65 * v)
 const openCurve = tlOr('open', pure(1))
 
-// Медленный дрейф вокруг единицы: 0.4…1.6 при drift = 1, ровно 1 при 0.
+// Slow drift around one: 0.4…1.6 at drift = 1, exactly 1 at 0.
 const sway = (period) => perlin.slow(period).sub(0.5).mul(drift).mul(1.2).add(1)
 
-// ВАУ на пульс-басе: LFO ~1.25 Гц (не кратен пульсу, иначе события
-// всегда попадают в одну фазу), глубина — по форме: тихо = 0, активно =
-// фильтр раскрывается и закрывается. Ручка wah — на самом басе (и в AUTOMATION).
+// Wah on the pulse bass: LFO ~1.25 Hz (not a multiple of the pulse, else
+// events always hit one phase); depth follows the form — quiet = 0, active =
+// the filter opens and closes. The wah knob lives on the bass and in
+// AUTOMATION.
 const wahAmt = tlOr('wah', pure(0.6))
 const wah = sine.fast(5).range(0.55, 2.3).sub(1)
   .mul(wahAmt).mul(voices.pulse.wah.mul(autoAt('voices.pulse.wah'))).add(1)
 
-// ══════════════════════════════════════════════════════════════════
-//  МАТЕРИАЛ
-// ══════════════════════════════════════════════════════════════════
+// Material
 const DRONE_SPEC = [1, 0.3, 0.16, 0.08, 0.05, 0.03]
 const HALO_SPEC = [1, 0.4, 0.2, 0.1, 0.05, 0.03, 0.02]
 
-// Плавающий пэд: кварто-квинтовые созвучия только из a c d e g — терций
-// нет, поэтому пэд не спорит ни с арпеджио, ни с дроном.
+// Floating pad: quartal/quintal voicings from a c d e g only — no thirds, so
+// it clashes with neither the arp nor the drone.
 const PAD = m('<[a2,e3,a3] [c3,g3,c4] [d3,a3,d4] [e3,a3,e4]>')
 
-// Три кислотные фигуры, все из a c d e g, с паузами — эйсид живёт
-// фразировкой, а не плотностью. iter(4) проворачивает их по тактам.
+// Three acid figures, all from a c d e g, with rests — acid lives on
+// phrasing, not density. iter(4) rotates them bar by bar.
 const ACID_FIGURES = [
   m('a3 ~ c4 a3 ~ e4 d4 ~ a3 c4 ~ g3 ~ e4 ~ d4'), // broken
   m('a3 c4 e4 c4 a3 ~ g3 a3 ~ d4 c4 a3 ~ e4 d4 ~'), // rising
@@ -378,37 +326,37 @@ const ACID_FIGURES = [
 ]
 const ACID = figure.pick(ACID_FIGURES)
 
-// Пентатоника для шиммера: ни малой секунды, ни тритона внутри набора,
-// поэтому редкие длинные ноты не дают грязи на релизах.
+// Pentatonic for the shimmer: no minor second, no tritone in the set, so
+// sparse long notes stay clean on release.
 const HALO_POOL = colour.pick([
   choose('a4', 'c5', 'd5', 'e5', 'g5'), // aeolian
   choose('a4', 'b4', 'd5', 'e5', 'g5'), // dorian
   choose('a4', 'd5', 'e5', 'g5'), // quartal
 ])
 
-// Второй эйсид-голос: только нечётные гармоники — полый, «кларнетный»
-// тембр. Он не дублирует пилу, а дополняет её другим цветом.
+// Second acid voice: odd harmonics only — hollow, clarinet-like. It
+// complements the saw with a different colour instead of doubling it.
 const ACID2_SPEC = [1, 0, 0.55, 0, 0.32, 0, 0.18, 0, 0.1, 0, 0.06]
 
-// Даб-стаб — очень редкий аккорд Am7 в широком эхе. Один удар на 24
-// такта: даёт ощущение даба, не превращая трек в даб.
+// Dub stab — a very rare Am7 chord in a wide echo. One hit per 24 bars: a
+// hint of dub without turning the track into dub.
 const STAB = m('[a3,c4,e4,g4]')
 
-// Ритм пульс-баса по форме (сумма длительностей = 128 тактов).
-// Тихие места — 2 в такт, активные — 4 в долю, между ними — ломаный.
+// Pulse-bass rhythm by form (durations sum to 128 bars). Quiet parts = 2 per
+// bar, active = 4 on the beat, broken in between.
 const PULSE_RHYTHM = arrange(
-  [24, m('a1 ~ ~ ~ a1 ~ ~ ~')],   // тихо: 2 в такт
-  [16, m('a1 ~ a1 ~ ~ a1 ~ ~')],  // подъём: ломаный 3
-  [16, m('a1 a1 c2 a1')],         // активно: 4 в долю
-  [16, m('a1 ~ ~ ~ a1 ~ ~ ~')],   // дуб-окно: пульс редеет
-  [16, m('a1 ~ a1 ~ ~ c2 ~ ~')],  // после пика: ломаный
-  [16, m('a1 a1 e2 a1')],         // снова 4 в долю
-  [24, m('a1 ~ ~ ~ a1 ~ ~ ~')],   // тихо: 2 в такт
+  [24, m('a1 ~ ~ ~ a1 ~ ~ ~')],   // quiet: 2 per bar
+  [16, m('a1 ~ a1 ~ ~ a1 ~ ~')],  // rise: broken 3
+  [16, m('a1 a1 c2 a1')],         // active: 4 on the beat
+  [16, m('a1 ~ ~ ~ a1 ~ ~ ~')],   // dub window: pulse thins
+  [16, m('a1 ~ a1 ~ ~ c2 ~ ~')],  // after the peak: broken
+  [16, m('a1 a1 e2 a1')],         // 4 on the beat again
+  [24, m('a1 ~ ~ ~ a1 ~ ~ ~')],   // quiet: 2 per bar
 )
 
-// Гейты из TIMELINE: dub — только в двух пиковых секциях; stab не
-// вступает на самом старте. В LOOP dub = 0 (живой микс без него),
-// stab = 1; в HOLD — значения секции под holdBar.
+// Gates from TIMELINE: dub only in the two peak sections; stab does not enter
+// at the very start. In LOOP dub = 0 (live mix without it), stab = 1; in
+// HOLD, the section values under holdBar.
 const dubGate = tlOr('dub', pure(0)).fmap((v) => v > 0.5)
 const stabGate = tlOr('stab', pure(1)).fmap((v) => v > 0.5)
 
@@ -417,11 +365,9 @@ const audible = (hap) => {
   return typeof g !== 'number' || g > 0.001
 }
 
-// ══════════════════════════════════════════════════════════════════
-//  ДОРОЖКИ
-// ══════════════════════════════════════════════════════════════════
+// Lanes
 
-// SUB — a1, одна нота на 12 тактов. Не мелодия, вес.
+// SUB — a1, one note per 12 bars. Not melody, weight.
 $: note('a1').s('sine')
   .gain(low.sub.vol.mul(level('sub')))
   .lpf(low.sub.cut)
@@ -430,7 +376,7 @@ $: note('a1').s('sine')
   .label('low.sub')
   .mask(live('sub')).filter(audible)
 
-// DRONE — a2 и квинта e3. Спектр фиксирован: земля не двигается.
+// DRONE — a2 and its fifth e3. Fixed spectrum: the ground does not move.
 $: stack(
   note('a2').s('sine').partials(DRONE_SPEC).gain(low.drone.vol.mul(level('drone'))),
   note('e3').s('triangle').gain(low.drone.vol.mul(level('drone')).mul(0.3)),
@@ -444,8 +390,8 @@ $: stack(
   .label('low.drone')
   .mask(live('drone')).filter(audible)
 
-// PAD — пила на два голоса. Созвучия a→c→d→e держат гармонию, фильтр
-// и панорама плывут независимо, поэтому один аккорд каждый раз новый.
+// PAD — saw in two voices. The a→c→d→e voicings hold the harmony; filter
+// and pan drift independently, so one chord is never the same twice.
 $: note(PAD).s('sawtooth').unison(2).detune(body.pad.det)
   .slow(2)
   .gain(body.pad.vol.mul(level('pad')))
@@ -458,8 +404,8 @@ $: note(PAD).s('sawtooth').unison(2).detune(body.pad.det)
   .label('body.pad')
   .mask(live('pad')).filter(audible)
 
-// HALO — высокий аддитивный шиммер, одна нота на два такта. Это не
-// колокол, а воздух над арпеджио: длинные атаки, высота из пентатоники.
+// HALO — high additive shimmer, one note per two bars. Not a bell but air
+// above the arp: long attacks, pentatonic pitch.
 $: note(HALO_POOL).s('sine').partials(HALO_SPEC)
   .struct(m('x'))
   .slow(2)
@@ -473,11 +419,11 @@ $: note(HALO_POOL).s('sine').partials(HALO_SPEC)
   .label('body.halo')
   .mask(live('halo')).filter(audible)
 
-// ACID — главная линия. Пила через резонансный срез и неглубокую
-// фильтр-огибающую: каждая нота «говорит», но не свистит. iter(4)
-// двигает сетку, sometimesBy изредка сдваивает четверть и поднимает
-// ноту на октаву. Ноты короткие — это капли, а не фразы: длину и
-// хвост им дают дилей и реверб ниже.
+// ACID — the main line. Saw through a resonant cutoff and a shallow filter
+// envelope: every note speaks but does not whistle. iter(4) moves the grid,
+// sometimesBy occasionally doubles a quarter and lifts a note an octave.
+// Notes are short drops, not phrases: delay and reverb below give them
+// length and tail.
 $: note(ACID).s('sawtooth')
   .iter(4)
   .sometimesBy(perlin.slow(7).range(0.03, 0.16), (x) => x.chunk(4, (y) => y.fast(2)))
@@ -497,10 +443,10 @@ $: note(ACID).s('sawtooth')
   .label('voices.acid')
   .mask(live('acid')).filter(audible)
 
-// ACID TAIL — тот же рисунок вторым слоем, темнее и тише. Свой, более
-// короткий дилей и высокий фидбэк: длинный хвост главной линии и
-// частые капли этого слоя не совпадают, поэтому эхо читается как
-// облако, а не как один повтор. Стоит позади, в противофазе по панораме.
+// ACID TAIL — the same figure as a second, darker, quieter layer. Its own
+// shorter delay and higher feedback: the main line's long tail and this
+// layer's frequent drops do not line up, so the echo reads as a cloud, not a
+// single repeat. It sits behind, in counter-phase pan.
 $: note(ACID).s('sawtooth')
   .iter(4)
   .late(0.25)
@@ -518,10 +464,10 @@ $: note(ACID).s('sawtooth')
   .label('voices.acidTail')
   .mask(live('acid')).filter(audible)
 
-// ACID II — второй эйсид-голос: тот же рисунок, но полый аддитивный
-// тембр (только нечётные гармоники), тише и со сдвигом в полтакта.
-// iter(2) проворачивает сетку не так, как у пилы, поэтому голоса
-// цепляются друг за друга, а не идут в унисон.
+// ACID II — a second acid voice: the same figure but a hollow additive
+// timbre (odd harmonics only), quieter and shifted half a bar. iter(2)
+// rotates its grid differently from the saw, so the voices interlock instead
+// of running in unison.
 $: note(ACID).s('sine').partials(ACID2_SPEC)
   .iter(2)
   .late(0.25)
@@ -537,11 +483,11 @@ $: note(ACID).s('sine').partials(ACID2_SPEC)
   .label('voices.acid2')
   .mask(live('acid')).filter(audible)
 
-// PULSE — пульс-бас, который живёт весь трек. Ритм задаёт PULSE_RHYTHM:
-// 2 в такт на тихих, ломаный 3 в подъёме, 4 в долю в активных. Срез
-// низкий (≈180 Гц), короткий спад — слышно не ноту, а глубокий толчок;
-// саб под ним держит sub. На активных участках срез ещё и качается
-// (ВАУ, см. wah), а короткое эхо даёт басу вторую жизнь.
+// PULSE — pulse bass that runs through the whole track. PULSE_RHYTHM sets the
+// rhythm: 2 per bar when quiet, broken 3 on the rise, 4 on the beat when
+// active. Low cutoff (~180 Hz) and a short decay: you hear a deep push, not a
+// note; the sub below holds the bottom. On active parts the cutoff also
+// swings (wah, see above) and a short echo gives the bass a second life.
 $: note(PULSE_RHYTHM).s('sawtooth')
   .gain(voices.pulse.vol.mul(level('pulse')))
   .lpf(voices.pulse.cut.mul(sway(5).mul(0.3).add(0.85)).mul(wah))
@@ -556,10 +502,10 @@ $: note(PULSE_RHYTHM).s('sawtooth')
   .label('voices.pulse')
   .mask(live('pulse')).filter(audible)
 
-// DUB BASS — на самом активном участке пульс уходит вглубь: саб + пила
-// в широком эхе, срез ещё ниже (≈120 Гц). Резонанс и lpdepth дают
-// «утробный», чуть шевелящийся призвук; дабстепа здесь ровно столько,
-// чтобы бас дышал, но не рычал.
+// DUB BASS — in the most active stretch the pulse goes deep: sub + saw in a
+// wide echo, cutoff even lower (~120 Hz). Resonance and lpdepth give a gutty,
+// slightly wobbling overtone; just enough dubstep for the bass to breathe,
+// not to growl.
 $: stack(
   note('a1').s('sine').gain(voices.dubBass.vol.mul(0.5)),
   note('a1').s('sawtooth').gain(voices.dubBass.vol.mul(0.8)),
@@ -574,9 +520,9 @@ $: stack(
   .label('voices.dubBass')
   .mask(dubGate)
 
-// DUB STAB — редкий аккорд Am7: один удар на 12 тактов, весь в дилее и
-// ревербе. Фидбэк выше обычного (до 0.9), поэтому стаб долго тлеет и
-// заполняет промежуток между ударами, но не превращает трек в даб.
+// DUB STAB — a rare Am7 chord: one hit per 12 bars, all in delay and reverb.
+// Feedback is higher than usual (up to 0.9), so the stab smoulders and fills
+// the gap between hits without turning the track into dub.
 $: note(STAB).s('sawtooth')
   .struct(m('x ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~'))
   .slow(12)
@@ -590,7 +536,7 @@ $: note(STAB).s('sawtooth')
   .label('voices.stab')
   .mask(stabGate).filter(audible)
 
-// BREATH — розовый шум через медленно ползущий bandpass. Дыхание, не райзер.
+// BREATH — pink noise through a slowly drifting bandpass. Breath, not a riser.
 $: s('pink')
   .slow(2)
   .gain(air.breath.vol.mul(level('breath')).mul(grit))
@@ -603,7 +549,7 @@ $: s('pink')
   .label('air.breath')
   .mask(live('breath')).filter(audible)
 
-// HISS — лента под всем. Единственный слой, который не выключается.
+// HISS — tape under everything. The only layer that never mutes.
 $: s('crackle')
   .gain(air.hiss.vol.mul(level('hiss')).mul(grit))
   .hpf(air.hiss.cut)
@@ -612,22 +558,18 @@ $: s('crackle')
   .label('air.hiss')
   .mask(live('hiss')).filter(audible)
 
-// ══════════════════════════════════════════════════════════════════
-//  ШПАРГАЛКА
-// ══════════════════════════════════════════════════════════════════
-//  форма:    TIMELINE, 16 секций × 8 тактов = 128 тактов; SONG = арка,
-//            LOOP = полный живой микс, HOLD = секция под holdBar
-//  секции:   значения — плотность слоёв + open/wah + гейты dub/stab
-//  автоматизация: AUTOMATION (единицы по умолчанию) → autoAt в acid/pad/pulse
-//  тональность: A минорная пентатоника (a c d e g); после 05 (D)
-//            стыкуется по общим нотам как мягкая модуляция
-//  фигура:   figure 0 broken / 1 rising / 2 wide (acid)
-//  цвет:     colour 0 aeolian / 1 dorian / 2 quartal (halo)
-//  дрейф:    drift — глубина всех perlin-LFO; 0 = статика
-//  бас:      PULSE_RHYTHM — 2/такт тихо → ломаный → 4/долю; даб-бас
-//            в секциях S8–S9; даб-стаб раз в 12 тактов, долгий хвост
-//  вау:      wah на пульс-басе — по форме (ключ wah в TIMELINE)
-//  эхо:      dtime (общее время делея), Echo.fb (фидбэк), space (посыл)
-//  пространство: verb (реверб), один fx.reverb.size
-//  яркость:  open — множитель срезов по секциям TIMELINE
-// ══════════════════════════════════════════════════════════════════
+// Cheat sheet
+//  form:    TIMELINE, 16 sections × 8 bars = 128 bars; SONG = arc,
+//           LOOP = full live mix, HOLD = section under holdBar
+//  sections: values are layer density + open/wah + dub/stab gates
+//  automation: AUTOMATION (ones by default) → autoAt in acid/pad/pulse
+//  key:     A minor pentatonic (a c d e g)
+//  figure:  figure 0 broken / 1 rising / 2 wide (acid)
+//  colour:  colour 0 aeolian / 1 dorian / 2 quartal (halo)
+//  drift:   drift — depth of all perlin LFOs; 0 = static
+//  bass:    PULSE_RHYTHM — 2/bar quiet → broken → 4/beat; dub bass in
+//           sections S8–S9; dub stab every 12 bars, long tail
+//  wah:     wah on the pulse bass — by form (wah key in TIMELINE)
+//  echo:    dtime (shared delay time), Echo.fb (feedback), space (send)
+//  space:   verb (reverb), a single fx.reverb.size
+//  open:    open — cutoff multiplier per TIMELINE section

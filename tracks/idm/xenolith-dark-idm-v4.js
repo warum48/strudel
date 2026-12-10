@@ -1,12 +1,10 @@
-// idm · XENOLITH V4 · 144 BPM · C dorian / phrygian modal jazz · 184 bars
-// Long-form extension of XENOLITH V3 (5:07 at 144). The intro is a drummerless
-// jazz prelude: the V3 bell theme over the Rhodes chords, then clicks and a
-// sparse kit enter — the busy break patterns wait for the middle and the
-// climax. Two relax sections stop the drums and modulate (F dorian, then Bb
-// dorian) with new voicings while the chord filter opens slowly.
+// IDM · XENOLITH · 144 BPM · C dorian
+
 // High-density dark jazz-IDM: Cm9/Abmaj9/Fm9/Dbmaj9 voicings (no dominant V7),
 // frantic break-style micro-edits, polymetric FM bells & rubber, Squarepusher bass runs,
 // hocketed chords, Euclidean micro-clicks, and 303 acid call-and-response.
+// 184 bars; two relax sections stop the drums and modulate (F dorian, then Bb
+// dorian) with new voicings while the chord filter opens slowly.
 setcpm(144 / 4)
 
 if (typeof samples === 'function') {

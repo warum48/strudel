@@ -1,14 +1,5 @@
-// ============================================================
-//  HORIZONS · atmospheric drum & bass · 165 BPM · A minor
-//  Good Looking / Logical Progression school, mid-90s:
-//   - classic two-step: kick on 1 and the "and" of 2, snare on 2 and 4,
-//     quiet ghost snares around them, crisp 16th hats, old-school amen chops
-//   - deep round sub on the chord roots, sparse and syncopated
-//   - jazz chords (m9, maj9, m7/11) on a Fender-Rhodes-style electric piano
-//   - warm wide pad that opens slowly, flute-like lead, rain and wind
-//   - long calm intro, drums come in gradually, two breakdowns, peak, DJ-friendly outro
-//  176 bars (~4:16). Harmony: Am9 | Fmaj9 | Dm9 | Em7(11), two bars each.
-// ============================================================
+// DRUM & BASS · HORIZONS · 165 BPM · A minor
+
 const BPM = 165
 setcps(BPM / 60 / 4)
 
@@ -137,9 +128,7 @@ const onDrums = muteDrums.fmap((v) => 1 - v)
 const onLow = muteLow.fmap((v) => 1 - v)
 const onLead = muteLead.fmap((v) => 1 - v)
 
-// ============================================================
-//  DRUMS: two-step, 16 steps per bar
-// ============================================================
+// Drums: two-step, 16 steps per bar
 // kick on 1 and the "a" of 2; the 3rd bar of the phrase adds a push, the 4th a late kick
 $: s("<[bd ~ ~ ~ ~ ~ ~ ~ ~ ~ bd ~ ~ ~ ~ ~] [bd ~ ~ ~ ~ ~ ~ ~ ~ ~ bd ~ ~ ~ ~ ~] [bd ~ ~ bd ~ ~ ~ ~ ~ ~ bd ~ ~ ~ ~ ~] [bd ~ ~ ~ ~ ~ ~ ~ ~ ~ bd ~ ~ ~ bd ~]>")
   .bank('RolandTR909').lpf(6000)
@@ -181,9 +170,7 @@ $: s("cr").bank('RolandTR909').slow(8)
 $: s("cr").bank('RolandTR909').speed(-1).slow(8).late(7)
   .mask(on('rev')).gain(drums.crash.vol.mul(0.8).mul(onDrums).mul(lv('rev')))
 
-// ============================================================
-//  LOW: round sub on the chord roots (2 bars per chord)
-// ============================================================
+// Low: round sub on the chord roots (2 bars per chord)
 const bassLine = "<[a1 _ _ _ ~ ~ ~ ~ ~ ~ a1 ~ ~ ~ ~ ~] [a1 _ _ _ ~ ~ ~ ~ ~ ~ a1 ~ ~ ~ a1 ~] [f1 _ _ _ ~ ~ ~ ~ ~ ~ f1 ~ ~ ~ ~ ~] [f1 _ _ _ ~ ~ ~ ~ ~ ~ f1 ~ ~ ~ f1 ~] [d1 _ _ _ ~ ~ ~ ~ ~ ~ d1 ~ ~ ~ ~ ~] [d1 _ _ _ ~ ~ ~ ~ ~ ~ d1 ~ d1 ~ ~ ~] [e1 _ _ _ ~ ~ ~ ~ ~ ~ e1 ~ ~ ~ ~ ~] [e1 _ _ _ ~ ~ ~ ~ ~ ~ e1 ~ ~ ~ e1 g1]>"
 
 $: note(bassLine).s('sine').attack(0.01).decay(0.9).sustain(0.6).release(0.15).lpf(160)
@@ -194,9 +181,7 @@ $: note(bassLine).add(note(12)).s('sawtooth').attack(0.01).decay(0.5).sustain(0.
   .lpf(low.mid.cut).hpf(60)
   .mask(on('bass')).gain(low.mid.vol.mul(onLow).mul(lv('bass')))
 
-// ============================================================
-//  HARMONY: Am9 | Fmaj9 | Dm9 | Em7(11), two bars each
-// ============================================================
+// Harmony: Am9 | Fmaj9 | Dm9 | Em7(11), two bars each
 const chords = "<[a3,c4,e4,g4,b4] [f3,a3,c4,e4,g4] [d3,f3,a3,c4,e4] [e3,g3,b3,d4,a4]>"
 
 // electric piano: syncopated comping, the rhythm alternates every bar
@@ -229,9 +214,7 @@ $: note("<[e5 ~ ~ g5 ~ a5 ~ ~ ~ ~ g5 ~ e5 ~ ~ ~] [~ ~ d5 ~ e5 ~ ~ ~ g5 ~ ~ ~ ~ ~
   .hpf(300).delay(0.4).delaytime((60 / BPM) * 0.75).delayfeedback(0.5).room(0.5)
   .mask(on('flute')).gain(lead.flute.vol.mul(0.8).mul(onLead).mul(lv('flute')))
 
-// ============================================================
-//  ATMOSPHERE: rain, wind
-// ============================================================
+// Atmosphere: rain, wind
 $: s("crackle").density(0.4).hpf(2500)
   .mask(on('atmos')).gain(lead.atmos.vol.mul(0.6).mul(onLead).mul(lv('atmos')))
 

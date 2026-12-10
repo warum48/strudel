@@ -1,9 +1,5 @@
-// ============================================================
-//  VOIDFIRE v9 · HARD TECHNO / BREAKCORE-GABBER · 160 BPM · F phrygian
-//  160 bars (~4:00). Hardcore kick-bass samples on every quarter,
-//  breakbeat snares + amen, industrial break loops, saw bass, 303.
-//  Cutoffs start low (~80 Hz) in every section and open up.
-// ============================================================
+// HARD TECHNO · VOIDFIRE · 160 BPM · F phrygian
+
 const BPM = 160
 setcps(BPM / 60 / 4)
 

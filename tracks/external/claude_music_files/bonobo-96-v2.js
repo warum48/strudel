@@ -1,4 +1,4 @@
-// BONOBO / NINJA TUNE — "Salt Road Cartography" (v2 — theremin lead, strings pad)
+// BONOBO / NINJA TUNE · SALT ROAD CARTOGRAPHY (v2 — theremin lead, strings pad) · 96 BPM · Eb dorian
 // 96 BPM · Eb dorian · 120 bars (~5:00) · written from scratch
 // Synth drum kit + GM acoustic bass; the crate kit/pad experiment is v3.
 // v2: theremin/Moog lead, legato acoustic bass and the original string pad.

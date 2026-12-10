@@ -1,13 +1,12 @@
-// AMBIENT · PHASING GLASS (v2) · 96 BPM · A minor
-// Same Reich/Glass skeleton as 03 — four lines on 16 / 15 / 12 / 7 notes per
-// bar — but the sound is softened instead of chiselled. What changed:
-//  - the pad's G7 (the pop dominant that made it hurt AND sound like a radio
-//    chorus) is gone. Voicings are sus2 / add9, no dominant seventh;
-//  - 303 resonance 11 -> 6, drive 0.22 -> 0.08, portamento + long delay;
-//  - square/saw lines -> triangle/sine, slower attacks, tiny random nudge;
-//  - longer filtered reverb on pad alone, delays carry the rest of the space.
-// Ambient practice applied: soften transients, low-pass the top, keep motion
-// in slow filters and stereo instead of in note events. CPU stays lean.
+// AMBIENT · PHASING GLASS · 96 BPM · A minor
+
+// Four lines on 16 / 15 / 12 / 7 notes per bar. The sound is softened, not
+// chiselled: sus2 / add9 voicings with no dominant seventh; 303 resonance 6,
+// drive 0.08, portamento plus long delay; triangle/sine lines with slower
+// attacks and a tiny random nudge; a longer filtered reverb on the pad alone,
+// delays carrying the rest of the space. Soften transients, low-pass the top,
+// keep motion in slow filters and stereo instead of note events. CPU stays
+// lean.
 
 const BPM = 96
 setcpm(BPM / 4) // one cycle = one 4/4 bar = 2.5 s
@@ -16,7 +15,7 @@ if (typeof samples === 'function') {
   samples('github:tidalcycles/Dirt-Samples')
 }
 
-// ── transport ───────────────────────────────────────────────────
+// transport
 const UI = {
   transport: { name: 'play', labels: ['loop', 'song', 'hold'] },
   holdBar: 'holdBar',
@@ -27,12 +26,12 @@ const holdBar = slider(0, 0, 95, 1)
 // @switches phase=drift,shift,lock
 const phase = slider(0, 0, 2, 1)
 
-// ── global mix ──────────────────────────────────────────────────
+// global mix
 const verb = slider(0.72, 0, 1, 0.01)
 const drive = slider(0.08, 0, 0.7, 0.01)
 const air = slider(0.4, 0, 1, 0.01)
 
-// ── mixer / tone tree ───────────────────────────────────────────
+// mixer / tone tree
 const instruments = {
   acid: {
     name: 'Acid',
@@ -111,7 +110,7 @@ const instruments = {
 }
 const { acid, lines, bed, texture, fx } = instruments
 
-// ── form: 96 bars ───────────────────────────────────────────────
+// form: 96 bars
 const TIMELINE = [
   { at: 0,  len: 8,  name: 'SEED',   values: { bass: 1, sub: 1, a: 1, b: 0, c: 0, d: 0, pad: 1, drone: 1, grain: 0, shimmer: 1, hiss: 1 } },
   { at: 8,  len: 8,  name: 'PHASE 1', values: { bass: 1, sub: 1, a: 1, b: 1, c: 0, d: 0, pad: 1, drone: 1, grain: 0, shimmer: 1, hiss: 1 } },
@@ -190,7 +189,7 @@ const autoAt = (path) =>
     .add(loopGate)
     .add(holdBar.fmap((b) => autoValueAt(path, b)).mul(holdGate))
 
-// ── material: four counter-lines on different cycle lengths ──────
+// material: four counter-lines on different cycle lengths
 // Each string is one bar. A has 16 slots, B 15, C 12, D 7: they cannot land
 // together for a long time, which is the Reich part. Notes barely move.
 // @roots a a a a a a a a
@@ -223,7 +222,7 @@ const D = phase.pick([D_DRIFT, D_SHIFT, D_LOCK])
 const ACID = m('a1 ~ a1 a1 ~ c2 ~ a1 g1 ~ a1 ~ e2 ~ a1 c2 ~')
 const ACID_VEL = m('1 ~ .7 1 ~ .8 ~ 1 .8 ~ 1 ~ .7 1 ~ .8 ~')
 
-// ── lanes ───────────────────────────────────────────────────────
+// lanes
 
 // 303 — filter starts nearly shut and is opened by AUTOMATION.
 $: note(ACID).s('sawtooth')

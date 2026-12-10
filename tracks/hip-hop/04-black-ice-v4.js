@@ -1,7 +1,7 @@
 // dark hip-hop · BLACK ICE V4 · 88 BPM
 // PRELUDE 2 (pad + riser) → INTRO 8 (sliced MLK-speech scratch) → VERSE 8 →
 // INTRO copy 8 → VERSE 8 → outro 4 (drone + applause). D+A drone with a 4-bar
-// filter sweep. Two short MLK excerpts for scratch/applause (personal use).
+// filter sweep. Two short spoken excerpts for scratch/applause.
 setcpm(88 / 4)
 
 if (typeof samples === 'function') {
@@ -14,7 +14,7 @@ if (typeof samples === 'function') {
     rim: ['rim/10_rim_switchangel.wav'],
     cb: ['cb/10_perc_switchangel.wav'],
   }, CDN)
-  // two short excerpts of an MLK speech (archive.org), personal use:
+  // two short excerpts of a speech (archive.org):
   // mlk = applause tail, mlk2 = a spoken phrase for the scratch
   samples({ mlk: ['mlk/mlk.wav'], mlk2: ['mlk/mlk2.wav'] }, '/samples/')
 }
@@ -67,7 +67,7 @@ const TIMELINE = [
   { at: 34, len: 4, name: 'OUTRO', values: { kick: 0, snare: 0, ghost: 0, hat: 0, bass: 0, motif: 0, pad: 1, perc: 0, motif2: 0, riser: 0, scratch: 0, applause: 1, siren: 0 } },
 ]
 
-// v1 automation remapped to the 2-bar prelude; prelude uses v2's motif filter 0.6 → 0.9.
+// motif filter opens across the 2-bar prelude (0.6 → 0.9), then follows the form.
 const AUTOMATION = [
   { path: 'keys.motif.cut', points: [[0, 0.6], [2, 0.9], [10, 1], [14, 2.4], [18, 1], [26, 1], [30, 2.4], [34, 1], [38, 1.2]] },
   { path: 'bass.sub.cut', points: [[2, 0.7], [10, 1], [18, 1.3], [26, 1.5], [34, 1.8], [38, 1.2]] },

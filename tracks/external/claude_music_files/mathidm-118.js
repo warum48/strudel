@@ -1,15 +1,5 @@
-// ============================================================
-//  MODULO · mathematical IDM · dark jazz harmony · 118 BPM
-//  No hand-written notes. Everything is computed:
-//   - pitch   = scale DEGREES + arithmetic (run(16).mul(3).mod(11) ...), decoded
-//               through the chord-scale of the current bar
-//   - harmony = 8 chord symbols (chromatic descent, dark qualities); the order of
-//               the chords is a permutation:  i * pm + po (mod 8)  -> new progression
-//   - rhythm  = euclid(k, n, rot) whose k and rot are themselves patterns,
-//               Thue-Morse bits, i*a mod m < t (LCG), perlin-noise densities
-//   - glitch  = ply / reverse / micro-shift / chop / crush, probability = timeline
-//  Custom JS (not @strudel/tonal), so it runs anywhere.
-// ============================================================
+// IDM · MODULO · 118 BPM
+
 const BPM = 118
 setcps(BPM / 60 / 4)
 
@@ -96,7 +86,7 @@ const TIMELINE = [
 ]
 const TL_TOTAL = Math.max(...TIMELINE.map((s) => s.at + s.len))
 
-// ---------- timeline plumbing ----------
+// Timeline plumbing
 const tlCurve = (key) => {
   let last = 0
   const segs = []
@@ -116,9 +106,7 @@ const onDrums = muteDrums.fmap((v) => 1 - v)
 const onLow = muteLow.fmap((v) => 1 - v)
 const onLead = muteLead.fmap((v) => 1 - v)
 
-// ============================================================
-//  TOOLKIT: degrees, chords, number-theory rhythms
-// ============================================================
+// Toolkit: degrees, chords, number-theory rhythms
 const wrap = (a, n) => ((a % n) + n) % n
 const MODE = { mel: [0, 2, 3, 5, 7, 9, 11], loc: [0, 1, 3, 5, 6, 8, 10], dor: [0, 2, 3, 5, 7, 9, 10],
                phr: [0, 1, 3, 5, 7, 8, 10], dim: [0, 2, 3, 5, 6, 8, 9, 11] }
@@ -158,10 +146,8 @@ const glitch = (p) => p
   .sometimesBy(lv('gl').mul(0.15), (x) => x.late(1 / 32))
   .every(7, (x) => x.rev())
 
-// ============================================================
-//  VOICES
-// ============================================================
-// ---- rhythm: every parameter of the euclid is a pattern ----
+// Voices
+// Rhythm: every parameter of the euclid is a pattern
 $: s("sine").struct("x(<3 5 4 7>,16,<0 3 5 7 2>)")
   .note(drums.kick.tune).penv(drums.kick.punch.mul(-1)).pattack(0.03).decay(0.12).sustain(0)
   .mask(on('kick')).gain(drums.kick.vol.mul(onDrums).mul(lv('kick')))
@@ -180,7 +166,7 @@ $: glitch(deg(run(16).mul("<5 3 7>").mod(9), 6).struct(lcg(7, 16, 6)))
   .crush("<10 8 12 6>").pan(rand)
   .mask(on('fm')).gain(drums.fm.vol.mul(onDrums).mul(lv('fm')))
 
-// ---- glitch material ----
+// Glitch material
 $: s("<tink glasstap bottle tink>").n(irand(4)).chop("<8 16 12 4>")
   .speed(perlin.range(0.6, 1.8)).pan(rand).room(0.4)
   .mask(on('grain')).gain(drums.grain.vol.mul(onDrums).mul(lv('grain')))
@@ -189,13 +175,13 @@ $: s("white*16").decay(0.01).sustain(0).bpf(perlin.range(600, 9000)).bpq(8)
   .degradeBy(perlin.range(0.6, 0.95)).pan(rand)
   .mask(on('burst')).gain(drums.burst.vol.mul(onDrums).mul(lv('burst')))
 
-// ---- low: the root of the bar's chord, 1..3 hits placed by euclid ----
+// Low: the root of the bar's chord, 1..3 hits placed by euclid
 $: note(hIdx.fmap(bassN)).struct("x(<1 3 2>,8,<0 4>)")
   .s('sine').attack(0.005).decay(0.6).sustain(0.5).release(0.1).fm(low.sub.fm)
   .mask(on('sub')).gain(low.sub.vol.mul(0.5).mul(onLow).mul(lv('sub')))
 
-// ---- harmony ----
-// pad: the chord, one per bar; a copy 12 cents up beats against it
+// Harmony
+// Pad: the chord, one per bar; a copy 12 cents up beats against it.
 $: chordStack(46).superimpose((x) => x.add(note(0.12)))
   .s('sine').fm(1.5).fmh(2.001).attack(0.8).decay(0.3).sustain(0.8).release(1.2).clip(1)
   .lpf(lead.pad.cut.mul(ramp(16, 0.1))).room(0.5)
@@ -208,7 +194,7 @@ $: chordStack(40).struct("x(<3 5 4>,8,<0 2 5>)")
   .lpenv(0.8).lpd(0.2).hpf(150).room(0.2)
   .mask(on('stab')).gain(lead.stab.vol.mul(0.3).mul(onLead).mul(lv('stab')))
 
-// ---- lines: degrees by arithmetic, notes by the chord-scale of the bar ----
+// Lines: degrees by arithmetic, notes by the chord-scale of the bar
 // degree = (i*{3,5,2,7} mod 11) + {0,2,-1,4};  positions = euclid({7,9,11},16,{0,3,5})
 $: glitch(deg(run(16).mul("<3 5 2 7>").mod(11).add("<0 2 -1 4>")).struct("x(<7 9 11>,16,<0 3 5>)"))
   .s('sine').fm(lead.arp.fm).fmh(2).fmdecay(0.08).fmsustain(0).decay(0.2).sustain(0)

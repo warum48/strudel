@@ -1,18 +1,5 @@
-// ============================================================
-//  SMOKED GLASS · jazzy IDM · 112 BPM · twelve-tone harmony
-//  144 bars (~5:08). No pads, no dominant chords, no sub-bass growl.
-//  HARMONY: one 12-tone row (and its inversion / retrograde / retrograde-inversion).
-//  The first six row notes are the chord roots, a 6-bar cycle against 8-bar phrases;
-//  every chord is a stack of perfect fourths (quartal: ambiguous, never a dominant).
-//  The bass walks / breaks / pedals on those roots with chromatic approach notes.
-//  Melodies are the whole row, voice-led to the nearest octave, with rests, on a
-//  22-step cycle read at 12 steps per bar (it drifts against the bar).
-//  DARKNESS comes from SHORT notes: staccato French-horn samples (every pitch is
-//  measured and re-tuned with speed), pizzicato bass, tines, vibes, brush kit, and
-//  lots of silence. Drums: real brush kit (dirt-samples 'gretsch') on a swing
-//  triplet grid, broken every bar (8 different kick / snare / ghost / ride bars).
-//  Form: head / solos / trading fours / interlude / reharmonised head / double-time.
-// ============================================================
+// JAZZY IDM · SMOKED GLASS · 112 BPM · twelve-tone
+
 const BPM = 112
 setcps(BPM / 60 / 4)
 
@@ -198,8 +185,8 @@ const on = (key, loopLevel = pure(1)) => tlOr(key, loopLevel).fmap((v) => (v > 0
 const vIdx = tlCurve('var').mul(songGate).add(variant.mul(loopGate)).fmap((v) => Math.round(v))
 const isBs = (n) => tlCurve('bs').mul(songGate).add(bstyle.mul(loopGate)).fmap((v) => (Math.round(v) === n ? 1 : 0))
 
-// ---------- KNOB AUTOMATION ----------
-// multipliers on the slider value (= the PEAK), exponential ramps; every knob on its own period.
+// Knob automation: multipliers on the slider value (the peak), exponential ramps;
+// every knob moves on its own period.
 const AUTOMATION = [
   { path: 'lead.rhodes.cut', points: [[0, 0.15], [7, 0.15], [8, 0.15], [12, 0.7], [16, 0.15], [20, 0.7], [23, 0.22], [24, 0.2], [30, 0.8], [36, 0.2], [39, 0.4], [40, 0.2], [43, 0.9], [46, 0.2], [49, 0.9], [52, 0.2], [55, 0.9], [56, 0.3], [59, 0.9], [60, 0.4], [63, 1], [64, 0.3], [67, 0.8], [68, 0.2], [71, 0.6], [72, 0.12], [79, 0.4], [80, 0.2], [85, 0.8], [90, 0.2], [95, 0.8], [96, 0.25], [100, 1], [104, 0.25], [108, 1], [111, 0.354], [112, 0.3], [118, 1], [124, 0.3], [127, 0.548], [128, 0.6], [143, 0.12], [144, 0.12]] },
   { path: 'lead.rhodes.fm', points: [[0, 0.3], [7, 0.3], [8, 0.3], [15, 0.8], [22, 0.3], [23, 0.345], [24, 0.3], [29, 1], [34, 0.3], [39, 1], [40, 0.4], [44, 1], [48, 0.4], [52, 1], [55, 0.503], [56, 0.6], [59, 0.6], [60, 0.8], [63, 0.8], [64, 0.5], [67, 0.5], [68, 0.5], [71, 0.5], [72, 0.3], [79, 0.3], [80, 0.3], [86, 0.9], [92, 0.3], [95, 0.52], [96, 0.4], [99, 1], [102, 0.4], [105, 1], [108, 0.4], [111, 1], [112, 0.4], [120, 1], [127, 0.449], [128, 0.5], [143, 0.2], [144, 0.2]] },
@@ -230,8 +217,8 @@ const onLead = muteLead.fmap((v) => 1 - v)
 const tickN = irand(6).fmap((i) => [1, 2, 4, 5, 6, 7][i])
 const stutter = tlOr('stut', pure(0)).mul("<0 0 0 0 0 0 1 2>").add(1).fmap(Math.round)
 
-// ================= DRUMS: brush kit, swing triplet grid (12 steps per bar) =================
-// 8 different bars of each part, so no two bars of the groove are alike
+// Drums: brush kit, swing triplet grid (12 steps per bar)
+// 8 different bars of each part, so no two bars of the groove are alike.
 $: s("<[gretsch:13 ~ ~ ~ ~ ~ ~ gretsch:13 ~ ~ ~ ~] [gretsch:13 ~ ~ ~ ~ gretsch:13 ~ ~ ~ ~ gretsch:13 ~] [gretsch:13 ~ ~ gretsch:13 ~ ~ ~ ~ ~ gretsch:13 ~ ~] [~ ~ ~ gretsch:13 ~ ~ gretsch:13 ~ ~ ~ ~ gretsch:13] [gretsch:13 ~ ~ ~ ~ ~ ~ ~ gretsch:13 ~ ~ ~] [gretsch:13 ~ ~ ~ gretsch:13 ~ ~ gretsch:13 ~ ~ gretsch:13 ~] [gretsch:13 ~ ~ ~ ~ ~ gretsch:13 ~ ~ gretsch:13 ~ ~] [~ ~ gretsch:13 ~ ~ gretsch:13 ~ ~ ~ gretsch:13 ~ ~]>")
   .mask(on('kick'))
   .gain(drums.kick.vol.mul(onDrums).mul(tlOr('kick')))
@@ -280,7 +267,7 @@ $: s("procshort*12")
   .mask(on('tick', pure(0)))
   .gain(drums.tick.vol.mul(onDrums).mul(tlOr('tick', pure(0))))
 
-// ---- double-time feel (SOLO 2): 16 steps per bar ----
+// Double-time feel (SOLO 2): 16 steps per bar
 $: s("<[gretsch:13 ~ ~ ~ ~ ~ gretsch:13 ~ ~ ~ gretsch:13 ~ ~ ~ ~ ~] [gretsch:13 ~ ~ gretsch:13 ~ ~ ~ ~ gretsch:13 ~ ~ ~ ~ gretsch:13 ~ ~] [gretsch:13 ~ ~ ~ ~ ~ gretsch:13 ~ ~ gretsch:13 ~ ~ ~ gretsch:13 ~ ~] [gretsch:13 ~ ~ ~ gretsch:13 ~ ~ ~ ~ ~ ~ ~ gretsch:13 ~ gretsch:13 ~] [gretsch:13 ~ gretsch:13 ~ ~ ~ ~ ~ gretsch:13 ~ ~ ~ gretsch:13 ~ ~ ~] [gretsch:13 ~ ~ ~ ~ ~ gretsch:13 ~ gretsch:13 ~ ~ ~ ~ ~ gretsch:13 ~] [gretsch:13 ~ ~ gretsch:13 ~ ~ gretsch:13 ~ ~ ~ ~ ~ gretsch:13 ~ ~ ~] [gretsch:13 ~ ~ ~ ~ ~ gretsch:13 ~ ~ ~ gretsch:13 ~ gretsch:13 ~ ~ ~]>")
   .mask(on('k16', pure(0)))
   .gain(drums.kick16.vol.mul(onDrums).mul(tlOr('k16', pure(0))))
@@ -299,8 +286,8 @@ $: s("crackle")
   .mask(on('tex', pure(0)))
   .gain(lead.tex.vol.mul(onLead).mul(tlOr('tex', pure(0))))
 
-// ================= BASS: pizzicato on the row roots =================
-// 4 styles x 4 row transformations; a 6-bar cycle (the chord roots); beat-4 chromatic approach
+// Bass: pizzicato on the row roots
+// 4 styles x 4 row transformations; a 6-bar cycle (the chord roots); beat-4 chromatic approach.
 const bassVoice = (lookup, k, sound, level) => vIdx.pick(lookup)
   .s(sound)
   .attack(0.003)
@@ -338,8 +325,8 @@ $: subVoice([note("<[29 ~ ~ ~ 41 ~ ~ 34 ~ 29 ~ 27] [28 ~ ~ ~ 40 ~ ~ 33 ~ 28 ~ 35
 $: subVoice([note("<[29 ~ 29 ~ ~ 41 29 ~ ~ 36 29 ~] [28 ~ 28 ~ ~ 40 28 ~ ~ 35 28 ~] [36 ~ 36 ~ ~ 36 36 ~ ~ 43 36 ~] [33 ~ 33 ~ ~ 45 33 ~ ~ 40 33 ~] [31 ~ 31 ~ ~ 43 31 ~ ~ 38 31 ~] [38 ~ 38 ~ ~ 38 38 ~ ~ 45 38 ~]>"), note("<[29 ~ 29 ~ ~ 41 29 ~ ~ 36 29 ~] [30 ~ 30 ~ ~ 42 30 ~ ~ 37 30 ~] [34 ~ 34 ~ ~ 46 34 ~ ~ 41 34 ~] [37 ~ 37 ~ ~ 37 37 ~ ~ 44 37 ~] [39 ~ 39 ~ ~ 39 39 ~ ~ 46 39 ~] [32 ~ 32 ~ ~ 44 32 ~ ~ 39 32 ~]>"), note("<[35 ~ 35 ~ ~ 35 35 ~ ~ 42 35 ~] [34 ~ 34 ~ ~ 46 34 ~ ~ 41 34 ~] [30 ~ 30 ~ ~ 42 30 ~ ~ 37 30 ~] [39 ~ 39 ~ ~ 39 39 ~ ~ 46 39 ~] [37 ~ 37 ~ ~ 37 37 ~ ~ 44 37 ~] [32 ~ 32 ~ ~ 44 32 ~ ~ 39 32 ~]>"), note("<[35 ~ 35 ~ ~ 35 35 ~ ~ 42 35 ~] [36 ~ 36 ~ ~ 36 36 ~ ~ 43 36 ~] [28 ~ 28 ~ ~ 40 28 ~ ~ 35 28 ~] [31 ~ 31 ~ ~ 43 31 ~ ~ 38 31 ~] [33 ~ 33 ~ ~ 45 33 ~ ~ 40 33 ~] [38 ~ 38 ~ ~ 38 38 ~ ~ 45 38 ~]>")], 2)
 $: subVoice([note("<[29 ~ ~ ~ ~ ~ ~ 36 ~ ~ ~ ~] [28 ~ ~ ~ ~ ~ ~ 35 ~ ~ ~ ~] [36 ~ ~ ~ ~ ~ ~ 43 ~ ~ ~ ~] [33 ~ ~ ~ ~ ~ ~ 40 ~ ~ ~ ~] [31 ~ ~ ~ ~ ~ ~ 38 ~ ~ ~ ~] [38 ~ ~ ~ ~ ~ ~ 45 ~ ~ ~ ~]>"), note("<[29 ~ ~ ~ ~ ~ ~ 36 ~ ~ ~ ~] [30 ~ ~ ~ ~ ~ ~ 37 ~ ~ ~ ~] [34 ~ ~ ~ ~ ~ ~ 41 ~ ~ ~ ~] [37 ~ ~ ~ ~ ~ ~ 44 ~ ~ ~ ~] [39 ~ ~ ~ ~ ~ ~ 46 ~ ~ ~ ~] [32 ~ ~ ~ ~ ~ ~ 39 ~ ~ ~ ~]>"), note("<[35 ~ ~ ~ ~ ~ ~ 42 ~ ~ ~ ~] [34 ~ ~ ~ ~ ~ ~ 41 ~ ~ ~ ~] [30 ~ ~ ~ ~ ~ ~ 37 ~ ~ ~ ~] [39 ~ ~ ~ ~ ~ ~ 46 ~ ~ ~ ~] [37 ~ ~ ~ ~ ~ ~ 44 ~ ~ ~ ~] [32 ~ ~ ~ ~ ~ ~ 39 ~ ~ ~ ~]>"), note("<[35 ~ ~ ~ ~ ~ ~ 42 ~ ~ ~ ~] [36 ~ ~ ~ ~ ~ ~ 43 ~ ~ ~ ~] [28 ~ ~ ~ ~ ~ ~ 35 ~ ~ ~ ~] [31 ~ ~ ~ ~ ~ ~ 38 ~ ~ ~ ~] [33 ~ ~ ~ ~ ~ ~ 40 ~ ~ ~ ~] [38 ~ ~ ~ ~ ~ ~ 45 ~ ~ ~ ~]>")], 3)
 
-// ================= COMPING: quartal chords, short, irregular =================
-// tine piano: the chord of the bar (6-bar cycle) hit on a different rhythm every bar (8 rhythms)
+// Comping: quartal chords, short, irregular
+// Tine piano: the chord of the bar (6-bar cycle) hit on a different rhythm every bar (8 rhythms).
 $: vIdx.pick([note("<[53,58,63,68] [52,57,62,67] [48,53,58,63] [57,62,67,72] [55,60,65,70] [50,55,60,65]>"), note("<[53,58,63,68] [54,59,64,69] [58,63,68,73] [49,54,59,64] [51,56,61,66] [56,61,66,71]>"), note("<[59,64,69,74] [58,63,68,73] [54,59,64,69] [51,56,61,66] [49,54,59,64] [56,61,66,71]>"), note("<[59,64,69,74] [48,53,58,63] [52,57,62,67] [55,60,65,70] [57,62,67,72] [50,55,60,65]>")])
   .struct("<[x ~ ~ ~ ~ x ~ ~ ~ ~ ~ ~] [~ ~ ~ x ~ ~ ~ ~ ~ x ~ x] [x ~ ~ x ~ ~ x ~ ~ ~ ~ ~] [~ ~ x ~ ~ ~ ~ ~ x ~ ~ ~] [x ~ ~ ~ ~ ~ x ~ ~ x ~ ~] [~ ~ ~ x ~ ~ x ~ ~ ~ ~ ~] [x ~ ~ ~ ~ ~ ~ ~ ~ x ~ x] [~ ~ x ~ ~ x ~ ~ ~ x ~ ~]>")
   .s('sine')
@@ -359,8 +346,8 @@ $: vIdx.pick([note("<[53,58,63,68] [52,57,62,67] [48,53,58,63] [57,62,67,72] [55
   .mask(on('rhodes'))
   .gain(lead.rhodes.vol.mul(0.35).mul("{.9 .6 .8 .5 1 .7}%12").mul(onLead).mul(tlOr('rhodes')))
 
-// staccato horn stabs: three voices (root, +4th, +minor 7th) from the mute samples,
-// each re-tuned with speed to the exact chord note
+// Staccato horn stabs: three voices (root, +4th, +minor 7th) from the mute samples,
+// each re-tuned with speed to the exact chord note.
 const hornStab = (nl, sl) => n(vIdx.pick(nl))
   .s('mute')
   .speed(vIdx.pick(sl))
@@ -375,8 +362,8 @@ $: hornStab(["<17 13 5 1 22 11>", "<17 17 1 5 11 22>", "<0 1 17 11 5 22>", "<0 5
 $: hornStab(["<1 1 17 9 8 22>", "<1 2 9 17 22 8>", "<13 9 2 22 17 8>", "<13 17 1 8 9 22>"], ["<1.0547 0.9955 1.0035 0.9443 1.0043 0.9538>", "<1.0547 0.9977 1.0004 1.0632 1.0105 1.0640>", "<1.0019 1.0004 0.9977 1.0105 1.0632 1.0640>", "<1.0019 1.0035 0.9955 1.0043 0.9443 0.9538>"])
 $: hornStab(["<9 9 1 24 15 8>", "<9 9 24 2 8 15>", "<1 24 9 8 2 15>", "<1 1 9 15 24 8>"], ["<1.0004 0.9443 1.0547 0.9503 0.9451 1.0043>", "<1.0004 1.0599 1.0068 0.9977 1.0640 1.0013>", "<0.9955 1.0068 1.0599 1.0640 0.9977 1.0013>", "<0.9955 1.0547 0.9443 0.9451 0.9503 1.0043>"])
 
-// ================= MELODY: the row, voice-led, rests between notes =================
-// vibes: FM bell with an inharmonic ratio 4, short decay
+// Melody: the row, voice-led, rests between notes
+// Vibes: FM bell with an inharmonic ratio 4, short decay.
 $: vIdx.pick([note("{65 ~ 64 60 ~ ~ 57 67 ~ 62 ~ 68 73 ~ ~ 75 ~ 78 82 ~ 83 ~}%12"), note("{65 ~ ~ 66 70 ~ 73 ~ 75 80 ~ ~ 74 ~ 69 67 ~ 64 ~ 60 ~ 59}%12"), note("{71 ~ 70 ~ 66 63 ~ ~ 61 ~ 68 74 ~ 79 ~ 81 ~ 84 76 ~ ~ 77}%12"), note("{71 72 ~ ~ 76 ~ 79 81 ~ 74 ~ 80 ~ 75 73 ~ ~ 70 66 ~ 65 ~}%12")])
   .s('sine')
   .fm(lead.vibes.fm.mul(autoCurve('lead.vibes.fm')))

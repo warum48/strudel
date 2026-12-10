@@ -1,4 +1,4 @@
-// BONOBO / NINJA TUNE — "Salt Road Cartography" (v3 — crate drums/ride + crate Rhodes pad)
+// BONOBO / NINJA TUNE · SALT ROAD CARTOGRAPHY (v3 — crate drums/ride + crate Rhodes pad) · 96 BPM · Eb dorian
 // 96 BPM · Eb dorian · 120 bars (~5:00) · written from scratch
 // Synth textures + crate drum kit and GM acoustic bass (eddyflux/crate).
 // v3: the same theremin lead and legato acoustic bass as v2, but with the crate

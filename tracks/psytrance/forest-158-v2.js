@@ -1,12 +1,5 @@
-// ============================================================
-//  FOREST v2 · forest psytrance · 158 BPM · G phrygian
-//  224 bars (~5:40). The three MAIN parts are now 4 different 8-bar blocks
-//  each (different bass pattern, layers, fills). Knobs move on DIFFERENT periods
-//  (bass 8, acid 12, poly 16 ... bars) so the combination never repeats inside a
-//  part. Every fill block: kick gap, bass drop-out, tabla roll, hat burst, noise
-//  impact. Microtonal poly variant (quarter-tones + slow drift), FM glitch blips,
-//  pan movement, tabla / metal / insect / wind from dirt-samples.
-// ============================================================
+// PSYTRANCE · FOREST · 158 BPM · G phrygian
+
 const BPM = 158
 setcps(BPM / 60 / 4)
 

@@ -423,7 +423,7 @@ $: s('apache').loopAt(2)
   .filter(audible)
   ._scope()
 
-// AMEN WEIGHT — a low-passed 4-bar Amen under the drop. Body, not a second hook.
+// AMEN WEIGHT — low-passed 4-bar Amen under the drop.
 $: s('amen').loopAt(4).late(1)
   .gain(drums.amen.vol.mul(tlOr('amen')))
   .hpf(40).lpf(drums.amen.cut)
@@ -542,7 +542,7 @@ $: STAB.s('sawtooth').clip(0.4)
   .orbit(2)
   .mask(gateOf('stab'))
 
-// PAD — low sustained chord bed, only where the arrangement asks for air.
+// PAD — low sustained chord bed.
 $: PAD.s('sawtooth').clip(1)
   .gain(keys.pad.vol.mul(tlOr('pad')))
   .hpf(180).lpf(keys.pad.cut.mul(autoAt('keys.pad.cut'))).lpq(1)
@@ -571,7 +571,7 @@ $: soloRhodes(SOLO.ctranspose(OCT), keys.solo.vol.mul(tlOr('solo')), keys.solo.c
   .mask(gateOf('solo'))
   ._pianoroll()
 
-// SIREN — band-passed noise with a slow envelope; the "shout" replacement.
+// SIREN — band-passed noise with a slow envelope.
 $: s('white').slow(8).bpf(660).bpq(11).bpenv(3)
   .bpa(0.01).bpd(0.5).bps(0.3)
   .gain(atmos.siren.vol.mul(tlOr('siren')).mul(autoAt('atmos.siren.vol')))

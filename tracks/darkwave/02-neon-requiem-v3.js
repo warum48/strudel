@@ -1,19 +1,15 @@
-// DARKWAVE 02 · NEON REQUIEM v3 · 120 BPM · D минор (+ фригийская bII = Eb)
-// Тёмная сторона новой волны, свежий материал (не копия 01).
-// Антипоп: гармония — цепь нисходящих терций Dm9 → Bbmaj7#11 → Gm9 → Ebmaj7#11
-// (i–bVI–iv–bII), доминанты нет; Eb — неаполитанская краска, висит; #11 — джаз.
-// Бас — педаль D с b2-соседом Eb, не проход по корням аккордов.
-// Синтетика: TR-909/808, pulse-бас, полый pulse-пэд, string machine,
-// Rhodes (электропиано), арпеджио из аккордов. 152 такта.
-// v2: припевный лид не убран, а уведён в фильтр — глухой призрак под
-// отдельным chord stab (пунктирная сетка, сильный LPF + delay).
-// v3: добавлен PREVERSE; арп и соло разрежены двумя ручками (arp/lead thin) +
-//     absolute-автоматизацией (PREVERSE и первый VERSE). В LOOP — слайдер.
-// Форма: INTRO → PREVERSE → VERSE → VERSE B (брейк) → PRE → CHORUS → INTERLUDE →
-//        VERSE 2 → CHORUS 2 → OUTRO → CHORUS 3 → PREOUTRO 2 → OUTRO 2.
+// DARKWAVE · NEON REQUIEM · 120 BPM · D minor
+
+// Harmony — a chain of descending thirds Dm9 → Bbmaj7#11 → Gm9 → Ebmaj7#11
+// (i–bVI–iv–bII), no dominant; Eb is the Neapolitan colour, hanging; #11 is jazz.
+// Bass — a D pedal with a b2 neighbour Eb, not walking through chord roots.
+// Synths: TR-909/808, pulse bass, hollow pulse pad, string machine,
+// Rhodes (electric piano), arp from the chords. 152 bars.
+// Form: INTRO → PREVERSE → VERSE → VERSE B (break) → PRE → CHORUS → INTERLUDE →
+// VERSE 2 → CHORUS 2 → OUTRO → CHORUS 3 → PREOUTRO 2 → OUTRO 2.
 setcpm(120 / 4)
 
-// UI-манифест панели: обычный JS-объект (строки — одинарные).
+// Panel UI manifest: a plain JS object (strings use single quotes).
 const UI = {
   transport: { name: 'play', labels: ['loop', 'song', 'hold'] },
   holdBar: 'holdBar',
@@ -26,14 +22,14 @@ const UI = {
 
 // @mutes muteDrums,muteBass,muteSynths,muteFx
 
-// ── переключатели ────────────────────────────────────────────────
+// Switches
 const play = slider(1, 0, 2, 1)
 const mode = slider(0, 0, 4, 1)
 const arpVar = slider(0, 0, 1, 1)
 const leadVar = slider(0, 0, 1, 1)
 const holdBar = slider(0, 0, 151, 1)
 
-// ── глобальные ───────────────────────────────────────────────────
+// Globals
 const verb = slider(0.9, 0, 1, 0.01)
 const tape = slider(0.4, 0, 1, 0.01)
 
@@ -193,7 +189,7 @@ const instruments = {
 }
 const { drums, low, keys, atmos, fx } = instruments
 
-// ── TIMELINE: 152 такта ──────────────────────────────────────────
+// TIMELINE: 152 bars
 const TIMELINE = [
   { bars: 8,  name: 'INTRO',     values: { kick: 0, snare: 0, clap: 0, hat: 0, ohat: 0, tom: 0, rim: 0, bass: 0, sub: 0, pad: 1, strings: 0, rhodes: 1, stab: 0, arp: 0, lead: 0, air: 1, tape: 1, riser: 0, mode: 2, arpVar: 0, leadVar: 0 } },
   { bars: 16,  name: 'PREVERSE',  values: { kick: 0, snare: 0, clap: 0, hat: 0, ohat: 0, tom: 0, rim: 0, bass: 0, sub: 0, pad: 1, strings: 0, rhodes: 1, stab: 0, arp: 1, lead: 1, air: 1, tape: 1, riser: 0, mode: 2, arpVar: 0, leadVar: 0 } },
@@ -210,7 +206,7 @@ const TIMELINE = [
   { bars: 8,  name: 'OUTRO 2',   values: { kick: 0, snare: 0, clap: 0, hat: 0, ohat: 0, tom: 0, rim: 0, bass: 0, sub: 0, pad: 1, strings: 1, rhodes: 1, stab: 0, arp: 0, lead: 0, air: 1, tape: 1, riser: 0, mode: 3, arpVar: 0, leadVar: 0 } },
 ]
 
-// ── AUTOMATION: множители к слайдерам во времени (нативно) ───────
+// AUTOMATION: time-varying multipliers on the sliders (native)
 const AUTOMATION = [
   { path: 'keys.pad.cut',     points: [['INTRO', 0, 1], ['PRE', 0, 1.4], ['CHORUS', 0, 2.2], ['INTERLUDE', 0, 2.2], ['VERSE 2', 0, 1], ['CHORUS 2', 0, 2.2], ['OUTRO', 0, 1.2], ['CHORUS 3', 0, 2], ['PREOUTRO 2', 0, 0.35], ['OUTRO 2', 8, 0.2]] },
   { path: 'keys.strings.cut', points: [['INTERLUDE', 0, 1], ['VERSE 2', 0, 2], ['CHORUS 2', 0, 1.6], ['OUTRO', 0, 1.2], ['CHORUS 3', 0, 1.5], ['PREOUTRO 2', 0, 0.3], ['OUTRO 2', 0, 0.4], ['OUTRO 2', 8, 0.1]] },
@@ -275,7 +271,7 @@ const sectionAt = (bar) => {
 const holdIndex = holdBar.fmap((bar) => sectionAt(Math.max(0, Math.round(bar))))
 const sectionValue = (key) =>
   holdIndex.pick(TIMELINE.map((sec) => pure(sec.values[key] ?? 0)))
-// SONG → TIMELINE, LOOP → loopLevel, HOLD → значения секции.
+// SONG → TIMELINE, LOOP → loopLevel, HOLD → section values.
 const tlOr = (key, loopLevel = pure(1)) => {
   const base = tlCurve(key).mul(songGate).add(loopLevel.mul(loopGate))
   return base.add(sectionValue(key).mul(holdGate))
@@ -285,7 +281,7 @@ const autoSwitch = (key, knob) =>
 const modeAuto = autoSwitch('mode', mode)
 const arpAuto = autoSwitch('arpVar', arpVar)
 const leadAuto = autoSwitch('leadVar', leadVar)
-// AUTOMATION: SONG — кривая, LOOP — ×1, HOLD — снимок на holdBar.
+// AUTOMATION: SONG — curve, LOOP — ×1, HOLD — snapshot at holdBar.
 const autoValueAt = (path, bar) => {
   const pts = autoPoints(path)
   if (!pts.length) return 1
@@ -305,10 +301,10 @@ const audible = (hap) => {
   const g = hap.value?.gain
   return typeof g !== 'number' || g > 0.001
 }
-// Гейт на уровне паттерна: выключенные секции не порождают событий вообще.
+// Pattern-level gate: disabled sections produce no events at all.
 const gateOf = (key) => tlOr(key).fmap((v) => v > 0.001)
-// Прореживание арпа/соло: два слайдера (keys.arp.thin / keys.lead.thin) +
-// absolute-автоматизация по секциям. В LOOP берётся слайдер, в SONG/HOLD — кривая.
+// Arp/lead thinning: two sliders (keys.arp.thin / keys.lead.thin) +
+// per-section absolute automation. In LOOP the slider is used, in SONG/HOLD the curve.
 const autoAbsAt = (path, base) =>
   autoCurve(path).mul(songGate)
     .add(base.mul(loopGate))
@@ -317,14 +313,14 @@ const autoAbsAt = (path, base) =>
 const arpThin = autoAbsAt('keys.arp.thin', keys.arp.thin)
 const leadThin = autoAbsAt('keys.lead.thin', keys.lead.thin)
 
-// ── МАТЕРИАЛ (figures): D minor, нисходящие терции ──────────────
-// Dm9 → Bbmaj7#11 → Gm9 → Ebmaj7#11 (i–bVI–iv–bII). Eb — фригийская bII, висит.
-// #11 на мажорах + 9-ки — джазовый «светло-грустный» (лидийский) оттенок;
-// 7/9/#11 не разрешаются, каденций нет.
-// ── Хорус-мелодия: 16 тактов, нарезано на 4-тактовые блоки ─────────
-// A = низкая половина (p1/p2), B = высокая (p3/p4). Порядок блоков задаётся
-// в CH_ORDER (сейчас [B B A A]) — чтобы перевернуть контур припева, поменяй
-// половины здесь, а не длинную строку.
+// MATERIAL (figures): D minor, descending thirds
+// Dm9 → Bbmaj7#11 → Gm9 → Ebmaj7#11 (i–bVI–iv–bII). Eb is the Phrygian bII, hanging.
+// #11 on majors + 9ths — a jazzy "bright-sad" (Lydian) shade;
+// 7/9/#11 don't resolve, there are no cadences.
+// Chorus melody: 16 bars, cut into 4-bar blocks
+// A = lower half (p1/p2), B = upper (p3/p4). Block order is set
+// in CH_ORDER (currently [B B A A]) — to flip the chorus contour, swap
+// the halves here, not the long string.
 const CH_A = [
   '[d4 ~ f4 ~ g4 d4 ~ a3 ~ c4 ~ d4 g4 ~ a3 ~]',
   '[d4 ~ f4 ~ g4 d4 ~ a3 ~ c4 ~ d4 g4 ~ a3 ~]',
@@ -349,7 +345,7 @@ const figures = {
 }
 const { chords } = figures
 
-// ── РИТМЫ (grooves): mode 0..3 ──────────────────────────────────
+// RHYTHMS (grooves): mode 0..3
 const grooves = {
   kick: [
     m('x ~ ~ ~ x ~ ~ ~ x ~ ~ ~ x ~ ~ ~'),
@@ -382,7 +378,7 @@ const grooves = {
 }
 const groove = (part) => modeAuto.pick(grooves[part])
 
-// ── СЛОИ ────────────────────────────────────────────────────────
+// LAYERS
 $: s(m('bd')).bank('RolandTR909').struct(groove('kick'))
   .gain(drums.kick.vol.mul(tlOr('kick')))
   .lpf(drums.kick.cut).lpq(1)
@@ -400,8 +396,8 @@ $: s(m('sd')).bank('LinnLM1').struct(groove('snare'))
   .mask(gateOf('snare')).filter(audible)
   .label('drums.snare')
 
-// ── VERSE B (брейк): сломанный + ускоренный кик, ролл снейра, свист ──
-// buildGate — только в секции VERSE B (в LOOP выключено): переход не «рвётся».
+// VERSE B (break): broken + accelerated kick, snare roll, riser
+// buildGate — only in the VERSE B section (off in LOOP): the transition doesn't "snap".
 const buildGate = tlOr('build', pure(0)).fmap((v) => v > 0.001)
 $: s(m('bd')).bank('RolandTR909')
   .struct(m('<[x ~ ~ x ~ ~ x ~ ~ x ~ ~ x ~ ~ ~] [x ~ x ~ x ~ x ~ x x x x x x x ~]>'))
@@ -453,7 +449,7 @@ $: s(m('oh')).bank('RolandTR909').struct(m('~ ~ x ~ ~ ~ x ~ ~ ~ x ~ ~ ~ x ~'))
   .mask(gateOf('ohat')).filter(audible)
   .label('drums.ohat')
 
-// Томы — филлы, не в каждом такте.
+// Toms — fills, not every bar.
 $: s(m('lt')).bank('RolandTR808').struct(m('~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ x ~ x ~'))
   .sometimesBy(0.5, (x) => x.struct(m('~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ x ~ x x ~')))
   .gain(drums.tom.vol.mul(tlOr('tom')))
@@ -471,7 +467,7 @@ $: s(m('rim')).bank('RolandTR808').struct(m('~ ~ x ~ ~ ~ x ~ ~ ~ x ~ ~ ~ x ~'))
   .mask(gateOf('rim')).filter(audible)
   .label('drums.rim')
 
-// Pulse-бас: педаль D + b2-сосед Eb, редкий октавный бросок.
+// Pulse bass: D pedal + b2 neighbour Eb, rare octave jump.
 $: figures.pedal.struct(groove('bass'))
   .sometimesBy(0.14, (x) => x.add(note(12)))
   .s(m('pulse')).pw(low.bass.pw).unison(1)
@@ -484,7 +480,7 @@ $: figures.pedal.struct(groove('bass'))
   .mask(gateOf('bass')).filter(audible)
   .label('low.bass')
 
-// Sine-саб в припевах: тот же педальный D.
+// Sine sub in the choruses: the same D pedal.
 $: figures.sub.s(m('sine'))
   .gain(low.sub.vol.mul(tlOr('sub')))
   .lpf(low.sub.cut)
@@ -493,7 +489,7 @@ $: figures.sub.s(m('sine'))
   .mask(gateOf('sub')).filter(audible)
   .label('low.sub')
 
-// Полый pulse-пэд: chorus, не Juno-стек. Не на дакаемой орбите.
+// Hollow pulse pad: chorus, not a Juno stack. Not on the ducked orbit.
 $: chords.slow(2)
   .s(m('pulse')).pw(keys.pad.pw).unison(2).detune(keys.pad.det)
   .gain(keys.pad.vol.mul(tlOr('pad')))
@@ -505,7 +501,7 @@ $: chords.slow(2)
   .mask(gateOf('pad')).filter(audible)
   .label('keys.pad')
 
-// String machine: октавой выше, только когда есть место.
+// String machine: an octave higher, only when there's room.
 $: chords.slow(2).add(note(12))
   .s(m('sawtooth')).unison(4).detune(0.18)
   .gain(keys.strings.vol.mul(tlOr('strings')))
@@ -517,7 +513,7 @@ $: chords.slow(2).add(note(12))
   .mask(gateOf('strings')).filter(audible)
   .label('keys.strings')
 
-// Rhodes (электропиано, не акустика): редкие guide-tone аккордики (3-и/7-е).
+// Rhodes (electric piano, not acoustic): sparse guide-tone chords (3rds/7ths).
 $: figures.rhodes
   .s(m('sine')).fmi(keys.rhodes.fm).fmh(keys.rhodes.ratio)
   .gain(keys.rhodes.vol.mul(tlOr('rhodes')))
@@ -530,7 +526,7 @@ $: figures.rhodes
   .mask(gateOf('rhodes')).filter(audible)
   .label('keys.rhodes')
 
-// Арпеджио из аккордов (не из отдельной строки).
+// Arp from the chords (not from a separate line).
 const arpLine = arpAuto.pick([
   chords.slow(2).arp(m('0 1 2 1 2 3 2 1')),
   chords.slow(2).arp(m('0 2 3 2 1 0 1 2')).add(note(12)),
@@ -547,7 +543,7 @@ $: arpLine
   .mask(gateOf('arp')).filter(audible)
   .label('keys.arp')
 
-// Лид: две фразы — куплетная и припевная (не закрываются на тонике).
+// Lead: two phrases — verse and chorus (they don't close on the tonic).
 const leadLine = leadAuto.pick([figures.leadVerse, figures.leadChorus])
 $: leadLine
   .s(m('square')).pw(keys.lead.pw).unison(1)
@@ -561,10 +557,10 @@ $: leadLine
   .mask(gateOf('lead')).filter(audible)
   .label('keys.lead')
 
-// CHORUS chord stab: 1 удар/такт в первой половине припева (8 тактов), 3 удара —
-// во второй; сильный LPF + delay, фильтрованный пульс, не мелодия.
-// Стаб-рисунок: 3 удара/такт ×8, затем 1 удар/такт ×8 — чтобы на фазе 8
-// первый припев получил 1 удар в первой половине, 3 — во второй.
+// CHORUS chord stab: 1 hit/bar in the first half of the chorus (8 bars), 3 hits —
+// in the second; strong LPF + delay, a filtered pulse, not a melody.
+// Stab pattern: 3 hits/bar ×8, then 1 hit/bar ×8 — so at phase 8
+// the first chorus gets 1 hit in the first half, 3 in the second.
 const STAB_RHY = m('<' +
   Array(8).fill('[x ~ ~ x ~ ~ x ~ ~ ~ ~ ~ ~ ~ ~ ~]').join(' ') + ' ' +
   Array(8).fill('[x ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~]').join(' ') + '>')
@@ -579,21 +575,21 @@ $: chords.slow(2).add(note(12)).struct(STAB_RHY)
   .mask(gateOf('stab')).filter(audible)
   .label('keys.stab')
 
-// Воздух: тёмный brown-шум.
+// Air: dark brown noise.
 $: s(m('brown')).struct(m('x*2'))
   .gain(atmos.air.vol.mul(tlOr('air')))
   .lpf(atmos.air.cut.mul(atmos.air.lfo.fmap((v) => 0.5 + v * 4))).hpf(300)
   .mask(gateOf('air')).filter(audible)
   .label('atmos.air')
 
-// Лента — тихо, в паузах.
+// Tape — quiet, in the gaps.
 $: s(m('crackle')).struct(m('x*2'))
   .gain(atmos.tape.vol.mul(tape).mul(tlOr('tape')))
   .lpf(atmos.tape.cut).hpf(400)
   .mask(gateOf('tape')).filter(audible)
   .label('atmos.tape')
 
-// Riser: длинный шум, открывается фильтром.
+// Riser: long noise, opens with the filter.
 $: s(m('white')).slow(4)
   .gain(atmos.riser.vol.mul(tlOr('riser')))
   .hpf(atmos.riser.hpf)

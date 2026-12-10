@@ -1,9 +1,5 @@
-// ============================================================
-//  DARK PSY · dark psytrance · 148 BPM · A phrygian
-//  208 bars (~5:37). Synth kick (sine + pitch drop + click), rolling
-//  16th bass between the kicks, acid, hypnotic arp, dark pads, long breakdowns
-//  WITHOUT kick/bass, builds, three drops. Filters start low (~80 Hz) and open.
-// ============================================================
+// DARK PSYTRANCE · DARK PSY · 148 BPM · A phrygian
+
 const BPM = 148
 setcps(BPM / 60 / 4)
 

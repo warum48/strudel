@@ -1,10 +1,5 @@
-// ============================================================
-//  DARK HAKKEN · pure gabber / hakken · 175 BPM · F phrygian
-//  144 bars (~3:17). Rotterdam-style: the hardcore kick IS the bass line,
-//  one tuned kick on every quarter; simple distorted offbeat bass above it;
-//  terse minor stabs + hoover; open hats on the offbeat; acid; dark breakdowns.
-//  Drum kit = dirt-samples 'hardcore'. Filters start low (~80 Hz) and open up.
-// ============================================================
+// GABBER · DARK HAKKEN · 175 BPM · F phrygian
+
 const BPM = 175
 setcps(BPM / 60 / 4)
 

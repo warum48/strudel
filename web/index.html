@@ -67,7 +67,9 @@
   #track { order: -1; }
   #newTrack { order: -1; }
   /* dev-only: plays the intro list end to end (see panel.js "PLAYER") */
-  #prevTrack, #nextTrack, #playerBtn { order: -1; padding: 6px 10px; font-size: 10px; letter-spacing: 0.08em; }
+  #prevTrack, #nextTrack { order: -1; display: inline-flex; align-items: center; justify-content: center; padding: 6px 7px; }
+  #prevTrack svg, #nextTrack svg { width: 14px; height: 14px; display: block; }
+  #playerBtn { order: -1; padding: 6px 10px; font-size: 10px; letter-spacing: 0.08em; }
   /* `button.on` is weaker than `button.ghost`, so the ghost button needs its own */
   #playerBtn.on { background: var(--accent); border-color: var(--accent); color: #0d0f0c; font-weight: 700; }
   html[data-mode="prod"]:not(.feat-player) #prevTrack,
@@ -223,10 +225,7 @@
   #autoPop button.save { background: var(--accent); border-color: var(--accent); color: #0d0f0c; font-weight: 700; }
   #autoPop button.del { background: transparent; border-color: var(--bad); color: var(--bad); }
   #autoPop button.del[hidden] { display: none; }
-  /* загрузка сэмплов: кнопка в шапке + компактный статус */
-  @media (max-width: 1480px) {
-    #samples, #sampleStatus { display: none; }
-  }
+  /* загрузка сэмплов: компактный статус, виден только пока грузим или при ошибке */
   #sampleStatus {
     color: var(--warn);
     font-size: 11px;
@@ -235,6 +234,7 @@
     overflow: hidden;
     text-overflow: ellipsis;
   }
+  #sampleStatus:empty { display: none; }
   /* thin absolute sample-preload bar: fixed, so it never changes header height */
   #sampleProg {
     position: fixed;
@@ -369,7 +369,7 @@
   #appMenu .am-track.on { border-color: var(--accent); color: var(--accent); }
   #appMenu .am-track small { color: var(--dim); font-size: 10px; white-space: nowrap; }
   #appMenu .am-empty { color: var(--dim); padding: 14px 4px; font-size: 11px; }
-  #samples:disabled { opacity: 0.55; cursor: progress; }
+
   /* свитчи/сцены — панелька внизу микшера, как кнопки внизу TONE;
      разворачивается поверх ничего не перекрывая, микшер скроллится выше */
   #switchPanel {
@@ -1055,7 +1055,7 @@
     #hdrMenu #prevTrack, #hdrMenu #nextTrack, #hdrMenu #playerBtn { order: 0; width: 100%; }
     #hdrMenu #theme { width: 100%; }
     #hdrMenu #tools { flex-wrap: wrap; }
-    #hdrMenu #samples, #hdrMenu #help { width: 100%; text-align: center; }
+    #hdrMenu #help { width: 100%; text-align: center; }
     #hdrMenu #sampleStatus { max-width: none; white-space: normal; }
 
     /* timeline + automation scroll horizontally instead of shrinking */
@@ -1349,8 +1349,8 @@
   <div id="hdrMenu">
     <select id="track" title="track (any file from tracks/)"></select>
     <button id="newTrack" type="button" class="ghost" title="load a blank starter track" aria-label="new track">+</button>
-    <button id="prevTrack" type="button" class="ghost" title="previous track on the intro list" aria-label="previous track">PREV</button>
-    <button id="nextTrack" type="button" class="ghost" title="next track on the intro list" aria-label="next track">NEXT</button>
+    <button id="prevTrack" type="button" class="ghost" title="previous track on the intro list" aria-label="previous track"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3 5 8l5 5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    <button id="nextTrack" type="button" class="ghost" title="next track on the intro list" aria-label="next track"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3l5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
     <button id="playerBtn" type="button" class="ghost" title="player — play the intro list one track after another" aria-pressed="false">PLAYER</button>
     <span class="spacer"></span>
     <span id="status">loading…</span>
@@ -1361,7 +1361,6 @@
       <button id="trackImport" class="tool" type="button" title="load a Strudel code file">↑</button>
       <input id="trackFile" type="file" accept=".js,.txt,text/javascript" hidden />
     </span>
-    <button id="samples" class="ghost" title="download and decode every sample used by this track">PRELOAD SAMPLES</button>
     <span id="sampleStatus"></span>
     <a id="help" class="help" href="/web/help.html" target="_blank" rel="noreferrer" title="how to make a track work with this UI" aria-label="help">?</a>
   </div>

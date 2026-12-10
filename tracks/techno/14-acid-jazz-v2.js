@@ -1,41 +1,35 @@
-// ACID JAZZ 14 · v2 · 90 BPM · 128 тактов
-// 14-acid-jazz остаётся референсом. Это та же музыка, развёрнутая в форму:
-// TIMELINE, AUTOMATION, SONG/LOOP/HOLD, gateOf. Тот же F дорийский
-// (f bb eb c g eb bb f), тот же TIA-арпеджио, частичный пэд, контрабас
-// с подходом, свинг и Rhodes-компинг. Ничего из 14 не перезаписано.
-//
-// ── ФОРМА ────────────────────────────────────────────────────────
+// ACID JAZZ · ACID JAZZ 14 · 90 BPM · F dorian
+
+// FORM
 // INTRO 8 → INTRO 2 8 → A 16 → A2 16 → BREAK 8 → B 16 → B2 16 →
-// PEAK 16 → DECAY 8 → OUTRO 8 → OUTRO 2 8. Итого 128 тактов ≈ 5:41.
-// Развитие — плотность, включение слоёв, срезы и два варианта арпеджио;
-// громкости инструментов постоянны (перкуссия — единственное исключение).
-//
-// ── ПОЧЕМУ ЭТО ACID JAZZ ─────────────────────────────────────────
-// 1. Свинг в хэтах (swingBy, разный по режимам).
-// 2. Ходящий контрабас: не только корень — терция, квинта, подход.
-// 3. Rhodes-компинг на 2 и 4, а не аккордовая «шансон» на каждой доле.
-// 4. Sparse-мелодия: пауза вокруг ноты важнее самой ноты.
-// 5. Мягкая бочка, кисть, шейкер только в ломе.
-// Гармония — кварты (PAD_A) и 9/11/13 (PAD_B); без тритоновых пар.
-//
-// Контрабас — единственный mid-bass с деревянным срезом (~520 Гц): это
-// осознанное отступление от дефолта «бас ≤80», иначе джазовый тон
-// превращается в саб. Настоящий саб — отдельный слой `sub` ≤80.
-//
-// ── ДВА АРПЕДЖИО ─────────────────────────────────────────────────
-// TIA — восходяще-нисходящая фигура из 14: 8 тактов, ровно круг корней.
-// TIA2 — нисходящая, другой тембр (square), для B/PEAK. Играет вместо TIA,
-// а не поверх: у слоёв отдельные ключи TIMELINE.
-//
+// PEAK 16 → DECAY 8 → OUTRO 8 → OUTRO 2 8. Total 128 bars ≈ 5:41.
+// Development — density, enabling layers, cuts and two arp variants;
+// instrument volumes stay constant (percussion is the only exception).
+
+// WHY THIS IS ACID JAZZ
+// 1. Swing in the hats (swingBy, varies by mode).
+// 2. Walking contrabass: not just the root — third, fifth, approach.
+// 3. Rhodes comping on 2 and 4, not a chord "chanson" on every beat.
+// 4. Sparse melody: the pause around a note matters more than the note.
+// 5. Soft kick, brush, shaker only in the drop.
+// Harmony — quartals (PAD_A) and 9/11/13 (PAD_B); no tritone pairs.
+
+// Contrabass — the only mid-bass with a wooden cut (~520 Hz): a deliberate
+// departure from the "bass ≤80" default, otherwise the jazz tone turns into
+// sub. The real sub is a separate `sub` layer ≤80.
+
+// TWO ARPS
+// TIA — ascending-descending figure: 8 bars, exactly one root cycle.
+// TIA2 — descending, different timbre (square), for B/PEAK. Plays instead of
+// TIA, not on top: the layers have separate TIMELINE keys.
+
 // // @roots f bb eb c g eb bb f
 const BPM = 90
-setcpm(BPM / 4) // один цикл = один такт 4/4 (≈ 2.667 с)
+setcpm(BPM / 4) // one cycle = one 4/4 bar (≈ 2.667 s)
 
-// ══════════════════════════════════════════════════════════════════
-//  GLIDE — слайд от предыдущей ноты (рецепт Switch Angel)
-// ══════════════════════════════════════════════════════════════════
-// Нужен только контрабасу: подход к следующей доле — короткий съезд,
-// а не портаменто на каждой ноте. Гейт выбирает, где он случается.
+// GLIDE — slide from the previous note (Switch Angel recipe)
+// Needed only for contrabass: approaching the next beat is a short glide,
+// not portamento on every note. The gate chooses where it happens.
 const __freqOf = (v) => {
   if (typeof getFrequencyFromValue === 'function') return getFrequencyFromValue(v)
   const n = v.note ?? v.n ?? 0
@@ -90,11 +84,9 @@ register('glide', (time, pat) => {
   return new Pattern(query)
 }, false)
 
-// ══════════════════════════════════════════════════════════════════
-//  UI + ПЕРЕКЛЮЧАТЕЛИ
-// ══════════════════════════════════════════════════════════════════
-// Панель читает роли из этого манифеста: транспорт, такт HOLD и свитчи.
-// Строки — только в одинарных кавычках (двойные транспайлер превращает в m()).
+// UI + switches
+// The panel reads roles from this manifest: transport, HOLD bar and switches.
+// Strings use single quotes only (the transpiler turns double into m()).
 const UI = {
   transport: { name: 'play', labels: ['loop', 'song', 'hold'] },
   holdBar: 'holdBar',
@@ -109,23 +101,21 @@ const mode = slider(0, 0, 3, 1) // jazz / break / half / roll
 const harmony = slider(0, 0, 1, 1) // quartal / ninth
 const holdBar = slider(0, 0, 127, 1)
 
-// Общее: только эти два параметра принадлежат сразу всем слоям.
-const verb = slider(0.38, 0, 1, 0.01) // send в реверб
-const duck = slider(0.5, 0, 1, 0.01) // насколько бочка приседает низ
+// Shared: only these two parameters belong to all layers at once.
+const verb = slider(0.38, 0, 1, 0.01) // reverb send
+const duck = slider(0.5, 0, 1, 0.01) // how much the kick ducks the low end
 
-// ══════════════════════════════════════════════════════════════════
-//  ИНСТРУМЕНТЫ — дерево для панели
-// ══════════════════════════════════════════════════════════════════
-// Группа → инструмент → параметр. `vol` первым, `cut` вторым.
-// Громкости заданы не с нуля: в LOOP трек звучит сразу.
+// INSTRUMENTS — panel tree
+// Group → instrument → parameter. `vol` first, `cut` second.
+// Volumes are non-zero: in LOOP the track plays immediately.
 const instruments = {
-  // ── БАРАБАНЫ ───────────────────────────────────────────────────
+  // Drums
   drums: {
     name: 'Drums',
     kick: {
       name: 'Kick',
       vol: slider(0.45, 0, 0.5, 0.01),
-      cut: slider(260, 90, 4000, 10), // глухо, но с телом
+      cut: slider(260, 90, 4000, 10), // dull but with body
       shape: slider(0.5, 0, 0.95, 0.01),
       decay: slider(0.6, 0.15, 2, 0.01),
       tune: slider(0.88, 0.55, 1.4, 0.01),
@@ -185,13 +175,13 @@ const instruments = {
     },
   },
 
-  // ── БАС ────────────────────────────────────────────────────────
+  // Bass
   bass: {
     name: 'Bass',
     upright: {
       name: 'Upright',
       vol: slider(0.5, 0, 1.1, 0.01),
-      cut: slider(520, 80, 4000, 10), // деревянный тон, не суб
+      cut: slider(520, 80, 4000, 10), // wooden tone, not sub
       res: slider(4, 0, 20, 0.5),
       env: slider(1.8, 0, 8, 0.1),
       decay: slider(0.22, 0.05, 1, 0.01),
@@ -211,7 +201,7 @@ const instruments = {
     },
   },
 
-  // ── ПЭДЫ ───────────────────────────────────────────────────────
+  // Pads
   pads: {
     name: 'Pads',
     pad: {
@@ -242,7 +232,7 @@ const instruments = {
     },
   },
 
-  // ── МЕЛОДИЯ ────────────────────────────────────────────────────
+  // Melody
   melody: {
     name: 'Melody',
     tia: {
@@ -285,7 +275,7 @@ const instruments = {
     },
   },
 
-  // ── ЭФФЕКТЫ ────────────────────────────────────────────────────
+  // FX
   fx: {
     name: 'FX',
     blip: {
@@ -306,7 +296,7 @@ const instruments = {
     },
   },
 
-  // ── АТМОСФЕРА ──────────────────────────────────────────────────
+  // Atmos
   atmos: {
     name: 'Atmos',
     air: {
@@ -331,12 +321,10 @@ const instruments = {
 
 const { drums, bass, pads, melody, fx, atmos } = instruments
 
-// ══════════════════════════════════════════════════════════════════
-//  TIMELINE — 128 тактов
-// ══════════════════════════════════════════════════════════════════
-// values — включённость слоя и номер режима. Каждый ключ повторяем в
-// каждой секции: tlCurve несёт последнее значение вперёд, и явный 0
-// важнее памяти. Уровни не трогаем — это дело слайдеров.
+// TIMELINE — 128 bars
+// values — layer on/off and mode number. Each key is repeated in
+// every section: tlCurve carries the last value forward, and an explicit 0
+// beats memory. Levels are untouched — that's the sliders' job.
 const TIMELINE = [
   { at: 0,   len: 8,  name: 'INTRO',    values: { kick: 0, body: 0, sub: 0, snare: 0, clap: 0, hat: 0, ohat: 0, rim: 0, shaker: 0, brush: 0, crash: 0, upright: 0, ghost: 0, pad: 1, organ: 0, keys: 0, brass: 0, tia: 0, tia2: 0, mel: 0, mel2: 0, bub: 0, blip: 0, sweep: 0, air: 1, drone: 1, vinyl: 1, mode: 0, harmony: 0 } },
   { at: 8,   len: 8,  name: 'INTRO 2',  values: { kick: 0, body: 0, sub: 0, snare: 0, clap: 0, hat: 0, ohat: 0, rim: 0, shaker: 0, brush: 1, crash: 0, upright: 0, ghost: 1, pad: 1, organ: 0, keys: 1, brass: 0, tia: 0, tia2: 0, mel: 0, mel2: 0, bub: 0, blip: 0, sweep: 0, air: 1, drone: 1, vinyl: 1, mode: 0, harmony: 0 } },
@@ -351,7 +339,7 @@ const TIMELINE = [
   { at: 120, len: 8,  name: 'OUTRO 2',  values: { kick: 0, body: 0, sub: 0, snare: 0, clap: 0, hat: 0, ohat: 0, rim: 0, shaker: 0, brush: 0, crash: 0, upright: 0, ghost: 0, pad: 1, organ: 0, keys: 0, brass: 0, tia: 1, tia2: 0, mel: 0, mel2: 0, bub: 0, blip: 0, sweep: 0, air: 1, drone: 1, vinyl: 1, mode: 0, harmony: 0 } },
 ]
 
-// Автоматика срезов. Только SONG: в LOOP множитель 1, в HOLD — снимок.
+// Cutoff automation. SONG only: in LOOP the multiplier is 1, in HOLD — a snapshot.
 const AUTOMATION = [
   { path: 'pads.pad.cut',    points: [[0, 0.6], [16, 0.85], [32, 1], [48, 1.25], [56, 0.85], [72, 1.05], [88, 1.5], [104, 0.9], [112, 1.1], [120, 0.8], [128, 0.25]] },
   { path: 'melody.tia.cut',  points: [[0, 0.2], [16, 0.35], [32, 0.8], [48, 1.15], [56, 0.7], [72, 1.3], [88, 1.7], [104, 1], [112, 0.8], [128, 0.15]] },
@@ -395,7 +383,7 @@ const tlCurve = (key) => {
   return arrange(...segs)
 }
 
-// LOOP / SONG / HOLD. Три режима — три источника значения.
+// LOOP / SONG / HOLD. Three modes — three value sources.
 const state = play.fmap((v) => Math.round(v))
 const songGate = state.fmap((v) => (v === 1 ? 1 : 0))
 const loopGate = state.fmap((v) => (v === 0 ? 1 : 0))
@@ -441,28 +429,26 @@ const audible = (hap) => {
 const gateOf = (key) => tlOr(key).fmap((v) => v > 0.001)
 const phrase = (bars) => m('<' + bars.join(' ') + '>')
 
-// ══════════════════════════════════════════════════════════════════
-//  МАТЕРИАЛ — один источник правды
-// ══════════════════════════════════════════════════════════════════
-// Корни на 8 тактов: f bb eb c g eb bb f. Это круг, не cadence.
+// MATERIAL — single source of truth
+// Roots over 8 bars: f bb eb c g eb bb f. A cycle, not a cadence.
 const ROOT = phrase([
   '[f1]', '[bb1]', '[eb2]', '[c2]',
   '[g1]', '[eb2]', '[bb1]', '[f1]',
 ])
 
-// Дрон: корень с квинтой внизу. Держит тональность в INTRO/OUTRO.
+// Drone: root with a fifth below. Holds the key in INTRO/OUTRO.
 const DRONE = phrase([
   '[f1,c2]', '[bb1,f2]', '[eb2,bb2]', '[c2,g2]',
   '[g1,d2]', '[eb2,bb2]', '[bb1,f2]', '[f1,c2]',
 ])
 
-// Орган: корень с квинтой в середине.
+// Organ: root with a fifth in the middle.
 const ORGAN = phrase([
   '[f2,c3]', '[bb2,f3]', '[eb3,bb3]', '[c3,g3]',
   '[g2,d3]', '[eb3,bb3]', '[bb2,f3]', '[f2,c3]',
 ])
 
-// Контрабас: терция, квинта и подход к следующей доле.
+// Contrabass: third, fifth and an approach to the next beat.
 const BASS = phrase([
   '[f2 ~ ab2 ~ c3 ~ ~ eb2]',
   '[bb1 ~ d2 ~ f2 ~ ~ c2]',
@@ -474,7 +460,7 @@ const BASS = phrase([
   '[f2 ~ ab2 ~ c3 ~ eb2 ~]',
 ])
 
-// ПЭД A — кварты без терций. Ни мажора, ни минора: воздух.
+// PAD A — quartals without thirds. Neither major nor minor: air.
 const PAD_A = phrase([
   '[f3,bb3,eb4]',
   '[d4,g4,c5]',
@@ -486,7 +472,7 @@ const PAD_A = phrase([
   '[f3,bb3,eb4]',
 ])
 
-// ПЭД B — 9-е, 11-е и 13-я. Без тритоновых пар.
+// PAD B — 9ths, 11ths and 13th. No tritone pairs.
 const PAD_B = phrase([
   '[f3,ab3,c4,g5]',
   '[bb3,d4,f4,g4]',
@@ -498,7 +484,7 @@ const PAD_B = phrase([
   '[f3,ab3,c4,g5]',
 ])
 
-// TIA — восходяще-нисходящая фигура 16-ми (из 14).
+// TIA — ascending-descending 16th figure.
 const TIA = phrase([
   '[f4 ab4 c5 g5 eb5 c5 ab4 f4 c5 eb5 g5 f5 eb5 c5 ab4 g4]',
   '[bb3 d4 f4 g4 f4 d4 bb3 d4 c5 g4 f4 d4 c4 d4 f4 g4]',
@@ -510,7 +496,7 @@ const TIA = phrase([
   '[f4 c5 ab4 g4 f4 ab4 c5 eb5 f5 eb5 c5 ab4 g4 ab4 c5 eb5]',
 ])
 
-// TIA2 — нисходящий вариант для B/PEAK. Те же правила укладки.
+// TIA2 — descending variant for B/PEAK. Same stacking rules.
 const TIA2 = phrase([
   '[g4 ab4 g4 f4 ab4 c5 eb5 g5 f5 eb5 c5 ab4 f4 g4 ab4 c5]',
   '[d5 bb4 f4 d4 f4 bb4 c5 g5 f5 d5 bb4 f4 d4 f4 g4 bb4]',
@@ -522,8 +508,8 @@ const TIA2 = phrase([
   '[g4 f4 c5 ab4 f4 c5 eb5 g5 f5 eb5 c5 ab4 f4 ab4 c5 eb5]',
 ])
 
-// Мелодия: sparse, только ноты лада; над F не играем d, над остальными —
-// не играем ab. Это «приятно» намеренно, а не случайно.
+// Melody: sparse, only scale tones; avoid d over F and ab elsewhere.
+// The "pleasant" is intentional, not accidental.
 const MEL = phrase([
   '[~ c5 ~ ~ eb5 ~ ~ g5]',
   '[~ d5 ~ f5 ~ ~ g5 ~]',
@@ -535,7 +521,7 @@ const MEL = phrase([
   '[~ eb5 ~ ~ c5 ~ ~ ~]',
 ])
 
-// Второй вариант: длиннее и ниже, для BREAK/PEAK.
+// Second variant: longer and lower, for BREAK/PEAK.
 const MEL2 = phrase([
   '[~ g5 ~ ~ f5 ~ c5 ~ ~ ~ ~ ~ ~ ~ ~ ~]',
   '[~ f5 ~ d5 ~ ~ bb4 ~ ~ ~ ~ ~ ~ ~ ~ ~]',
@@ -547,8 +533,8 @@ const MEL2 = phrase([
   '[~ c5 ~ ~ f5 ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~]',
 ])
 
-// KEYS — аккорд такта; ритм компинга выбирается отдельно.
-// Трёхнотные укладки: достаточно для Rhodes, не каша в середине.
+// KEYS — the chord of the bar; the comping rhythm is chosen separately.
+// Three-note stacks: enough for Rhodes, not mush in the middle.
 const KEYS = phrase([
   '[f4,c5,g5]',
   '[bb4,f5,g5]',
@@ -560,7 +546,7 @@ const KEYS = phrase([
   '[f4,c5,g5]',
 ])
 
-// BRASS — редкий духовой акцент только на 1-м и 5-м такте круга.
+// BRASS — rare brass accent only on the 1st and 5th bar of the cycle.
 const BRASS = phrase([
   '[f4,ab4,c5,eb5]',
   '[bb4,d5,f5,g5]',
@@ -572,7 +558,7 @@ const BRASS = phrase([
   '[f4,ab4,c5,eb5]',
 ])
 
-// Бульки: нота с падением внутри себя, высоко и редко.
+// Bubbles: a note that falls inside itself, high and rare.
 const BUB = phrase([
   '[~ ~ [ab6@0.25 ab4@0.75] ~ ~ ~ ~ ~]',
   '[~ ~ ~ ~ ~ ~ ~ ~]',
@@ -584,7 +570,7 @@ const BUB = phrase([
   '[~ ~ ~ ~ ~ ~ ~ ~]',
 ])
 
-// Бас-призрак: редкие высокие щипки в эхе.
+// Ghost bass: rare high plucks in the echo.
 const GBASS = phrase([
   '[~ ~ ~ ~ c3 ~ ~ ~]',
   '[~ ~ ~ ~ ~ ~ ~ ~]',
@@ -596,9 +582,7 @@ const GBASS = phrase([
   '[~ ~ ~ ~ ~ ~ ~ ~]',
 ])
 
-// ══════════════════════════════════════════════════════════════════
-//  РИТМЫ — режимы переключают рисунок, состав остаётся
-// ══════════════════════════════════════════════════════════════════
+// RHYTHMS — modes switch the pattern, the set stays
 const kicks = [
   m('x ~ ~ ~ ~ ~ x ~ ~ ~ ~ ~ ~ ~ ~ ~'),
   m('x ~ ~ x ~ ~ x ~ ~ x ~ ~ x ~ x ~'),
@@ -650,15 +634,13 @@ const ohatPat = modeAuto.pick(ohats)
 const rimPat = modeAuto.pick(rims)
 const compPat = modeAuto.pick(comps)
 
-// Свинг живой в jazz/break, почти ровный в half/roll.
+// Swing is alive in jazz/break, nearly even in half/roll.
 const hatSwing = modeAuto.fmap((v) => (v === 0 ? 1 : v === 1 ? 0.75 : v === 2 ? 0.5 : 0.25))
 const shakerOn = modeAuto.fmap((v) => (v === 1 || v === 3 ? 1 : 0))
 const brushOn = modeAuto.fmap((v) => (v === 0 || v === 2 ? 1 : 0))
 const rollOn = modeAuto.fmap((v) => (v === 3 ? 1 : 0))
 
-// ══════════════════════════════════════════════════════════════════
-//  АТМОСФЕРА
-// ══════════════════════════════════════════════════════════════════
+// ATMOSPHERE
 $: s('pink')
   .gain(atmos.air.vol.mul(tlOr('air')))
   .lpf(atmos.air.cut.mul(autoAt('atmos.air.cut'))).lpq(0.8).ftype('24db')
@@ -666,7 +648,7 @@ $: s('pink')
   .room(verb).roomsize(fx.reverb.size)
   .mask(gateOf('air')).filter(audible)
 
-// Дрон: две расстроенные пилы — не одна нота, а стена.
+// Drone: two detuned saws — not one note, but a wall.
 $: note(DRONE)
   .s('sawtooth').unison(2).detune(atmos.drone.det)
   .gain(atmos.drone.vol.mul(tlOr('drone')))
@@ -681,9 +663,7 @@ $: s('crackle')
   .room(0.2)
   .mask(gateOf('vinyl')).filter(audible)
 
-// ══════════════════════════════════════════════════════════════════
-//  УДАРНЫЕ
-// ══════════════════════════════════════════════════════════════════
+// DRUMS
 $: s('bd')
   .struct(kickPat)
   .gain(drums.kick.vol.mul(tlOr('kick')))
@@ -693,7 +673,7 @@ $: s('bd')
   .duckorbit(2).duckdepth(duck).duckattack(0.12)
   .mask(gateOf('kick')).filter(audible)
 
-// ТЕЛО БОЧКИ — длина и низ, которых нет у сэмпла.
+// KICK BODY — length and low end the sample lacks.
 $: note(ROOT)
   .s('sine').struct(kickPat)
   .gain(drums.kick.vol.mul(drums.kick.bodyLevel).mul(tlOr('body')))
@@ -703,7 +683,7 @@ $: note(ROOT)
   .orbit(2)
   .mask(gateOf('body')).filter(audible)
 
-// САБ — только вес, на «и», чтобы не спорить с телом бочки.
+// SUB — weight only, on the offbeat so it doesn't fight the kick body.
 $: note(ROOT)
   .s('sine').struct(m('~ x ~ ~ ~ x ~ ~'))
   .gain(bass.sub.vol.mul(tlOr('sub')))
@@ -720,7 +700,7 @@ $: s('sd')
   .room(verb).roomsize(fx.reverb.size)
   .mask(gateOf('snare')).filter(audible)
 
-// ФИЛЛ — 32-е по снейру на последнюю долю 4-го такта, только в ROLL.
+// FILL — 32nds on the snare on the last beat of the 4th bar, ROLL only.
 $: s('sd')
   .struct(m('~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ [sd*2] [sd*2] [sd*2] [sd*2]'))
   .gain(drums.snare.vol.mul(rollOn).mul(m('<0 0 0 1>')).mul(0.7))
@@ -740,7 +720,7 @@ $: s('cp')
   .room(0.3).roomsize(fx.reverb.size)
   .mask(gateOf('clap')).filter(audible)
 
-// ХЭТЫ — свинг живёт здесь; в ROLL 16-е, но свинг почти снят.
+// HATS — swing lives here; in ROLL 16ths, but swing is nearly off.
 $: s('hh')
   .struct(hatPat)
   .swingBy(drums.hat.swing.mul(hatSwing), 8)
@@ -768,7 +748,7 @@ $: s('rim')
   .delay(drums.rim.echo).delaytime(0.375).delayfeedback(0.25)
   .mask(gateOf('rim')).filter(audible)
 
-// ШЕЙКЕР — только в BREAK/ROLL, где 16-е хэты разрежены.
+// SHAKER — only in BREAK/ROLL where 16th hats are sparse.
 $: s('sh')
   .struct(m('x*16'))
   .gain(drums.shaker.vol.mul(tlOr('shaker')).mul(shakerOn).mul(0.7))
@@ -778,7 +758,7 @@ $: s('sh')
   .pan(rand.range(0.1, 0.9))
   .mask(gateOf('shaker').mul(shakerOn).fmap((v) => v > 0.001)).filter(audible)
 
-// КИСТЬ — шорох по 8-м в jazz/half. Это движение, а не удар.
+// BRUSH — brush on 8ths in jazz/half. It's motion, not a hit.
 $: s('pink')
   .struct(m('~ x ~ x ~ x ~ x ~ x ~ x ~ x ~ x'))
   .gain(drums.brush.vol.mul(tlOr('brush')).mul(brushOn).mul(0.8))
@@ -788,7 +768,7 @@ $: s('pink')
   .room(0.2).roomsize(fx.reverb.size)
   .mask(gateOf('brush').mul(brushOn).fmap((v) => v > 0.001)).filter(audible)
 
-// ТАРЕЛКА — раз в 8 тактов, шумом (не зависит от набора сэмплов).
+// CRASH — once every 8 bars, with noise (doesn't depend on the sample set).
 $: s('white')
   .gain(drums.crash.vol.mul(tlOr('crash')).mul(m('<1 0 0 0 0 0 0 0>')))
   .lpf(drums.crash.cut).hpf(4000)
@@ -796,10 +776,8 @@ $: s('white')
   .room(verb).roomsize(fx.reverb.size)
   .mask(gateOf('crash')).filter(audible)
 
-// ══════════════════════════════════════════════════════════════════
-//  БАС
-// ══════════════════════════════════════════════════════════════════
-// Контрабас: треугольник и деревянный срез. Слайд — только на подходе.
+// BASS
+// Contrabass: triangle and a wooden cut. Slide — only on the approach.
 $: note(BASS)
   .s('triangle')
   .glide(bass.upright.glide.mul(m('0 0 0 1 0 0 0 0')))
@@ -811,7 +789,7 @@ $: note(BASS)
   .orbit(2)
   .mask(gateOf('upright')).filter(audible)
 
-// БАС-ПРИЗРАК — высокие щипки в эхе, не второй бас.
+// GHOST BASS — high plucks in the echo, not a second bass.
 $: note(GBASS)
   .s('square')
   .gain(bass.ghost.vol.mul(tlOr('ghost')))
@@ -822,10 +800,8 @@ $: note(GBASS)
   .orbit(2)
   .mask(gateOf('ghost')).filter(audible)
 
-// ══════════════════════════════════════════════════════════════════
-//  ГАРМОНИЯ
-// ══════════════════════════════════════════════════════════════════
-// ПЭД 0 — нечётные гармоники пилы: полый, деревянный стек.
+// HARMONY
+// PAD 0 — odd harmonics of a saw: hollow, wooden stack.
 $: note(PAD_A)
   .s('sawtooth').partials([1, 0, 0.5, 0, 0.3, 0, 0.16, 0, 0.08])
   .unison(3).detune(pads.pad.det)
@@ -837,7 +813,7 @@ $: note(PAD_A)
   .room(verb).roomsize(fx.reverb.size)
   .mask(gateOf('pad').mul(hA).fmap((v) => v > 0.001)).filter(audible)
 
-// ПЭД 1 — синус с тёплым стеком гармоник: другой тембр, не только укладка.
+// PAD 1 — sine with a warm harmonic stack: a different timbre, not just stacking.
 $: note(PAD_B)
   .s('sine').partials([1, 0.55, 0.3, 0.16, 0.1, 0.06])
   .unison(2).detune(pads.pad.det.mul(0.8))
@@ -858,7 +834,7 @@ $: note(ORGAN)
   .room(verb).roomsize(fx.reverb.size)
   .mask(gateOf('organ')).filter(audible)
 
-// RHODES — FM на синусе: тёплый деревянный удар, не колокол.
+// RHODES — FM on a sine: a warm wooden hit, not a bell.
 $: note(KEYS)
   .struct(compPat)
   .s('sine').fm(pads.keys.fm).fmh(1.01)
@@ -869,7 +845,7 @@ $: note(KEYS)
   .pan(sine.slow(8).range(0.4, 0.6))
   .mask(gateOf('keys')).filter(audible)
 
-// ДУХОВОЙ АКЦЕНТ — только на 1-м и 5-м такте круга.
+// BRASS ACCENT — only on the 1st and 5th bar of the cycle.
 $: note(BRASS)
   .s('square').unison(2).detune(0.05)
   .vowel('<a o>')
@@ -879,10 +855,8 @@ $: note(BRASS)
   .room(verb).roomsize(fx.reverb.size)
   .mask(gateOf('brass')).filter(audible)
 
-// ══════════════════════════════════════════════════════════════════
-//  МЕЛОДИКА
-// ══════════════════════════════════════════════════════════════════
-// TIA — главный арпеджио. 8 тактов = круг корней, поэтому всегда в аккорде.
+// MELODY
+// TIA — the main arp. 8 bars = the root cycle, so always in the chord.
 $: note(TIA)
   .s('sawtooth').unison(2).detune(0.07)
   .gain(melody.tia.vol.mul(tlOr('tia')))
@@ -896,7 +870,7 @@ $: note(TIA)
   .pan(sine.slow(8).range(0.35, 0.65))
   .mask(gateOf('tia')).filter(audible)
 
-// TIA alt — нисходящий контур и square: второй цвет, не второй слой.
+// TIA alt — descending contour and square: a second colour, not a second layer.
 $: note(TIA2)
   .s('square').unison(2).detune(0.05)
   .gain(melody.tia2.vol.mul(tlOr('tia2')))
@@ -939,10 +913,8 @@ $: note(BUB)
   .room(verb).roomsize(fx.reverb.size)
   .mask(gateOf('bub')).filter(audible)
 
-// ══════════════════════════════════════════════════════════════════
-//  ФАКТУРА
-// ══════════════════════════════════════════════════════════════════
-// БЛИПЫ — высокие точки. 3-тактовый выбор ноты, чтобы не совпадать с кругом.
+// TEXTURE
+// BLIPS — high dots. A 3-bar note choice so it doesn't line up with the cycle.
 $: note(m('[f6|ab6|c6|eb6|g6|bb5]*8'))
   .struct(m('~ x ~ ~ x ~ ~ ~'))
   .s('sine')
@@ -954,7 +926,7 @@ $: note(m('[f6|ab6|c6|eb6|g6|bb5]*8'))
   .degradeBy(0.25)
   .mask(gateOf('blip')).filter(audible)
 
-// ШУМОВОЙ СВИП — раз в 16 тактов; brown, чтобы не дублировать white.
+// NOISE SWEEP — once every 16 bars; brown, to not duplicate white.
 $: s('brown')
   .gain(fx.sweep.vol.mul(tlOr('sweep')).mul(m('<0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0>')).mul(0.6))
   .hpf(500).lpf(fx.sweep.cut)
@@ -962,14 +934,11 @@ $: s('brown')
   .room(verb).roomsize(fx.reverb.size)
   .mask(gateOf('sweep')).filter(audible)
 
-// ══════════════════════════════════════════════════════════════════
-//  ШПАРГАЛКА
-// ══════════════════════════════════════════════════════════════════
-//  транспорт: play 0 LOOP / 1 SONG / 2 HOLD, holdBar — такт для HOLD
-//  режимы:    mode 0 jazz / 1 break / 2 half / 3 roll
-//  гармония:  harmony 0 quartets / 1 ninths (нужен перезапуск, чтобы увидеть)
-//  вход:      kick 0.45 → sub 0.22 → upright 0.5 → pad 0.18 → tia 0.28
-//  ярче:      pads.pad.cut 1300 → 2600, melody.tia.cut 800 → 1600
-//  глубже:    bass.upright.cut 520 → 320, kick.cut 260 → 160
-//  Слои в SONG выключает TIMELINE, в LOOP — ручки, в HOLD — секция под holdBar.
-// ══════════════════════════════════════════════════════════════════
+// CHEAT SHEET
+//  transport: play 0 LOOP / 1 SONG / 2 HOLD, holdBar — bar for HOLD
+//  modes:    mode 0 jazz / 1 break / 2 half / 3 roll
+//  harmony:  harmony 0 quartals / 1 ninths (needs a restart to see)
+//  input:    kick 0.45 → sub 0.22 → upright 0.5 → pad 0.18 → tia 0.28
+//  brighter: pads.pad.cut 1300 → 2600, melody.tia.cut 800 → 1600
+//  deeper:   bass.upright.cut 520 → 320, kick.cut 260 → 160
+//  Layers in SONG are switched by TIMELINE, in LOOP — by knobs, in HOLD — the section under holdBar.

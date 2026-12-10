@@ -1,26 +1,5 @@
-// ============================================================
-//  ASHEN CODE v4 · dark IDM · 122 BPM · atonal / microtonal
-//  144 bars (~4:43). Broken beats (8 different kick bars, 8 snare bars, shifted
-//  against each other), polymetric ticks (7/5-step cycles), a 7-note ATONAL cell with
-//  quarter-tones that is inverted / reversed / shifted from section to section (so the
-//  material is always the same family, never random), beating drones, sub notes on
-//  tritone/semitone intervals. MICRO-EVENTS: 32nd ticks, noise bursts, chopped
-//  sample grains, tiny sine pings from a quarter-tone pool, ply-stutters.
-//  Dark: low filters, long reverbs, FM with an inharmonic ratio.
-//  v2: BEAST growl bass (FM + vibrato wobble + filter sweep on every note, appears
-//  on some bars only), abstract acid bass, rumble, 8-bar sub with slips, and a
-//  FLOATING 303 (12 steps/bar against an 11-step cycle, slides, per-note accent depth,
-//  cutoff + resonance moving on their own periods) laid through the clicks.
-//  v3: no more 'meow / pew': the filter envelopes are now small and slow (env in
-//  octaves, dec in seconds), the cutoff never drops to inaudible values, the
-//  amplitude ADSR has no pluck blip, pitch slips are gentle (acid.slide), and the
-//  growl sits an octave lower (G1). Every voice has env / dec knobs.
-//  v4: `snap` slider on both acid voices (0 = the soft, sax-like attack, 1 = a sharp
-//  acid pluck: instant attack, fast amplitude decay, deeper and quicker filter sweep).
-//  Anti-mud: the low voices TAKE TURNS (growl, abstract acid bass and FM bass/sub never
-//  sound on the same bar), every kick ducks the low orbit (sidechain), pads / cell / acid
-//  are high-passed out of the bass range, and the bass layers carry no reverb.
-// ============================================================
+// DARK IDM · ASHEN CODE · 122 BPM · atonal
+
 const BPM = 122
 setcps(BPM / 60 / 4)
 
@@ -226,9 +205,8 @@ const tlOr = (key, loopLevel = pure(1)) =>
   tlCurve(key).mul(songGate).add(loopLevel.mul(loopGate))
 const isVar = (n) => tlCurve('var').mul(songGate).add(variant.mul(loopGate)).fmap((v) => (Math.round(v) === n ? 1 : 0))
 
-// ---------- KNOB AUTOMATION ----------
-// multipliers on the slider value (= the PEAK), exponential ramps. Each section
-// starts low and each knob moves on its own period (the half-period differs per knob).
+// Knob automation: multipliers on the slider value (the peak), exponential ramps.
+// Each section starts low and every knob moves on its own period.
 const AUTOMATION = [
   { path: 'lead.pad.cut', points: [[0, 0.05], [7, 0.4], [8, 0.15], [12, 0.5], [15, 0.203], [16, 0.2], [24, 0.5], [31, 0.224], [32, 0.2], [47, 0.2], [48, 0.1], [55, 1], [56, 0.15], [71, 0.15], [72, 0.3], [76, 0.9], [80, 0.3], [84, 0.9], [87, 0.395], [88, 0.15], [103, 0.15], [104, 0.2], [112, 0.7], [119, 0.234], [120, 0.3], [127, 1], [128, 0.8], [135, 0.2], [136, 0.2], [143, 0.04], [144, 0.04]] },
   { path: 'low.bass.cut', points: [[0, 0.06], [7, 0.06], [8, 0.06], [15, 0.06], [16, 0.08], [20, 0.4], [24, 0.08], [28, 0.4], [31, 0.12], [32, 0.1], [35, 0.6], [38, 0.1], [41, 0.6], [44, 0.1], [47, 0.6], [48, 0.06], [55, 0.06], [56, 0.12], [62, 0.8], [68, 0.12], [71, 0.31], [72, 0.06], [87, 0.06], [88, 0.1], [91, 0.7], [94, 0.1], [97, 0.7], [100, 0.1], [103, 0.7], [104, 0.1], [108, 0.5], [112, 0.1], [116, 0.5], [119, 0.15], [120, 0.1], [127, 1], [128, 0.06], [135, 0.06], [136, 0.06], [143, 0.06], [144, 0.06]] },
@@ -262,22 +240,21 @@ const onDrums = muteDrums.fmap((v) => 1 - v)
 const onLow = muteLow.fmap((v) => 1 - v)
 const onLead = muteLead.fmap((v) => 1 - v)
 
-// sidechain: every kick ducks orbit 2 (all the low voices live there). Guarded, so an older
-// Strudel without duckorbit simply skips it instead of throwing.
+// Sidechain: every kick ducks orbit 2, where all low voices live. Guarded so an older
+// Strudel without duckorbit skips it instead of throwing.
 const sidechain = (p) => (typeof p.duckorbit === 'function'
   ? p.duckorbit(2).duckattack(low.sub.duckatt).duckdepth(low.sub.duck)
   : p)
 
-// ---------- microtonal helpers (no samples needed) ----------
+// Microtonal helpers (no samples needed)
 // speed ratios in QUARTER-TONE steps, one octave down to one octave up
 const qspeed = irand(24).fmap((k) => Math.pow(2, (k - 12) / 24))
 // pitch pool for pings (MIDI, quarter-tones included)
 const pingPool = irand(8).fmap((i) => [72, 72.5, 75, 78.5, 79, 81, 84.5, 85][i])
 const tickN = irand(6).fmap((i) => [1, 2, 4, 5, 6, 7][i])
 
-// ================= BROKEN BEAT =================
-// 8 different kick bars and 8 different snare bars; the snare list is not aligned
-// with the kick list in meaning (backbeat moves), so no two bars feel the same.
+// Broken beat: 8 different kick bars and 8 different snare bars; the snare list is
+// not aligned with the kick list (the backbeat moves), so no two bars feel the same.
 const kickV = (pat, k, loopLevel) => sidechain(pat
   .note(drums.kick.tune)
   .penv(drums.kick.punch.mul(-1))
@@ -316,7 +293,7 @@ $: s("<[~ ~ ~ ~ ~ ~ ~ ~ white ~ ~ ~ ~ ~ ~ ~] [~ ~ ~ ~ ~ ~ ~ ~ white ~ ~ ~ ~ ~ wh
   .room(0.4)
   .gain(drums.snare.vol.mul(1.1).mul(onDrums).mul(tlOr('half', pure(0))))
 
-// ================= TICKS & GHOSTS (polymetric) =================
+// Ticks & ghosts (polymetric)
 // 7-step cycle of digital ticks drifting against the bar, random sample, random pan
 $: s("{procshort ~ procshort procshort ~ procshort ~}%16")
   .n(tickN)
@@ -338,7 +315,7 @@ $: s("click*16")
   .pan(rand)
   .gain(drums.ghost.vol.mul(onDrums).mul(tlOr('ghost')))
 
-// ================= PITCHED PERCUSSION (quarter-tone speeds) =================
+// Pitched percussion (quarter-tone speeds)
 $: s("<tink(5,16) tink(3,8,2) tink(7,16,3) tink(5,16,5)>")
   .n(irand(5))
   .speed(qspeed)
@@ -353,7 +330,7 @@ $: s("<bottle(3,8) glasstap(5,16,2) bottle(7,16,1) glasstap(3,8,3)>")
   .room(0.4)
   .gain(drums.glass.vol.mul(onDrums).mul(tlOr('glass')))
 
-// ================= MICRO-EVENTS =================
+// Micro-events
 // sample grains: one tink chopped into 16 grains per bar, each with its own pan
 $: s("<tink:0 tink:2 tink:1 tink:3>")
   .chop(16)
@@ -393,18 +370,17 @@ $: s("sine*32")
   .pan(rand)
   .gain(lead.blip.vol.mul(onLead).mul(tlOr('blip')))
 
-// ================= LOW =================
-// ---- low-end traffic control ----
-// growl and abstract acid bass never share a bar; the sub and the FM bass step aside
-// on every bar where either of them speaks (proportionally to its timeline level)
+// Low
+// Low-end traffic control: growl and abstract acid bass never share a bar; the sub and
+// the FM bass step aside on every bar where either speaks (by its timeline level).
 const growlMask = "<1 0 0 1 0 1 1 0>"
 const abassMask = "<0 1 0 0 1 0 0 1>"
 const growlBar = growlMask.mul(tlOr('growl', pure(0)))
 const abassBar = abassMask.mul(tlOr('abass', pure(0)))
 const lowRoom = growlBar.add(abassBar).fmap((v) => Math.max(0, 1 - 1.6 * v))
 
-// sub: 8 bars of notes on semitone / tritone / quarter-tone intervals (G1 and its neighbours),
-// some with a small pitch dip (slip) for movement from below
+// Sub: 8 bars of notes on semitone / tritone / quarter-tone intervals (G1 and its
+// neighbours), some with a small pitch dip (slip) for movement from below.
 $: note("<[31 _ _ _ _ _ ~ ~ 30.5 _ _ ~ ~ ~ 36 _] [31 _ _ _ ~ ~ ~ ~ ~ ~ 36 _ _ _ ~ ~] [~ ~ 31 _ _ _ _ _ ~ ~ ~ ~ 30.5 _ _ _] [31 _ _ ~ ~ 36 _ _ _ ~ ~ ~ 37.5 _ _ _] [31 _ _ _ _ _ _ _ 32 _ _ _ 30.5 _ _ _] [~ ~ ~ ~ 31 _ _ _ 36 _ ~ ~ 31 _ 30 _] [31 31 ~ ~ ~ ~ 37 _ _ _ _ _ 31 _ _ _] [30.5 _ _ _ _ _ _ _ 31 _ _ _ 36 _ 37.5 _]>")
   .s('sine')
   .penv("<0 0 -0.5 0 0 -1 0 0>")
@@ -425,8 +401,8 @@ $: s("brown*4")
   .orbit(2)
   .gain(low.rumble.vol.mul(onLow).mul(tlOr('rumble', pure(0))))
 
-// ===== BEAST: growl bass =====
-// sawtooth, heavy FM whose ratio changes bar by bar, a 4.5 Hz pitch wobble, and a filter
+// Beast: growl bass
+// Sawtooth, heavy FM whose ratio changes bar by bar, a 4.5 Hz pitch wobble, and a filter
 // that opens over every note (lpenv + attack). It only speaks on some bars (mask).
 $: note("<[31 _ _ _ _ _ _ _ ~ ~ ~ ~ 31 31 31 ~] [~ ~ ~ ~ 30.5 _ _ _ _ _ ~ ~ 36 _ ~ ~] [31 _ _ _ 37 _ _ _ ~ ~ ~ ~ ~ ~ 31 31] [~ ~ 31 _ _ _ _ _ _ _ _ _ 30.5 30.5 ~ ~]>")
   .add(note(low.growl.reg))
@@ -450,7 +426,7 @@ $: note("<[31 _ _ _ _ _ _ _ ~ ~ ~ ~ 31 31 31 ~] [~ ~ ~ ~ 30.5 _ _ _ _ _ ~ ~ 36 _
   .orbit(2)
   .gain(low.growl.vol.mul(0.5).mul(growlMask).mul(onLow).mul(tlOr('growl', pure(0))))
 
-// the animal's weight: a clean sine on the SAME pitch (G1 and its neighbours)
+// Weight: a clean sine on the same pitch (G1 and its neighbours)
 $: note("<[31 _ _ _ _ _ _ _ ~ ~ ~ ~ 31 31 31 ~] [~ ~ ~ ~ 30.5 _ _ _ _ _ ~ ~ 36 _ ~ ~] [31 _ _ _ 37 _ _ _ ~ ~ ~ ~ ~ ~ 31 31] [~ ~ 31 _ _ _ _ _ _ _ _ _ 30.5 30.5 ~ ~]>")
   .add(note(low.growl.reg))
   .s('sine')
@@ -461,7 +437,7 @@ $: note("<[31 _ _ _ _ _ _ _ ~ ~ ~ ~ 31 31 31 ~] [~ ~ ~ ~ 30.5 _ _ _ _ _ ~ ~ 36 _
   .orbit(2)
   .gain(low.growl.sub.mul(0.5).mul(growlMask).mul(onLow).mul(tlOr('growl', pure(0))))
 
-// ===== abstract acid bass: 13-step cycle (shifts against the bar), squelch without the zap =====
+// Abstract acid bass: 13-step cycle (shifts against the bar), squelch without the zap
 $: note("{31 ~ 31 30.5 ~ 36 ~ 31 37.5 ~ 31 ~ 32}%16")
   .add(note("<0 0 0 5.5 0 -1 0 6>"))
   .add(note(low.abass.reg))
@@ -494,11 +470,11 @@ $: note("<[~ 43 ~ ~ 42.5 ~ ~ 43 ~ ~ 49 ~ ~ 43 ~ ~] [43 ~ ~ ~ ~ 49.5 ~ 43 ~ ~ ~ 4
   .orbit(2)
   .gain(low.bass.vol.mul(0.5).mul(onLow).mul(lowRoom).mul(tlOr('bass', pure(0))))
 
-// ================= THE ATONAL CELL =================
+// The atonal cell
 // 7 notes (offsets 0 1 6 5.5 10 8.5 3 over G3): a semitone, a tritone, quarter-tones.
 // A: plain  B: inversion  C: retrograde  D: shifted by 6.5 semitones (a tritone + a quarter).
-// A 7-note cycle over 16 steps = it only realigns every 7 bars.
-// Per-bar octave jumps and a half-step nudge keep it moving.
+// A 7-note cycle over 16 steps only realigns every 7 bars. Per-bar octave jumps and a
+// half-step nudge keep it moving.
 const cellVoice = (pat, k) => pat
   .add(note("<0 0 12 0 0 -12 0 0.5>"))
   .s('sine')
@@ -522,12 +498,12 @@ $: cellVoice(note("{67 66 61 61.5 57 58.5 64}%16"), 1)
 $: cellVoice(note("{58 63.5 65 60.5 61 56 55}%16"), 2)
 $: cellVoice(note("{61.5 62.5 67.5 67 71.5 70 64.5}%16"), 3)
 
-// ===== FLOATING 303 =====
+// Floating 303
 // Same atonal cell family (A / inverted / retro / shifted, over G2) but a different rhythm:
-// 12 steps per bar (3 against 4) read from an 11-token cycle with rests, so the line
-// only realigns every 11 bars. Slides (pitch dip into the note), a different filter-
-// envelope depth on every note (accents), sparse by design (random drop-outs).
-// Cutoff and resonance each move on their own period. Quiet enough not to turn into big beat.
+// 12 steps per bar (3 against 4) read from an 11-token cycle with rests, so the line only
+// realigns every 11 bars. Slides (pitch dip into the note), a different filter-envelope
+// depth on every note (accents), sparse by design (random drop-outs). Cutoff and resonance
+// each move on their own period; quiet enough to stay under the lead.
 const acidVoice = (pat, k) => pat
   .add(note(lead.acid.reg))
   .s('sawtooth')
@@ -570,8 +546,7 @@ $: note("<[43,43.2,49.5,55] [42.5,42.7,49,54.5] [43,43.25,48.5,54] [41,41.2,47,5
   .room(0.8)
   .gain(lead.pad.vol.mul(0.3).mul(onLead).mul(tlOr('pad', pure(0))))
 
-// ================= TEXTURE =================
-// vinyl-like crackle and a very quiet hiss that is band-passed with a moving centre
+// Texture: vinyl-like crackle and a very quiet hiss band-passed with a moving centre
 $: s("crackle")
   .density(0.15)
   .hpf(1500)

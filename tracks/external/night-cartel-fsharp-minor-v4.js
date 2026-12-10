@@ -1,12 +1,4 @@
-// DARK JAZZ · NIGHT CARTEL (v4) · 66 BPM · F# minor
-// v3 base (Rhodes theme over upright + brushes) with a richer, jazzier top:
-// - crate drums (github:eddyflux/crate bank) instead of the plain kit
-// - the Rhodes lead is softer and more bell-like (more tine, gentler body)
-// - a real acoustic piano (strudel "piano" pack) doubles the lead, muted by
-//   default so you can A/B it against the Rhodes in the mixer
-// - a parallel harmony voice plays its own hand-written chord-tone comp
-//   (no parallel fourths); the "harm" switch picks off / comp / rich
-// Bass and Rhodes bed stay native Strudel (reliable, no GM dependency).
+// DARK JAZZ · NIGHT CARTEL · 66 BPM · F# minor
 
 const BPM = 66
 setcpm(BPM / 4) // one cycle = one 4/4 bar
@@ -17,7 +9,7 @@ if (typeof samples === 'function') {
   samples('https://strudel.b-cdn.net/piano.json')
 }
 
-// ── transport ───────────────────────────────────────────────────
+// Transport
 const UI = {
   transport: { name: 'play', labels: ['loop', 'song', 'hold'] },
   holdBar: 'holdBar',
@@ -30,18 +22,18 @@ const holdBar = slider(0, 0, 63, 1)
 const mode = slider(0, 0, 2, 1)
 const harm = slider(2, 0, 2, 1) // 0 off, 1 comp, 2 rich
 
-// ── global mix ──────────────────────────────────────────────────
+// Global mix
 const verb = slider(0.52, 0, 1, 0.01)
 const tape = slider(0.89, 0, 1, 0.01)
 const air = slider(0.53, 0, 1, 0.01)
 
-// ── cassette wow/flutter (whole track) ──────────────────────────
+// Cassette wow/flutter (whole track)
 const wow = sine.slow(6).range(0.994, 1.006)       // slow ±0.6% drift
 const flutter = sine.fast(9).range(0.999, 1.001)   // tiny fast flutter
 const tapeSpeed = wow.mul(flutter)                 // sample playback rate
 const tapeCents = wow.sub(1).mul(1731)             // same drift, in cents
 
-// ── mixer / tone tree ───────────────────────────────────────────
+// Mixer / tone tree
 const instruments = {
   drums: {
     name: 'Drums',
@@ -153,7 +145,7 @@ const instruments = {
 const { drums, low, keys, lead, atmos, fx } = instruments
 const SOLO_OCT = keys.solo.oct.fmap((v) => [-12, 0, 12, 24][Math.max(0, Math.min(3, Math.round(v)))] ?? 0)
 
-// ── form: 64 bars ───────────────────────────────────────────────
+// Form: 64 bars
 const TIMELINE = [
   { at: 0, len: 8, name: 'SMOKE', values: { kick: 0, brush: 0, ride: 0, rim: 0, bass: 0.35, sub: 0.3, rhodes: 0.55, comp: 0, sax: 0, vinyl: 1, drone: 0.5, phrase: 0, solo: 0.55, soloPart: 0 } },
   { at: 8, len: 8, name: 'BASS', values: { kick: 0.4, brush: 0, ride: 0, rim: 0.3, bass: 0.9, sub: 0.7, rhodes: 0.6, comp: 0.2, sax: 0, vinyl: 0.9, drone: 0.4, phrase: 0, solo: 0.6, soloPart: 0 } },
@@ -246,11 +238,11 @@ const autoAt = (path) =>
 const modeIdx = mode.fmap((v) => Math.round(v))
 const harmLevel = harm.fmap((v) => Math.round(v))
 
-// ── material: F# minor, 8-bar cycle ─────────────────────────────
+// Material: F# minor, 8-bar cycle
 const phrase = (bars) => m('<' + bars.map((bar) => '[' + bar + ']').join(' ') + '>')
 
 // @roots f# f# d c# b g e c#
-// Rhodes bed — F#m9, F#m(maj7), Dmaj7#11, C#7b9, Bm9, Gmaj7#11, Em9, C#7alt
+// Rhodes bed: F#m9, F#m(maj7), Dmaj7#11, C#7b9, Bm9, Gmaj7#11, Em9, C#7alt
 const PAD_A = phrase([
   '[f#3,a3,c#4,g#4]',
   '[f#3,a3,c#4,f4]',
@@ -262,7 +254,7 @@ const PAD_A = phrase([
   '[c#3,f3,b3,e4]',
 ])
 
-// Comping hits — sparse, off the beat, quartal where it hurts.
+// Comping hits: sparse, off the beat, quartal voicings.
 const COMP_A = phrase([
   '~ ~ [f#3,a3,c#4] ~ ~ ~ ~ ~ ~ ~ [g#3,c#4,e4] ~ ~ ~ ~ ~',
   '~ ~ ~ ~ [a3,c#4,e4] ~ ~ ~ ~ ~ ~ ~ [f#3,c#4,f4] ~ ~ ~',
@@ -274,7 +266,7 @@ const COMP_A = phrase([
   '~ ~ ~ [c#3,f3,b3] ~ ~ ~ ~ ~ [e4,g#4,b4] ~ ~ ~ ~ ~ ~',
 ])
 
-// Upright — root on the one, a pickup late in the bar.
+// Upright: root on the one, a pickup late in the bar.
 const BASS_A = phrase([
   'f#2 ~ ~ ~ ~ ~ ~ f#2 ~ ~ ~ a2 ~ c#3 ~ ~',
   'f#2 ~ ~ ~ ~ ~ ~ ~ a2 ~ ~ ~ f#2 ~ ~ ~',
@@ -286,7 +278,7 @@ const BASS_A = phrase([
   'c#2 ~ ~ ~ ~ ~ f2 ~ ~ g#2 ~ ~ b2 ~ e3 ~',
 ])
 
-// Baritone — three heads. A: the theme, B: the variation, C: last call.
+// Baritone: three heads. A: the theme, B: the variation, C: last call.
 const SAX_A = phrase([
   '~@8 f#4@4 ~@4',
   'a4@6 g#4@2 f#4@8',
@@ -318,8 +310,7 @@ const SAX_C = phrase([
   '~@8 f#4@8',
 ])
 
-// Solo — same idea as the Rhodes solo in 00-jazzy-breaks: a flowing,
-// stepwise line over the changes, not isolated long tones.
+// Solo: a flowing, stepwise line over the changes, not isolated long tones.
 const solos = (bars) => note(m('<' + bars.map((bar) => '[' + bar + ']').join(' ') + '>'))
 const SOLO_A = solos([
   'f#4 ~ g#4 a4 ~ c#5 b4 ~',
@@ -360,9 +351,9 @@ const soloPart = tlCurve('soloPart').mul(songGate)
   .add(pure(0).mul(loopGate))
   .add(sectionValue('soloPart').mul(holdGate))
 const SOLO = soloPart.fmap((v) => Math.min(2, Math.max(0, Math.round(v)))).pick([SOLO_A, SOLO_B, SOLO_C])
-// Harmony comp: an independent chord-tone line (NOT the melody transposed).
-// Its own rhythm — skips, accents, passing tones over the F#m changes; no
-// parallel fourths. harm=1 = comp, harm=2 = richer passing lines.
+// Harmony comp: an independent chord-tone line (not the melody transposed). Its
+// own rhythm: skips, accents, passing tones over the F#m changes; no parallel fourths.
+// harm=1 = comp, harm=2 = richer passing lines.
 const HARM_A = note(phrase([
   '~ ~ a3 ~ ~ c#4 ~ ~ ~ ~ g#4 ~ ~ ~ e4 ~',
   '~ ~ f3 ~ ~ a3 ~ ~ ~ ~ c#4 ~ ~ ~ ~ ~',
@@ -389,7 +380,7 @@ const SUB = note(BASS_A).ctranspose(-12)
 const PAD = note(PAD_A)
 const COMP = note(COMP_A)
 
-// ── grooves: three feels on one switch ──────────────────────────
+// Grooves: three feels on one switch
 const grooves = {
   kick: [
     m('x ~ ~ ~ ~ ~ x ~ ~ ~ ~ ~ x ~ ~ ~'),
@@ -418,9 +409,9 @@ const audible = (hap) => {
   return typeof g !== 'number' || g > 0.001
 }
 
-// ── lanes ───────────────────────────────────────────────────────
+// Lanes
 
-// KICK — a soft thump, never four on the floor in rubato.
+// Kick: a soft thump, never four on the floor in rubato.
 $: s('bd').bank('crate').speed(tapeSpeed).struct(modeIdx.pick(grooves.kick))
   .gain(drums.kick.vol.mul(tlOr('kick')))
   .lpf(drums.kick.cut).lpq(1)
@@ -429,7 +420,7 @@ $: s('bd').bank('crate').speed(tapeSpeed).struct(modeIdx.pick(grooves.kick))
   .mask(gateOf('kick'))
   ._scope()
 
-// BRUSHES — snare with no body: short, high, uneven.
+// Brushes: snare with no body, short, high, uneven.
 $: s('sd').bank('crate').speed(tapeSpeed).struct(modeIdx.pick(grooves.brush))
   .gain(drums.brush.vol.mul(tlOr('brush')).mul(m('<1 .72 .88 .6>')))
   .hpf(1400).lpf(drums.brush.cut)
@@ -438,7 +429,7 @@ $: s('sd').bank('crate').speed(tapeSpeed).struct(modeIdx.pick(grooves.brush))
   .mask(gateOf('brush'))
   .filter(audible)
 
-// RIDE — the tip, low in the mix, swinging on the off-beats.
+// Ride: the tip, low in the mix, swinging on the off-beats.
 $: s('hh').bank('crate').speed(tapeSpeed).struct(modeIdx.pick(grooves.ride))
   .gain(drums.ride.vol.mul(tlOr('ride')))
   .hpf(6200).lpf(drums.ride.cut)
@@ -446,16 +437,16 @@ $: s('hh').bank('crate').speed(tapeSpeed).struct(modeIdx.pick(grooves.ride))
   .pan(rand.mul(0.18).add(0.6))
   .mask(gateOf('ride'))
 
-// RIM — a dry wooden accent.
+// Rim: a dry wooden accent.
 $: s('rim').bank('crate').speed(tapeSpeed).struct(modeIdx.pick(grooves.rim))
   .gain(drums.rim.vol.mul(tlOr('rim')))
   .hpf(500)
   .room(verb.mul(0.25)).roomsize(fx.reverb.size)
   .mask(gateOf('rim'))
 
-// UPRIGHT — a plucked sine body with a triangle edge and a short downward
-// pitch envelope: the woody front, the fast decay and the missing top are
-// what make a synth read as a double bass.
+// Upright: a plucked sine body with a triangle edge and a short downward pitch
+// envelope; the woody front, fast decay and missing top make a synth read as
+// a double bass.
 const upright = (pat, g, cut) => stack(
   pat.s('sine').gain(g).penv(0.3).pattack(0.004).pdecay(0.07)
     .attack(0.004).decay(0.85).sustain(0.6).release(0.5),
@@ -471,7 +462,7 @@ $: upright(BASS, low.bass.vol.mul(tlOr('bass')), low.bass.cut)
   .mask(gateOf('bass'))
   ._pianoroll()
 
-// SUB — sine under the bass, dry.
+// Sub: sine under the bass, dry.
 $: SUB.s('sine')
   .gain(low.sub.vol.mul(tlOr('sub')))
   .lpf(low.sub.cut)
@@ -516,7 +507,7 @@ const soloRhodes = (pat, oct, g, cut, res, att, dec, hold, bark, bell) => stack(
   .clip(hold)
   .hpf(120).lpf(cut).lpq(res)
 
-// RHODES BED — the harmony, long and wet.
+// Rhodes bed: the harmony, long and wet.
 $: rhodes(PAD, keys.rhodes.vol.mul(tlOr('rhodes')), keys.rhodes.cut.mul(autoAt('keys.rhodes.cut')), keys.rhodes.att, keys.rhodes.dec, 2)
   .detune(tapeCents)
   .room(verb.mul(1.0)).roomsize(fx.reverb.size).roomlp(7000).roomdim(0.3)
@@ -524,7 +515,7 @@ $: rhodes(PAD, keys.rhodes.vol.mul(tlOr('rhodes')), keys.rhodes.cut.mul(autoAt('
   .orbit(3)
   .mask(gateOf('rhodes'))
 
-// COMP — short chordal jabs between the long chords.
+// Comp: short chordal jabs between the long chords.
 $: COMP.s('triangle').clip(0.35).detune(tapeCents)
   .gain(keys.comp.vol.mul(tlOr('comp')))
   .lpf(keys.comp.cut).lpq(2)
@@ -534,9 +525,8 @@ $: COMP.s('triangle').clip(0.35).detune(tapeCents)
   .orbit(2)
   .mask(gateOf('comp'))
 
-// LEAD — the old baritone theme, now on the Rhodes. A synthetic sax never
-// sits right; a bright, short-decay Rhodes lead over a walking bass is the
-// nu-jazz answer.
+// Lead: the baritone theme on the Rhodes. A bright, short-decay Rhodes lead
+// over a walking bass.
 $: leadRhodes(SAX, lead.sax.vol.mul(tlOr('sax')).mul(1.7), lead.sax.cut.mul(autoAt('lead.sax.cut')), lead.sax.att, 0.75, 1)
   .detune(tapeCents)
   .room(verb.mul(0.6)).roomsize(fx.reverb.size).roomlp(8000)
@@ -545,7 +535,7 @@ $: leadRhodes(SAX, lead.sax.vol.mul(tlOr('sax')).mul(1.7), lead.sax.cut.mul(auto
   .mask(gateOf('sax'))
   .filter(audible)
 
-// SOLO — Rhodes improvisation, sparse over the head, busier from BRUSH on.
+// Solo: Rhodes improvisation, sparse over the head, busier from BRUSH on.
 $: soloRhodes(SOLO, SOLO_OCT, keys.solo.vol.mul(autoAt('keys.solo.vol')).mul(tlOr('solo')), keys.solo.cut.mul(autoAt('keys.solo.cut')), keys.solo.res, keys.solo.att, keys.solo.dec, 1.4, keys.solo.bark, keys.solo.bell)
   .detune(tapeCents)
   .chorus(keys.solo.chorus)
@@ -557,8 +547,7 @@ $: soloRhodes(SOLO, SOLO_OCT, keys.solo.vol.mul(autoAt('keys.solo.vol')).mul(tlO
   .mask(gateOf('solo'))
   ._pianoroll()
 
-// PIANO (off by default) — the same SOLO notes on a real acoustic piano,
-// so you can raise it in the mixer and A/B against the Rhodes solo.
+// Piano (off by default): the same SOLO notes on a real acoustic piano.
 $: SOLO.s('piano').speed(tapeSpeed)
   .gain(keys.piano.vol.mul(tlOr('solo')))
   .hpf(120).lpf(6500)
@@ -569,7 +558,7 @@ $: SOLO.s('piano').speed(tapeSpeed)
   .filter(audible)
   .label('keys.piano')
 
-// HARMONY COMP — an independent chord-tone line under the melody (switch harm).
+// Harmony comp: an independent chord-tone line under the melody (switch harm).
 $: HARM.s('triangle').fm(2).detune(tapeCents)
   .gain(keys.harm.vol.mul(tlOr('solo')))
   .lpf(keys.harm.cut).lpq(2)
@@ -580,7 +569,7 @@ $: HARM.s('triangle').fm(2).detune(tapeCents)
   .mask(gateOf('solo'))
   .label('keys.harm')
 
-// DRONE — one low F# under everything, filter breathing.
+// Drone: one low F# under everything, filter breathing.
 $: note('f#1').s('sawtooth').detune(tapeCents)
   .gain(atmos.drone.vol.mul(tlOr('drone')).mul(0.5))
   .lpf(atmos.drone.cut.mul(autoAt('atmos.drone.cut'))).lpq(3)
@@ -590,8 +579,8 @@ $: note('f#1').s('sawtooth').detune(tapeCents)
   .mask(gateOf('drone'))
   .filter(audible)
 
-// VINYL — hiss and crackle, the room tone. Clipped to one bar so a new
-// instance never overlaps the previous one.
+// Vinyl: hiss and crackle, the room tone. Clipped to one bar so a new instance
+// never overlaps the previous one.
 $: s('crackle').speed(tapeSpeed)
   .gain(atmos.vinyl.vol.mul(tape).mul(tlOr('vinyl')))
   .hpf(1200)

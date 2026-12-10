@@ -1,24 +1,5 @@
-// ============================================================
-//  ASHEN CODE v3 · dark IDM · 122 BPM · atonal / microtonal
-//  144 bars (~4:43). Broken beats (8 different kick bars, 8 snare bars, shifted
-//  against each other), polymetric ticks (7/5-step cycles), a 7-note ATONAL cell with
-//  quarter-tones that is inverted / reversed / shifted from section to section (so the
-//  material is always the same family, never random), beating drones, sub notes on
-//  tritone/semitone intervals. MICRO-EVENTS: 32nd ticks, noise bursts, chopped
-//  sample grains, tiny sine pings from a quarter-tone pool, ply-stutters.
-//  Dark: low filters, long reverbs, FM with an inharmonic ratio.
-//  v2: BEAST growl bass (FM + vibrato wobble + filter sweep on every note, appears
-//  on some bars only), abstract acid bass, rumble, 8-bar sub with slips, and a
-//  FLOATING 303 (12 steps/bar against an 11-step cycle, slides, per-note accent depth,
-//  cutoff + resonance moving on their own periods) laid through the clicks.
-//  v3: no more 'meow / pew': the filter envelopes are now small and slow (env in
-//  octaves, dec in seconds), the cutoff never drops to inaudible values, the
-//  amplitude ADSR has no pluck blip, pitch slips are gentle (acid.slide), and the
-//  growl sits an octave lower (G1). Every voice has env / dec knobs.
-//  Anti-mud: the low voices TAKE TURNS (growl, abstract acid bass and FM bass/sub never
-//  sound on the same bar), every kick ducks the low orbit (sidechain), pads / cell / acid
-//  are high-passed out of the bass range, and the bass layers carry no reverb.
-// ============================================================
+// DARK IDM · ASHEN CODE · 122 BPM · atonal
+
 const BPM = 122
 setcps(BPM / 60 / 4)
 

@@ -274,7 +274,11 @@ async function warmSampleNetwork() {
   const run = ++warmRun;
   const out = $('sampleStatus');
   const urls = await collectSampleUrls(currentTrackSource(), () => run === warmRun);
-  if (!urls.length) return;
+  if (run !== warmRun) return;
+  if (!urls.length) {
+    if (out) out.textContent = '';
+    return;
+  }
   if (out) out.textContent = `warming 0 / ${urls.length}`;
   setSampleProgress(0.01);
   let done = 0;
@@ -288,7 +292,8 @@ async function warmSampleNetwork() {
     if (out && done % 5 === 0) out.textContent = `warming ${done} / ${urls.length}`;
   }
   setSampleProgress(0.7);
-  if (out) out.textContent = `warmed ${done} / ${urls.length}`;
+  if (run !== warmRun) return;
+  if (out) out.textContent = '';
 }
 
 async function downloadAllSamples() {
@@ -298,25 +303,19 @@ async function downloadAllSamples() {
     sampleQueued = true;
     return;
   }
-  const btn = $('samples');
   const out = $('sampleStatus');
   sampleBusy = true;
-  btn.disabled = true;
-  btn.textContent = 'SAMPLES…';
-  out.textContent = 'scanning…';
 
   try {
     const src = currentTrackSource();
     if (src === sampleLoadedFor) {
-      out.textContent = 'samples cached';
-      btn.textContent = 'SAMPLES ✓';
+      if (out) out.textContent = '';
       setSampleProgress(1, true);
       return;
     }
     const urls = await collectSampleUrls(src, () => run === sampleRun);
     if (!urls.length) {
-      out.textContent = 'no matching sample keys';
-      btn.textContent = 'SAMPLES';
+      if (out) out.textContent = '';
       setSampleProgress(0, true);
       return;
     }
@@ -324,7 +323,7 @@ async function downloadAllSamples() {
     setSampleProgress(0.7);
     let done = 0;
     let failed = 0;
-    out.textContent = `0 / ${urls.length}`;
+    if (out) out.textContent = `0 / ${urls.length}`;
     for (const url of urls) {
       if (run !== sampleRun) break;
       try {
@@ -338,19 +337,17 @@ async function downloadAllSamples() {
       }
       done++;
       setSampleProgress(0.7 + (done / urls.length) * 0.3);
-      out.textContent = `${done} / ${urls.length}${failed ? ` · ${failed} err` : ''}`;
+      if (out) out.textContent = `${done} / ${urls.length}${failed ? ` · ${failed} err` : ''}`;
     }
-    out.textContent = failed ? `done · ${failed} errors` : `all ${done} loaded`;
-    btn.textContent = failed ? 'SAMPLES ⚠' : 'SAMPLES ✓';
+    if (run !== sampleRun) return;
+    if (out) out.textContent = failed ? `done · ${failed} errors` : '';
     setSampleProgress(1, true);
     if (!failed) sampleLoadedFor = src;
   } catch (e) {
-    out.textContent = e.message;
-    btn.textContent = 'SAMPLES';
+    if (out) out.textContent = e.message;
     setSampleProgress(0, true);
   } finally {
     sampleBusy = false;
-    btn.disabled = false;
     if (sampleQueued) {
       sampleQueued = false;
       downloadAllSamples();
@@ -358,7 +355,6 @@ async function downloadAllSamples() {
   }
 }
 
-$('samples')?.addEventListener('click', downloadAllSamples);
 bindUnsaved();
 
 /*
@@ -1238,8 +1234,8 @@ function lockDetailsToggle(id) {
 }
 const openState = new Map(); // 'group' / 'group.inst' → свёрнуто ли
 // Groups/instruments that open by default in the Tone column.
-const AUTO_OPEN_GROUPS = new Set(['keys', 'moog', 'arp', 'arp2'])
-const AUTO_OPEN_INSTS = new Set(['keys', 'moog', 'arp', 'arp2'])
+const AUTO_OPEN_GROUPS = new Set(['keys', 'moog', 'arp', 'arp2', 'voices'])
+const AUTO_OPEN_INSTS = new Set(['keys', 'moog', 'arp', 'arp2', 'voices'])
 
 function buildKnobs() {
   if (setFlyoutScope(typeof track === 'string' ? track : 'untitled')) resetFlyouts();
@@ -3384,20 +3380,53 @@ function trackDuration(src, bpm) {
   return `${m}:${String(sec).padStart(2, '0')}`;
 }
 
+// BPM from the code first (`const BPM`, setcps, setcpm); comments are a
+// fallback because they go stale. One cycle is assumed to be a 4/4 bar.
+function evalArithmetic(expr) {
+  const s = String(expr).trim();
+  if (!/^[\d\s.+\-*/()]+$/.test(s)) return NaN;
+  try {
+    const v = Function(`"use strict"; return (${s})`)();
+    return Number.isFinite(v) ? v : NaN;
+  } catch {
+    return NaN;
+  }
+}
+function bpmFromCode(src) {
+  const lines = src.split('\n').filter((l) => !/^\s*\/\//.test(l));
+  for (const line of lines) {
+    const m = /(?:const|let|var)\s+BPM\s*=\s*(\d+(?:\.\d+)?)/.exec(line);
+    if (m) return { bpm: Number(m[1]), from: 'var' };
+  }
+  for (const line of lines) {
+    const cps = /\bsetcps\(\s*([^)]+)\)/.exec(line);
+    if (cps) {
+      const v = evalArithmetic(cps[1]);
+      if (v > 0) return { bpm: v * 60 * 4, from: 'setcps' };
+    }
+    const cpm = /\bsetcpm\(\s*([^)]+)\)/.exec(line);
+    if (cpm) {
+      const v = evalArithmetic(cpm[1]);
+      if (v > 0) return { bpm: v * 4, from: 'setcpm' };
+    }
+  }
+  return null;
+}
+
 // Заголовок и подпись — из самого файла: BPM берём из кода, а не из константы
 // в панели, иначе при смене трека шапка врёт. Время — после BPM.
 function showTrackInfo(p, src) {
   const info = trackHeaderInfo(p, src);
   $('title').textContent = info.title;
   $('trackPath').textContent = trackName(p) + '.js';
-  const codeBpm = /const\s+BPM\s*=\s*(\d+(?:\.\d+)?)/.exec(src);
-  const commentBpm = info.bpm.match(/\d+(?:\.\d+)?/);
-  const importedBpm = commentBpm || codeBpm ? null : parseArrangeTrack(src)?.bpm;
-  const bpm = commentBpm ? Number(commentBpm[0]) : (codeBpm ? Number(codeBpm[1]) : (importedBpm || 0));
+  const parsedBpm = bpmFromCode(src);
+  const commentBpm = info.bpm ? info.bpm.match(/\d+(?:\.\d+)?/) : null;
+  const importedBpm = !parsedBpm && !commentBpm ? parseArrangeTrack(src)?.bpm : null;
+  const bpm = parsedBpm ? parsedBpm.bpm : (commentBpm ? Number(commentBpm[0]) : (importedBpm || 0));
   const parts = [];
   if (info.style) parts.push(info.style);
-  if (info.bpm) parts.push(info.bpm);
-  else if (codeBpm) parts.push(`${codeBpm[1]} BPM`);
+  if (parsedBpm) parts.push(`${Math.round(bpm * 10) / 10} BPM`);
+  else if (info.bpm) parts.push(info.bpm);
   else if (importedBpm) parts.push(`${Math.round(importedBpm)} BPM`);
   const dur = trackDuration(src, bpm);
   if (dur) parts.push(dur);
@@ -3443,10 +3472,8 @@ async function loadTrack(p, opts = {}) {
   renderScenes();
   mirror.setCode(src);
   showTrackInfo(p, src);
-  // a different track uses different maps: reset the sample button/status
-  const sBtn = $('samples');
+  // a different track uses different maps: reset the sample status
   const sOut = $('sampleStatus');
-  if (sBtn) { sBtn.textContent = 'SAMPLES'; sBtn.disabled = false; }
   if (sOut) sOut.textContent = '';
   history.replaceState(null, '', '#' + p);
   updateEditedFlag();
