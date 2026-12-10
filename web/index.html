@@ -1106,6 +1106,10 @@
   #phrasePop .ph-pages[hidden] { display: none; }
   #phrasePop .ph-pages button { padding: 2px 7px; font-size: 11px; line-height: 1.35; }
   #phrasePop #phBarsLabel { min-width: 64px; text-align: center; font-size: 10px; }
+  #phrasePop .ph-bartools { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; color: var(--dim); }
+  #phrasePop .ph-bartools button { padding: 3px 7px; font-size: 9px; line-height: 1.2; text-transform: uppercase; letter-spacing: 0.04em; }
+  #phrasePop .ph-bartools button:disabled { opacity: 0.35; cursor: default; }
+  #phrasePop #phBarSelLabel { min-width: 44px; font-size: 10px; }
   #phrasePop .ph-hint { flex: 1 1 100%; color: var(--dim); font-size: 10px; }
   #phrasePop .ph-body {
     flex: 1; min-height: 0; overflow: auto;
@@ -1121,10 +1125,11 @@
   }
   #phrasePop th.ph-barhead {
     height: 18px; padding: 0; font-size: 9px; font-weight: 700;
-    color: var(--warn); background: #12150f;
+    color: var(--warn); background: #12150f; cursor: pointer;
     border-bottom: 1px solid var(--line); border-left: 2px solid #3a4231;
     position: sticky; top: 0; z-index: 2;
   }
+  #phrasePop th.ph-barhead.sel { background: #2a3024; color: var(--accent); }
   #phrasePop th.ph-barhead:first-of-type { border-left: 1px solid #1d211a; }
   #phrasePop th.ph-step {
     width: var(--ph-cell, 24px); min-width: var(--ph-cell, 24px); height: var(--ph-cell, 24px); padding: 0;
@@ -1153,6 +1158,7 @@
   #phrasePop button.ph-cell {
     display: block; width: 100%; height: 100%; padding: 0; margin: 0;
     background: transparent; border: 0; border-radius: 0; cursor: pointer;
+    touch-action: none; user-select: none;
   }
   #phrasePop button.ph-cell:hover { background: #2a3024; }
   #phrasePop button.ph-cell.on { background: var(--accent); box-shadow: inset 0 0 0 1px #e4ff4f; }

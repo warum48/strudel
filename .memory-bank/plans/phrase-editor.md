@@ -98,16 +98,19 @@ serialized as standard mini-notation inside the existing strings.
   writes global bar 13 only; Apply resets to page 1.
 - Acceptance: met.
 
-### P2 — workflow
+### P2 — workflow (in progress)
 
-- Top horizontal scrollbar / minimap; playhead highlight and follow.
-- Zoom/fit (cell 6–24px) on top of the bar window.
-- Drag-to-paint, note preview, keyboard arrows + space.
-- Undo/redo (CodeMirror history), copy/paste/duplicate/clear bar.
-- Dirty-bar markers, "changed N bars", revert bar/phrase.
-- Draft persistence (localStorage keyed by track + phrase) and close warning.
-- Select: bars/steps per option, search; group "Other" or infer from lanes.
-- Unsupported reason (`bar 5: [`, `bar 2: *`) in the hint.
+- ✅ Drag-to-paint (draw from empty, erase from filled), bar selection,
+  clear/copy/paste/dup, in-memory undo/redo with buttons + Ctrl/Cmd+Z.
+  Verified in the browser: drag across 3 cells paints them, undo/redo restores,
+  clear/undo restores the bar, keyboard undo works.
+- ⬜ Note preview on click/drag.
+- ⬜ Playhead highlight and auto-follow across bar pages.
+- ⬜ Top horizontal scrollbar / minimap; zoom/fit (cell 6–24px).
+- ⬜ Dirty-bar markers, "changed N bars", revert bar/phrase.
+- ⬜ Draft persistence (localStorage keyed by track + phrase) and close warning.
+- ⬜ Select: bars/steps per option, search; group "Other" or infer from lanes.
+- ⬜ Unsupported reason (`bar 5: [`, `bar 2: *`) in the hint.
 
 ### P3 — durations, short notes and micro-grid (deferred)
 

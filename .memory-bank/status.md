@@ -23,11 +23,12 @@ architecture. Do not rewrite dnb/02, breakcore/01, or idm/01 — new work = new 
   dub-techno; practice atlas; new-tricks).
 
 ### 🔄 In Progress
-- Phrase editor v2 (`plans/phrase-editor.md`): P0 + P1 done. 16-bar phrases
-  render as 4 pages of 4 bars (~2 304 cells, ~47 ms), clicks update one cell
-  (no rebuild), per-bar step lengths are preserved. Next: P2 workflow
-  (playhead, drag paint, undo, drafts). P3 (note lengths, short notes,
-  micro-grid) is recorded and deferred until after P0–P2.
+- Phrase editor v2 (`plans/phrase-editor.md`): P0 + P1 + P2.1 done.
+  16-bar phrases render as 4 pages (~2 304 cells, ~47 ms), clicks update one
+  cell, per-bar steps are preserved, and the grid now has drag-paint, bar
+  select, clear/copy/paste/dup and in-memory undo/redo. Next: dirty markers +
+  localStorage drafts, then playhead/note preview. P3 (note lengths, short
+  notes, micro-grid) is recorded and deferred until after P0–P2.
 
 ### 📋 Next
 - Tune by ear: breakcore/02 kick + pad, techno/17-v2 growl/Moog, idm/01 grain/bass/acid,

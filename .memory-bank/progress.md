@@ -298,6 +298,11 @@
   `1–4 / 16` label; 16-bar ACID opens in ~47 ms / 2 304 cells (was 133 ms /
   9 216), page edits use global bar numbers, Apply resets to page 1. Docs
   updated. Next: P2 (playhead, drag paint, undo, drafts).
+- 2026-12-11: P2.1 shipped. Drag-paint (draw from empty, erase from filled),
+  click-to-select bar, clear/copy/paste/dup bar, in-memory undo/redo (buttons
+  + Ctrl/Cmd+Z, Shift for redo). Verified in the browser: drag across 3 cells,
+  undo/redo, clear+undo, keyboard undo. Next: dirty markers + localStorage
+  drafts, then note preview/playhead.
 
 
 

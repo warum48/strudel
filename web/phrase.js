@@ -42,6 +42,11 @@ let phGrid = 'auto'; // 'auto' keeps each bar's own steps; a number re-grids
 let phBarSteps = [];
 let phWorkingBars = [];
 let phWinStart = 0;
+let phActiveBar = 0;
+let phClipboard = null;
+let phUndoStack = [];
+let phRedoStack = [];
+let phDrag = null;
 let phKey = '';
 let phAnchor = null;
 let phViewBase = 48; // lowest MIDI note of the visible three-octave window
@@ -67,6 +72,92 @@ const phStepsText = () => {
   if (phBarSteps.length <= 8) return `${phBarSteps.join('/')} steps`;
   return `mixed ${Math.min(...set)}–${Math.max(...set)} steps`;
 };
+
+function phSaveWorking() {
+  if (phKey) phEdits.set(phKey, phWorkingBars.map((b) => b.slice()));
+}
+
+function phResetHistory() {
+  phUndoStack = [];
+  phRedoStack = [];
+  phUpdateBarTools();
+}
+
+function phSnapshot() {
+  return { bars: phWorkingBars.map((b) => b.slice()), steps: phBarSteps.slice() };
+}
+
+function phPushUndo() {
+  phUndoStack.push(phSnapshot());
+  if (phUndoStack.length > 50) phUndoStack.shift();
+  phRedoStack = [];
+  phUpdateBarTools();
+}
+
+function phRestoreSnapshot(snap, label = 'undo') {
+  phWorkingBars = snap.bars.map((b) => b.slice());
+  phBarSteps = snap.steps.slice();
+  phSaveWorking();
+  phRenderGrid();
+  phCenterScroll();
+  phSetStatus(`${label} — unsaved`);
+}
+
+function phUndo() {
+  if (!phUndoStack.length) return;
+  phRedoStack.push(phSnapshot());
+  phRestoreSnapshot(phUndoStack.pop(), 'undo');
+  phUpdateBarTools();
+}
+
+function phRedo() {
+  if (!phRedoStack.length) return;
+  phUndoStack.push(phSnapshot());
+  phRestoreSnapshot(phRedoStack.pop(), 'redo');
+  phUpdateBarTools();
+}
+
+function phUpdateBarTools() {
+  const total = phBarCount();
+  const active = total ? Math.min(Math.max(0, phActiveBar), total - 1) : 0;
+  for (const th of document.querySelectorAll('#phBody .ph-barhead')) {
+    th.classList.toggle('sel', Number(th.dataset.bar) === active);
+  }
+  const label = $('phBarSelLabel');
+  if (label) label.textContent = total ? `bar ${active + 1}` : 'bar —';
+  const set = (id, off) => {
+    const el = $(id);
+    if (el) el.disabled = !!off;
+  };
+  set('phBarClear', !total);
+  set('phBarCopy', !total);
+  set('phBarPaste', !phClipboard || !total);
+  set('phBarDup', !total || active + 1 >= total);
+  set('phUndo', !phUndoStack.length);
+  set('phRedo', !phRedoStack.length);
+}
+
+function phSetStepValue(barIndex, step, value) {
+  const bar = phWorkingBars[barIndex];
+  if (!bar || step >= bar.length || bar[step] === value) return false;
+  bar[step] = value;
+  phPaintColumn(barIndex, step);
+  return true;
+}
+
+function phPaintColumn(barIndex, step) {
+  const body = $('phBody');
+  if (!body) return;
+  for (const btn of body.querySelectorAll(`.ph-cell[data-bar="${barIndex}"][data-step="${step}"]`)) {
+    const on = Number(btn.dataset.midi) === phNoteMidi(phWorkingBars[barIndex]?.[step]);
+    btn.classList.toggle('on', on);
+    const note = phMidiLabel(Number(btn.dataset.midi));
+    btn.setAttribute(
+      'aria-label',
+      `${on ? 'clear' : 'place'} ${note} on bar ${barIndex + 1} step ${step + 1}`,
+    );
+  }
+}
 
 function phSetStatus(text, err = false) {
   const el = $('phStatus');
@@ -96,9 +187,12 @@ function phLoad(name) {
   try { localStorage.setItem(PH_STORE_KEY, phSel.name); } catch {}
   phGrid = 'auto';
   phWinStart = 0;
+  phActiveBar = 0;
+  phClipboard = null;
   const stepsSel = $('phSteps');
   if (stepsSel) stepsSel.value = 'auto';
   phEnsureWorking();
+  phResetHistory();
   if (phSel.name !== prevName) phFitView();
   phRenderGrid();
   phCenterScroll();
@@ -189,22 +283,115 @@ function phToggleStep(barIndex, step, midi) {
   const cur = bar[step];
   const curMidi = cur && cur !== '~' ? phNoteMidi(cur) : null;
   const placing = curMidi !== midi;
-  bar[step] = placing ? phMidiLabel(midi) : '~';
-  if (phKey) phEdits.set(phKey, phWorkingBars.map((b) => b.slice()));
-  // Update only this bar+step column: never rebuild the table on a click.
-  const body = $('phBody');
-  if (body) {
-    for (const btn of body.querySelectorAll(`.ph-cell[data-bar="${barIndex}"][data-step="${step}"]`)) {
-      const on = placing && Number(btn.dataset.midi) === midi;
-      btn.classList.toggle('on', on);
-      const note = phMidiLabel(Number(btn.dataset.midi));
-      btn.setAttribute(
-        'aria-label',
-        `${on ? 'clear' : 'place'} ${note} on bar ${barIndex + 1} step ${step + 1}`,
-      );
-    }
-  }
+  phActiveBar = barIndex;
+  phPushUndo();
+  phSetStepValue(barIndex, step, placing ? phMidiLabel(midi) : '~');
+  phSaveWorking();
   phSetStatus('unsaved — Apply to code');
+  phUpdateBarTools();
+}
+
+function phDragApply(barIndex, step, midi) {
+  if (!phDrag) return;
+  const key = `${barIndex}:${step}`;
+  if (phDrag.seen.has(key)) return;
+  phDrag.seen.add(key);
+  const value = phDrag.mode === 'erase' ? '~' : phMidiLabel(midi);
+  if (phSetStepValue(barIndex, step, value)) {
+    phDrag.changed = true;
+    phSetStatus('unsaved — Apply to code');
+  }
+}
+
+function phPointerDown(e) {
+  if (e.button !== 0) return;
+  const btn = e.target.closest?.('.ph-cell');
+  if (!btn) return;
+  const barIndex = Number(btn.dataset.bar);
+  const step = Number(btn.dataset.step);
+  const midi = Number(btn.dataset.midi);
+  if (![barIndex, step, midi].every(Number.isFinite)) return;
+  const cur = phWorkingBars[barIndex]?.[step];
+  const curMidi = cur && cur !== '~' ? phNoteMidi(cur) : null;
+  e.preventDefault();
+  phActiveBar = barIndex;
+  phPushUndo();
+  phDrag = { mode: curMidi === midi ? 'erase' : 'draw', seen: new Set(), changed: false };
+  phDragApply(barIndex, step, midi);
+  window.addEventListener('pointermove', phPointerMove);
+  window.addEventListener('pointerup', phPointerUp, { once: true });
+}
+
+function phPointerMove(e) {
+  if (!phDrag) return;
+  const el = document.elementFromPoint(e.clientX, e.clientY);
+  const btn = el?.closest?.('.ph-cell');
+  if (!btn) return;
+  const barIndex = Number(btn.dataset.bar);
+  const step = Number(btn.dataset.step);
+  const midi = Number(btn.dataset.midi);
+  if ([barIndex, step, midi].every(Number.isFinite)) phDragApply(barIndex, step, midi);
+}
+
+function phPointerUp() {
+  if (!phDrag) return;
+  window.removeEventListener('pointermove', phPointerMove);
+  const changed = phDrag.changed;
+  phDrag = null;
+  if (changed) phSaveWorking();
+  else phUndoStack.pop();
+  phUpdateBarTools();
+}
+
+function phCancelDrag() {
+  if (!phDrag) return;
+  window.removeEventListener('pointermove', phPointerMove);
+  window.removeEventListener('pointerup', phPointerUp);
+  phDrag = null;
+}
+
+function phActiveIndex() {
+  const total = phBarCount();
+  return total ? Math.min(Math.max(0, phActiveBar), total - 1) : -1;
+}
+
+function phBarClear() {
+  const i = phActiveIndex();
+  if (i < 0) return;
+  phPushUndo();
+  phWorkingBars[i] = new Array(phBarSteps[i] || 1).fill('~');
+  phSaveWorking();
+  phRenderGrid();
+  phSetStatus('bar cleared — Apply to code');
+}
+
+function phBarCopy() {
+  const i = phActiveIndex();
+  if (i < 0) return;
+  phClipboard = (phWorkingBars[i] || []).slice();
+  phSetStatus(`bar ${i + 1} copied`);
+  phUpdateBarTools();
+}
+
+function phBarPaste() {
+  const i = phActiveIndex();
+  if (i < 0 || !phClipboard) return;
+  phPushUndo();
+  phWorkingBars[i] = phResample(phClipboard, phBarSteps[i] || 1);
+  phSaveWorking();
+  phRenderGrid();
+  phSetStatus(`bar ${i + 1} pasted — Apply to code`);
+}
+
+function phBarDup() {
+  const i = phActiveIndex();
+  if (i < 0 || i + 1 >= phBarCount()) return;
+  phPushUndo();
+  phWorkingBars[i + 1] = phResample(phWorkingBars[i] || [], phBarSteps[i + 1] || 1);
+  phActiveBar = i + 1;
+  phSaveWorking();
+  phRenderGrid();
+  phSetStatus(`bar ${i + 1} duplicated to ${i + 2} — Apply to code`);
 }
 
 function phUpdatePager() {
@@ -249,6 +436,7 @@ function phRenderGrid() {
   if (!phWorkingBars.length || phWorkingBars.length !== phSel.bars.length) phEnsureWorking();
   phWinStart = Math.min(Math.max(0, phWinStart), phWinStartMax());
   const vis = phWinIndices();
+  if (vis.length && !vis.includes(phActiveBar)) phActiveBar = vis[0];
   const rows = phPitchRows();
   const bars = phSel.bars.length;
   const table = document.createElement('table');
@@ -266,6 +454,8 @@ function phRenderGrid() {
     const th = document.createElement('th');
     th.className = 'ph-barhead';
     th.colSpan = phBarSteps[b] || 1;
+    th.dataset.bar = String(b);
+    th.title = `select bar ${b + 1}`;
     th.textContent = String(b + 1);
     barRow.appendChild(th);
   }
@@ -336,6 +526,7 @@ function phRenderGrid() {
   $('phApply').disabled = false;
   phPlace();
   phUpdatePager();
+  phUpdateBarTools();
 }
 
 // The popup covers #root exactly. Width is the priority: cells are sized from
@@ -410,9 +601,11 @@ async function phApply() {
   phSel = phList.find((p) => p.name === name) || phSel;
   phGrid = 'auto';
   phWinStart = 0;
+  phActiveBar = 0;
   const stepsSel = $('phSteps');
   if (stepsSel) stepsSel.value = 'auto';
   phEnsureWorking();
+  phResetHistory();
   phRenderGrid();
   phSetStatus('applied — code updated');
   onStatus('phrase applied');
@@ -449,19 +642,59 @@ function ensurePhrasePop() {
         <span id="phRange"></span>
         <button type="button" id="phOctUp" title="octave up">+</button>
       </span>
+      <span class="ph-bartools">
+        <span id="phBarSelLabel">bar 1</span>
+        <button type="button" id="phBarClear" title="clear this bar">clear</button>
+        <button type="button" id="phBarCopy" title="copy this bar">copy</button>
+        <button type="button" id="phBarPaste" title="paste into this bar">paste</button>
+        <button type="button" id="phBarDup" title="duplicate to the next bar">dup</button>
+        <button type="button" id="phUndo" title="undo">undo</button>
+        <button type="button" id="phRedo" title="redo">redo</button>
+      </span>
       <span class="ph-status" id="phStatus"></span>
       <button type="button" class="save" id="phApply" title="apply to code">Apply</button>
       <button type="button" id="phClose">Close</button>
     </div>`;
   document.body.appendChild(el);
   $('phBody').addEventListener('click', (e) => {
+    const head = e.target.closest?.('.ph-barhead');
+    if (head) {
+      const b = Number(head.dataset.bar);
+      if (Number.isFinite(b)) {
+        phActiveBar = b;
+        phUpdateBarTools();
+      }
+      return;
+    }
     const btn = e.target.closest?.('.ph-cell');
     if (!btn) return;
+    if (e.detail !== 0) return; // mouse clicks are handled by pointerdown drag
     const bar = Number(btn.dataset.bar);
     const step = Number(btn.dataset.step);
     const midi = Number(btn.dataset.midi);
     if (Number.isFinite(bar) && Number.isFinite(step) && Number.isFinite(midi)) {
       phToggleStep(bar, step, midi);
+    }
+  });
+  $('phBody').addEventListener('pointerdown', phPointerDown);
+  $('phBarClear').addEventListener('click', phBarClear);
+  $('phBarCopy').addEventListener('click', phBarCopy);
+  $('phBarPaste').addEventListener('click', phBarPaste);
+  $('phBarDup').addEventListener('click', phBarDup);
+  $('phUndo').addEventListener('click', phUndo);
+  $('phRedo').addEventListener('click', phRedo);
+  document.addEventListener('keydown', (e) => {
+    if (!el.classList.contains('open')) return;
+    if (!(e.metaKey || e.ctrlKey)) return;
+    if (e.target.closest?.('input, select, textarea')) return;
+    const key = e.key.toLowerCase();
+    if (key === 'z') {
+      e.preventDefault();
+      if (e.shiftKey) phRedo();
+      else phUndo();
+    } else if (key === 'y') {
+      e.preventDefault();
+      phRedo();
     }
   });
   $('phBarsPrev').addEventListener('click', () => {
@@ -498,6 +731,7 @@ function ensurePhrasePop() {
       phEdits.set(phKey, phWorkingBars.map((b) => b.slice()));
       phSetStatus(`re-grid ${n} — Apply to code`);
     }
+    phResetHistory();
     phRenderGrid();
     phCenterScroll();
   });
@@ -537,6 +771,7 @@ function openPhraseEditor(btn) {
 function closePhraseEditor() {
   const el = $('phrasePop');
   if (!el) return;
+  phCancelDrag();
   el.classList.remove('open');
   phAnchor?.classList.remove('on');
 }

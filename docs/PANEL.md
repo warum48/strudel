@@ -264,6 +264,12 @@ const SOLO_A = solos([ 'c4 ~ ~ c4 …', … ])
   working copy; only Apply writes it to the code. Downsampling keeps the first
   hit of each span; upsampling puts the original notes on the even steps and
   leaves the rest empty.
+- **Editing** — a click places or clears one note; press and drag across cells
+  to draw (start on an empty cell) or erase (start on a filled one). Click a
+  bar header to select it; **clear / copy / paste / dup** act on that bar.
+  **undo / redo** (or Ctrl/Cmd+Z, Shift+Ctrl/Cmd+Z) cover the working copy and
+  reset on phrase/grid change and Apply. Undo history is in-memory; drafts are
+  not saved yet.
 - **Grid** — always three octaves (36 semitones), so the popup height does not
   jump when the phrase changes. Width is the priority: cells are sized to fit
   the editor width (never below 14px) and the leftover width goes to the key
