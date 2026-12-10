@@ -8,6 +8,7 @@ import {
   midiLabel as phMidiLabel,
   composeBar as phComposeBar,
   barTokens as phBarTokens,
+  serializeTokens as phSerializeTokens,
   scanPhrases as phScanPhrases,
   barStepsFor,
   resample as phResample,
@@ -50,6 +51,11 @@ let phUndoStack = [];
 let phRedoStack = [];
 let phDrag = null;
 let phPreviewOn = true;
+let phNoteLen = 1;
+try {
+  const savedLen = Number(localStorage.getItem('strudex:phraseLen'));
+  if (savedLen >= 1 && savedLen <= 8) phNoteLen = savedLen;
+} catch {}
 let phLastPreview = 0;
 let phPreviewAc = null;
 try { phPreviewOn = localStorage.getItem('strudex:phrasePreview') !== '0'; } catch {}
@@ -191,7 +197,7 @@ function phRestoreSnapshot(snap, label = 'undo') {
   phSaveDraft();
   phRenderGrid();
   phCenterScroll();
-  phSetStatus(`${label} — unsaved`);
+  phSetStatus(phDirtyBars().length ? `${label} — unsaved` : label);
 }
 
 function phUndo() {
@@ -236,26 +242,70 @@ function phUpdateBarTools() {
   set('phRedo', !phRedoStack.length);
 }
 
-function phSetStepValue(barIndex, step, value) {
-  const bar = phWorkingBars[barIndex];
-  if (!bar || step >= bar.length || bar[step] === value) return false;
-  bar[step] = value;
-  phPaintColumn(barIndex, step);
-  return true;
+function phNoteOwner(bar, step) {
+  if (!bar || step < 0 || step >= bar.length) return null;
+  let start = step;
+  while (start > 0 && bar[start] === '-') start--;
+  const tok = bar[start];
+  if (!tok || tok === '~' || tok === '-') return null;
+  const midi = phNoteMidi(tok);
+  if (midi === null) return null;
+  let end = start + 1;
+  while (end < bar.length && bar[end] === '-') end++;
+  return { start, end, midi, len: end - start };
 }
 
 function phPaintColumn(barIndex, step) {
   const body = $('phBody');
-  if (!body) return;
+  const bar = phWorkingBars[barIndex];
+  if (!body || !bar) return;
+  const own = phNoteOwner(bar, step);
+  const hold = bar[step] === '-';
   for (const btn of body.querySelectorAll(`.ph-cell[data-bar="${barIndex}"][data-step="${step}"]`)) {
-    const on = Number(btn.dataset.midi) === phNoteMidi(phWorkingBars[barIndex]?.[step]);
+    const midi = Number(btn.dataset.midi);
+    const on = !!own && own.start === step && own.midi === midi;
+    const held = !!own && hold && own.midi === midi;
     btn.classList.toggle('on', on);
-    const note = phMidiLabel(Number(btn.dataset.midi));
+    btn.classList.toggle('hold', held);
+    const note = phMidiLabel(midi);
     btn.setAttribute(
       'aria-label',
-      `${on ? 'clear' : 'place'} ${note} on bar ${barIndex + 1} step ${step + 1}`,
+      `${on || held ? 'clear' : 'place'} ${note} on bar ${barIndex + 1} step ${step + 1}${held ? ' (held)' : ''}`,
     );
   }
+}
+
+function phPaintRange(barIndex, from, to) {
+  const bar = phWorkingBars[barIndex];
+  if (!bar) return;
+  for (let s = Math.max(0, from); s < Math.min(to, bar.length); s++) phPaintColumn(barIndex, s);
+}
+
+function phClearNoteAt(barIndex, step) {
+  const bar = phWorkingBars[barIndex];
+  const own = phNoteOwner(bar, step);
+  if (!own) return false;
+  for (let i = own.start; i < own.end; i++) bar[i] = '~';
+  phPaintRange(barIndex, own.start, own.end);
+  return true;
+}
+
+function phPlaceNote(barIndex, step, midi, len) {
+  const bar = phWorkingBars[barIndex];
+  if (!bar || step < 0 || step >= bar.length) return false;
+  const size = Math.max(1, Math.min(len, bar.length - step));
+  for (let s = step; s < step + size; s++) {
+    const own = phNoteOwner(bar, s);
+    if (own) {
+      for (let i = own.start; i < own.end; i++) bar[i] = '~';
+      phPaintRange(barIndex, own.start, own.end);
+      s = Math.max(s, own.end - 1);
+    }
+  }
+  bar[step] = phMidiLabel(midi);
+  for (let i = 1; i < size; i++) bar[step + i] = '-';
+  phPaintRange(barIndex, step, step + size);
+  return true;
 }
 
 function phSetStatus(text, err = false) {
@@ -456,13 +506,19 @@ function phPreviewNote(midi) {
 function phToggleStep(barIndex, step, midi) {
   const bar = phWorkingBars[barIndex];
   if (!bar || step >= bar.length) return;
-  const cur = bar[step];
-  const curMidi = cur && cur !== '~' ? phNoteMidi(cur) : null;
-  const placing = curMidi !== midi;
+  const own = phNoteOwner(bar, step);
+  const clearing = !!own && own.midi === midi;
   phActiveBar = barIndex;
   phPushUndo();
-  phSetStepValue(barIndex, step, placing ? phMidiLabel(midi) : '~');
-  if (placing) phPreviewNote(midi);
+  const changed = clearing
+    ? phClearNoteAt(barIndex, step)
+    : phPlaceNote(barIndex, step, midi, phNoteLen);
+  if (!changed) {
+    phUndoStack.pop();
+    phUpdateBarTools();
+    return;
+  }
+  if (!clearing) phPreviewNote(midi);
   phSaveWorking();
   phSaveDraft();
   phSetStatus('unsaved — Apply to code');
@@ -474,12 +530,13 @@ function phDragApply(barIndex, step, midi) {
   const key = `${barIndex}:${step}`;
   if (phDrag.seen.has(key)) return;
   phDrag.seen.add(key);
-  const value = phDrag.mode === 'erase' ? '~' : phMidiLabel(midi);
-  if (phSetStepValue(barIndex, step, value)) {
-    phDrag.changed = true;
-    if (phDrag.mode !== 'erase') phPreviewNote(midi);
-    phSetStatus('unsaved — Apply to code');
-  }
+  const changed = phDrag.mode === 'erase'
+    ? phClearNoteAt(barIndex, step)
+    : phPlaceNote(barIndex, step, midi, 1);
+  if (!changed) return;
+  phDrag.changed = true;
+  if (phDrag.mode !== 'erase') phPreviewNote(midi);
+  phSetStatus('unsaved — Apply to code');
 }
 
 function phPointerDown(e) {
@@ -490,12 +547,11 @@ function phPointerDown(e) {
   const step = Number(btn.dataset.step);
   const midi = Number(btn.dataset.midi);
   if (![barIndex, step, midi].every(Number.isFinite)) return;
-  const cur = phWorkingBars[barIndex]?.[step];
-  const curMidi = cur && cur !== '~' ? phNoteMidi(cur) : null;
+  const own = phNoteOwner(phWorkingBars[barIndex] || [], step);
   e.preventDefault();
   phActiveBar = barIndex;
   phPushUndo();
-  phDrag = { mode: curMidi === midi ? 'erase' : 'draw', seen: new Set(), changed: false };
+  phDrag = { mode: own && own.midi === midi ? 'erase' : 'draw', seen: new Set(), changed: false };
   phDragApply(barIndex, step, midi);
   window.addEventListener('pointermove', phPointerMove);
   window.addEventListener('pointerup', phPointerUp, { once: true });
@@ -667,6 +723,11 @@ function phRenderGrid() {
   table.appendChild(thead);
 
   const tb = document.createElement('tbody');
+  const owners = new Map();
+  for (const b of vis) {
+    const bar = phWorkingBars[b] || [];
+    owners.set(b, bar.map((_, s) => phNoteOwner(bar, s)));
+  }
   for (const midi of rows) {
     const pc = ((midi % 12) + 12) % 12;
     const tr = document.createElement('tr');
@@ -677,6 +738,7 @@ function phRenderGrid() {
     for (const b of vis) {
       const bar = phWorkingBars[b] || [];
       const steps = phBarSteps[b] || 1;
+      const ownRow = owners.get(b) || [];
       for (let s = 0; s < steps; s++) {
         const td = document.createElement('td');
         td.className = 'ph-slot'
@@ -684,15 +746,20 @@ function phRenderGrid() {
           + (s % 4 === 0 ? ' ph-4' : '')
           + (pc === 0 ? ' ph-c' : '');
         const tok = bar[s];
-        const on = !!tok && tok !== '~' && phNoteMidi(tok) === midi;
+        const own = ownRow[s];
+        const on = !!own && own.start === s && own.midi === midi;
+        const hold = !!own && tok === '-' && own.midi === midi;
         const btn = document.createElement('button');
         btn.type = 'button';
-        btn.className = 'ph-cell' + (on ? ' on' : '');
+        btn.className = 'ph-cell' + (on ? ' on' : '') + (hold ? ' hold' : '');
         btn.dataset.bar = String(b);
         btn.dataset.step = String(s);
         btn.dataset.midi = String(midi);
         btn.title = `${phMidiLabel(midi)} · bar ${b + 1} step ${s + 1}`;
-        btn.setAttribute('aria-label', `${on ? 'clear' : 'place'} ${phMidiLabel(midi)} on bar ${b + 1} step ${s + 1}`);
+        btn.setAttribute(
+          'aria-label',
+          `${on || hold ? 'clear' : 'place'} ${phMidiLabel(midi)} on bar ${b + 1} step ${s + 1}${hold ? ' (held)' : ''}`,
+        );
         td.appendChild(btn);
         tr.appendChild(td);
       }
@@ -766,7 +833,7 @@ async function phApply() {
   const changes = [];
   const n = Math.min(info.bars.length, phWorkingBars.length);
   for (let i = 0; i < n; i++) {
-    const text = phComposeBar(info.bars[i], phWorkingBars[i].join(' '));
+    const text = phComposeBar(info.bars[i], phSerializeTokens(phWorkingBars[i]));
     if (text === info.bars[i]) continue;
     const s = info.strings[i];
     if (!s) continue;
@@ -819,6 +886,7 @@ function ensurePhrasePop() {
       <label>phrase <select id="phName"></select></label>
       <input id="phFilter" class="ph-filter" type="search" placeholder="filter" aria-label="filter phrases" />
       <label>steps <select id="phSteps"><option value="auto" selected>auto</option><option value="4">4</option><option value="8">8</option><option value="12">12</option><option value="16">16</option></select></label>
+      <label>len <select id="phLen"><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="6">6</option><option value="8">8</option></select></label>
       <label class="ph-prev"><input type="checkbox" id="phPreview" /> preview</label>
       <span class="ph-pages" id="phPages" hidden>
         <button type="button" id="phBarsPrev" title="previous bars">‹</button>
@@ -855,6 +923,16 @@ function ensurePhrasePop() {
     previewBox.addEventListener('change', () => {
       phPreviewOn = previewBox.checked;
       try { localStorage.setItem('strudex:phrasePreview', phPreviewOn ? '1' : '0'); } catch {}
+    });
+  }
+  const lenSel = $('phLen');
+  if (lenSel) {
+    const has = [...lenSel.options].some((o) => Number(o.value) === phNoteLen);
+    if (!has) phNoteLen = 1;
+    lenSel.value = String(phNoteLen);
+    lenSel.addEventListener('change', () => {
+      phNoteLen = Math.max(1, Math.min(8, Number(lenSel.value) || 1));
+      try { localStorage.setItem('strudex:phraseLen', String(phNoteLen)); } catch {}
     });
   }
   $('phBody').addEventListener('click', (e) => {

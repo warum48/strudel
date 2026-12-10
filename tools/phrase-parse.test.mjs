@@ -6,6 +6,7 @@ import {
   unwrapBar,
   composeBar,
   barTokens,
+  serializeTokens,
   scanPhrases,
   resample,
   barStepsFor,
@@ -79,4 +80,22 @@ test('auto grid preserves each bar length; a number re-grids explicitly', () => 
   assert.equal(barStepsFor(null, 'auto'), 1);
   assert.deepEqual(resampleForGrid(null, 'auto'), ['~']);
 });
+
+test('duration weights expand to sustains and serialize back', () => {
+  assert.deepEqual(barTokens('[c3@2 ~@1 d3@1]'), ['c3', '-', '~', 'd3']);
+  assert.deepEqual(barTokens('[c3@3 ~@2]'), ['c3', '-', '-', '~', '~']);
+  assert.equal(barTokens('[c3@0.5]'), null);
+  assert.equal(serializeTokens(['c3', '-', '~', 'd3']), 'c3@2 ~ d3');
+  assert.equal(serializeTokens(['~', '~', 'c3', '-', '-', '~']), '~@2 c3@3 ~');
+  assert.equal(serializeTokens(['c3', '-', '-', '-']), 'c3@4');
+});
+
+test('resampling does not turn sustains into notes', () => {
+  const down = resample(['c3', '-', '~', 'd3', '-', '~'], 3);
+  assert.deepEqual(down, ['c3', 'd3', '~']);
+  const up = resample(['c3', '-', '~', 'd3'], 8);
+  assert.equal(up.filter((t) => t === '-').length, 0);
+  assert.equal(up.length, 8);
+});
+
 

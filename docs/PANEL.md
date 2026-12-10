@@ -266,17 +266,20 @@ const SOLO_A = solos([ 'c4 ~ ~ c4 …', … ])
   working copy; only Apply writes it to the code. Downsampling keeps the first
   hit of each span; upsampling puts the original notes on the even steps and
   leaves the rest empty.
-- **Editing** — a click places or clears one note; press and drag across cells
-  to draw (start on an empty cell) or erase (start on a filled one). Click a
-  bar header to select it; **clear / copy / paste / dup** act on that bar.
-  **undo / redo** (or Ctrl/Cmd+Z, Shift+Ctrl/Cmd+Z) cover the working copy and
-  reset on phrase/grid change and Apply. Changed bars get a dot and the
+- **Editing** — a click places or clears one note; `len` sets the length
+  (1–8 steps) when placing, and the following steps render as a continuous
+  hold block. Clicking any part of the hold clears the whole note. Drag paints
+  single steps (start on an empty cell to draw, on a filled one to erase).
+  Click a bar header to select it; **clear / copy / paste / dup** act on that
+  bar. **undo / redo** (or Ctrl/Cmd+Z, Shift+Ctrl/Cmd+Z) cover the working copy
+  and reset on phrase/grid change and Apply. Changed bars get a dot and the
   `N changed` counter in the bar tools. The **preview** checkbox plays a short
   reference tone when a note is placed or painted (localStorage preference).
   The working copy is saved as a draft in `localStorage` per track + phrase and
   restored when you reopen the editor (status `draft restored`); closing with
   changes asks for confirmation and keeps the draft. Apply removes the draft
-  and writes the code.
+  and writes the code. Whole-step durations only; sub-step notes and micro-grid
+  offsets are still deferred.
 - **Grid** — always three octaves (36 semitones), so the popup height does not
   jump when the phrase changes. Width is the priority: cells are sized to fit
   the editor width (never below 14px) and the leftover width goes to the key
@@ -286,15 +289,16 @@ const SOLO_A = solos([ 'c4 ~ ~ c4 …', … ])
   **oct − / +**, in the bottom bar under the keyboard, moves the visible window;
   it auto-centres on the phrase when a new phrase is picked, and the range label
   turns yellow if some notes sit outside the window.
-  A step holds one note: clicking a cell places that row's pitch (replacing
-  whatever was there), clicking the filled cell clears it.
+  A step holds one note or its hold; clicking a start places that row's pitch
+  (replacing whatever was there), clicking the start or a hold clears the note.
 - **Apply** rewrites only the bars whose text changed (each as its own string
   literal) and then evaluates the code, exactly like Ctrl/Cmd+Enter, so a
-  playing track picks the new riff up immediately. The editor works on plain
-  whitespace-separated bars; one optional outer `[ … ]` per bar is accepted and
-  preserved. Inner brackets or other mini-notation accents (`* / , <…>`) and
-  non-note tokens make the phrase `(unsupported)` and read-only; the select
-  tooltip and the popup name the first offending bar/token.
+  playing track picks the new riff up immediately. Holds are serialized back as
+  `note@n` / `~@n`. The editor works on plain whitespace-separated bars; one
+  optional outer `[ … ]` per bar is accepted and preserved. Inner brackets or
+  other mini-notation accents (`* / , <…>`) and non-note tokens make the phrase
+  `(unsupported)` and read-only; the select tooltip and the popup name the first
+  offending bar/token.
 
 ### Groove editor (drum grid)
 

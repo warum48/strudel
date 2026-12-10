@@ -24,9 +24,9 @@ architecture. Do not rewrite dnb/02, breakcore/01, or idm/01 — new work = new 
 
 ### 🔄 In Progress
 - Phrase editor v2 (`plans/phrase-editor.md`): P0 + P1 + P2 (except
-  playhead/zoom) done. 16-bar pages, per-bar steps, drag-paint/bar tools/undo,
-  dirty markers + drafts, preview tone, select filter + unsupported reasons.
-  Next: P3 (note lengths, short notes, micro-grid); playhead deferred until the
+  playhead/zoom) + P3a done. 16-bar pages, per-bar steps, drag/bar tools/undo,
+  drafts, preview, select filter/reasons, and whole-step durations (`@n`,
+  holds, `len`). Next: P3b short notes/micro-grid; playhead deferred until the
   arrange decision or isolated audition.
 
 ### 📋 Next

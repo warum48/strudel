@@ -41,8 +41,47 @@ export function barTokens(text) {
   const t = unwrapBar(text).inner;
   if (!t) return [];
   if (PH_ACCENT.test(t)) return null;
-  const toks = t.split(/\s+/);
-  return toks.every((tok) => tok === '~' || noteMidi(tok) !== null) ? toks : null;
+  const out = [];
+  for (const raw of t.split(/\s+/)) {
+    const m = /^(.+?)@(\d+)$/.exec(raw);
+    const tok = m ? m[1] : raw;
+    const weight = m ? Number(m[2]) : 1;
+    if (weight < 1) return null;
+    if (tok === '~') {
+      for (let i = 0; i < weight; i++) out.push('~');
+    } else if (noteMidi(tok) !== null) {
+      out.push(tok);
+      for (let i = 1; i < weight; i++) out.push('-');
+    } else {
+      return null;
+    }
+  }
+  return out;
+}
+
+// Collapse per-step tokens back to mini-notation weights: a note followed by
+// `-` sustains becomes `note@n`, a rest run becomes `~@n`.
+export function serializeTokens(tokens) {
+  const out = [];
+  let i = 0;
+  while (i < tokens.length) {
+    const tok = tokens[i];
+    if (tok === '-') { i++; continue; }
+    if (tok === '~') {
+      let j = i + 1;
+      while (j < tokens.length && tokens[j] === '~') j++;
+      const len = j - i;
+      out.push(len > 1 ? `~@${len}` : '~');
+      i = j;
+      continue;
+    }
+    let j = i + 1;
+    while (j < tokens.length && tokens[j] === '-') j++;
+    const len = j - i;
+    out.push(len > 1 ? `${tok}@${len}` : tok);
+    i = j;
+  }
+  return out.join(' ');
 }
 
 function arrayEnd(src, start) {
@@ -141,7 +180,7 @@ export function resample(tokens, steps) {
       const b = Math.max(a + 1, Math.floor(((i + 1) * len) / steps));
       let pick = '~';
       for (let j = a; j < b; j++) {
-        if (tokens[j] && tokens[j] !== '~') { pick = tokens[j]; break; }
+        if (tokens[j] && tokens[j] !== '~' && tokens[j] !== '-') { pick = tokens[j]; break; }
       }
       out.push(pick);
     }
@@ -149,7 +188,8 @@ export function resample(tokens, steps) {
     const f = steps / len;
     for (let i = 0; i < steps; i++) {
       const aligned = Number.isInteger(f) ? i % f === 0 : Math.abs(i - Math.round(i / f) * f) < 0.5;
-      out.push(aligned ? tokens[Math.min(len - 1, Math.floor(i / f))] : '~');
+      const tok = aligned ? tokens[Math.min(len - 1, Math.floor(i / f))] : '~';
+      out.push(tok === '-' ? '~' : tok);
     }
   }
   return out;

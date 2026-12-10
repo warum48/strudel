@@ -317,6 +317,11 @@
 - 2026-12-11: P2.4b shipped. Phrase select has a `filter` input, options show
   `name · Nb`, tooltips show bar/step lengths + unsupported reason; current
   phrase is kept when it still matches. Grouping remains prefix-based.
+- 2026-12-11: P3a shipped. Whole-step durations: `note@n` / `~@n` expand to
+  per-step tokens (`-` sustain), holds render as continuous blocks, `len`
+  (1–8) applies on placement, clicking a hold clears the whole note, Apply
+  serializes back to `@n` and preserves `[ ]`. Parser tests 8/8; browser
+  verified `a3@4` round-trip. P3b (sub-step/micro-grid) deferred.
 
 
 

@@ -126,9 +126,17 @@ serialized as standard mini-notation inside the existing strings.
   Grouping is still prefix-based (`Other` for R1..R12 etc.).
 - ⬜ Infer groups from lanes / sort or search "Other".
 
-### P3 — durations, short notes and micro-grid (deferred)
+### P3 — durations, short notes and micro-grid (P3a done)
 
-Do this **after P0–P2** (agreed 2026-12-11). This phase covers three related
+P3a (2026-12-11): whole-step durations are implemented. `barTokens` expands
+`note@n` / `~@n` into per-step tokens (`-` = sustain), the grid renders the
+hold block, `len` sets 1–8 steps on placement, clicking a hold clears the whole
+note, and Apply serializes back to `@n` while preserving the outer `[ ]`.
+Round-trip tests cover parse/serialize; resampling drops sustains instead of
+turning them into notes.
+
+P3b still to do: short notes (<1 step) and micro-grid offsets. Do this
+**after P0–P2** (agreed 2026-12-11). This phase covers three related
 but separate things:
 
 1. **Note lengths** — a note lasting several steps.
