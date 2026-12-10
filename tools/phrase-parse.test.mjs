@@ -8,6 +8,8 @@ import {
   barTokens,
   scanPhrases,
   resample,
+  barStepsFor,
+  resampleForGrid,
 } from '../web/phrase-parse.js';
 
 test('note names map to MIDI and back', () => {
@@ -58,3 +60,19 @@ test('resample keeps a full-length grid and moves hits between resolutions', () 
   assert.equal(down.length, 3);
   assert.equal(down[0], 'c3');
 });
+
+test('auto grid preserves each bar length; a number re-grids explicitly', () => {
+  const bars = [
+    ['c3', '~', 'd3', '~', 'e3', '~', 'f3', '~', 'g3', '~', 'a3', '~', 'b3', '~'],
+    ['c3', '~', 'd3', '~', 'e3', '~', 'f3', '~', 'g3', '~', 'a3', '~', 'b3', '~', 'c4'],
+  ];
+  assert.equal(barStepsFor(bars[0], 'auto'), 14);
+  assert.equal(barStepsFor(bars[1], 'auto'), 15);
+  assert.equal(barStepsFor(bars[0], 16), 16);
+  assert.deepEqual(resampleForGrid(bars[0], 'auto'), bars[0]);
+  assert.equal(resampleForGrid(bars[0], 16).length, 16);
+  assert.equal(resampleForGrid(bars[1], 8).length, 8);
+  assert.equal(barStepsFor(null, 'auto'), 1);
+  assert.deepEqual(resampleForGrid(null, 'auto'), ['~']);
+});
+

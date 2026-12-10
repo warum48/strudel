@@ -9,7 +9,9 @@ import {
   composeBar as phComposeBar,
   barTokens as phBarTokens,
   scanPhrases as phScanPhrases,
+  barStepsFor,
   resample as phResample,
+  resampleForGrid,
 } from '/web/phrase-parse.js';
 let getMirror = () => null;
 let onStatus = () => {};
@@ -35,7 +37,8 @@ const PH_KEY_MIN = 30; // key column floor; leftover width goes to the keys
 
 let phList = [];
 let phSel = null;
-let phSteps = 16;
+let phGrid = 'auto'; // 'auto' keeps each bar's own steps; a number re-grids
+let phBarSteps = [];
 let phWorkingBars = [];
 let phKey = '';
 let phAnchor = null;
@@ -43,6 +46,15 @@ let phViewBase = 48; // lowest MIDI note of the visible three-octave window
 const phEdits = new Map();
 
 const phGroupOf = (name) => PH_GROUP_DEFS.find((g) => g.re.test(name)) || PH_GROUP_OTHER;
+const phGridKey = () => (phGrid === 'auto' ? 'auto' : String(phGrid));
+const phSumSteps = () => phBarSteps.reduce((n, s) => n + s, 0);
+const phStepsText = () => {
+  const set = [...new Set(phBarSteps)];
+  if (!set.length) return 'no bars';
+  if (set.length === 1) return `${set[0]} steps/bar`;
+  if (phBarSteps.length <= 8) return `${phBarSteps.join('/')} steps`;
+  return `mixed ${Math.min(...set)}–${Math.max(...set)} steps`;
+};
 
 function phSetStatus(text, err = false) {
   const el = $('phStatus');
@@ -52,25 +64,27 @@ function phSetStatus(text, err = false) {
 }
 
 function phEnsureWorking() {
-  if (!phSel) { phWorkingBars = []; phKey = ''; return; }
-  phKey = `${phSel.name}#${phSteps}`;
+  if (!phSel) { phWorkingBars = []; phBarSteps = []; phKey = ''; return; }
+  phKey = `${phSel.name}#${phGridKey()}`;
+  const want = phSel.tokens.map((t) => barStepsFor(t, phGrid));
   const saved = phEdits.get(phKey);
-  if (saved && saved.length === phSel.bars.length && saved.every((b) => b.length === phSteps)) {
+  if (saved && saved.length === phSel.bars.length && saved.every((b, i) => b.length === want[i])) {
     phWorkingBars = saved.map((b) => b.slice());
+    phBarSteps = want;
     return;
   }
-  phWorkingBars = phSel.tokens.map((t) => phResample(t, phSteps));
+  phBarSteps = want;
+  phWorkingBars = phSel.tokens.map((t) => resampleForGrid(t, phGrid));
 }
 
 function phLoad(name) {
   const prevName = phSel?.name;
   phSel = phList.find((p) => p.name === name) || phSel;
-  if (!phSel) { phWorkingBars = []; phRenderGrid(); return; }
+  if (!phSel) { phWorkingBars = []; phBarSteps = []; phRenderGrid(); return; }
   try { localStorage.setItem(PH_STORE_KEY, phSel.name); } catch {}
-  const first = phSel.tokens[0];
-  if (Array.isArray(first) && (first.length === 8 || first.length === 16)) phSteps = first.length;
+  phGrid = 'auto';
   const stepsSel = $('phSteps');
-  if (stepsSel) stepsSel.value = String(phSteps);
+  if (stepsSel) stepsSel.value = 'auto';
   phEnsureWorking();
   if (phSel.name !== prevName) phFitView();
   phRenderGrid();
@@ -203,7 +217,7 @@ function phRenderGrid() {
   for (let b = 0; b < bars; b++) {
     const th = document.createElement('th');
     th.className = 'ph-barhead';
-    th.colSpan = phSteps;
+    th.colSpan = phBarSteps[b] || 1;
     th.textContent = String(b + 1);
     barRow.appendChild(th);
   }
@@ -212,7 +226,8 @@ function phRenderGrid() {
   const stepRow = document.createElement('tr');
   stepRow.className = 'ph-steps';
   for (let b = 0; b < bars; b++) {
-    for (let s = 0; s < phSteps; s++) {
+    const steps = phBarSteps[b] || 1;
+    for (let s = 0; s < steps; s++) {
       const th = document.createElement('th');
       th.className = 'ph-step'
         + (s === 0 ? ' ph-bar' : '')
@@ -234,7 +249,8 @@ function phRenderGrid() {
     tr.appendChild(key);
     for (let b = 0; b < bars; b++) {
       const bar = phWorkingBars[b] || [];
-      for (let s = 0; s < phSteps; s++) {
+      const steps = phBarSteps[b] || 1;
+      for (let s = 0; s < steps; s++) {
         const td = document.createElement('td');
         td.className = 'ph-slot'
           + (s === 0 ? ' ph-bar' : '')
@@ -258,7 +274,7 @@ function phRenderGrid() {
   body.innerHTML = '';
   body.appendChild(table);
   body.scrollTop = keptScroll;
-  $('phHint').textContent = `${phSel.name} · ${bars} bar${bars === 1 ? '' : 's'} · ${phSteps} steps/bar`;
+  $('phHint').textContent = `${phSel.name} · ${bars} bar${bars === 1 ? '' : 's'} · ${phStepsText()}`;
   const range = phPhraseRange();
   const outside = !!range && (range.lo < phViewBase || range.hi > phViewBase + PH_VIEW_SPAN - 1);
   const oct = $('phRange');
@@ -286,7 +302,7 @@ function phPlace() {
 
   const body = $('phBody');
   if (!body) return;
-  const steps = (phSel ? phSel.bars.length : 1) * phSteps;
+  const steps = Math.max(1, phSumSteps());
   const innerW = Math.max(0, body.clientWidth - 2);
   // Fit by width first, then plug the rest with the key column.
   const cell = Math.max(PH_CELL_MIN, Math.floor((innerW - PH_KEY_MIN) / steps));
@@ -334,12 +350,16 @@ async function phApply() {
     phSetStatus('no changes');
     return;
   }
+  const name = phSel.name;
   for (const ch of changes.sort((a, b) => b.from - a.from)) {
     getMirror().editor.dispatch({ changes: ch });
   }
-  if (phKey) phEdits.delete(phKey);
+  for (const k of [...phEdits.keys()]) if (k.startsWith(name + '#')) phEdits.delete(k);
   phList = phScanPhrases(getMirror().editor.state.doc.toString());
-  phSel = phList.find((p) => p.name === phSel.name) || phSel;
+  phSel = phList.find((p) => p.name === name) || phSel;
+  phGrid = 'auto';
+  const stepsSel = $('phSteps');
+  if (stepsSel) stepsSel.value = 'auto';
   phEnsureWorking();
   phRenderGrid();
   phSetStatus('applied — code updated');
@@ -362,7 +382,7 @@ function ensurePhrasePop() {
   el.innerHTML = `
     <div class="ph-head">
       <label>phrase <select id="phName"></select></label>
-      <label>steps <select id="phSteps"><option value="8">8</option><option value="16" selected>16</option></select></label>
+      <label>steps <select id="phSteps"><option value="auto" selected>auto</option><option value="4">4</option><option value="8">8</option><option value="12">12</option><option value="16">16</option></select></label>
       <span class="ph-hint" id="phHint"></span>
     </div>
     <div class="ph-body" id="phBody"></div>
@@ -381,9 +401,28 @@ function ensurePhrasePop() {
     phLoad($('phName').value);
   });
   $('phSteps').addEventListener('change', () => {
-    phSteps = Number($('phSteps').value) === 8 ? 8 : 16;
-    phEnsureWorking();
+    if (!phSel) return;
+    const value = $('phSteps').value;
+    if (value === 'auto') {
+      phGrid = 'auto';
+      phEnsureWorking();
+      phSetStatus('auto grid restored');
+    } else {
+      const n = Number(value) || 16;
+      phGrid = n;
+      const saved = phEdits.get(`${phSel.name}#${n}`);
+      if (saved && saved.length === phSel.bars.length && saved.every((b) => b.length === n)) {
+        phWorkingBars = saved.map((b) => b.slice());
+      } else {
+        phWorkingBars = phWorkingBars.map((b) => phResample(b, n));
+      }
+      phBarSteps = phWorkingBars.map((b) => b.length || n);
+      phKey = `${phSel.name}#${n}`;
+      phEdits.set(phKey, phWorkingBars.map((b) => b.slice()));
+      phSetStatus(`re-grid ${n} — Apply to code`);
+    }
     phRenderGrid();
+    phCenterScroll();
   });
   $('phApply').addEventListener('click', phApply);
   $('phClose').addEventListener('click', closePhraseEditor);

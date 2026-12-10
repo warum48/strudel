@@ -61,14 +61,20 @@ serialized as standard mini-notation inside the existing strings.
   Apply on an untouched bar writes nothing; editing one cell rewrites only that
   bar and keeps `[ … ]`.
 
-### P0.2 — preserve per-bar step lengths
+### P0.2 — preserve per-bar step lengths ✅ (2026-12-11)
 
-- Do not resample on open. Use each bar's own token count.
-- Default the grid to the phrase's actual steps; offer 4/8/12/16 (and, later,
-  24/32/48) only as an explicit re-grid with a warning.
-- Never silently rewrite a 14/15/17-step bar at 16.
-- Acceptance: `SOLO_A…D` open unchanged; editing one cell does not change the
-  other bars or the edited bar's step count unless the user re-grids.
+- Auto grid (default) keeps each bar's own token count; no resample on open.
+- Steps select: auto + explicit 4/8/12/16; a numeric choice only re-grids the
+  working copy until Apply.
+- Rendering supports a different column count per bar (bar head colSpan and
+  step cells are per bar).
+- Apply resets to auto and clears the phrase's working drafts.
+- Tests: `barStepsFor` / `resampleForGrid` (auto 14/15, explicit re-grid,
+  empty bar); `npm run test:phrase` 6/6.
+- Verified in the browser: `SOLO_A` = 16/16/16/16/16/16/16/15; editing bar 8
+  changed only bar 8 and kept 15 steps; re-grid 8 then auto restored the
+  original lengths.
+- Acceptance: met.
 
 ### P1.1 — event delegation + in-place updates
 
@@ -95,7 +101,20 @@ serialized as standard mini-notation inside the existing strings.
 - Select: bars/steps per option, search; group "Other" or infer from lanes.
 - Unsupported reason (`bar 5: [`, `bar 2: *`) in the hint.
 
-### P3 — durations and off-grid (design)
+### P3 — durations, short notes and micro-grid (deferred)
+
+Do this **after P0–P2** (agreed 2026-12-11). This phase covers three related
+but separate things:
+
+1. **Note lengths** — a note lasting several steps.
+2. **Short notes** — a note shorter than one grid step (e.g. a 1/32 on a
+   16-step bar, staccato). Options: fractional `@` weights such as
+   `c3@0.5`, or a finer resolution (32/96). Fractional weights already parse,
+   but the editor needs sub-step rendering and snapping rules; defer.
+3. **Micro-grid offsets** — a start between the selected grid steps (swing,
+   2/3 of a beat, microtiming). Use rational resolutions (48/96) or fractional
+   rests (`~@0.5`); truly arbitrary float offsets are a separate structured
+   event model with `.late()`/nudge, also deferred.
 
 Goal: notes that last several steps and start off the current step grid.
 
@@ -131,6 +150,8 @@ larger model (structured events + `.late()`); not planned now.
 
 **Acceptance.** Round-trip a phrase with `@` weights; edit length/start;
 Apply; verify `verify`/`arc` and playback; no loss on untouched bars.
+Short notes and micro-grid offsets get their own acceptance once the
+resolution/sub-step UX is decided.
 
 ## Test plan
 

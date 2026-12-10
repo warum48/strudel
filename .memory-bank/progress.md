@@ -286,4 +286,11 @@
   pure parse helpers extracted to `web/phrase-parse.js` + `npm run test:phrase`
   (5 tests). Supported phrases 94 → 266, editable tracks 13 → 51, all three
   16-bar ACID phrases now editable. Next: P0.2 per-bar step preservation.
+- 2026-12-11: P0.2 shipped. Grid mode is `auto` by default (each bar keeps its
+  own length); steps 4/8/12/16 are an explicit re-grid and only Apply writes it.
+  SOLO_A opens as 16/16/16/16/16/16/16/15; editing bar 8 keeps 15 steps. Tests
+  extended to 6/6 (`barStepsFor`, `resampleForGrid`). P3 now explicitly records
+  note lengths, short notes (<1 step) and micro-grid offsets as deferred after
+  P0–P2.
+
 

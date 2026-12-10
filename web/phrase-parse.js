@@ -143,3 +143,16 @@ export function resample(tokens, steps) {
   }
   return out;
 }
+
+// Grid model per bar. `grid` is 'auto' (keep each bar's own length) or a
+// number (explicit re-grid). Empty bars get one cell so they stay clickable.
+export function barStepsFor(tokens, grid) {
+  if (grid === 'auto') return Math.max(1, tokens ? tokens.length : 0);
+  return Number(grid) || 16;
+}
+
+export function resampleForGrid(tokens, grid) {
+  if (grid !== 'auto') return resample(tokens, barStepsFor(tokens, grid));
+  if (!tokens || !tokens.length) return ['~'];
+  return tokens.slice();
+}

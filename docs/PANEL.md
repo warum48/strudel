@@ -258,9 +258,11 @@ const SOLO_A = solos([ 'c4 ~ ~ c4 …', … ])
   by side, with a `bar N` ruler above the step numbers and a heavier separator
   at each bar start. Cells shrink to fit the editor width; at the 14px floor
   they stop and the body scrolls horizontally. Longer phrases use the same rule.
-- **steps** — 8 or 16 per bar, applied to every bar. Downsampling keeps the
-  first hit of each span; upsampling puts the original notes on the even steps
-  and leaves the rest empty.
+- **steps** — `auto` keeps each bar's own length (the default; 14/15/17
+  steps stay intact). Choosing 4/8/12/16 is an explicit re-grid applied to the
+  working copy; only Apply writes it to the code. Downsampling keeps the first
+  hit of each span; upsampling puts the original notes on the even steps and
+  leaves the rest empty.
 - **Grid** — always three octaves (36 semitones), so the popup height does not
   jump when the phrase changes. Width is the priority: cells are sized to fit
   the editor width (never below 14px) and the leftover width goes to the key

@@ -23,9 +23,10 @@ architecture. Do not rewrite dnb/02, breakcore/01, or idm/01 — new work = new 
   dub-techno; practice atlas; new-tricks).
 
 ### 🔄 In Progress
-- Phrase editor v2 (`plans/phrase-editor.md`): P0.1 done (outer `[...]`,
-  wrapper-preserving Apply, parser tests). Next: P0.2 per-bar steps, then P1
-  performance (delegation, bar window).
+- Phrase editor v2 (`plans/phrase-editor.md`): P0.1 + P0.2 done (outer
+  `[...]`, per-bar step preservation, auto/explicit grid, parser tests). Next:
+  P1.1 event delegation, then P1.2 bar window. P3 (note lengths, short notes,
+  micro-grid) is recorded and deliberately deferred until after P0–P2.
 
 ### 📋 Next
 - Tune by ear: breakcore/02 kick + pad, techno/17-v2 growl/Moog, idm/01 grain/bass/acid,
