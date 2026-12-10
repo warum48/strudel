@@ -23,7 +23,9 @@ architecture. Do not rewrite dnb/02, breakcore/01, or idm/01 — new work = new 
   dub-techno; practice atlas; new-tricks).
 
 ### 🔄 In Progress
-- Nothing. breakcore/01 is complete; do not rewrite it.
+- Phrase editor v2 (`plans/phrase-editor.md`): P0.1 done (outer `[...]`,
+  wrapper-preserving Apply, parser tests). Next: P0.2 per-bar steps, then P1
+  performance (delegation, bar window).
 
 ### 📋 Next
 - Tune by ear: breakcore/02 kick + pad, techno/17-v2 growl/Moog, idm/01 grain/bass/acid,

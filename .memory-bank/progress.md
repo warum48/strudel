@@ -281,3 +281,9 @@
   at their sections; BREAK keeps rim + hat + bass and drops kick/snare/ride.
 - docs/TRACKS.md trip-hop table updated (also backfilled 04-crate-changes and
   04-crate-changes-v2, which were missing from the catalog).
+- 2026-12-11: phrase editor v2 plan recorded in `plans/phrase-editor.md`.
+  P0.1 shipped: one outer `[...]` per bar is accepted and preserved on Apply;
+  pure parse helpers extracted to `web/phrase-parse.js` + `npm run test:phrase`
+  (5 tests). Supported phrases 94 → 266, editable tracks 13 → 51, all three
+  16-bar ACID phrases now editable. Next: P0.2 per-bar step preservation.
+

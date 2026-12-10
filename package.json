@@ -7,6 +7,7 @@
   "scripts": {
     "verify": "node tools/verify.mjs",
     "test:arrange": "node --test tools/arrange-parse.test.mjs",
+    "test:phrase": "node --test tools/phrase-parse.test.mjs",
     "migrate:timeline": "node tools/migrate-timeline.mjs",
     "doubles": "node tools/doubles.mjs",
     "tension": "node tools/tension.mjs",

@@ -275,9 +275,9 @@ const SOLO_A = solos([ 'c4 ~ ~ c4 …', … ])
 - **Apply** rewrites only the bars whose text changed (each as its own string
   literal) and then evaluates the code, exactly like Ctrl/Cmd+Enter, so a
   playing track picks the new riff up immediately. The editor works on plain
-  whitespace-separated bars; a phrase that uses mini-notation accents
-  (`* / , <…>`) or non-note tokens is listed as `(unsupported)` and stays
-  read-only.
+  whitespace-separated bars; one optional outer `[ … ]` per bar is accepted and
+  preserved. Inner brackets or other mini-notation accents (`* / , <…>`) and
+  non-note tokens make the phrase `(unsupported)` and read-only.
 
 ### Groove editor (drum grid)
 

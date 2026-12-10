@@ -1,7 +1,13 @@
 # Checklist
 
 ## Active
-- ⬜ (none) — all tracked work is complete; next work is ear-tuning listed in `status.md` → Roadmap → Next.
+- 🔄 Phrase editor v2 — plan: `plans/phrase-editor.md`
+  - ✅ P0.1 accept one outer `[...]` + wrapper-preserving Apply + parser tests
+  - ⬜ P0.2 preserve per-bar step lengths (no silent resample)
+  - ⬜ P1.1 event delegation + in-place cell updates
+  - ⬜ P1.2 bar window/pages (4 bars, prev/next)
+  - ⬜ P2 workflow: playhead, top scroll/minimap, drag paint, undo, drafts
+  - ⬜ P3 durations/off-grid via `@` weights + resolutions 16/32/48/96
 
 ## Deferred / Backlog
 - ⬜ Panel perf P2 — measure first, then optimize. Add a tiny overlay:
@@ -10,7 +16,8 @@
   scheduler trigger callback instead of a second `queryArc`. Merge
   activity+timeline into one tick only on evidence. Cheap/situational: pause
   inline visualizers when the panel is collapsed.
-  Context: local note `docs/_check_perf.md` (untracked); already shipped —
+  Context: the original local perf note was deleted after
+  shipping; already shipped —
   reverb per-orbit `roomlp` fix, timeline tick early-out, event-driven slider paint.
 - ⬜ Audio fallback if dropouts return: drop the 4th orbit (move Dub Stab to
   orbit 4) or `Reverb size → 5`; 4 orbits × `roomsize 6` is the remaining

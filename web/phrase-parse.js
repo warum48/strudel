@@ -1,0 +1,145 @@
+// Pure phrase parsing helpers (no DOM). Used by web/phrase.js and covered by
+// tools/phrase-parse.test.mjs.
+//
+// A bar is a whitespace-separated token list (`~` or a note name), optionally
+// wrapped in exactly one outer `[ … ]`. Inner brackets and mini-notation
+// accents are not supported by the piano roll yet.
+
+export const PH_ACCENT = /[*\/,<>(){}]/;
+export const PH_PC = { c: 0, d: 2, e: 4, f: 5, g: 7, a: 9, b: 11 };
+export const PH_FLAT = ['c', 'db', 'd', 'eb', 'e', 'f', 'gb', 'g', 'ab', 'a', 'bb', 'b'];
+
+export function noteMidi(tok) {
+  const m = /^([a-g])([bs]?)(-?\d+)$/.exec(String(tok).toLowerCase());
+  if (!m) return null;
+  let pc = PH_PC[m[1]];
+  if (m[2] === 's') pc = (pc + 1) % 12;
+  if (m[2] === 'b') pc = (pc + 11) % 12;
+  return (Number(m[3]) + 1) * 12 + pc;
+}
+
+export function midiLabel(midi) {
+  const pc = ((midi % 12) + 12) % 12;
+  return PH_FLAT[pc] + (Math.floor(midi / 12) - 1);
+}
+
+export function unwrapBar(text) {
+  const raw = String(text).trim();
+  if (raw.startsWith('[') && raw.endsWith(']')) {
+    const inner = raw.slice(1, -1).trim();
+    if (!inner.includes('[') && !inner.includes(']')) return { inner, wrapped: true };
+  }
+  return { inner: raw, wrapped: false };
+}
+
+export function composeBar(original, innerText) {
+  const { wrapped } = unwrapBar(original);
+  return wrapped ? `[${innerText}]` : innerText;
+}
+
+export function barTokens(text) {
+  const t = unwrapBar(text).inner;
+  if (!t) return [];
+  if (PH_ACCENT.test(t)) return null;
+  const toks = t.split(/\s+/);
+  return toks.every((tok) => tok === '~' || noteMidi(tok) !== null) ? toks : null;
+}
+
+function arrayEnd(src, start) {
+  let depth = 0;
+  let inStr = false;
+  let quote = '';
+  let esc = false;
+  for (let i = start; i < src.length; i++) {
+    const c = src[i];
+    if (inStr) {
+      if (esc) esc = false;
+      else if (c === '\\') esc = true;
+      else if (c === quote) inStr = false;
+      continue;
+    }
+    if (c === '"' || c === "'" || c === '`') { inStr = true; quote = c; continue; }
+    if (c === '[') depth++;
+    else if (c === ']') {
+      depth--;
+      if (depth === 0) return i;
+    }
+  }
+  return -1;
+}
+
+function stringLiterals(src, from, to) {
+  const out = [];
+  let i = from;
+  while (i <= to) {
+    const c = src[i];
+    if (c === '"' || c === "'" || c === '`') {
+      const q = c;
+      let j = i + 1;
+      let esc = false;
+      let value = '';
+      while (j < src.length) {
+        const d = src[j];
+        if (esc) { value += d; esc = false; }
+        else if (d === '\\') esc = true;
+        else if (d === q) break;
+        else value += d;
+        j++;
+      }
+      out.push({ start: i, end: j + 1, value, quote: q });
+      i = j + 1;
+    } else i++;
+  }
+  return out;
+}
+
+export function scanPhrases(src) {
+  const list = [];
+  const re = /const\s+([A-Za-z_$][\w$]*)\s*=\s*(phrase|solos)\s*\(\s*\[/g;
+  let m;
+  while ((m = re.exec(src))) {
+    const arrStart = m.index + m[0].length - 1;
+    const arrEnd = arrayEnd(src, arrStart);
+    if (arrEnd < 0) continue;
+    const strings = stringLiterals(src, arrStart + 1, arrEnd - 1);
+    if (!strings.length) continue;
+    const bars = strings.map((s) => s.value.trim());
+    const tokens = bars.map(barTokens);
+    list.push({
+      name: m[1],
+      kind: m[2],
+      bars,
+      strings,
+      tokens,
+      unsupported: tokens.some((t) => t === null),
+    });
+  }
+  return list;
+}
+
+// Re-map a bar to the chosen grid: downsample keeps the first hit of each span,
+// upsample places the original notes on the even steps and leaves the rest empty.
+export function resample(tokens, steps) {
+  const len = tokens ? tokens.length : 0;
+  if (!len) return new Array(steps).fill('~');
+  if (len === steps) return tokens.slice();
+  const out = [];
+  if (steps < len) {
+    for (let i = 0; i < steps; i++) {
+      const a = Math.floor((i * len) / steps);
+      const b = Math.max(a + 1, Math.floor(((i + 1) * len) / steps));
+      let pick = '~';
+      for (let j = a; j < b; j++) {
+        if (tokens[j] && tokens[j] !== '~') { pick = tokens[j]; break; }
+      }
+      out.push(pick);
+    }
+  } else {
+    const f = steps / len;
+    for (let i = 0; i < steps; i++) {
+      const aligned = Number.isInteger(f) ? i % f === 0 : Math.abs(i - Math.round(i / f) * f) < 0.5;
+      out.push(aligned ? tokens[Math.min(len - 1, Math.floor(i / f))] : '~');
+    }
+  }
+  return out;
+}

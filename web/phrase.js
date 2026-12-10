@@ -3,6 +3,14 @@
 // toolbar button and the popup; all edits go into the document via CodeMirror.
 
 import { $, clamp } from '/web/dom.js';
+import {
+  noteMidi as phNoteMidi,
+  midiLabel as phMidiLabel,
+  composeBar as phComposeBar,
+  barTokens as phBarTokens,
+  scanPhrases as phScanPhrases,
+  resample as phResample,
+} from '/web/phrase-parse.js';
 let getMirror = () => null;
 let onStatus = () => {};
 
@@ -19,10 +27,7 @@ const PH_GROUP_DEFS = [
   { id: 'solo', title: 'Solo', re: /^SOLO/ },
 ];
 const PH_GROUP_OTHER = { id: 'other', title: 'Other' };
-const PH_PC = { c: 0, d: 2, e: 4, f: 5, g: 7, a: 9, b: 11 };
-const PH_FLAT = ['c', 'db', 'd', 'eb', 'e', 'f', 'gb', 'g', 'ab', 'a', 'bb', 'b'];
 const PH_BLACK = new Set([1, 3, 6, 8, 10]);
-const PH_ACCENT = /[*\/,<>()[\]{}]/;
 const PH_STORE_KEY = 'strudex:phraseSel';
 const PH_VIEW_SPAN = 36; // three octaves are always visible
 const PH_CELL_MIN = 14; // width-fit floor — past this the body scrolls
@@ -37,128 +42,7 @@ let phAnchor = null;
 let phViewBase = 48; // lowest MIDI note of the visible three-octave window
 const phEdits = new Map();
 
-function phNoteMidi(tok) {
-  const m = /^([a-g])([bs]?)(-?\d+)$/.exec(String(tok).toLowerCase());
-  if (!m) return null;
-  let pc = PH_PC[m[1]];
-  if (m[2] === 's') pc = (pc + 1) % 12;
-  if (m[2] === 'b') pc = (pc + 11) % 12;
-  return (Number(m[3]) + 1) * 12 + pc;
-}
-
-function phMidiLabel(midi) {
-  const pc = ((midi % 12) + 12) % 12;
-  return PH_FLAT[pc] + (Math.floor(midi / 12) - 1);
-}
-
-function phArrayEnd(src, start) {
-  let depth = 0;
-  let inStr = false;
-  let quote = '';
-  let esc = false;
-  for (let i = start; i < src.length; i++) {
-    const c = src[i];
-    if (inStr) {
-      if (esc) esc = false;
-      else if (c === '\\') esc = true;
-      else if (c === quote) inStr = false;
-      continue;
-    }
-    if (c === '"' || c === "'" || c === '`') { inStr = true; quote = c; continue; }
-    if (c === '[') depth++;
-    else if (c === ']') {
-      depth--;
-      if (depth === 0) return i;
-    }
-  }
-  return -1;
-}
-
-function phStringLiterals(src, from, to) {
-  const out = [];
-  let i = from;
-  while (i <= to) {
-    const c = src[i];
-    if (c === '"' || c === "'" || c === '`') {
-      const q = c;
-      let j = i + 1;
-      let esc = false;
-      let value = '';
-      while (j < src.length) {
-        const d = src[j];
-        if (esc) { value += d; esc = false; }
-        else if (d === '\\') esc = true;
-        else if (d === q) break;
-        else value += d;
-        j++;
-      }
-      out.push({ start: i, end: j + 1, value, quote: q });
-      i = j + 1;
-    } else i++;
-  }
-  return out;
-}
-
-function phBarTokens(text) {
-  const t = String(text).trim();
-  if (!t) return [];
-  if (PH_ACCENT.test(t)) return null;
-  const toks = t.split(/\s+/);
-  return toks.every((tok) => tok === '~' || phNoteMidi(tok) !== null) ? toks : null;
-}
-
-function phScanPhrases(src) {
-  const list = [];
-  const re = /const\s+([A-Za-z_$][\w$]*)\s*=\s*(phrase|solos)\s*\(\s*\[/g;
-  let m;
-  while ((m = re.exec(src))) {
-    const arrStart = m.index + m[0].length - 1;
-    const arrEnd = phArrayEnd(src, arrStart);
-    if (arrEnd < 0) continue;
-    const strings = phStringLiterals(src, arrStart + 1, arrEnd - 1);
-    if (!strings.length) continue;
-    const bars = strings.map((s) => s.value.trim());
-    const tokens = bars.map(phBarTokens);
-    list.push({
-      name: m[1],
-      kind: m[2],
-      bars,
-      strings,
-      tokens,
-      unsupported: tokens.some((t) => t === null),
-    });
-  }
-  return list;
-}
-
 const phGroupOf = (name) => PH_GROUP_DEFS.find((g) => g.re.test(name)) || PH_GROUP_OTHER;
-
-// Re-map a bar to the chosen grid: downsample keeps the first hit of each span,
-// upsample places the original notes on the even steps and leaves the rest empty.
-function phResample(tokens, steps) {
-  const len = tokens ? tokens.length : 0;
-  if (!len) return new Array(steps).fill('~');
-  if (len === steps) return tokens.slice();
-  const out = [];
-  if (steps < len) {
-    for (let i = 0; i < steps; i++) {
-      const a = Math.floor((i * len) / steps);
-      const b = Math.max(a + 1, Math.floor(((i + 1) * len) / steps));
-      let pick = '~';
-      for (let j = a; j < b; j++) {
-        if (tokens[j] && tokens[j] !== '~') { pick = tokens[j]; break; }
-      }
-      out.push(pick);
-    }
-  } else {
-    const f = steps / len;
-    for (let i = 0; i < steps; i++) {
-      const aligned = Number.isInteger(f) ? i % f === 0 : Math.abs(i - Math.round(i / f) * f) < 0.5;
-      out.push(aligned ? tokens[Math.min(len - 1, Math.floor(i / f))] : '~');
-    }
-  }
-  return out;
-}
 
 function phSetStatus(text, err = false) {
   const el = $('phStatus');
@@ -435,7 +319,7 @@ async function phApply() {
   const changes = [];
   const n = Math.min(info.bars.length, phWorkingBars.length);
   for (let i = 0; i < n; i++) {
-    const text = phWorkingBars[i].join(' ');
+    const text = phComposeBar(info.bars[i], phWorkingBars[i].join(' '));
     if (text === info.bars[i]) continue;
     const s = info.strings[i];
     if (!s) continue;

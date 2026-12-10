@@ -1,0 +1,149 @@
+# Phrase editor v2 — plan
+
+Status: active · created 2026-12-11
+Area: `web/phrase.js`, `web/index.html` (phrase popup CSS), `docs/PANEL.md`
+Feature flag: dev-only (`web/features.js`; hidden on the public host)
+
+## Why
+
+The piano-roll phrase editor is usable for short plain phrases, but it is
+effectively closed for most of the library and does not scale to long
+melodies. Measurements on the current tree:
+
+- 70 tracks declare `phrase()` / `solos()` constants.
+- 561 phrase constants in total: 94 supported, 467 `(unsupported)` before
+  P0.1; after P0.1: 266 supported, 295 unsupported, 51 editable tracks.
+- The only 16-bar phrases (`techno/08`, `09`, `13` — `ACID`) were unsupported;
+  after P0.1 they are editable (256 columns, 9 216 cells each). Measured render
+  of `ACID` (16 bars, 9 216 buttons): ~133 ms on the dev Mac — one frame budget
+  is already gone before any interaction.
+- Longest editable phrase before P0.1: 8 bars (`bigbeat/02–04`; `dnb/07`;
+  `_selected/00`); after P0.1: 16 bars (`techno/08`, `09`, `13`).
+
+Root causes:
+
+1. `phBarTokens` rejects any `[...]` (`phrase.js:25,105`), while most tracks
+   write bars as `'[a2 …]'`.
+2. The step count is only 8/16 and comes from the first bar (`phrase.js:187`);
+   phrases with 14/15/17 steps are silently resampled (`phResample`,
+   `phrase.js:138`) and Apply rewrites the edited bar at the wrong grid.
+3. Every click rebuilds the whole table and all per-cell listeners
+   (`phToggleStep` → `phRenderGrid`, `phrase.js:275–390`).
+4. The grid is `36 pitches × bars × steps`; 16 bars × 16 steps = 9 216
+   buttons and ~18.7k DOM nodes. Cell width floors at 14px (`phrase.js:28`),
+   so 16 bars ≈ 3.6k px. The horizontal scrollbar sits below 36 rows.
+5. No playhead, zoom/pages, undo, copy/paste, drag paint, preview, dirty
+   markers or draft persistence.
+
+## Target
+
+Make the editor safe for long phrases (16 bars) and for note durations /
+off-grid starts, without changing the track format.
+
+Keep `phrase([...])` / `solos([...])` string arrays as the source of truth.
+`m()` already supports `@` weights, so durations and subdivisions can be
+serialized as standard mini-notation inside the existing strings.
+
+## Phases
+
+### P0.1 — accept one outer `[...]` pair ✅ (2026-12-11)
+
+- `phBarTokens`: strip exactly one outer `[ … ]`; inner `[ ]` or other accents
+  still mark the phrase unsupported.
+- `phApply`: write the edited tokens back with the same wrapper.
+- Pure helpers extracted to `web/phrase-parse.js`; covered by
+  `npm run test:phrase` (brackets, wrapper preservation, accents, scan,
+  resample).
+- Update `docs/PANEL.md` phrase section.
+- Result: 266 supported / 295 unsupported, 51 editable tracks, all three
+  16-bar `ACID` phrases editable.
+- Acceptance: open `techno/08-dark-acid` → `ACID` is editable; 16 bars render;
+  Apply on an untouched bar writes nothing; editing one cell rewrites only that
+  bar and keeps `[ … ]`.
+
+### P0.2 — preserve per-bar step lengths
+
+- Do not resample on open. Use each bar's own token count.
+- Default the grid to the phrase's actual steps; offer 4/8/12/16 (and, later,
+  24/32/48) only as an explicit re-grid with a warning.
+- Never silently rewrite a 14/15/17-step bar at 16.
+- Acceptance: `SOLO_A…D` open unchanged; editing one cell does not change the
+  other bars or the edited bar's step count unless the user re-grids.
+
+### P1.1 — event delegation + in-place updates
+
+- One click listener on `tbody` (`data-bar`, `data-step`, `data-midi`).
+- Toggle only the affected cell class and `phWorkingBars`; no full re-render.
+- Keep full render only on phrase/grid/octave change.
+- Acceptance: 1 000 clicks on a 16-bar grid stay responsive; listeners = 1.
+
+### P1.2 — bar window / pages
+
+- Render a window of N bars (default 4) with prev/next and a bar strip.
+- 16 bars = 4 pages → 2 304 cells max (same as 4 bars today).
+- Keep sticky bar/step headers and key column.
+- Acceptance: 16-bar phrase edits without a 3.6k px scrollbar.
+
+### P2 — workflow
+
+- Top horizontal scrollbar / minimap; playhead highlight and follow.
+- Zoom/fit (cell 6–24px) on top of the bar window.
+- Drag-to-paint, note preview, keyboard arrows + space.
+- Undo/redo (CodeMirror history), copy/paste/duplicate/clear bar.
+- Dirty-bar markers, "changed N bars", revert bar/phrase.
+- Draft persistence (localStorage keyed by track + phrase) and close warning.
+- Select: bars/steps per option, search; group "Other" or infer from lanes.
+- Unsupported reason (`bar 5: [`, `bar 2: *`) in the hint.
+
+### P3 — durations and off-grid (design)
+
+Goal: notes that last several steps and start off the current step grid.
+
+**Format.** Extend the internal bar model to events:
+
+```
+{ start: tick, len: ticks, note: 'c3' }   // ticks per bar = resolution
+```
+
+Parse/serialize the existing string via a constrained mini-notation subset:
+
+- rest: `~`, note: `c3`, weight: `note@n` / `~@n`;
+- one outer `[ … ]` wrapper;
+- reject `* / , < >` and nested groups until the parser supports them.
+
+A bar is serialized compactly by run-length: rests as `~@n`, notes as
+`note@len` when `len > 1`, e.g. `~@2 c3@3 ~@1 …`. This stays valid Strudel
+mini-notation and plays identically in stock strudel.cc.
+
+**Grid.** Resolution per bar in steps: 16 (16ths), 32 (32nds), 48 (triplets),
+96 (fine/off-grid). "Second half of a beat" is already on a 16-step bar
+(beat = 4 steps); 32/48/96 cover 32nds, triplets and swing. For finer than
+the chosen grid, snap or reject.
+
+**UI.** Notes become blocks spanning columns (`grid-column: span len`).
+Click empty cell = add with the last length; drag right edge = length; drag
+body = start; double-click = delete. Keep the grid monophonic for now.
+
+**Complexity.** Medium: parser/serializer + block rendering + resize. Do it
+after P0/P1 (the window/virtualization is a prerequisite for 48/96 grids).
+True non-quantized microtiming (arbitrary float offsets) is a separate,
+larger model (structured events + `.late()`); not planned now.
+
+**Acceptance.** Round-trip a phrase with `@` weights; edit length/start;
+Apply; verify `verify`/`arc` and playback; no loss on untouched bars.
+
+## Test plan
+
+- Pure round-trip tests for bar parse/serialize (brackets, rests, `@`,
+  resolutions) once the parser is extracted.
+- A synthetic 16-bar plain phrase fixture for render/perf checks.
+- Browser: `techno/08-dark-acid` ACID (16 bars), `bigbeat/04` SOLO_D (17
+  steps), `_selected/00` (8 bars), `bigbeat/05` (4 bars).
+- Gates after code changes: `npm run verify` / `npm run arc` for touched
+  tracks are unaffected (editor-only), but keep `node --check` clean.
+
+## Non-goals
+
+- Polyphony/chords in the piano roll (phrases are monophonic).
+- Rewriting the phrase string format or migrating tracks.
+- Shipping the editor to prod before P0/P1 are done (feature flag stays off).

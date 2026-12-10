@@ -1,7 +1,7 @@
 # Roadmap
 
 ## Active plan
-None.
+- Phrase editor v2 — `plans/phrase-editor.md` (P0.1 done; P0.2 next).
 
 ## Done
 - Techno series 01–17, including 16-minimal-dub, 17-halfstep-dub and 17-halfstep-dub-v2.
