@@ -1,0 +1,71 @@
+# Arrange migration — plan
+
+Status: active · branch `arrange-migration` · created 2026-12-11
+Source branch merged: `feature/tension-arc` → `main` (e7adc8b).
+
+## Goal
+
+Make native `arrange` the arrangement for new/migrated tracks, without
+breaking existing `TIMELINE` tracks. A migrated track must sound the same
+(notes, timbres, static mix) and keep usable knobs/automation.
+
+## Decisions (2026-12-11)
+
+1. **`arrange` is the structure.** No full `TIMELINE` in migrated tracks.
+   Keep only a small section metadata map if the panel needs names/bars for
+   `AUTOMATION` anchors; no `values` table and no `tlCurve`/`tlOr` gating.
+2. **Section levels become automation or baked gains.** The acid volume that
+   moves 0.2→0.9 becomes its own `AUTOMATION` lane (per control path), not a
+   section-value row. Static section levels can also be baked into the section
+   patterns. Exact step changes need a step/hold interpolation mode (below).
+3. **Lane on/off.** An `AUTOMATION` entry may carry `off: true`; `autoCurve` /
+   `autoAt` return a neutral multiplier `1` for it. The panel lane header gets
+   an on/off toggle that writes `off` into the `AUTOMATION` literal and
+   re-evaluates, exactly like point edits. Off is persistent and
+   backend-agnostic.
+4. **Live section knobs are dropped** for migrated tracks (user confirmed they
+   never changed them live). Empty/absent section values are not a regression.
+5. **HOLD/seek/imported section editor** for `arrange` is deferred until the
+   panel supports parsing boundaries + seek; existing `TIMELINE` tracks keep it.
+6. **Migration is incremental.** Existing tracks stay on `TIMELINE` until
+   deliberately migrated; no mass rewrite.
+
+## Automation semantics
+
+- Existing model is a multiplier: `param.mul(autoAt(path))`.
+- `off: true` → `autoAt` = 1, so the knob remains the base and the lane does
+  not shape the sound. Turning a lane off must not mute the parameter.
+- For discrete section levels (acid 0.2→0.9), add a step interpolation mode
+  (e.g. `step: true`) or emit points at section boundaries. Linear ramps are
+  acceptable only if the track wants a sweep, not a step.
+- `AUTOMATION` lanes are per control (`keys.acid.vol`, `keys.acid.cut`, …);
+  one lane per path, as today.
+
+## Pilots
+
+1. `tracks/bigbeat/04-acid-breaks-v4.js`
+   - Replace `TIMELINE` values with `arrange` sections; bake static levels.
+   - `keys.acid.vol` becomes an automation lane (section steps), keep
+     `keys.acid.cut`.
+   - Remove `tlCurve`/`tlOr`/`gateOf`/`sectionValue` plumbing.
+2. `tracks/dubstep/dubstep_140.js`
+   - Same conversion; keep the wobble/growl/riddim patterns intact.
+   - Bass orbit/ducking, switches and scenes stay.
+
+## Acceptance
+
+- `verify` and `arc` exit 0; `cpu`/`gains`/`levels` checked.
+- A/B against the current track: same notes, timbres and static mix; document
+  any intentional differences (phase at section boundaries, effect tails).
+- Lane off: toggling `keys.acid.vol` off leaves the knob value in control.
+- No `TIMELINE`/`tlCurve`/`tlOr` left in migrated tracks (except a tiny
+  metadata map if needed for automation anchors).
+
+## Risks
+
+- Phrase phase: `TIMELINE` runs phrases globally; `arrange` re-instantiates
+  them per section. Sections whose length is not a multiple of a phrase can
+  shift phase. Check and rebake.
+- Effect tails/sidechain across section boundaries may differ.
+- `AUTOMATION` relative anchors need a section map or absolute bars.
+- Panel features (HOLD/seek/section inspector) do not carry over until built.

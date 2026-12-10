@@ -323,9 +323,13 @@
   serializes back to `@n` and preserves `[ ]`. Parser tests 8/8; browser
   verified `a3@4` round-trip. P3b (sub-step/micro-grid) deferred.
 - 2026-12-11: P3b moved to backlog I-004 (short notes + micro-grid). Phrase
-  editor paused with P0–P2 except playhead/zoom and P3a done. Arrange migration
-  (I-003) is the next candidate; migration caveats for sound/phase/mix recorded
+  editor paused with P0–P2 except playhead/zoom and P3a done. Arrange migration (I-005) is the next candidate; migration caveats for sound/phase/mix recorded
   in `notes/2026-12-11_arrange-vs-timeline.md`.
+- 2026-12-11: merged `feature/tension-arc` → `main` (e7adc8b), created
+  `arrange-migration`, tracked `tracks/dubstep/dubstep_140.js`. Recorded
+  `plans/arrange-migration.md` (I-005): pure arrange, per-control AUTOMATION
+  lanes, lane `off` → 1, section levels baked/automated, live section knobs
+  dropped, HOLD deferred. Pilots: bigbeat/04 + dubstep/140.
 
 
 

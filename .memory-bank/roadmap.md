@@ -1,8 +1,9 @@
 # Roadmap
 
 ## Active plan
-- Phrase editor v2 paused — P0–P2 except playhead/zoom + P3a done; P3b is backlog I-004.
-- Next candidate: arrange migration — backlog I-003.
+- Arrange migration — `plans/arrange-migration.md` (backlog I-005); pilots
+  `bigbeat/04` and `dubstep/140`.
+- Paused: phrase editor v2 — P0–P2 except playhead/zoom + P3a done; P3b I-004.
 
 ## Done
 - Techno series 01–17, including 16-minimal-dub, 17-halfstep-dub and 17-halfstep-dub-v2.
@@ -43,4 +44,4 @@
 - A second Khmer character (mahori / arak / boxing standalone).
 - A documented sample-pack inventory for offline checks.
 - Panel: floating windows (drag + resize for phrase/section popups) — backlog I-001.
-- Arrange-first arrangement backend — backlog I-003 + `notes/2026-12-11_arrange-vs-timeline.md`; likely migration for new structural work.
+- Arrange-first arrangement backend — backlog I-005 + `notes/2026-12-11_arrange-vs-timeline.md`; likely migration for new structural work.

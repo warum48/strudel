@@ -23,9 +23,12 @@ architecture. Do not rewrite dnb/02, breakcore/01, or idm/01 — new work = new 
   dub-techno; practice atlas; new-tricks).
 
 ### 🔄 In Progress
-- No active feature. Phrase editor P2 except playhead/zoom + P3a are done;
-  P3b (short notes/micro-grid) is in backlog I-004. Next candidate: arrange
-  migration (I-003, `notes/2026-12-11_arrange-vs-timeline.md`).
+- Arrange migration (I-005, `plans/arrange-migration.md`) on branch
+  `arrange-migration`. Pilots: `bigbeat/04-acid-breaks-v4.js` and
+  `tracks/dubstep/dubstep_140.js`. Decisions: pure `arrange`, per-control
+  AUTOMATION lanes (acid vol), lane `off` → neutral 1, live section knobs
+  dropped, HOLD/seek deferred. Next: lane-off toggle + step points, then the
+  first pilot. Phrase editor is paused; P3b is backlog I-004.
 
 ### 📋 Next
 - Tune by ear: breakcore/02 kick + pad, techno/17-v2 growl/Moog, idm/01 grain/bass/acid,

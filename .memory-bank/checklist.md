@@ -1,19 +1,19 @@
 # Checklist
 
 ## Active
-- 🔄 Phrase editor v2 — plan: `plans/phrase-editor.md`
-  - ✅ P0.1 accept one outer `[...]` + wrapper-preserving Apply + parser tests
-  - ✅ P0.2 preserve per-bar step lengths; auto grid + explicit re-grid
-  - ✅ P1.1 event delegation + in-place cell updates
-  - ✅ P1.2 bar window/pages (4 bars, prev/next)
-  - ✅ P2.1 drag-paint, bar select, clear/copy/paste/dup, in-memory undo/redo
-  - ✅ P2.2 dirty-bar markers, "N changed", localStorage drafts, close warning
-  - ✅ P2.3a note preview (short reference tone, toggle persisted)
-  - ⬜ P2.3b playhead + auto-follow, top scroll/minimap, zoom
-  - ✅ P2.4a unsupported reason in select tooltip + popup
-  - ✅ P2.4b select filter, bar counts, tooltip with steps/reason
-  - ⬜ P2.4c group "Other" inference/sorting
-  - ✅ P3a whole-step durations (`@n` parse/serialize, hold blocks, `len`)
+- 🔄 Arrange migration — plan: `plans/arrange-migration.md` (backlog I-005)
+  - ✅ merge feature/tension-arc → main, branch `arrange-migration`
+  - ✅ decisions: pure `arrange`, per-control AUTOMATION lanes, lane `off`,
+    live section knobs dropped, HOLD deferred
+  - ⬜ AUTOMATION lane `off` flag + panel toggle (neutral 1)
+  - ⬜ step/hold point interpolation for discrete section levels
+  - ⬜ pilot `bigbeat/04-acid-breaks-v4.js` (acid vol → automation lane)
+  - ⬜ pilot `dubstep/dubstep_140.js`
+  - ⬜ A/B sound + verify/arc/cpu/gains/levels; no TIMELINE left
+
+## Paused
+- Phrase editor v2 — `plans/phrase-editor.md`: P0–P2 except playhead/zoom and
+  P3a done; P3b in backlog I-004.
 
 ## Deferred / Backlog
 - ⬜ Phrase editor P3b — short notes (<1 step) + micro-grid offsets; see backlog I-004.
