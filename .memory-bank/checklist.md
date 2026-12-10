@@ -11,7 +11,8 @@
   - ✅ P2.3a note preview (short reference tone, toggle persisted)
   - ⬜ P2.3b playhead + auto-follow, top scroll/minimap, zoom
   - ✅ P2.4a unsupported reason in select tooltip + popup
-  - ⬜ P2.4b select search/groups, bars/steps in labels
+  - ✅ P2.4b select filter, bar counts, tooltip with steps/reason
+  - ⬜ P2.4c group "Other" inference/sorting
   - ⬜ P3 durations, short notes (<1 step) and micro-grid offsets (deferred
     until after P0–P2; recorded in the plan)
 

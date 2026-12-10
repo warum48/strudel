@@ -316,39 +316,66 @@ function phLoad(name) {
   phCenterScroll();
 }
 
+function phPhraseMeta(p) {
+  const bars = p.bars.length;
+  const lengths = p.tokens.map((t) => (t ? t.length : 0));
+  const set = [...new Set(lengths)];
+  const steps = set.length === 1
+    ? `${set[0]} steps/bar`
+    : `${lengths.join('/')} steps`;
+  return `${bars} bar${bars === 1 ? '' : 's'} · ${steps}${p.reason ? ` · ${p.reason}` : ''}`;
+}
+
 function phRebuildSelect() {
   const sel = $('phName');
   if (!sel) return;
+  const query = String($('phFilter')?.value || '').trim().toLowerCase();
+  const items = query
+    ? phList.filter((p) => p.name.toLowerCase().includes(query) || (p.reason || '').toLowerCase().includes(query))
+    : phList;
+  sel.innerHTML = '';
+  if (!items.length) {
+    const o = document.createElement('option');
+    o.textContent = 'no matches';
+    o.disabled = true;
+    sel.appendChild(o);
+    return;
+  }
   const groups = new Map();
-  for (const p of phList) {
+  for (const p of items) {
     const g = phGroupOf(p.name);
     if (!groups.has(g.id)) groups.set(g.id, { g, items: [] });
     groups.get(g.id).items.push(p);
   }
-  sel.innerHTML = '';
   const groupOrder = new Map(PH_GROUP_DEFS.map((g, i) => [g.id, i]));
   const ordered = [...groups.values()].sort(
     (a, b) => (groupOrder.get(a.g.id) ?? 99) - (groupOrder.get(b.g.id) ?? 99),
   );
-  for (const { g, items } of ordered) {
+  for (const { g, items: groupItems } of ordered) {
     const og = document.createElement('optgroup');
     og.label = g.title;
-    for (const p of items) {
+    for (const p of groupItems) {
       const o = document.createElement('option');
       o.value = p.name;
-      o.textContent = p.unsupported ? `${p.name} (unsupported)` : p.name;
-      o.title = p.unsupported ? p.reason || 'unsupported' : '';
+      o.textContent = p.unsupported
+        ? `${p.name} · ${p.bars.length}b (unsupported)`
+        : `${p.name} · ${p.bars.length}b`;
+      o.title = phPhraseMeta(p);
       o.disabled = p.unsupported;
       og.appendChild(o);
     }
     sel.appendChild(og);
   }
+  if (phSel && items.some((p) => p.name === phSel.name)) {
+    sel.value = phSel.name;
+    return;
+  }
   let want = '';
   try { want = localStorage.getItem(PH_STORE_KEY) || ''; } catch {}
-  const pick = phList.find((p) => p.name === want && !p.unsupported)
-    || phList.find((p) => !p.unsupported && phGroupOf(p.name).id === 'riff')
-    || phList.find((p) => !p.unsupported)
-    || phList[0];
+  const pick = items.find((p) => p.name === want && !p.unsupported)
+    || items.find((p) => !p.unsupported && phGroupOf(p.name).id === 'riff')
+    || items.find((p) => !p.unsupported)
+    || items[0];
   if (pick) {
     sel.value = pick.name;
     phLoad(pick.name);
@@ -790,6 +817,7 @@ function ensurePhrasePop() {
   el.innerHTML = `
     <div class="ph-head">
       <label>phrase <select id="phName"></select></label>
+      <input id="phFilter" class="ph-filter" type="search" placeholder="filter" aria-label="filter phrases" />
       <label>steps <select id="phSteps"><option value="auto" selected>auto</option><option value="4">4</option><option value="8">8</option><option value="12">12</option><option value="16">16</option></select></label>
       <label class="ph-prev"><input type="checkbox" id="phPreview" /> preview</label>
       <span class="ph-pages" id="phPages" hidden>
@@ -883,6 +911,7 @@ function ensurePhrasePop() {
   $('phName').addEventListener('change', () => {
     phLoad($('phName').value);
   });
+  $('phFilter').addEventListener('input', () => phRebuildSelect());
   $('phSteps').addEventListener('change', () => {
     if (!phSel) return;
     const value = $('phSteps').value;

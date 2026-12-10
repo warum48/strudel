@@ -314,6 +314,9 @@
 - 2026-12-11: P2.4a shipped. `scanPhrases` records the first unsupported
   reason (`bar N: mini-notation accents` / `bar N: non-note token "x"`);
   the select option title and the popup message show it. Tests 6/6.
+- 2026-12-11: P2.4b shipped. Phrase select has a `filter` input, options show
+  `name · Nb`, tooltips show bar/step lengths + unsupported reason; current
+  phrase is kept when it still matches. Grouping remains prefix-based.
 
 
 

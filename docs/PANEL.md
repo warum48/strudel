@@ -253,7 +253,9 @@ const SOLO_A = solos([ 'c4 ~ ~ c4 …', … ])
   (Riff lead / Pulse echo / Bass / Stabs / Pad / Solo). One grouped select was
   chosen over "instrument first, then phrase": a single action, no half-filled
   state, and the instrument stays visible in the list. The choice is remembered
-  in `localStorage` (`strudex:phraseSel`).
+  in `localStorage` (`strudex:phraseSel`). A `filter` box narrows the list; each
+  option shows its bar count and its tooltip shows bar/step lengths and the
+  unsupported reason.
 - **Bar pages** — the grid shows up to four bars side by side, with a `bar N`
   ruler above the step numbers and a heavier separator at each bar start.
   Longer phrases page four bars at a time with `‹ / ›` and a `1–4 / 16` label;

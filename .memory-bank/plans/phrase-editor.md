@@ -122,7 +122,9 @@ serialized as standard mini-notation inside the existing strings.
 - ⬜ Revert bar/phrase action (dirty markers exist).
 - ✅ Unsupported reason: `bar N: mini-notation accents` or
   `bar N: non-note token "x"` in the select tooltip and the popup message.
-- ⬜ Select: bars/steps per option, search; group "Other" or infer from lanes.
+- ✅ Select filter + bar count in option labels + bar/step/reason tooltip.
+  Grouping is still prefix-based (`Other` for R1..R12 etc.).
+- ⬜ Infer groups from lanes / sort or search "Other".
 
 ### P3 — durations, short notes and micro-grid (deferred)
 
