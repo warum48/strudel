@@ -144,9 +144,16 @@ const UI = {
 
 The legacy comment markers (`// @switches`, `// @scenes`, `// @mutes`,
 `// @pads`, `// @timeline`) are still parsed as a fallback. New tracks should
-use `UI` plus `const TIMELINE` / `const AUTOMATION`.
+use `UI` plus native `arrange` / `const AUTOMATION`; `TIMELINE` is legacy
+(see below).
 
 ### Timeline and automation
+
+> **Arrangement status (2026-12-11):** native `arrange` is the preferred
+> structure for new tracks. `TIMELINE` is **soft-deprecated**: existing tracks
+> keep playing and the panel keeps the section editor/HOLD/Tensions, but it
+> gets no new features and should not be used for new tracks. Migration is
+> incremental (`plans/arrange-migration.md`).
 
 `const TIMELINE` is a normal JS array of objects:
 

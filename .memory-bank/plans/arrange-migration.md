@@ -40,6 +40,10 @@ breaking existing `TIMELINE` tracks. A migrated track must sound the same
 - ⬜ A/B and gates.
 6. **Migration is incremental.** Existing tracks stay on `TIMELINE` until
    deliberately migrated; no mass rewrite.
+7. **Soft deprecation.** `TIMELINE` stays fully supported for existing tracks
+   (playback, section editor, HOLD, Tensions), but gets no new features and is
+   marked legacy in docs. Hard removal only after all production tracks are
+   migrated and a compatibility window has passed.
 
 ## Automation semantics
 
