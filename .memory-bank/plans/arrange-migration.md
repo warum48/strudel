@@ -9,6 +9,9 @@ Make native `arrange` the arrangement for new/migrated tracks, without
 breaking existing `TIMELINE` tracks. A migrated track must sound the same
 (notes, timbres, static mix) and keep usable knobs/automation.
 
+Mechanical recipe: `docs/ARRANGE-MIGRATION.en.md` (covers legacy `at/len` and
+current `bars` timelines).
+
 ## Decisions (2026-12-11)
 
 1. **`arrange` is the structure.** No full `TIMELINE` in migrated tracks.

@@ -353,6 +353,10 @@
   (`parseArrangeTrack` reads FORM for `arrange(...FORM.map)`), so the timeline
   still shows 15 sections; 7 automation lanes. Simulated GROOVE 8→16 keeps the
   BREAK cutoff starting at 0.55 and opening to 1.2 at its new position.
+- 2026-12-11: wrote `docs/ARRANGE-MIGRATION.en.md` — step-by-step recipe for
+  both source shapes (`{at,len}` v1 and `{bars}` v2): FORM, derived starts,
+  scene conversion, section-relative automation, `.early(start)`, baked vs
+  lane, validation and known tradeoffs.
 
 
 

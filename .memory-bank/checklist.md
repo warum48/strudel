@@ -9,6 +9,7 @@
   - ✅ step/hold point interpolation + panel button
   - ✅ pilot sources: `bigbeat/04-acid-breaks-v5.js` + `dubstep_140-v2.js`
     (helpers honor off/step; originals untouched)
+  - ✅ migration guide `docs/ARRANGE-MIGRATION.en.md` (v1 at/len + v2 bars)
   - ✅ structural arrange rewrite: bigbeat v5 (single FORM, derived
     SECTION_START/TL_TOTAL, section-relative automation; verify/arc 0)
   - ⬜ A/B listen bigbeat v5 vs v4
