@@ -340,7 +340,9 @@
   `scene(values)` consts + one `$: arrange(...)`; removed TIMELINE/tlCurve/
   tlOr/gateOf; AUTOMATION is absolute; `keys.acid.vol` is a step lane and uses
   `v.acid > 0` as the section gate. verify/arc 0; panel parses 15 sections and
-  8 automation lanes; 579 lines vs 614 in v4. Next: A/B listen, then dubstep v2.
+  8 automation lanes; 582 lines vs 614 in v4. Scenes now merge
+  `SCENE_DEFAULTS` (gains 0, mode 1, soloPart 0), so only non-zero instruments
+  are listed per section. Next: A/B listen, then dubstep v2.
 
 
 

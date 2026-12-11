@@ -40,7 +40,9 @@ breaking existing `TIMELINE` tracks. A migrated track must sound the same
   `scene(values)` consts + one `$: arrange(...)`; no TIMELINE/tlCurve/tlOr/
   gateOf; automation converted to absolute, acid volume is a step lane.
   `verify`/`arc` 0, imported timeline parses 15 sections, 8 automation lanes.
-  579 lines vs 614 in v4.
+  Scenes use `SCENE_DEFAULTS` (all gains 0, mode 1, soloPart 0), so each section
+  lists only the instruments that actually sound; zero rows are gone.
+  582 lines vs 614 in v4.
 - ⬜ A/B listen of bigbeat v5 vs v4 (phase/effect tails).
 - ⬜ Structural rewrite of `dubstep_140-v2.js` (harder: nested `sec` content).
 6. **Migration is incremental.** Existing tracks stay on `TIMELINE` until
