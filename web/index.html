@@ -235,6 +235,72 @@
   #autoPop button.save { background: var(--accent); border-color: var(--accent); color: #0d0f0c; font-weight: 700; }
   #autoPop button.del { background: transparent; border-color: var(--bad); color: var(--bad); }
   #autoPop button.del[hidden] { display: none; }
+  /* MOD popover: LFO on a TONE parameter (live preview + bake into code) */
+  #modPop {
+    position: fixed;
+    z-index: 60;
+    display: none;
+    width: 214px;
+    padding: 10px;
+    background: #151814;
+    border: 1px solid #39402f;
+    border-radius: 5px;
+    box-shadow: 0 12px 34px rgba(0, 0, 0, 0.66);
+    color: var(--text);
+    font-size: 11px;
+  }
+  #modPop.open { display: block; }
+  #modPop .ttl {
+    color: var(--dim);
+    font-size: 9px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    margin-bottom: 8px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  #modPop .row { display: grid; grid-template-columns: 46px 1fr; align-items: center; gap: 6px; margin-bottom: 6px; }
+  #modPop label { color: var(--dim); font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase; }
+  #modPop input, #modPop select {
+    width: 100%;
+    background: #11140f;
+    color: var(--text);
+    border: 1px solid var(--line);
+    border-radius: 3px;
+    padding: 3px 5px;
+    font: inherit;
+    font-size: 11px;
+  }
+  #modPop input:focus, #modPop select:focus { outline: none; border-color: var(--accent); }
+  #modPop .btns { display: flex; gap: 6px; margin-top: 9px; }
+  #modPop button {
+    flex: 1;
+    padding: 5px 6px;
+    font-size: 9px;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+  #modPop button[hidden] { display: none; }
+  #modPop button.save { background: var(--accent); border-color: var(--accent); color: #0d0f0c; font-weight: 700; }
+  #modPop button.bake { border-color: #7fb0ff; color: #7fb0ff; }
+  #modPop button.bakeout { border-color: #c9a227; color: #c9a227; }
+  #modPop button.del { background: transparent; border-color: var(--bad); color: var(--bad); }
+  .row.has-mod { grid-template-columns: 74px 1fr 42px 32px; }
+  .mod-btn {
+    padding: 1px 4px;
+    min-width: 28px;
+    font-size: 8px;
+    line-height: 1.4;
+    letter-spacing: 0.04em;
+    color: var(--dim);
+    background: #0b0d0a;
+    border: 1px solid var(--line);
+    border-radius: 3px;
+  }
+  .mod-btn:hover { color: var(--text); border-color: #4a5340; }
+  .mod-btn.on { color: #0d0f0c; background: var(--accent); border-color: var(--accent); font-weight: 700; }
+  .rk-cell .mod-btn { margin-top: 1px; }
   /* загрузка сэмплов: компактный статус, виден только пока грузим или при ошибке */
   #sampleStatus {
     color: var(--warn);

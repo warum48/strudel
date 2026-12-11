@@ -1034,6 +1034,17 @@ const fmt = (x) => {
 };
 
 let knobs = []; // { idx, path, name, anchor, min, max, step, value }
+// MOD state lives up here so buildKnobs can hydrate it without a TDZ window.
+let modTrackId = null;
+const modLive = new Map(); // path → { from, to, seconds, shape, phase0 }
+let modBaked = new Map(); // path → { from, to, seconds, shape }
+let modRaf = 0;
+let modLastPaint = 0;
+let modPopEl = null;
+let modPopPath = null;
+const MOD_SHAPES = { sine: 'sine', tri: 'tri' };
+const MOD_BLOCK_RE = /\/\/\s*@modulation:start[^\n]*\n[\s\S]*?\/\/\s*@modulation:end/;
+const MOD_LINE_RE = /^\s*\/\/\s*@mod\s+(\S+)\s+from=(-?[\d.]+)\s+to=(-?[\d.]+)\s+cycle=(-?[\d.]+)s\s+shape=(\w+)\s*$/;
 let timeline = []; // sections: { at, length, name, values }
 let importedArrange = null; // read-only result of parseArrangeTrack(src)
 let timelineReadOnly = false; // true when the form comes from arrange(...)
@@ -1241,6 +1252,18 @@ function buildKnobs() {
   if (setFlyoutScope(typeof track === 'string' ? track : 'untitled')) resetFlyouts();
   const src = mirror.editor.state.doc.toString();
   const ui = scanUI(src);
+  // MOD state: the tagged block in the document is the source of truth for
+  // baked paths. A fresh track clears live previews; a baked path drops its
+  // live entry so the code and the panel never modulate the same param twice.
+  modBaked = scanModBlock(src).map;
+  const modId = typeof track === 'string' ? track : 'untitled';
+  if (modId !== modTrackId) {
+    modLive.clear();
+    modTrackId = modId;
+    if (modPopEl) modPopEl.classList.remove('open');
+    modPopPath = null;
+  }
+  for (const path of modBaked.keys()) modLive.delete(path);
   // Источник — UI-манифест в коде. Фолбэк на имена — только для старых треков,
   // где манифеста ещё нет (никаких комментариев-маркеров).
   transportName = ui?.transport?.name || 'song';
@@ -2857,7 +2880,323 @@ function renderTone(groups) {
   }
 }
 
+// ── MOD: an LFO on one TONE parameter ─────────────────────────────
+// Live preview drives `values[slider_…]` from an rAF loop and never edits the
+// document. "Bake in" writes a tagged, idempotent block of native Strudel
+// signals so the same file modulates in stock strudel.cc. For a baked path the
+// code owns the modulation; the live loop stays away from it.
+function scanModBlock(src) {
+  const m = MOD_BLOCK_RE.exec(src);
+  const map = new Map();
+  if (!m) return { map, start: -1, end: -1 };
+  for (const line of m[0].split('\n')) {
+    const mm = MOD_LINE_RE.exec(line);
+    if (!mm) continue;
+    map.set(mm[1], {
+      from: Number(mm[2]),
+      to: Number(mm[3]),
+      seconds: Number(mm[4]),
+      shape: MOD_SHAPES[mm[5]] ? mm[5] : 'sine',
+    });
+  }
+  return { map, start: m.index, end: m.index + m[0].length };
+}
+
+function modUnit(shape, phase) {
+  const p = phase - Math.floor(phase);
+  if (shape === 'tri') return 1 - Math.abs(2 * p - 1);
+  return 0.5 - 0.5 * Math.cos(2 * Math.PI * p);
+}
+
+function modValue(k, m, nowMs) {
+  const t = nowMs / 1000;
+  const u = modUnit(m.shape, (t - (m.phase0 || 0)) / Math.max(0.1, m.seconds));
+  return clamp(m.from + (m.to - m.from) * u, k.min, k.max);
+}
+
+function setKnobUIValue(k, v) {
+  const ui = knobByAnchor.get('slider_' + k.anchor);
+  if (!ui) return;
+  if (ui.input) ui.input.value = v;
+  if (ui.out) ui.out.textContent = fmt(v);
+  ui.rk?.sync();
+}
+
+function modTick(ts) {
+  modRaf = 0;
+  if (!modLive.size) return;
+  if (ts - modLastPaint < 33) {
+    modRaf = requestAnimationFrame(modTick);
+    return;
+  }
+  modLastPaint = ts;
+  for (const [path, m] of modLive) {
+    if (modBaked.has(path)) continue; // code owns this path
+    const k = knobByPath(path);
+    if (!k) continue;
+    const v = modValue(k, m, ts);
+    values['slider_' + k.anchor] = v;
+    setKnobUIValue(k, v);
+  }
+  modRaf = requestAnimationFrame(modTick);
+}
+
+function startModLoop() {
+  if (!modRaf) modRaf = requestAnimationFrame(modTick);
+}
+
+function stopLiveMod(path, k) {
+  if (!modLive.has(path)) return;
+  modLive.delete(path);
+  const knob = k || knobByPath(path);
+  if (knob) {
+    values['slider_' + knob.anchor] = knob.value;
+    setKnobUIValue(knob, knob.value);
+  }
+  if (!modLive.size && modRaf) {
+    cancelAnimationFrame(modRaf);
+    modRaf = 0;
+  }
+}
+
+function paintModButtons() {
+  document.querySelectorAll('.mod-btn').forEach((b) => {
+    const p = b.dataset.path;
+    b.classList.toggle('on', modLive.has(p) || modBaked.has(p));
+  });
+}
+
+function paintModPop() {
+  if (!modPopPath) return;
+  const baked = modBaked.has(modPopPath);
+  const live = modLive.has(modPopPath);
+  $('modBakeOut').hidden = !baked;
+  $('modOff').hidden = !(baked || live);
+}
+
+function modSignal(m) {
+  const cps = Number(mirror?.repl?.scheduler?.cps);
+  const safeCps = Number.isFinite(cps) && cps > 0 ? cps : 0.5;
+  const cycles = Math.max(0.01, m.seconds * safeCps);
+  const shape = MOD_SHAPES[m.shape] || 'sine';
+  // .segment(32) keeps the signal from being flattened to its value at the
+  // cycle start when a track multiplies it by a per-cycle pattern (e.g.
+  // `dir.mul(pitch)`, where `dir` is `pure(1)`): without it the baked LFO
+  // collapses to one step per cycle. 32 steps/cycle is finer than the event
+  // rate of normal lanes.
+  return `${shape}.slow(${fmt(cycles)}).range(${fmt(m.from)}, ${fmt(m.to)}).segment(32)`;
+}
+
+function modBlockText(map, prefix = 'instruments.') {
+  if (!map.size) return '';
+  const out = ['// @modulation:start — generated by panel (MOD); re-bake replaces this block'];
+  for (const [path, m] of map) {
+    out.push(`// @mod ${path} from=${fmt(m.from)} to=${fmt(m.to)} cycle=${fmt(m.seconds)}s shape=${m.shape}`);
+    out.push(`${prefix}${path} = ${modSignal(m)}`);
+  }
+  out.push('// @modulation:end');
+  return out.join('\n');
+}
+
+// First `$:` line: the block must land after the instruments/destructure and
+// before the patterns that read them.
+function modInsertPos(src) {
+  let off = 0;
+  for (const line of src.split('\n')) {
+    if (/^\s*\$\s*:/.test(line)) return off;
+    off += line.length + 1;
+  }
+  return src.length;
+}
+
+function writeModBlock(map) {
+  if (!mirror?.editor) return false;
+  const src = mirror.editor.state.doc.toString();
+  const { start, end } = scanModBlock(src);
+  const prefix = /(?:const|let|var)\s+instruments\s*=/.test(src) ? 'instruments.' : '';
+  const text = modBlockText(map, prefix);
+  if (start >= 0) {
+    let to = end;
+    if (!text && src[to] === '\n') to += 1; // drop one blank line on unbake
+    mirror.editor.dispatch({ changes: { from: start, to, insert: text } });
+    return true;
+  }
+  if (!text) return false;
+  const pos = modInsertPos(src);
+  let ins = text + '\n';
+  if (pos > 0 && src[pos - 1] !== '\n') ins = '\n' + ins;
+  mirror.editor.dispatch({ changes: { from: pos, to: pos, insert: ins } });
+  return true;
+}
+
+async function evalMod() {
+  if (!mirror?.editor) return false;
+  setStatus('applying modulation…');
+  try {
+    await mirror.evaluate();
+    if (mirror.repl?.state?.evalError) throw mirror.repl.state.evalError;
+    buildKnobs();
+    setStatus('modulation applied');
+    return true;
+  } catch (e) {
+    setStatus(e.message, true);
+    return false;
+  }
+}
+
+function modReadFields(k) {
+  const num = (id, fallback) => {
+    const v = Number($(id).value);
+    return Number.isFinite(v) ? v : fallback;
+  };
+  const f = {
+    from: num('modFrom', 0),
+    to: num('modTo', 1),
+    seconds: Math.max(0.1, num('modCycle', 8)),
+    shape: MOD_SHAPES[$('modShape').value] ? $('modShape').value : 'sine',
+  };
+  if (k) {
+    f.from = clamp(f.from, k.min, k.max);
+    f.to = clamp(f.to, k.min, k.max);
+  }
+  return f;
+}
+
+function ensureModPop() {
+  if (modPopEl) return modPopEl;
+  const el = document.createElement('div');
+  el.id = 'modPop';
+  el.innerHTML = `
+    <div class="ttl" id="modPopTitle"></div>
+    <div class="row"><label for="modFrom">from</label><input id="modFrom" type="number" step="any" /></div>
+    <div class="row"><label for="modTo">to</label><input id="modTo" type="number" step="any" /></div>
+    <div class="row"><label for="modCycle">cycle s</label><input id="modCycle" type="number" min="0.1" step="any" /></div>
+    <div class="row"><label for="modShape">shape</label><select id="modShape"><option value="sine">sine</option><option value="tri">triangle</option></select></div>
+    <div class="btns">
+      <button type="button" class="save" id="modOk">OK</button>
+      <button type="button" class="bake" id="modBake">Bake in</button>
+    </div>
+    <div class="btns">
+      <button type="button" class="bakeout" id="modBakeOut">Bake out</button>
+      <button type="button" class="del" id="modOff">Off</button>
+    </div>`;
+  document.body.appendChild(el);
+  $('modOk').addEventListener('click', modApplyLive);
+  $('modBake').addEventListener('click', modBakeIn);
+  $('modBakeOut').addEventListener('click', modBakeOut);
+  $('modOff').addEventListener('click', modTurnOff);
+  for (const id of ['modFrom', 'modTo', 'modCycle']) {
+    $(id).addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') { e.preventDefault(); modApplyLive(); }
+      else if (e.key === 'Escape') { e.preventDefault(); closeModPopover(); }
+    });
+  }
+  document.addEventListener('pointerdown', (e) => {
+    if (!el.classList.contains('open')) return;
+    if (el.contains(e.target) || e.target.closest?.('.mod-btn')) return;
+    closeModPopover();
+  }, true);
+  modPopEl = el;
+  return el;
+}
+
+function openModPopover(k, anchorBtn) {
+  const el = ensureModPop();
+  const path = k.path.join('.');
+  modPopPath = path;
+  const cur = modBaked.get(path) || modLive.get(path) || {
+    from: k.min,
+    to: k.max,
+    seconds: 8,
+    shape: 'sine',
+  };
+  $('modPopTitle').textContent = path;
+  $('modFrom').value = String(fmt(cur.from));
+  $('modTo').value = String(fmt(cur.to));
+  $('modCycle').value = String(fmt(cur.seconds));
+  $('modShape').value = MOD_SHAPES[cur.shape] ? cur.shape : 'sine';
+  paintModPop();
+  el.classList.add('open');
+  const r = anchorBtn.getBoundingClientRect();
+  const w = 214;
+  const h = 196;
+  el.style.left = Math.max(8, Math.min(r.left, window.innerWidth - w - 8)) + 'px';
+  el.style.top = Math.max(8, Math.min(r.bottom + 6, window.innerHeight - h - 8)) + 'px';
+}
+
+function closeModPopover() {
+  if (modPopEl) modPopEl.classList.remove('open');
+  modPopPath = null;
+}
+
+function modApplyLive() {
+  const path = modPopPath;
+  if (!path) return;
+  const k = knobByPath(path);
+  if (!k) return;
+  const fields = modReadFields(k);
+  if (modBaked.has(path)) {
+    const entries = new Map(modBaked);
+    entries.set(path, fields);
+    writeModBlock(entries);
+    evalMod();
+    return;
+  }
+  modLive.set(path, { ...fields, phase0: performance.now() / 1000 });
+  startModLoop();
+  paintModButtons();
+  paintModPop();
+}
+
+async function modBakeIn() {
+  const path = modPopPath;
+  if (!path) return;
+  const entries = new Map(modBaked);
+  entries.set(path, modReadFields(knobByPath(path)));
+  if (!writeModBlock(entries)) return;
+  stopLiveMod(path);
+  await evalMod();
+  paintModButtons();
+  paintModPop();
+}
+
+// Remove the baked block but keep the modulation as a live preview, so it is
+// editable again without losing what the code was doing.
+async function modBakeOut() {
+  const path = modPopPath;
+  if (!path || !modBaked.has(path)) return;
+  const fields = modReadFields(knobByPath(path));
+  const entries = new Map(modBaked);
+  entries.delete(path);
+  writeModBlock(entries);
+  const ok = await evalMod();
+  if (!ok) return;
+  modLive.set(path, { ...fields, phase0: performance.now() / 1000 });
+  startModLoop();
+  paintModButtons();
+  paintModPop();
+}
+
+async function modTurnOff() {
+  const path = modPopPath;
+  if (!path) return;
+  const k = knobByPath(path);
+  if (modBaked.has(path)) {
+    const entries = new Map(modBaked);
+    entries.delete(path);
+    writeModBlock(entries);
+    stopLiveMod(path);
+    await evalMod();
+  } else {
+    stopLiveMod(path, k);
+    paintModButtons();
+  }
+  closeModPopover();
+}
+
 function makeRow(k, label, opts = {}) {
+  const canMod = k.path.length >= 3 && k.name !== 'vol';
+  const modPath = canMod ? k.path.join('.') : '';
   const row = document.createElement('div');
   row.className = 'row' + (k.name === 'vol' ? ' is-vol' : '') + (k.name === 'cut' ? ' is-cut' : '') + (opts.round ? ' is-knob' : '');
   const lab = document.createElement('label');
@@ -2888,11 +3227,27 @@ function makeRow(k, label, opts = {}) {
   });
   const rk = opts.round ? attachRoundKnob(input, { format: fmt }) : null;
   if (rk) {
-    row.className = 'rk-cell';
+    row.className = 'rk-cell' + (canMod ? ' has-mod' : '');
     lab.classList.add('rk-label');
     row.append(rk.el, lab);
   } else {
+    if (canMod) row.classList.add('has-mod');
     row.append(lab, input, out);
+  }
+  if (canMod) {
+    const modBtn = document.createElement('button');
+    modBtn.type = 'button';
+    modBtn.className = 'mod-btn';
+    modBtn.dataset.path = modPath;
+    modBtn.textContent = 'MOD';
+    modBtn.title = 'LFO this parameter: preview live, then bake into the code';
+    modBtn.classList.toggle('on', modBaked.has(modPath) || modLive.has(modPath));
+    modBtn.addEventListener('click', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      openModPopover(k, modBtn);
+    });
+    row.appendChild(modBtn);
   }
   row.addEventListener('click', (e) => {
     if (e.target.closest?.('button,input,select,.rk')) return;

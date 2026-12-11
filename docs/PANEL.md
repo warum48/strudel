@@ -24,6 +24,10 @@ always `STRUDEL EXTENSION`.
   `localStorage`), laid out in wrapping rows with the parameter name below and
   the value inside; instrument sections are expanded by default and collapse on
   a click on the instrument name, groups stay collapsible;
+- every instrument TONE parameter has a **MOD** button: an LFO preview
+  (`from` / `to` / `cycle` / shape) that can be baked into the track as native
+  Strudel signal patterns for stock strudel.cc; see
+  [`docs/MODULATION.md`](MODULATION.md);
 - sample-slicing instruments get a compact canvas in TONE (`web/grain-viz.js`):
   waveform, `begin…end` window, slice grid, live grain heads, a short trail,
   coarse scan cursor and a grain-rain density strip, read from the actual

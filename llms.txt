@@ -86,6 +86,9 @@ imports them read-only (`/docs/ARRANGE-PARSER.md`).
 Sliced-sample / granular lanes (`striate`, `chop`, `clip`, grain canvas) are
 covered in `/docs/GRANULAR.md`.
 
+The TONE **MOD** button (LFO on a parameter, live preview, bake into native
+Strudel signals) is specified in `/docs/MODULATION.md`.
+
 ## Hosts
 
 - Localhost sees the full library.
