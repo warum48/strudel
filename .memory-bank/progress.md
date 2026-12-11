@@ -342,7 +342,10 @@
   `v.acid > 0` as the section gate. verify/arc 0; panel parses 15 sections and
   8 automation lanes; 582 lines vs 614 in v4. Scenes now merge
   `SCENE_DEFAULTS` (gains 0, mode 1, soloPart 0), so only non-zero instruments
-  are listed per section. Next: A/B listen, then dubstep v2.
+  are listed per section. Fixed automation phase inside nested `arrange`:
+  `scene` shadows `autoAt` as `autoCurve(path).early(start)`, so section-local
+  cycle 0 reads the global curve (BREAK break.cut starts at 0.55 and opens to
+  1.2 across the section; GROOVE 0.1→1). Next: A/B listen, then dubstep v2.
 
 
 

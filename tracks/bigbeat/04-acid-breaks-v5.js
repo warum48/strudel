@@ -386,8 +386,11 @@ const SOLO_PARTS = [SOLO_A, SOLO_B, SOLO_C, SOLO_D, SOLO_E]
 
 const SCENE_DEFAULTS = { mode: 1, break: 0, amen: 0, chop: 0, kick: 0, snare: 0, clap: 0, hat: 0, oh: 0, rim: 0, perc: 0, sub: 0, bass: 0, acid: 0, ghost: 0, stab: 0, pad: 0, solo: 0, soloPart: 0, siren: 0, riser: 0, vinyl: 0 }
 
-const scene = (overrides) => {
+const scene = (overrides, start) => {
   const v = { ...SCENE_DEFAULTS, ...overrides }
+  // Nested arrange resets local time to 0. Shift the global automation curve
+  // back by the section start so local cycle 0 reads the real global value.
+  const autoAt = (path) => autoCurve(path).early(start)
   const mode = v.mode ?? 0
   const solo = SOLO_PARTS[v.soloPart ?? 0] || SOLO_A
   return stack(
@@ -547,21 +550,21 @@ const scene = (overrides) => {
   ).filter(audible)
 }
 
-const INTRO = scene({ hat: 0.25, acid: 0.2, ghost: 0.5, pad: 0.6, siren: 0.1, vinyl: 1 })
-const INTRO2 = scene({ kick: 1, snare: 1, clap: 0.7, hat: 1, oh: 0.6, sub: 0.6, bass: 0.4, acid: 0.4, ghost: 0.5, stab: 0.3, pad: 0.5, solo: 0.15, siren: 0.1, vinyl: 0.8 })
-const GROOVE = scene({ mode: 0, break: 1, kick: 1, snare: 1, clap: 0.7, hat: 1, oh: 0.6, sub: 1, bass: 1, acid: 0.9, ghost: 0.7, stab: 0.6, pad: 0.35, vinyl: 0.5 })
-const BUILD = scene({ mode: 2, break: 1, chop: 0.3, kick: 1, snare: 0.6, clap: 0.5, hat: 1, oh: 0.4, sub: 1, bass: 1, acid: 0.8, ghost: 0.5, stab: 0.4, pad: 0.5, siren: 0.5, riser: 1, vinyl: 0.4 })
-const STOP = scene({ stab: 1, pad: 0.3, vinyl: 0.2 })
-const DROP = scene({ break: 1, amen: 0.8, chop: 0.5, kick: 1, snare: 1, clap: 0.9, hat: 1, oh: 0.7, rim: 0.4, sub: 1, bass: 1, acid: 1, ghost: 1, stab: 1, pad: 0.4, solo: 1, siren: 0.6, vinyl: 0.3 })
-const BREAK = scene({ break: 0.55, amen: 0.3, hat: 0.3, rim: 0.7, acid: 0.45, ghost: 0.9, stab: 0.5, pad: 1, solo: 1, soloPart: 1, siren: 0.7, vinyl: 1 })
-const RETURN = scene({ break: 1, amen: 0.6, chop: 0.6, kick: 1, snare: 1, clap: 0.8, hat: 1, oh: 0.7, rim: 0.5, sub: 1, bass: 1, acid: 1, ghost: 0.8, stab: 0.8, pad: 0.4, solo: 0.85, vinyl: 0.4 })
-const DROP2A = scene({ break: 1, amen: 0.8, chop: 0.5, kick: 1, snare: 1, clap: 0.9, hat: 1, oh: 0.7, rim: 0.4, sub: 1, bass: 1, acid: 1, ghost: 1, stab: 1, pad: 0.4, solo: 1, soloPart: 4, siren: 0.6, vinyl: 0.3 })
-const DROP2B = scene({ mode: 2, break: 1, amen: 0.8, chop: 0.5, kick: 1, snare: 1, clap: 1, hat: 1.2, oh: 1, rim: 0.6, perc: 1, sub: 1, bass: 1, acid: 1, ghost: 1, stab: 1, pad: 0.4, solo: 1, soloPart: 2, siren: 0.6, vinyl: 0.3 })
-const OUTRO = scene({ break: 0.7, hat: 0.25, acid: 0.4, ghost: 0.5, stab: 0.4, pad: 0.8, solo: 0.3, siren: 0.2, vinyl: 1 })
-const DROP3A = scene({ break: 1, amen: 0.8, chop: 0.5, kick: 1, snare: 1, clap: 0.9, hat: 1, oh: 0.7, rim: 0.4, sub: 1, bass: 1, acid: 1, ghost: 1, stab: 1, pad: 0.4, solo: 1, soloPart: 3, siren: 0.6, vinyl: 0.3 })
-const DROP3B = scene({ mode: 2, break: 1, amen: 0.8, chop: 0.5, kick: 1, snare: 1, clap: 1, hat: 1.2, oh: 1, rim: 0.6, perc: 1, sub: 1, bass: 1, acid: 1, ghost: 1, stab: 1, pad: 0.4, solo: 1, soloPart: 3, siren: 0.6, vinyl: 0.3 })
-const OUTRO2 = scene({ break: 0.7, hat: 0.25, acid: 0.4, ghost: 0.5, stab: 0.4, pad: 0.8, solo: 0.3, siren: 0.2, vinyl: 1 })
-const OUTRO3 = scene({ hat: 0.25, acid: 0.2, ghost: 0.5, pad: 0.6, siren: 0.1, vinyl: 1 })
+const INTRO = scene({ hat: 0.25, acid: 0.2, ghost: 0.5, pad: 0.6, siren: 0.1, vinyl: 1  }, 0)
+const INTRO2 = scene({ kick: 1, snare: 1, clap: 0.7, hat: 1, oh: 0.6, sub: 0.6, bass: 0.4, acid: 0.4, ghost: 0.5, stab: 0.3, pad: 0.5, solo: 0.15, siren: 0.1, vinyl: 0.8  }, 8)
+const GROOVE = scene({ mode: 0, break: 1, kick: 1, snare: 1, clap: 0.7, hat: 1, oh: 0.6, sub: 1, bass: 1, acid: 0.9, ghost: 0.7, stab: 0.6, pad: 0.35, vinyl: 0.5  }, 16)
+const BUILD = scene({ mode: 2, break: 1, chop: 0.3, kick: 1, snare: 0.6, clap: 0.5, hat: 1, oh: 0.4, sub: 1, bass: 1, acid: 0.8, ghost: 0.5, stab: 0.4, pad: 0.5, siren: 0.5, riser: 1, vinyl: 0.4  }, 24)
+const STOP = scene({ stab: 1, pad: 0.3, vinyl: 0.2  }, 32)
+const DROP = scene({ break: 1, amen: 0.8, chop: 0.5, kick: 1, snare: 1, clap: 0.9, hat: 1, oh: 0.7, rim: 0.4, sub: 1, bass: 1, acid: 1, ghost: 1, stab: 1, pad: 0.4, solo: 1, siren: 0.6, vinyl: 0.3  }, 34)
+const BREAK = scene({ break: 0.55, amen: 0.3, hat: 0.3, rim: 0.7, acid: 0.45, ghost: 0.9, stab: 0.5, pad: 1, solo: 1, soloPart: 1, siren: 0.7, vinyl: 1  }, 50)
+const RETURN = scene({ break: 1, amen: 0.6, chop: 0.6, kick: 1, snare: 1, clap: 0.8, hat: 1, oh: 0.7, rim: 0.5, sub: 1, bass: 1, acid: 1, ghost: 0.8, stab: 0.8, pad: 0.4, solo: 0.85, vinyl: 0.4  }, 58)
+const DROP2A = scene({ break: 1, amen: 0.8, chop: 0.5, kick: 1, snare: 1, clap: 0.9, hat: 1, oh: 0.7, rim: 0.4, sub: 1, bass: 1, acid: 1, ghost: 1, stab: 1, pad: 0.4, solo: 1, soloPart: 4, siren: 0.6, vinyl: 0.3  }, 66)
+const DROP2B = scene({ mode: 2, break: 1, amen: 0.8, chop: 0.5, kick: 1, snare: 1, clap: 1, hat: 1.2, oh: 1, rim: 0.6, perc: 1, sub: 1, bass: 1, acid: 1, ghost: 1, stab: 1, pad: 0.4, solo: 1, soloPart: 2, siren: 0.6, vinyl: 0.3  }, 74)
+const OUTRO = scene({ break: 0.7, hat: 0.25, acid: 0.4, ghost: 0.5, stab: 0.4, pad: 0.8, solo: 0.3, siren: 0.2, vinyl: 1  }, 82)
+const DROP3A = scene({ break: 1, amen: 0.8, chop: 0.5, kick: 1, snare: 1, clap: 0.9, hat: 1, oh: 0.7, rim: 0.4, sub: 1, bass: 1, acid: 1, ghost: 1, stab: 1, pad: 0.4, solo: 1, soloPart: 3, siren: 0.6, vinyl: 0.3  }, 89)
+const DROP3B = scene({ mode: 2, break: 1, amen: 0.8, chop: 0.5, kick: 1, snare: 1, clap: 1, hat: 1.2, oh: 1, rim: 0.6, perc: 1, sub: 1, bass: 1, acid: 1, ghost: 1, stab: 1, pad: 0.4, solo: 1, soloPart: 3, siren: 0.6, vinyl: 0.3  }, 97)
+const OUTRO2 = scene({ break: 0.7, hat: 0.25, acid: 0.4, ghost: 0.5, stab: 0.4, pad: 0.8, solo: 0.3, siren: 0.2, vinyl: 1  }, 105)
+const OUTRO3 = scene({ hat: 0.25, acid: 0.2, ghost: 0.5, pad: 0.6, siren: 0.1, vinyl: 1  }, 119)
 
 $: arrange(
   [8, INTRO],
