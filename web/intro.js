@@ -167,6 +167,7 @@ const TRACK_GROUPS = {
         { path: "/tracks/_selected/02-bodhi.js" }, // same as /tracks/techno/17-halfstep-dub-v3.js
         { path: "/tracks/external/night-cartel-fsharp-minor-v4.js" },
         { path: "/tracks/techno/14-acid-jazz-v2.js" },
+        { path: "/tracks/dubstep/burial-dusk-134.js" },
       ],
     },
 
@@ -204,16 +205,18 @@ const TRACK_GROUPS = {
       ],
     },
     {
-      label: "DNB",
+      label: "DNB, Dubstep",
       tracks: [
         { path: "/tracks/_selected/00-jazzy-breaks.js" }, // same as /tracks/bigbeat/04-acid-breaks-v4.js
         { path: "/tracks/external/claude_music_files/atmos-dnb-165_2.js" },
+        { path: "/tracks/dubstep/dubstep_140-v2.js" },
       ],
     },
 
     {
       label: "Experimental Sketches",
       tracks: [
+        { path: "/tracks/synthesis/granular-trio.js" },
         { path: "/tracks/experimental/02-complex-bass-showcase.js" },
         { path: "/tracks/synthesis/01-fm-sine.js" },
         { path: "/tracks/techno/24-saw-partials-ramp.js" },
