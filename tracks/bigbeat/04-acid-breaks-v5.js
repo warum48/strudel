@@ -11,7 +11,7 @@
 //
 // v5: native arrange. The old TIMELINE/values/tlCurve/tlOr/gateOf layer is
 // gone; each section is a scene(values) with the same gains. AUTOMATION is
-// absolute, and keys.acid.vol is its own step lane (off/step supported).
+// relative to FORM sections; acid volume is baked into its scene again.
 const BPM = 125
 setcpm(BPM / 4) // one cycle = one 4/4 bar = 1920 ms
 
@@ -168,22 +168,23 @@ const { drums, low, keys, atmos, fx } = instruments
 
 
 const AUTOMATION = [
-  { path: 'keys.pad.cut', points: [[0, 0], [8, 1], [119, 1], [133, 0]] },
-  { path: 'drums.break.cut', points: [[0, 0.5], [8, 0.7], [16, 0.1], [24, 1], [31, 1.7], [32, 0.35], [34, 1.5], [50, 0.55], [58, 1.2], [66, 1.5], [74, 1.6], [82, 0.45], [89, 1.5], [97, 1.6], [105, 0.45], [119, 0], [133, 0.5]] },
-  { path: 'low.bass.cut', points: [[0, 0.85], [16, 1], [50, 0.7], [58, 1], [66, 1], [82, 0.8], [89, 1], [105, 0.8], [119, 0.85], [133, 0.85]] },
-  { path: 'keys.acid.cut', points: [[0, 0.6], [16, 0.9], [24, 1.1], [31, 1.8], [34, 2], [50, 0.6], [58, 1.4], [66, 2], [82, 0.5], [89, 2], [105, 0.4], [119, 0.6], [133, 0.6]] },
-  { path: 'keys.ghost.cut', points: [[0, 0.7], [16, 0.9], [31, 1.3], [34, 1.5], [50, 0.7], [58, 1.3], [66, 1.5], [82, 0.6], [89, 1.5], [105, 0.5], [119, 0.7], [133, 0.7]] },
-  { path: 'keys.stab.cut', points: [[0, 0.7], [16, 1], [31, 1.4], [34, 1.6], [50, 0.6], [58, 1.3], [66, 1.6], [82, 0.5], [89, 1.6], [105, 0.4], [119, 0.7], [133, 0.7]] },
-  { path: 'atmos.siren.vol', points: [[0, 0.5], [16, 0], [24, 0.8], [31, 1.4], [34, 0.6], [50, 1.2], [58, 0], [66, 0.6], [82, 0.2], [89, 0.6], [105, 0.2], [119, 0.5], [133, 0.5]] },
-  { path: 'keys.acid.vol', step: true, points: [[0, 0.2], [8, 0.4], [16, 0.9], [24, 0.8], [32, 0], [34, 1], [50, 0.45], [58, 1], [66, 1], [74, 1], [82, 0.4], [89, 1], [97, 1], [105, 0.4], [119, 0.2]] },
+  { path: 'keys.pad.cut', points: [['INTRO', 0, 0], ['INTRO2', 0, 1], ['OUTRO3', 0, 1], ['OUTRO3', 14, 0]] },
+  { path: 'drums.break.cut', points: [['INTRO', 0, 0.5], ['INTRO2', 0, 0.7], ['GROOVE', 0, 0.1], ['BUILD', 0, 1], ['BUILD', 7, 1.7], ['STOP', 0, 0.35], ['DROP', 0, 1.5], ['BREAK', 0, 0.55], ['RETURN', 0, 1.2], ['DROP2A', 0, 1.5], ['DROP2B', 0, 1.6], ['OUTRO', 0, 0.45], ['DROP3A', 0, 1.5], ['DROP3B', 0, 1.6], ['OUTRO2', 0, 0.45], ['OUTRO3', 0, 0], ['OUTRO3', 14, 0.5]] },
+  { path: 'low.bass.cut', points: [['INTRO', 0, 0.85], ['GROOVE', 0, 1], ['BREAK', 0, 0.7], ['RETURN', 0, 1], ['DROP2A', 0, 1], ['OUTRO', 0, 0.8], ['DROP3A', 0, 1], ['OUTRO2', 0, 0.8], ['OUTRO3', 0, 0.85], ['OUTRO3', 14, 0.85]] },
+  { path: 'keys.acid.cut', points: [['INTRO', 0, 0.6], ['GROOVE', 0, 0.9], ['BUILD', 0, 1.1], ['BUILD', 7, 1.8], ['DROP', 0, 2], ['BREAK', 0, 0.6], ['RETURN', 0, 1.4], ['DROP2A', 0, 2], ['OUTRO', 0, 0.5], ['DROP3A', 0, 2], ['OUTRO2', 0, 0.4], ['OUTRO3', 0, 0.6], ['OUTRO3', 14, 0.6]] },
+  { path: 'keys.ghost.cut', points: [['INTRO', 0, 0.7], ['GROOVE', 0, 0.9], ['BUILD', 7, 1.3], ['DROP', 0, 1.5], ['BREAK', 0, 0.7], ['RETURN', 0, 1.3], ['DROP2A', 0, 1.5], ['OUTRO', 0, 0.6], ['DROP3A', 0, 1.5], ['OUTRO2', 0, 0.5], ['OUTRO3', 0, 0.7], ['OUTRO3', 14, 0.7]] },
+  { path: 'keys.stab.cut', points: [['INTRO', 0, 0.7], ['GROOVE', 0, 1], ['BUILD', 7, 1.4], ['DROP', 0, 1.6], ['BREAK', 0, 0.6], ['RETURN', 0, 1.3], ['DROP2A', 0, 1.6], ['OUTRO', 0, 0.5], ['DROP3A', 0, 1.6], ['OUTRO2', 0, 0.4], ['OUTRO3', 0, 0.7], ['OUTRO3', 14, 0.7]] },
+  { path: 'atmos.siren.vol', points: [['INTRO', 0, 0.5], ['GROOVE', 0, 0], ['BUILD', 0, 0.8], ['BUILD', 7, 1.4], ['DROP', 0, 0.6], ['BREAK', 0, 1.2], ['RETURN', 0, 0], ['DROP2A', 0, 0.6], ['OUTRO', 0, 0.2], ['DROP3A', 0, 0.6], ['OUTRO2', 0, 0.2], ['OUTRO3', 0, 0.5], ['OUTRO3', 14, 0.5]] },
 ]
 
-const TL_TOTAL = 133
+const sectionStart = (name) => SECTION_START[name] ?? TL_TOTAL
 const autoDef = (path) => AUTOMATION.find((a) => a.path === path)
 const autoPoints = (path) => {
   const def = autoDef(path)
   if (!def || def.off === true) return []
-  return (def.points || []).map((p) => [Number(p[0]), Number(p[1])])
+  return (def.points || []).map((p) => p.length >= 3
+    ? [sectionStart(p[0]) + Number(p[1]), Number(p[2])]
+    : [Number(p[0]), Number(p[1])])
 }
 const autoCurve = (path) => {
   const def = autoDef(path)
@@ -488,7 +489,7 @@ const scene = (overrides, start) => {
     
     // Rhodes voice: sine/triangle body, octave tines, chorus + tremolo + delay.
 
-    rhodes(ACID.ctranspose(OCT), keys.acid.vol.mul(v.acid > 0 ? 1 : 0).mul(autoAt('keys.acid.vol')), keys.acid.cut, keys.acid.att, keys.acid.dec, 4)
+    rhodes(ACID.ctranspose(OCT), keys.acid.vol.mul(v.acid), keys.acid.cut, keys.acid.att, keys.acid.dec, 4)
       .room(verb.mul(0.9)).roomsize(fx.reverb.size)
       .pan(sine.slow(8).range(0.35, 0.65))
       .orbit(2),
@@ -550,36 +551,29 @@ const scene = (overrides, start) => {
   ).filter(audible)
 }
 
-const INTRO = scene({ hat: 0.25, acid: 0.2, ghost: 0.5, pad: 0.6, siren: 0.1, vinyl: 1  }, 0)
-const INTRO2 = scene({ kick: 1, snare: 1, clap: 0.7, hat: 1, oh: 0.6, sub: 0.6, bass: 0.4, acid: 0.4, ghost: 0.5, stab: 0.3, pad: 0.5, solo: 0.15, siren: 0.1, vinyl: 0.8  }, 8)
-const GROOVE = scene({ mode: 0, break: 1, kick: 1, snare: 1, clap: 0.7, hat: 1, oh: 0.6, sub: 1, bass: 1, acid: 0.9, ghost: 0.7, stab: 0.6, pad: 0.35, vinyl: 0.5  }, 16)
-const BUILD = scene({ mode: 2, break: 1, chop: 0.3, kick: 1, snare: 0.6, clap: 0.5, hat: 1, oh: 0.4, sub: 1, bass: 1, acid: 0.8, ghost: 0.5, stab: 0.4, pad: 0.5, siren: 0.5, riser: 1, vinyl: 0.4  }, 24)
-const STOP = scene({ stab: 1, pad: 0.3, vinyl: 0.2  }, 32)
-const DROP = scene({ break: 1, amen: 0.8, chop: 0.5, kick: 1, snare: 1, clap: 0.9, hat: 1, oh: 0.7, rim: 0.4, sub: 1, bass: 1, acid: 1, ghost: 1, stab: 1, pad: 0.4, solo: 1, siren: 0.6, vinyl: 0.3  }, 34)
-const BREAK = scene({ break: 0.55, amen: 0.3, hat: 0.3, rim: 0.7, acid: 0.45, ghost: 0.9, stab: 0.5, pad: 1, solo: 1, soloPart: 1, siren: 0.7, vinyl: 1  }, 50)
-const RETURN = scene({ break: 1, amen: 0.6, chop: 0.6, kick: 1, snare: 1, clap: 0.8, hat: 1, oh: 0.7, rim: 0.5, sub: 1, bass: 1, acid: 1, ghost: 0.8, stab: 0.8, pad: 0.4, solo: 0.85, vinyl: 0.4  }, 58)
-const DROP2A = scene({ break: 1, amen: 0.8, chop: 0.5, kick: 1, snare: 1, clap: 0.9, hat: 1, oh: 0.7, rim: 0.4, sub: 1, bass: 1, acid: 1, ghost: 1, stab: 1, pad: 0.4, solo: 1, soloPart: 4, siren: 0.6, vinyl: 0.3  }, 66)
-const DROP2B = scene({ mode: 2, break: 1, amen: 0.8, chop: 0.5, kick: 1, snare: 1, clap: 1, hat: 1.2, oh: 1, rim: 0.6, perc: 1, sub: 1, bass: 1, acid: 1, ghost: 1, stab: 1, pad: 0.4, solo: 1, soloPart: 2, siren: 0.6, vinyl: 0.3  }, 74)
-const OUTRO = scene({ break: 0.7, hat: 0.25, acid: 0.4, ghost: 0.5, stab: 0.4, pad: 0.8, solo: 0.3, siren: 0.2, vinyl: 1  }, 82)
-const DROP3A = scene({ break: 1, amen: 0.8, chop: 0.5, kick: 1, snare: 1, clap: 0.9, hat: 1, oh: 0.7, rim: 0.4, sub: 1, bass: 1, acid: 1, ghost: 1, stab: 1, pad: 0.4, solo: 1, soloPart: 3, siren: 0.6, vinyl: 0.3  }, 89)
-const DROP3B = scene({ mode: 2, break: 1, amen: 0.8, chop: 0.5, kick: 1, snare: 1, clap: 1, hat: 1.2, oh: 1, rim: 0.6, perc: 1, sub: 1, bass: 1, acid: 1, ghost: 1, stab: 1, pad: 0.4, solo: 1, soloPart: 3, siren: 0.6, vinyl: 0.3  }, 97)
-const OUTRO2 = scene({ break: 0.7, hat: 0.25, acid: 0.4, ghost: 0.5, stab: 0.4, pad: 0.8, solo: 0.3, siren: 0.2, vinyl: 1  }, 105)
-const OUTRO3 = scene({ hat: 0.25, acid: 0.2, ghost: 0.5, pad: 0.6, siren: 0.1, vinyl: 1  }, 119)
+const FORM = [
+  { name: 'INTRO', bars: 8, values: { hat: 0.25, acid: 0.2, ghost: 0.5, pad: 0.6, siren: 0.1, vinyl: 1 } },
+  { name: 'INTRO2', bars: 8, values: { kick: 1, snare: 1, clap: 0.7, hat: 1, oh: 0.6, sub: 0.6, bass: 0.4, acid: 0.4, ghost: 0.5, stab: 0.3, pad: 0.5, solo: 0.15, siren: 0.1, vinyl: 0.8 } },
+  { name: 'GROOVE', bars: 8, values: { mode: 0, break: 1, kick: 1, snare: 1, clap: 0.7, hat: 1, oh: 0.6, sub: 1, bass: 1, acid: 0.9, ghost: 0.7, stab: 0.6, pad: 0.35, vinyl: 0.5 } },
+  { name: 'BUILD', bars: 8, values: { mode: 2, break: 1, chop: 0.3, kick: 1, snare: 0.6, clap: 0.5, hat: 1, oh: 0.4, sub: 1, bass: 1, acid: 0.8, ghost: 0.5, stab: 0.4, pad: 0.5, siren: 0.5, riser: 1, vinyl: 0.4 } },
+  { name: 'STOP', bars: 2, values: { stab: 1, pad: 0.3, vinyl: 0.2 } },
+  { name: 'DROP', bars: 16, values: { break: 1, amen: 0.8, chop: 0.5, kick: 1, snare: 1, clap: 0.9, hat: 1, oh: 0.7, rim: 0.4, sub: 1, bass: 1, acid: 1, ghost: 1, stab: 1, pad: 0.4, solo: 1, siren: 0.6, vinyl: 0.3 } },
+  { name: 'BREAK', bars: 8, values: { break: 0.55, amen: 0.3, hat: 0.3, rim: 0.7, acid: 0.45, ghost: 0.9, stab: 0.5, pad: 1, solo: 1, soloPart: 1, siren: 0.7, vinyl: 1 } },
+  { name: 'RETURN', bars: 8, values: { break: 1, amen: 0.6, chop: 0.6, kick: 1, snare: 1, clap: 0.8, hat: 1, oh: 0.7, rim: 0.5, sub: 1, bass: 1, acid: 1, ghost: 0.8, stab: 0.8, pad: 0.4, solo: 0.85, vinyl: 0.4 } },
+  { name: 'DROP2A', bars: 8, values: { break: 1, amen: 0.8, chop: 0.5, kick: 1, snare: 1, clap: 0.9, hat: 1, oh: 0.7, rim: 0.4, sub: 1, bass: 1, acid: 1, ghost: 1, stab: 1, pad: 0.4, solo: 1, soloPart: 4, siren: 0.6, vinyl: 0.3 } },
+  { name: 'DROP2B', bars: 8, values: { mode: 2, break: 1, amen: 0.8, chop: 0.5, kick: 1, snare: 1, clap: 1, hat: 1.2, oh: 1, rim: 0.6, perc: 1, sub: 1, bass: 1, acid: 1, ghost: 1, stab: 1, pad: 0.4, solo: 1, soloPart: 2, siren: 0.6, vinyl: 0.3 } },
+  { name: 'OUTRO', bars: 7, values: { break: 0.7, hat: 0.25, acid: 0.4, ghost: 0.5, stab: 0.4, pad: 0.8, solo: 0.3, siren: 0.2, vinyl: 1 } },
+  { name: 'DROP3A', bars: 8, values: { break: 1, amen: 0.8, chop: 0.5, kick: 1, snare: 1, clap: 0.9, hat: 1, oh: 0.7, rim: 0.4, sub: 1, bass: 1, acid: 1, ghost: 1, stab: 1, pad: 0.4, solo: 1, soloPart: 3, siren: 0.6, vinyl: 0.3 } },
+  { name: 'DROP3B', bars: 8, values: { mode: 2, break: 1, amen: 0.8, chop: 0.5, kick: 1, snare: 1, clap: 1, hat: 1.2, oh: 1, rim: 0.6, perc: 1, sub: 1, bass: 1, acid: 1, ghost: 1, stab: 1, pad: 0.4, solo: 1, soloPart: 3, siren: 0.6, vinyl: 0.3 } },
+  { name: 'OUTRO2', bars: 14, values: { break: 0.7, hat: 0.25, acid: 0.4, ghost: 0.5, stab: 0.4, pad: 0.8, solo: 0.3, siren: 0.2, vinyl: 1 } },
+  { name: 'OUTRO3', bars: 14, values: { hat: 0.25, acid: 0.2, ghost: 0.5, pad: 0.6, siren: 0.1, vinyl: 1 } },
+]
 
-$: arrange(
-  [8, INTRO],
-  [8, INTRO2],
-  [8, GROOVE],
-  [8, BUILD],
-  [2, STOP],
-  [16, DROP],
-  [8, BREAK],
-  [8, RETURN],
-  [8, DROP2A],
-  [8, DROP2B],
-  [7, OUTRO],
-  [8, DROP3A],
-  [8, DROP3B],
-  [14, OUTRO2],
-  [14, OUTRO3],
-)
+const SECTION_START = {}
+let _at = 0
+for (const s of FORM) { SECTION_START[s.name] = _at; _at += s.bars }
+const TL_TOTAL = _at
+const SCENES = {}
+for (const s of FORM) SCENES[s.name] = scene(s.values, SECTION_START[s.name])
+
+$: arrange(...FORM.map((s) => [s.bars, SCENES[s.name]]))

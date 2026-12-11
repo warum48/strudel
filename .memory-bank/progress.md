@@ -346,6 +346,13 @@
   `scene` shadows `autoAt` as `autoCurve(path).early(start)`, so section-local
   cycle 0 reads the global curve (BREAK break.cut starts at 0.55 and opens to
   1.2 across the section; GROOVE 0.1→1). Next: A/B listen, then dubstep v2.
+- 2026-12-11: bigbeat v5 moved to a single `FORM` source: `{ name, bars,
+  values }` drives `SECTION_START`, `TL_TOTAL`, scenes and `arrange`. AUTOMATION
+  points are section-relative again and resolve from FORM; acid volume is baked
+  (`v.acid`), so the duplicate acid lane is gone. Panel got a FORM parser
+  (`parseArrangeTrack` reads FORM for `arrange(...FORM.map)`), so the timeline
+  still shows 15 sections; 7 automation lanes. Simulated GROOVE 8→16 keeps the
+  BREAK cutoff starting at 0.55 and opening to 1.2 at its new position.
 
 
 

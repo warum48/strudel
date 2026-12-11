@@ -14,10 +14,11 @@ breaking existing `TIMELINE` tracks. A migrated track must sound the same
 1. **`arrange` is the structure.** No full `TIMELINE` in migrated tracks.
    Keep only a small section metadata map if the panel needs names/bars for
    `AUTOMATION` anchors; no `values` table and no `tlCurve`/`tlOr` gating.
-2. **Section levels become automation or baked gains.** The acid volume that
-   moves 0.2→0.9 becomes its own `AUTOMATION` lane (per control path), not a
-   section-value row. Static section levels can also be baked into the section
-   patterns. Exact step changes need a step/hold interpolation mode (below).
+2. **Section levels become automation or baked gains.** Static section levels
+   are baked into the scene values. Acid volume is baked again (`v.acid`); the
+   former acid lane duplicated it and is gone. Cut/siren lanes stay automation.
+   A single `FORM` owns bars/names/values; `SECTION_START` and `TL_TOTAL` are
+   derived from it, so moving a section moves its automation too.
 3. **Lane on/off.** An `AUTOMATION` entry may carry `off: true`; `autoCurve` /
    `autoAt` return a neutral multiplier `1` for it. The panel lane header gets
    an on/off toggle that writes `off` into the `AUTOMATION` literal and
@@ -36,13 +37,15 @@ breaking existing `TIMELINE` tracks. A migrated track must sound the same
 - ✅ Track helpers in `bigbeat/04-acid-breaks-v5.js` and
   `dubstep/dubstep_140-v2.js` honor off → 1 and step → hold-until-next-point.
 - ✅ Pilot files created (next versions); originals untouched.
-- ✅ `bigbeat/04-acid-breaks-v5.js` structurally migrated: 15 explicit
-  `scene(values)` consts + one `$: arrange(...)`; no TIMELINE/tlCurve/tlOr/
-  gateOf; automation converted to absolute, acid volume is a step lane.
-  `verify`/`arc` 0, imported timeline parses 15 sections, 8 automation lanes.
-  Scenes use `SCENE_DEFAULTS` (all gains 0, mode 1, soloPart 0), so each section
-  lists only the instruments that actually sound; zero rows are gone.
-  582 lines vs 614 in v4.
+- ✅ `bigbeat/04-acid-breaks-v5.js` structurally migrated: one `FORM` source
+  (`name`, `bars`, `values`), `SECTION_START`/`TL_TOTAL` derived, one
+  `$: arrange(...FORM.map(...))`; no TIMELINE/tlCurve/tlOr/gateOf. Automation
+  points are section-relative and resolve from FORM; `scene` shifts the curve
+  with `.early(start)`. Acid volume is baked (`v.acid`), so no duplicate lane.
+  `verify`/`arc` 0; panel FORM parser shows 15 sections, 7 automation lanes.
+  Scenes use `SCENE_DEFAULTS`, so only sounding instruments are listed.
+  579 lines vs 614 in v4. Simulated GROOVE 8→16: BREAK cutoff still starts at
+  0.55 and opens to 1.2 at the new start.
 - ⬜ A/B listen of bigbeat v5 vs v4 (phase/effect tails).
 - ⬜ Structural rewrite of `dubstep_140-v2.js` (harder: nested `sec` content).
 6. **Migration is incremental.** Existing tracks stay on `TIMELINE` until

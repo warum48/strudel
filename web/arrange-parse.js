@@ -295,6 +295,49 @@ function sectionName(expr, index) {
   return `SEC ${index + 1}`;
 }
 
+
+// A FORM-driven arranged track keeps one source of truth:
+//   const FORM = [{ name, bars, values }, ...]
+//   $: arrange(...FORM.map((s) => [s.bars, SCENES[s.name]]))
+// The panel reads names/bars/values from FORM; no arrange pairs to parse.
+function parseForm(decls) {
+  const rhs = decls.get('FORM');
+  if (!rhs) return null;
+  const t = rhs.trim();
+  if (!t.startsWith('[')) return null;
+  const close = findMatching(t, 0, '[', ']');
+  if (close < 0) return null;
+  const out = [];
+  for (const item of splitTopLevel(t.slice(1, close))) {
+    const it = item.trim();
+    if (!it.startsWith('{')) continue;
+    const b = findMatching(it, 0, '{', '}');
+    if (b < 0) continue;
+    let name = null;
+    let bars = NaN;
+    const values = {};
+    for (const prop of splitTopLevel(it.slice(1, b))) {
+      let m = /^name\s*:\s*(['"`])([^'"`]*)\1/.exec(prop);
+      if (m) name = m[2];
+      m = /^bars\s*:\s*([\d\s.+\-*/()]+)/.exec(prop);
+      if (m) bars = evalNumeric(m[1]);
+      m = /^values\s*:\s*\{/.exec(prop);
+      if (m) {
+        const open = prop.indexOf('{');
+        const end = findMatching(prop, open, '{', '}');
+        if (end > 0) {
+          for (const kv of splitTopLevel(prop.slice(open + 1, end))) {
+            const vm = /^([A-Za-z_$][\w$]*)\s*:\s*([\d.]+)/.exec(kv);
+            if (vm) values[vm[1]] = Number(vm[2]);
+          }
+        }
+      }
+    }
+    if (name && Number.isFinite(bars) && bars > 0) out.push({ name, bars, values });
+  }
+  return out.length ? out : null;
+}
+
 export function parseArrangeTrack(src) {
   const code = maskComments(String(src || ''));
   const arrange = findArrange(code);
@@ -303,6 +346,35 @@ export function parseArrangeTrack(src) {
   const warnings = [];
   const sections = [];
   let at = 0;
+
+  const form = parseForm(decls);
+  if (form && /\bFORM\b/.test(arrange.inner)) {
+    const names = [];
+    const samples = new Map();
+    for (const item of form) {
+      for (const name of Object.keys(item.values)) {
+        if (samples.has(name)) continue;
+        names.push(name);
+        samples.set(name, null);
+      }
+    }
+    const timeline = [];
+    let pos = 0;
+    for (const item of form) {
+      const values = {};
+      for (const name of names) values[name] = (item.values[name] || 0) > 0 ? 1 : 0;
+      timeline.push({ at: pos, length: item.bars, name: item.name, values });
+      pos += item.bars;
+    }
+    return {
+      kind: 'arrange',
+      total: pos,
+      timeline,
+      instruments: names.map((name) => ({ name, sample: null })),
+      bpm: parseBpm(code),
+      warnings: [],
+    };
+  }
 
   for (const arg of splitTopLevel(arrange.inner)) {
     const pair = parsePair(arg);
