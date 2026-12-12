@@ -148,11 +148,17 @@ const UI = {
   voice: {
     switch: 'voice',
     labels: ['bia', 'saw', 'fm'],
+    target: 'lead.voice',
     common: ['vol', 'root', 'attack', 'decay', 'cut', 'res', 'room', 'delay'],
     params: {
       bia: ['morph', 'fold', 'harm', 'spread', 'noise', 'penv'],
       saw: ['partials', 'detune'],
       fm: ['fm', 'ratio'],
+    },
+    switches: {
+      bia: ['biaMode', 'biaRange'],
+      saw: [],
+      fm: [],
     },
   },
 }
@@ -170,7 +176,10 @@ const UI = {
   with all volumes/gates at 0.
 - `voice` filters TONE: only `common` plus the active voice's `params` are
   shown. The active voice is the `switch` slider value mapped through `labels`.
-  The author-time catalogue is `web/voices.js`; a ready example is
+  `switches` lists a voice's own switches; they are moved **inside** the
+  `target` instrument card in TONE (not the global switch bar), and an inactive
+  voice's switches stay hidden. `target` is the instrument path, e.g.
+  `lead.voice`. The author-time catalogue is `web/voices.js`; a ready example is
   `tracks/synthesis/voice-switch.js`.
 
 **Deprecated:** the comment markers `// @switches`, `// @scenes`, `// @mutes`,

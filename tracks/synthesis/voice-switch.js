@@ -34,20 +34,30 @@ const BIA_SRC = [
 const UI = {
   switches: {
     voice: ['bia', 'saw', 'fm'],
+    biaMode: ['skin', 'liquid', 'metal'],
+    biaRange: ['bass', 'alto', 'treble'],
   },
   voice: {
     switch: 'voice',
     labels: ['bia', 'saw', 'fm'],
+    target: 'lead.voice',
     common: ['vol', 'root', 'attack', 'decay', 'cut', 'res', 'room', 'delay'],
     params: {
       bia: ['morph', 'fold', 'harm', 'spread', 'noise', 'penv'],
       saw: ['partials', 'detune'],
       fm: ['fm', 'ratio'],
     },
+    switches: {
+      bia: ['biaMode', 'biaRange'],
+      saw: [],
+      fm: [],
+    },
   },
 }
 
 const voice = slider(0, 0, 2, 1)
+const biaMode = slider(0, 0, 2, 1)
+const biaRange = slider(1, 0, 2, 1)
 
 const instruments = {
   lead: {
@@ -82,8 +92,8 @@ const BIA_TRIM = 0.9
 const MEL = m('<[a1 c2 e2 g2 a2 g2 e2 c2] [a1 c2 e2 g2 a2 g2 e2 d2] [f1 a1 c2 e2 g2 e2 c2 a1] [g1 b1 d2 f2 a2 f2 d2 b1]>')
 const PICK = (i) => voice.fmap((x) => (x === i ? 1 : 0))
 
-$: note(MEL.add(v.root))
-  .worklet(BIA_SRC, v.attack, v.decay, v.morph, v.fold, v.harm, v.spread, v.noise, 0, v.penv)
+$: note(MEL.add(v.root).add(biaRange.sub(1).mul(24)))
+  .worklet(BIA_SRC, v.attack, v.decay, v.morph, v.fold, v.harm, v.spread, v.noise, biaMode, v.penv)
   .lpf(v.cut).lpq(v.res)
   .room(v.room).delay(v.delay)
   .gain(v.vol.mul(BIA_TRIM))

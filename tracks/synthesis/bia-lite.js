@@ -40,6 +40,10 @@ const UI = {
     mode: ['skin', 'liquid', 'metal'],
     range: ['bass', 'alto', 'treble'],
   },
+  voice: {
+    target: 'bia.voice',
+    switches: ['mode', 'range'],
+  },
 }
 
 // Top-level switches: shown as labelled buttons, not as TONE knobs.

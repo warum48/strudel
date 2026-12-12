@@ -961,6 +961,9 @@ let timelineSwitches = new Set(); // свитчи, которыми в SONG/HOLD
 // the voice selected by the voice switch. null = no manifest, show everything.
 let voiceFilter = null;
 let voiceSwitchName = null;
+let voiceTarget = null; // instrument path, e.g. `bia.voice`
+let allVoiceSwitches = new Set(); // every switch owned by a voice
+let activeVoiceSwitches = new Set(); // switches of the selected voice
 // PADS — momentary control. A top-level slider named in `// @pads a,b,c` is NOT
 // a switch: press/hold writes max (1), release writes min (0). The track gates a
 // one-bar fill layer by that slider, so holding loops the fill and releasing
@@ -1360,19 +1363,42 @@ function buildKnobs() {
     });
   }
   activityLanes = scanLanes(src, sites);
-  // UI.voice: show only the common block plus the params of the selected voice.
+  // UI.voice: show only the common block plus the params of the selected voice,
+  // and move that voice's internal switches into its TONE section.
   voiceFilter = null;
   voiceSwitchName = null;
-  if (ui?.voice && ui.voice.params && typeof ui.voice.params === 'object') {
+  voiceTarget = null;
+  allVoiceSwitches = new Set();
+  activeVoiceSwitches = new Set();
+  if (ui?.voice && typeof ui.voice === 'object') {
     const vui = ui.voice;
-    voiceSwitchName = vui.switch || 'voice';
-    const labels = Array.isArray(vui.labels) ? vui.labels.map(String) : Object.keys(vui.params);
-    const sw = knobs.find((k) => k.path.length === 0 && k.name === voiceSwitchName);
-    const idx = sw ? clamp(Math.round(Number(sw.value)), 0, labels.length - 1) : 0;
-    const active = labels[idx] || labels[0];
-    const common = Array.isArray(vui.common) ? vui.common : [];
-    const own = Array.isArray(vui.params[active]) ? vui.params[active] : [];
-    voiceFilter = new Set([...common, ...own].map(String));
+    voiceTarget = typeof vui.target === 'string' ? vui.target : null;
+    const swSource = vui.switches;
+    if (Array.isArray(swSource)) {
+      for (const n of swSource) {
+        allVoiceSwitches.add(String(n));
+        activeVoiceSwitches.add(String(n));
+      }
+    } else if (swSource && typeof swSource === 'object') {
+      for (const list of Object.values(swSource)) {
+        if (!Array.isArray(list)) continue;
+        for (const n of list) allVoiceSwitches.add(String(n));
+      }
+    }
+    if (vui.params && typeof vui.params === 'object') {
+      voiceSwitchName = vui.switch || 'voice';
+      const labels = Array.isArray(vui.labels) ? vui.labels.map(String) : Object.keys(vui.params);
+      const sw = knobs.find((k) => k.path.length === 0 && k.name === voiceSwitchName);
+      const idx = sw ? clamp(Math.round(Number(sw.value)), 0, labels.length - 1) : 0;
+      const active = labels[idx] || labels[0];
+      const common = Array.isArray(vui.common) ? vui.common : [];
+      const own = Array.isArray(vui.params[active]) ? vui.params[active] : [];
+      voiceFilter = new Set([...common, ...own].map(String));
+      if (swSource && !Array.isArray(swSource) && typeof swSource === 'object') {
+        const list = swSource[active];
+        if (Array.isArray(list)) for (const n of list) activeVoiceSwitches.add(String(n));
+      }
+    }
   }
   // Restore the HOLD snapshot bar before the timeline is drawn: it lives only
   // in the engine, so a fresh eval rebuilt this knob at the code default (0).
@@ -1392,6 +1418,7 @@ function render() {
   const globals = [];
   const switches = [];
   const pads = [];
+  const internalSwitches = new Map(); // instrument path → voice-owned switches
   const groups = new Map(); // group → Map(instrument → knobs[])
   for (const k of knobs) {
     if (k.path.length === 0) {
@@ -1399,6 +1426,15 @@ function render() {
       if (muteNames.has(k.name)) continue;
       else if (padNames.has(k.name)) pads.push(k);
       else if (isSwitch(k)) {
+        // Voice-owned switches live inside that voice's TONE section, not in
+        // the global switch bar. Inactive voices keep theirs hidden.
+        if (voiceTarget && allVoiceSwitches.has(k.name)) {
+          if (activeVoiceSwitches.has(k.name)) {
+            if (!internalSwitches.has(voiceTarget)) internalSwitches.set(voiceTarget, []);
+            internalSwitches.get(voiceTarget).push(k);
+          }
+          continue;
+        }
         // Свитч = группа только если реально есть из чего выбирать:
         // в UI/@switches объявлено ≥2 подписи. Один вариант — не свитч.
         const caps = switchCaps[k.name];
@@ -1424,7 +1460,7 @@ function render() {
   renderImported();
   renderMixer(groups);
   beginFlyoutRender();
-  renderTone(groups);
+  renderTone(groups, internalSwitches);
   endFlyoutRender();
 
   $('mixCount').textContent = timelineReadOnly && importedArrange
@@ -1473,6 +1509,43 @@ function renderModeSwitch(k, root) {
   btns.forEach((b, i) => b.classList.toggle('on', vals[i] === cur));
 }
 
+function buildSwitchBox(k) {
+  const box = document.createElement('span');
+  box.className = 'sw';
+  const cap = document.createElement('span');
+  cap.className = 'cap';
+  cap.textContent = k.name;
+  box.appendChild(cap);
+  const vals = [];
+  for (let v = k.min; v <= k.max + 1e-9; v += 1) vals.push(v);
+  const caps = switchCaps[k.name] || [];
+  const btns = [];
+  const btnsBox = document.createElement('span');
+  btnsBox.className = 'btns';
+  box.appendChild(btnsBox);
+  vals.forEach((v, i) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = (caps[i] || String(v)).toUpperCase();
+    b.title = caps[i] || `${k.name} ${v}`;
+    b.addEventListener('click', () => {
+      k.value = v;
+      setKnob(k, v);
+      if (k.name === transportName) {
+        if (v === transportMax()) setHoldBar(holdStartBar());
+        renderTimeline();
+      }
+      for (const other of btns) other.classList.toggle('on', other === b);
+      if (voiceSwitchName && k.name === voiceSwitchName) buildKnobs();
+    });
+    btns.push(b);
+    btnsBox.appendChild(b);
+  });
+  const cur = Math.round(k.value);
+  btns.forEach((b, i) => b.classList.toggle('on', vals[i] === cur));
+  return box;
+}
+
 function renderSwitches(list) {
   const root = $('switches');
   const modeRoot = $('playMode');
@@ -1484,40 +1557,7 @@ function renderSwitches(list) {
       renderModeSwitch(k, modeRoot);
       continue;
     }
-    const box = document.createElement('span');
-    box.className = 'sw';
-    const cap = document.createElement('span');
-    cap.className = 'cap';
-    cap.textContent = k.name;
-    box.appendChild(cap);
-    const vals = [];
-    for (let v = k.min; v <= k.max + 1e-9; v += 1) vals.push(v);
-    const caps = switchCaps[k.name] || [];
-    const btns = [];
-    const btnsBox = document.createElement('span');
-    btnsBox.className = 'btns';
-    box.appendChild(btnsBox);
-    vals.forEach((v, i) => {
-      const b = document.createElement('button');
-      b.type = 'button';
-      b.textContent = (caps[i] || String(v)).toUpperCase();
-      b.title = caps[i] || `${k.name} ${v}`;
-      b.addEventListener('click', () => {
-        k.value = v;
-        setKnob(k, v);
-        if (k.name === transportName) {
-          if (v === transportMax()) setHoldBar(holdStartBar());
-          renderTimeline();
-        }
-        for (const other of btns) other.classList.toggle('on', other === b);
-        if (voiceSwitchName && k.name === voiceSwitchName) buildKnobs();
-      });
-      btns.push(b);
-      btnsBox.appendChild(b);
-    });
-    const cur = Math.round(k.value);
-    btns.forEach((b, i) => b.classList.toggle('on', vals[i] === cur));
-    root.appendChild(box);
+    root.appendChild(buildSwitchBox(k));
   }
   if (modeGroup) modeGroup.style.display = modeRoot && modeRoot.childElementCount ? '' : 'none';
   root.hidden = root.childElementCount === 0;
@@ -2841,7 +2881,7 @@ function overlayLanes(lane) {
     .map((other) => ({ label: other.label, color: '#7fb0ff' }));
 }
 
-function renderTone(groups) {
+function renderTone(groups, internalSwitches = new Map()) {
   const root = $('tonelist');
   for (const viz of grainVizInstances) viz.destroy();
   grainVizInstances = [];
@@ -2884,6 +2924,13 @@ function renderTone(groups) {
       isLabel.textContent = label;
       is.appendChild(isLabel);
       id.appendChild(is);
+      const inner = internalSwitches.get(key);
+      if (inner?.length) {
+        const box = document.createElement('div');
+        box.className = 'voice-switches';
+        for (const k of inner) box.appendChild(buildSwitchBox(k));
+        id.appendChild(box);
+      }
       const lane = useGrain ? grainLane(g, inst, own) : null;
       if (lane) {
         const label = lane.label || null;
