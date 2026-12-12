@@ -219,13 +219,13 @@ const TRACK_GROUPS = {
     {
       label: "Experimental Synth",
       tracks: [
-        { path: "/tracks/synthesis/bia-lite.js" },
-        { path: "/tracks/synthesis/voice-switch.js" },
-        { path: "/tracks/synthesis/granular-trio.js" },
+        { path: "/tracks/synthesis/bia-lite-animated.js" },
+        //{ path: "/tracks/synthesis/voice-switch.js" },
+        { path: "/tracks/synthesis/granular-trio-animated.js" },
         { path: "/tracks/experimental/02-complex-bass-showcase.js" },
         { path: "/tracks/synthesis/01-fm-sine.js" },
         { path: "/tracks/techno/24-saw-partials-ramp.js" },
-        { path: "/tracks/hip-hop/04-black-ice-v4.js" },
+        //{ path: "/tracks/hip-hop/04-black-ice-v4.js" },
       ],
     },
   ],
