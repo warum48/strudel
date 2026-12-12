@@ -957,6 +957,10 @@ function scanSwitchCaps(src) {
 }
 let switchCaps = {};
 let timelineSwitches = new Set(); // свитчи, которыми в SONG/HOLD ведёт TIMELINE
+// VOICES — `UI.voice` hides every TONE param that is neither common nor part of
+// the voice selected by the voice switch. null = no manifest, show everything.
+let voiceFilter = null;
+let voiceSwitchName = null;
 // PADS — momentary control. A top-level slider named in `// @pads a,b,c` is NOT
 // a switch: press/hold writes max (1), release writes min (0). The track gates a
 // one-bar fill layer by that slider, so holding loops the fill and releasing
@@ -1356,6 +1360,20 @@ function buildKnobs() {
     });
   }
   activityLanes = scanLanes(src, sites);
+  // UI.voice: show only the common block plus the params of the selected voice.
+  voiceFilter = null;
+  voiceSwitchName = null;
+  if (ui?.voice && ui.voice.params && typeof ui.voice.params === 'object') {
+    const vui = ui.voice;
+    voiceSwitchName = vui.switch || 'voice';
+    const labels = Array.isArray(vui.labels) ? vui.labels.map(String) : Object.keys(vui.params);
+    const sw = knobs.find((k) => k.path.length === 0 && k.name === voiceSwitchName);
+    const idx = sw ? clamp(Math.round(Number(sw.value)), 0, labels.length - 1) : 0;
+    const active = labels[idx] || labels[0];
+    const common = Array.isArray(vui.common) ? vui.common : [];
+    const own = Array.isArray(vui.params[active]) ? vui.params[active] : [];
+    voiceFilter = new Set([...common, ...own].map(String));
+  }
   // Restore the HOLD snapshot bar before the timeline is drawn: it lives only
   // in the engine, so a fresh eval rebuilt this knob at the code default (0).
   // Without this the held block would flash back to the first section.
@@ -1492,6 +1510,7 @@ function renderSwitches(list) {
           renderTimeline();
         }
         for (const other of btns) other.classList.toggle('on', other === b);
+        if (voiceSwitchName && k.name === voiceSwitchName) buildKnobs();
       });
       btns.push(b);
       btnsBox.appendChild(b);
@@ -2847,7 +2866,8 @@ function renderTone(groups) {
     gbody.className = 'body';
 
     for (const [inst, params] of insts) {
-      const own = params.filter((p) => p.path[2] !== 'vol');
+      let own = params.filter((p) => p.path[2] !== 'vol');
+      if (voiceFilter) own = own.filter((p) => voiceFilter.has(p.name));
       if (!own.length) continue;
       const key = `${g}.${inst}`;
       const pref = getFlyoutPrefs(key);

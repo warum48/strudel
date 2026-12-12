@@ -145,6 +145,16 @@ const UI = {
   pads: ['padRoll', 'padCut'],
   mutes: ['muteDrums', 'muteBass'],
   defaultMutes: true,
+  voice: {
+    switch: 'voice',
+    labels: ['bia', 'saw', 'fm'],
+    common: ['vol', 'root', 'attack', 'decay', 'cut', 'res', 'room', 'delay'],
+    params: {
+      bia: ['morph', 'fold', 'harm', 'spread', 'noise', 'penv'],
+      saw: ['partials', 'detune'],
+      fm: ['fm', 'ratio'],
+    },
+  },
 }
 ```
 
@@ -158,6 +168,10 @@ const UI = {
 - `pads` are momentary top-level sliders; `mutes` are top-level 0/1 sliders
   linked from the instrument tree via `mute: '…'`; `defaultMutes: true` starts
   with all volumes/gates at 0.
+- `voice` filters TONE: only `common` plus the active voice's `params` are
+  shown. The active voice is the `switch` slider value mapped through `labels`.
+  The author-time catalogue is `web/voices.js`; a ready example is
+  `tracks/synthesis/voice-switch.js`.
 
 **Deprecated:** the comment markers `// @switches`, `// @scenes`, `// @mutes`,
 `// @pads`, `// @defaultMutes` are legacy fallbacks for old tracks. Do not use

@@ -217,6 +217,7 @@ const TRACK_GROUPS = {
       label: "Experimental Sketches",
       tracks: [
         { path: "/tracks/synthesis/bia-lite.js" },
+        { path: "/tracks/synthesis/voice-switch.js" },
         { path: "/tracks/synthesis/granular-trio.js" },
         { path: "/tracks/experimental/02-complex-bass-showcase.js" },
         { path: "/tracks/synthesis/01-fm-sine.js" },
