@@ -19,6 +19,43 @@ export const COMMON_CONTROLS = {
   delay: [0, 1, 0.01, 0.1],
 };
 
+// Plaits' three per-model macros (the fourth panel knob is the model switch).
+export const PLAITS_MACROS = {
+  harmonics: [0, 1, 0.01, 0.5],
+  timbre: [0, 1, 0.01, 0.5],
+  morph: [0, 1, 0.01, 0.5],
+};
+
+// The 24 Plaits models in hardware order (voice.cc registration order).
+// `tier`: inspired = native/Kabel approximation, port = faithful DSP.
+// `status`: planned | inspired | ported.
+export const PLAITS_MODELS = [
+  { n: 0, id: 'va_vcf', name: 'Virtual Analog VCF', group: 'new', tier: 'port', status: 'planned' },
+  { n: 1, id: 'phase_distortion', name: 'Phase Distortion', group: 'new', tier: 'port', status: 'planned' },
+  { n: 2, id: 'six_op_a', name: 'Six-Op FM A', group: 'new', tier: 'port', status: 'planned' },
+  { n: 3, id: 'six_op_b', name: 'Six-Op FM B', group: 'new', tier: 'port', status: 'planned' },
+  { n: 4, id: 'six_op_c', name: 'Six-Op FM C', group: 'new', tier: 'port', status: 'planned' },
+  { n: 5, id: 'wave_terrain', name: 'Wave Terrain', group: 'new', tier: 'port', status: 'planned' },
+  { n: 6, id: 'string_machine', name: 'String Machine', group: 'new', tier: 'port', status: 'planned' },
+  { n: 7, id: 'chiptune', name: 'Chiptune', group: 'new', tier: 'port', status: 'planned' },
+  { n: 8, id: 'va', name: 'Virtual Analog', group: 'green', tier: 'inspired', status: 'inspired' },
+  { n: 9, id: 'waveshaping', name: 'Waveshaping', group: 'green', tier: 'inspired', status: 'planned' },
+  { n: 10, id: 'fm', name: 'FM', group: 'green', tier: 'inspired', status: 'inspired' },
+  { n: 11, id: 'grain', name: 'Grain', group: 'green', tier: 'port', status: 'planned' },
+  { n: 12, id: 'additive', name: 'Additive', group: 'green', tier: 'inspired', status: 'inspired' },
+  { n: 13, id: 'wavetable', name: 'Wavetable', group: 'green', tier: 'port', status: 'planned' },
+  { n: 14, id: 'chord', name: 'Chord', group: 'green', tier: 'inspired', status: 'inspired' },
+  { n: 15, id: 'speech', name: 'Speech', group: 'green', tier: 'port', status: 'planned' },
+  { n: 16, id: 'swarm', name: 'Swarm', group: 'red', tier: 'inspired', status: 'inspired' },
+  { n: 17, id: 'noise', name: 'Noise', group: 'red', tier: 'inspired', status: 'inspired' },
+  { n: 18, id: 'particle', name: 'Particle', group: 'red', tier: 'port', status: 'planned' },
+  { n: 19, id: 'string', name: 'String', group: 'red', tier: 'port', status: 'planned' },
+  { n: 20, id: 'modal', name: 'Modal', group: 'red', tier: 'port', status: 'planned' },
+  { n: 21, id: 'bass_drum', name: 'Bass Drum', group: 'red', tier: 'inspired', status: 'inspired' },
+  { n: 22, id: 'snare', name: 'Snare Drum', group: 'red', tier: 'inspired', status: 'inspired' },
+  { n: 23, id: 'hi_hat', name: 'Hi-Hat', group: 'red', tier: 'inspired', status: 'inspired' },
+];
+
 export const VOICES = {
   bia: {
     id: 'bia',
@@ -62,6 +99,116 @@ export const VOICES = {
       ratio: [0.5, 8, 0.1, 2],
     },
     code: (p = 'v') => `s('sine').fmi(${p}.fm).fmh(${p}.ratio)`,
+  },
+
+  // ── Plaits-inspired batch (native approximations; see docs/PLAITS.md) ──
+  plaits_va: {
+    id: 'plaits_va',
+    name: 'Plaits · Virtual Analog',
+    kind: 'native',
+    tier: 'inspired',
+    trim: 0.7,
+    params: ['harmonics', 'timbre', 'morph'],
+    controls: PLAITS_MACROS,
+    code: (p = 'v') =>
+      `s('sawtooth').unison(2).detune(${p}.harmonics.mul(0.4))`,
+  },
+
+  plaits_fm: {
+    id: 'plaits_fm',
+    name: 'Plaits · FM',
+    kind: 'native',
+    tier: 'inspired',
+    trim: 0.6,
+    params: ['harmonics', 'timbre', 'morph'],
+    controls: PLAITS_MACROS,
+    code: (p = 'v') =>
+      `s('sine').fmi(${p}.harmonics.mul(14).add(0.5)).fmh(${p}.morph.mul(5).add(1))`,
+  },
+
+  plaits_additive: {
+    id: 'plaits_additive',
+    name: 'Plaits · Additive',
+    kind: 'native',
+    tier: 'inspired',
+    trim: 0.5,
+    params: ['harmonics', 'timbre', 'morph'],
+    controls: PLAITS_MACROS,
+    code: (p = 'v') =>
+      `s('sawtooth').partials(randL(${p}.harmonics.mul(28).add(4)))`,
+  },
+
+  plaits_noise: {
+    id: 'plaits_noise',
+    name: 'Plaits · Noise',
+    kind: 'native',
+    tier: 'inspired',
+    trim: 0.5,
+    params: ['harmonics', 'timbre', 'morph'],
+    controls: PLAITS_MACROS,
+    code: (p = 'v') =>
+      `s('white').hpf(${p}.timbre.mul(4000).add(50)).lpf(${p}.morph.mul(6000).add(400))`,
+  },
+
+  plaits_chord: {
+    id: 'plaits_chord',
+    name: 'Plaits · Chord',
+    kind: 'native',
+    tier: 'inspired',
+    trim: 0.5,
+    params: ['harmonics', 'timbre', 'morph'],
+    controls: PLAITS_MACROS,
+    // The chord notes themselves live in the lane (e.g. `.add(m('0,4,7'))`).
+    code: (p = 'v') =>
+      `s('sawtooth').unison(2).detune(${p}.timbre.mul(0.3))`,
+  },
+
+  plaits_swarm: {
+    id: 'plaits_swarm',
+    name: 'Plaits · Swarm',
+    kind: 'native',
+    tier: 'inspired',
+    trim: 0.35,
+    params: ['harmonics', 'timbre', 'morph'],
+    controls: PLAITS_MACROS,
+    code: (p = 'v') =>
+      `s('sawtooth').unison(7).detune(${p}.harmonics.mul(0.5))`,
+  },
+
+  plaits_kick: {
+    id: 'plaits_kick',
+    name: 'Plaits · Bass Drum',
+    kind: 'native',
+    tier: 'inspired',
+    trim: 0.9,
+    params: ['harmonics', 'timbre', 'morph'],
+    controls: PLAITS_MACROS,
+    code: (p = 'v') =>
+      `s('sine').penv(${p}.harmonics.mul(36).add(6)).pdec(0.04).shape(${p}.timbre.mul(0.25))`,
+  },
+
+  plaits_snare: {
+    id: 'plaits_snare',
+    name: 'Plaits · Snare',
+    kind: 'native',
+    tier: 'inspired',
+    trim: 0.55,
+    params: ['harmonics', 'timbre', 'morph'],
+    controls: PLAITS_MACROS,
+    code: (p = 'v') =>
+      `s('white').hpf(${p}.harmonics.mul(2000).add(400)).lpf(${p}.morph.mul(6000).add(1200))`,
+  },
+
+  plaits_hat: {
+    id: 'plaits_hat',
+    name: 'Plaits · Hi-Hat',
+    kind: 'native',
+    tier: 'inspired',
+    trim: 0.35,
+    params: ['harmonics', 'timbre', 'morph'],
+    controls: PLAITS_MACROS,
+    code: (p = 'v') =>
+      `s('white').hpf(${p}.timbre.mul(6000).add(3000))`,
   },
 };
 

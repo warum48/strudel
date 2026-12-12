@@ -1,0 +1,132 @@
+# Plaits (Mutable Instruments) — long-running import plan
+
+Status: **scaffold + 9 inspired models (VA, FM, Additive, Noise, Chord, Swarm, Kick, Snare, Hat).** Source: `pichenettes/eurorack`,
+`plaits/dsp/engine/*`, MIT (STM32F projects). Keep the copyright notice in any
+ported DSP.
+
+## 1. Goal
+
+Bring Plaits' synthesis models into the panel as switchable voices, **one model
+at a time**, with the same macros:
+
+- `harmonics` (0..1)
+- `timbre` (0..1)
+- `morph` (0..1)
+- common: `vol`, `root`, `attack`, `decay`, `cut`, `res`, `room`, `delay`
+
+Two fidelity tiers:
+
+1. **Inspired** — native Strudel / Kabel approximation, self-contained, works in
+   stock strudel.cc. Fast, useful, not bit-exact.
+2. **Ported** — a faithful Kabel/WASM implementation of the C++ DSP. Slower, one
+   model at a time.
+
+Never call an inspired model a clone; the plan tracks the tier.
+
+## 2. Source map
+
+- Engines: `plaits/dsp/engine/*.cc`
+- Oscillators: `plaits/dsp/oscillator/*.h`
+- Voice macros/envelopes: `plaits/dsp/voice.cc`, `engine/engine.h`
+- Model order: `plaits/dsp/voice.cc` (`engines_.RegisterInstance`)
+- License: MIT (see the header of every `.cc`; README: STM32F = MIT)
+
+Reference clone used for research: `/tmp/eurorack` (not committed).
+
+## 3. Models (24)
+
+| # | Model | Engine | Tier | Status |
+|---|---|---|---|---|
+| 0 | Virtual Analog VCF | `virtual_analog_vcf_engine` | port | planned |
+| 1 | Phase Distortion | `phase_distortion_engine` | port | planned |
+| 2 | Six-Op FM A | `six_op_engine` | port | planned |
+| 3 | Six-Op FM B | `six_op_engine` | port | planned |
+| 4 | Six-Op FM C | `six_op_engine` | port | planned |
+| 5 | Wave Terrain | `wave_terrain_engine` | port | planned |
+| 6 | String Machine | `string_machine_engine` | port | planned |
+| 7 | Chiptune | `chiptune_engine` | port | planned |
+| 8 | Virtual Analog | `virtual_analog_engine` | inspired | **done** |
+| 9 | Waveshaping | `waveshaping_engine` | inspired | planned |
+| 10 | FM | `fm_engine` | inspired | **done** |
+| 11 | Grain | `grain_engine` | port | planned |
+| 12 | Additive | `additive_engine` | inspired | **done** |
+| 13 | Wavetable | `wavetable_engine` | port | planned |
+| 14 | Chord | `chord_engine` | inspired | planned |
+| 15 | Speech | `speech_engine` | port | planned |
+| 16 | Swarm | `swarm_engine` | inspired | planned |
+| 17 | Noise | `noise_engine` | inspired | **done** |
+| 18 | Particle | `particle_engine` | port | planned |
+| 19 | String | `string_engine` | port | planned |
+| 20 | Modal | `modal_engine` | port | planned |
+| 21 | Bass Drum | `bass_drum_engine` | inspired | **done** |
+| 22 | Snare Drum | `snare_drum_engine` | inspired | **done** |
+| 23 | Hi-Hat | `hi_hat_engine` | inspired | **done** |
+
+## 4. Architecture
+
+- `web/voices.js` gets `PLAITS_MODELS` (id, name, number, colour, params,
+  status) plus one `plaits_*` voice entry per implemented model.
+- `tracks/synthesis/plaits-lab.js` is the working switchboard: one instrument
+  `plaits.voice`, a top-level `model` switch, one masked lane per implemented
+  model. The panel's `UI.voice` hides irrelevant model params if any.
+- Each lane uses the same common melody/rhythm; model-specific lanes use
+  `HARMONICS`, `TIMBRE`, `MORPH` macros.
+- Export stays self-contained; inspired lanes use native controls, ported lanes
+  embed Kabel (or a WASM loader) directly in the track.
+
+### Macro mapping convention
+
+| Macro | Inspired use |
+|---|---|
+| `harmonics` | partial count / detune / sub level |
+| `timbre` | brightness / FM index / pulse width |
+| `morph` | waveform crossfade / model character |
+
+## 5. Workflow (one model at a time)
+
+1. Read the engine `.cc` + its oscillator headers; note the actual mapping of
+   `harmonics/timbre/morph`.
+2. Add a lane to `plaits-lab.js` + label to `UI.switches.model` + `UI.voice`
+   lists.
+3. Add/update the `PLAITS_MODELS` and `plaits_*` entry in `web/voices.js`.
+4. `npm run verify -- tracks/synthesis/plaits-lab.js` and `node --check`.
+5. Browser check: model switch, macros, sound, no eval error.
+6. `npm run cpu` if the lane is heavy; note the result here.
+7. Update the status table (inspired/ported/planned).
+
+## 6. Porting notes
+
+- **Native-friendly first:** VA, FM, Additive, Noise, Chord, Swarm.
+- **Kabel next:** Bass/Snare/Hi-Hat (envelopes + noise), Modal/String
+  (resonators), Waveshaping (fold), Grain/Particle (buffers).
+- **WASM last:** Six-Op FM, Wave Terrain, Wavetable, Speech — the C++ DSP is
+  compact but the STM32/stmlib dependencies must be stubbed. Keep the original
+  MIT notice.
+- **CPU:** a model lane must not exceed the existing budget; use one worklet or
+  one native `s()` layer per event, never a stack of 24 sines per hit unless it
+  is a pad.
+
+## 7. Checklist
+
+- [x] Plan + source map + license note
+- [x] `PLAITS_MODELS` catalogue in `web/voices.js`
+- [x] `plaits-lab.js` scaffold (VA, FM, Additive, Noise)
+- [x] Additive: `s('sawtooth').partials/randL` inspired lane
+- [x] FM: `s('sine').fmi/.fmh` inspired lane
+- [x] Noise: filtered `white`/`pink` inspired lane
+- [x] VA: `supersaw` + sub/pulse inspired lane
+- [x] Chord (inspired)
+- [x] Swarm (inspired)
+- [x] Bass Drum, Snare, Hi-Hat (inspired)
+- [ ] Kabel ports: Bass Drum first
+- [ ] Wavetable/Speech/Six-Op/Wave Terrain (WASM investigation)
+- [ ] A/B notes and CPU table per model
+- [x] Add `plaits-lab` to the intro after the first stable batch
+
+## 8. Open decisions
+
+- Exact place for the original MIT notice in the generated track.
+- Whether ported models ship as Kabel source strings (preferred for
+  self-containment) or as a WASM asset with a loader.
+- How much of the Plaits output/aux pair to expose: one lane per output or a
+  `pan`/`aux` macro.
