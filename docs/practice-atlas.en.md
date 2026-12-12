@@ -259,7 +259,7 @@ $: s('sampho').slice(4, m('0 1 2 3')).gain(0.3)
 $: note(m('c4 db4 eb4 f4 gb4 ab4 bb4')).s('sine').lpf(2000).gain(0.1)
 ```
 **Practice:** heterophony + colotomy, not chord harmony; 8-bar phrase, drone
-latched 8 bars, scenes change rhythm only, `// @mutes` for instruments.
+latched 8 bars, scenes change rhythm only, `UI.mutes` for instruments.
 `s('sampho')` needs the declared Khmer sample map from `tracks/khmer/02-skors.js`.
 `docs/khmer/README.en.md`.
 

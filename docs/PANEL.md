@@ -24,10 +24,11 @@ always `STRUDEL EXTENSION`.
   `localStorage`), laid out in wrapping rows with the parameter name below and
   the value inside; instrument sections are expanded by default and collapse on
   a click on the instrument name, groups stay collapsible;
-- every instrument TONE parameter has a **MOD** button: an LFO preview
-  (`from` / `to` / `cycle` / shape) that can be baked into the track as native
-  Strudel signal patterns for stock strudel.cc; see
-  [`docs/MODULATION.md`](MODULATION.md);
+- every instrument TONE slider has a small **A** (automation) square on the same
+  line: an LFO preview (`from` / `to` / `cycle` / shape) that can be baked into
+  the track as native Strudel signal patterns, or saved as a panel-only “Save
+  anim” block that keeps the slider moving in this UI; numeric readouts round to
+  two decimals. See [`docs/MODULATION.md`](MODULATION.md);
 - sample-slicing instruments get a compact canvas in TONE (`web/grain-viz.js`):
   waveform, `begin…end` window, slice grid, live grain heads, a short trail,
   coarse scan cursor and a grain-rain density strip, read from the actual
@@ -137,6 +138,13 @@ const UI = {
     mode: ['jazz', 'break', 'half', 'roll'],
     harmony: ['quartal', 'ninth'],
   },
+  scenes: {
+    intro: { 'drums.kick.vol': 0, mode: 1 },
+    theme: { 'drums.kick.vol': 0.6, mode: 2 },
+  },
+  pads: ['padRoll', 'padCut'],
+  mutes: ['muteDrums', 'muteBass'],
+  defaultMutes: true,
 }
 ```
 
@@ -145,11 +153,16 @@ const UI = {
 - `holdBar` is the bar used as the HOLD snapshot.
 - `switches` lists slider names and their variants. A switch is drawn only if
   it has two or more variants.
+- `scenes` are Intro/Theme presets keyed by tree path (`drums.kick.vol`) or
+  global knob name (`mode`).
+- `pads` are momentary top-level sliders; `mutes` are top-level 0/1 sliders
+  linked from the instrument tree via `mute: '…'`; `defaultMutes: true` starts
+  with all volumes/gates at 0.
 
-The legacy comment markers (`// @switches`, `// @scenes`, `// @mutes`,
-`// @pads`, `// @timeline`) are still parsed as a fallback. New tracks should
-use `UI` plus native `arrange` / `const AUTOMATION`; `TIMELINE` is legacy
-(see below).
+**Deprecated:** the comment markers `// @switches`, `// @scenes`, `// @mutes`,
+`// @pads`, `// @defaultMutes` are legacy fallbacks for old tracks. Do not use
+them in new tracks; use `UI` plus native `arrange` / `const AUTOMATION`.
+`// @timeline` is legacy too (`TIMELINE` is soft-deprecated).
 
 ### Timeline and automation
 
@@ -341,13 +354,18 @@ lengths stay aligned to the same ruler (missing bars are disabled).
 
 ### Scenes, mutes, pads
 
-- `// @scenes {"intro":{…},"theme":{…}}` — Intro/Theme presets. Export/Import
-  moves `{ track, values, scenes }` as JSON. Without `@scenes`, the buttons are
-  disabled.
-- `// @mutes muteSkor,muteSampho,muteChhing` — a row of 0/1 mute buttons.
+Declare them in the `UI` manifest (see above):
+
+- `UI.scenes` — Intro/Theme presets. Export/Import moves
+  `{ track, values, scenes }` as JSON. Without scenes, the buttons are disabled.
+- `UI.mutes` — top-level 0/1 mute sliders (the legacy `// @mutes` row).
 - Instrument `mute: 'muteSkor'` links a channel to a mute group; G buttons are
   colored by group. If every mute is linked, the top `@mutes` row is hidden.
-- `// @pads pad1,pad2` — momentary pads, keys 1–9.
+- `UI.pads` — momentary pads, keys 1–9.
+- `UI.defaultMutes: true` — start with all volumes/gates at 0.
+
+The old `// @scenes`, `// @mutes`, `// @pads`, `// @defaultMutes` comments are
+deprecated; they are still read for old tracks only.
 
 ### Player (dev only)
 

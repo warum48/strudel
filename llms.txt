@@ -72,7 +72,7 @@ menu), `#menuBtn` (mobile track dropdown), `#wavRun`, `#savedSave`, `#shareMake`
 
 ## Track shape
 
-`setcpm(BPM/4)` → optional `samples({...})` → `const UI` (transport/switches) →
+`setcpm(BPM/4)` → optional `samples({...})` → `const UI` (transport/switches/scenes/pads/mutes) →
 `const instruments` (mixer tree of `slider(...)`) → `const TIMELINE` →
 `const AUTOMATION` → helper functions (`tlCurve`, `tlOr`, `gateOf`, `autoCurve`,
 `autoAt`) → `$:` lanes. `TIMELINE` sections use `{ bars, name, values }`

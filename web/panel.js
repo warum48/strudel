@@ -962,7 +962,8 @@ let timelineSwitches = new Set(); // свитчи, которыми в SONG/HOLD
 // one-bar fill layer by that slider, so holding loops the fill and releasing
 // stops it — no timers, no bar quantization, the code stays the only state.
 // Keys 1..n mirror the buttons and are ignored while typing in the editor.
-function scanPadNames(src) {
+function scanPadNames(src, ui) {
+  if (Array.isArray(ui?.pads)) return new Set(ui.pads.map(String).filter(Boolean));
   const line = /^[ \t]*\/\/[ \t]*@pads[ \t]+(.+)$/m.exec(src);
   if (!line) return new Set();
   return new Set(line[1].trim().split(/[\s,]+/).filter(Boolean));
@@ -975,7 +976,8 @@ const heldKeys = new Set();
 // They are not drawn as a row anymore: the panel keeps them out of
 // Switches/Globals, and every instrument linked via `mute: '...'` gets a G
 // button in the mixer that flips the shared slider.
-function scanMuteNames(src) {
+function scanMuteNames(src, ui) {
+  if (Array.isArray(ui?.mutes)) return new Set(ui.mutes.map(String).filter(Boolean));
   const line = /^[ \t]*\/\/[ \t]*@mutes[ \t]+(.+)$/m.exec(src);
   if (!line) return new Set();
   return new Set(line[1].trim().split(/[\s,]+/).filter(Boolean));
@@ -1004,17 +1006,18 @@ function scanInstrumentMutes(src) {
 }
 let instrumentMutes = new Map();
 
-// SCENES — трек может объявить два пресета прямо в комментарии:
-//   // @scenes {"intro":{...},"theme":{...}}
-// Ключи — пути дерева (`drums.kick.vol`) или имена глобальных ручек
-// (`mode`, `harmony`). Нет строки — кнопки Intro/Theme выключены.
-function scanScenes(src) {
+// SCENES — presets from `const UI = { scenes: {...} }`:
+//   scenes: { intro: { 'drums.kick.vol': 0, mode: 1 }, theme: {...} }
+// Keys are tree paths (`drums.kick.vol`) or global knob names (`mode`).
+// No scenes — the Intro/Theme buttons stay off. `// @scenes` is a legacy fallback.
+function scanScenes(src, ui) {
+  if (ui?.scenes && typeof ui.scenes === 'object' && !Array.isArray(ui.scenes)) return ui.scenes;
   const line = /^[ \t]*\/\/[ \t]*@scenes[ \t]+(.+)$/m.exec(src);
   if (!line) return null;
   try {
     return JSON.parse(line[1]);
   } catch (e) {
-    console.warn('panel: @scenes parse failed', e);
+    console.warn('panel: legacy @scenes parse failed', e);
     return null;
   }
 }
@@ -1026,7 +1029,16 @@ function setSceneStatus(text) {
   if (el) el.textContent = text;
 }
 
+// UI readouts: hundredths, at most two decimals.
 const fmt = (x) => {
+  const n = Number(x);
+  if (!Number.isFinite(n)) return String(x);
+  if (Math.abs(n) >= 100) return String(Math.round(n));
+  return String(Number(n.toFixed(2)));
+};
+
+// Code generation needs more precision than the UI (a 0.005 step exists).
+const fmtCode = (x) => {
   const n = Number(x);
   if (!Number.isFinite(n)) return String(x);
   if (Math.abs(n) >= 100) return String(Math.round(n));
@@ -1038,6 +1050,7 @@ let knobs = []; // { idx, path, name, anchor, min, max, step, value }
 let modTrackId = null;
 const modLive = new Map(); // path → { from, to, seconds, shape, phase0 }
 let modBaked = new Map(); // path → { from, to, seconds, shape }
+let modVisual = new Map(); // saved slider-animation mode (code comments only)
 let modRaf = 0;
 let modLastPaint = 0;
 let modPopEl = null;
@@ -1045,6 +1058,8 @@ let modPopPath = null;
 const MOD_SHAPES = { sine: 'sine', tri: 'tri' };
 const MOD_BLOCK_RE = /\/\/\s*@modulation:start[^\n]*\n[\s\S]*?\/\/\s*@modulation:end/;
 const MOD_LINE_RE = /^\s*\/\/\s*@mod\s+(\S+)\s+from=(-?[\d.]+)\s+to=(-?[\d.]+)\s+cycle=(-?[\d.]+)s\s+shape=(\w+)\s*$/;
+const VMOD_BLOCK_RE = /\/\/\s*@visual-modulation:start[^\n]*\n[\s\S]*?\/\/\s*@visual-modulation:end/;
+const VMOD_LINE_RE = /^\s*\/\/\s*@vmod\s+(\S+)\s+from=(-?[\d.]+)\s+to=(-?[\d.]+)\s+cycle=(-?[\d.]+)s\s+shape=(\w+)\s*$/;
 let timeline = []; // sections: { at, length, name, values }
 let importedArrange = null; // read-only result of parseArrangeTrack(src)
 let timelineReadOnly = false; // true when the form comes from arrange(...)
@@ -1255,7 +1270,8 @@ function buildKnobs() {
   // MOD state: the tagged block in the document is the source of truth for
   // baked paths. A fresh track clears live previews; a baked path drops its
   // live entry so the code and the panel never modulate the same param twice.
-  modBaked = scanModBlock(src).map;
+  modBaked = new Map([...scanModBlock(src).map, ...parsePanelObject(src, 'panelMod')]);
+  modVisual = new Map([...scanVisualBlock(src).map, ...parsePanelObject(src, 'panelAnim')]);
   const modId = typeof track === 'string' ? track : 'untitled';
   if (modId !== modTrackId) {
     modLive.clear();
@@ -1264,6 +1280,14 @@ function buildKnobs() {
     modPopPath = null;
   }
   for (const path of modBaked.keys()) modLive.delete(path);
+  // A saved visual block rehydrates the live slider animation. Keep the phase
+  // of an already-running lane so a re-eval does not jump.
+  for (const [path, state] of modVisual) {
+    if (modBaked.has(path)) continue;
+    const prev = modLive.get(path);
+    modLive.set(path, { ...state, phase0: prev?.phase0 ?? performance.now() / 1000 });
+  }
+  if (modLive.size) startModLoop();
   // Источник — UI-манифест в коде. Фолбэк на имена — только для старых треков,
   // где манифеста ещё нет (никаких комментариев-маркеров).
   transportName = ui?.transport?.name || 'song';
@@ -1280,8 +1304,8 @@ function buildKnobs() {
   }
   if (ui?.transport?.labels) switchCaps[transportName] = ui.transport.labels.map(String);
   timelineSwitches = scanTimelineSwitches(src);
-  padNames = scanPadNames(src);
-  muteNames = scanMuteNames(src);
+  padNames = scanPadNames(src, ui);
+  muteNames = scanMuteNames(src, ui);
   instrumentMutes = scanInstrumentMutes(src);
   const explicitTimeline = scanTimelineLiteral(src);
   importedArrange = explicitTimeline.length ? null : parseArrangeTrack(src);
@@ -1293,7 +1317,7 @@ function buildKnobs() {
   automationLines = scanAutomationLines(src, automation);
   renderAutomation();
   if (timelineSel >= timeline.length) timelineSel = timeline.length - 1;
-  scenes = scanScenes(src);
+  scenes = scanScenes(src, ui);
   renderScenes();
   const ws = mirror.widgets.filter((w) => w.type === 'slider').sort((a, b) => a.from - b.from);
   if (sites.length !== ws.length) {
@@ -1339,7 +1363,7 @@ function buildKnobs() {
   renderTimeline();
   render();
   applyModeLock();
-  if (!defaultMutesApplied && /^[ \t]*\/\/[ \t]*@defaultMutes/m.test(src)) {
+  if (!defaultMutesApplied && (ui?.defaultMutes === true || /^[ \t]*\/\/[ \t]*@defaultMutes/m.test(src))) {
     applyDefaultMutes();
   }
 }
@@ -2252,8 +2276,8 @@ function formatAutomationLiteral() {
     const pts = a.points.map(([at, v], pi) => {
       const anchor = a.anchors?.[pi];
       return anchor
-        ? `[${autoQuote(anchor.section)}, ${fmt(anchor.offset)}, ${fmt(v)}]`
-        : `[${fmt(at)}, ${fmt(v)}]`;
+        ? `[${autoQuote(anchor.section)}, ${fmtCode(anchor.offset)}, ${fmtCode(v)}]`
+        : `[${fmtCode(at)}, ${fmtCode(v)}]`;
     }).join(', ');
     lines.push(`  { path: ${autoQuote(a.path)},${a.absolute ? ' absolute: true,' : ''}${a.off ? ' off: true,' : ''}${a.step ? ' step: true,' : ''} points: [${pts}] },`);
   }
@@ -2759,14 +2783,20 @@ function laneForInstrument(g, inst) {
 
 const SYNTH_SOUNDS = new Set(['sine', 'saw', 'sawtooth', 'triangle', 'square', 'supersaw', 'pulse', 'zzfx', 'white', 'pink', 'brown']);
 
+const GRAIN_PARAMS = ['pos', 'win', 'dens', 'ovl', 'scan', 'jit', 'spread'];
+
 function isGrainInstrument(params, lane) {
   const names = new Set(params.map((p) => p.name));
   const text = lane?.text || '';
   const hasSample = (lane?.samples || []).some((s) => s.base && !SYNTH_SOUNDS.has(s.base));
+  const grainish = GRAIN_PARAMS.filter((n) => names.has(n)).length;
   return names.has('slices') || names.has('striate') || names.has('slice') || names.has('chop')
     || /\.(?:striate|slice|chop)\s*\(/.test(text)
     || /^breaks\./.test(lane?.label || '')
-    || (hasSample && /\.\s*n\s*\(/.test(text));
+    || (hasSample && /\.\s*n\s*\(/.test(text))
+    // Dynamic grain voices: `s(src.pick(bank))` has no literal sample name, so
+    // detect the strong grain-parameter signature instead.
+    || grainish >= 3;
 }
 
 function grainLane(g, inst, params) {
@@ -2902,6 +2932,23 @@ function scanModBlock(src) {
   return { map, start: m.index, end: m.index + m[0].length };
 }
 
+function scanVisualBlock(src) {
+  const m = VMOD_BLOCK_RE.exec(src);
+  const map = new Map();
+  if (!m) return { map, start: -1, end: -1 };
+  for (const line of m[0].split('\n')) {
+    const mm = VMOD_LINE_RE.exec(line);
+    if (!mm) continue;
+    map.set(mm[1], {
+      from: Number(mm[2]),
+      to: Number(mm[3]),
+      seconds: Number(mm[4]),
+      shape: MOD_SHAPES[mm[5]] ? mm[5] : 'sine',
+    });
+  }
+  return { map, start: m.index, end: m.index + m[0].length };
+}
+
 function modUnit(shape, phase) {
   const p = phase - Math.floor(phase);
   if (shape === 'tri') return 1 - Math.abs(2 * p - 1);
@@ -2962,7 +3009,7 @@ function stopLiveMod(path, k) {
 function paintModButtons() {
   document.querySelectorAll('.mod-btn').forEach((b) => {
     const p = b.dataset.path;
-    b.classList.toggle('on', modLive.has(p) || modBaked.has(p));
+    b.classList.toggle('on', modLive.has(p) || modBaked.has(p) || modVisual.has(p));
   });
 }
 
@@ -2970,35 +3017,133 @@ function paintModPop() {
   if (!modPopPath) return;
   const baked = modBaked.has(modPopPath);
   const live = modLive.has(modPopPath);
+  const visual = modVisual.has(modPopPath);
   $('modBakeOut').hidden = !baked;
-  $('modOff').hidden = !(baked || live);
+  $('modOff').hidden = !(baked || live || visual);
 }
 
-function modSignal(m) {
+function modCps() {
   const cps = Number(mirror?.repl?.scheduler?.cps);
-  const safeCps = Number.isFinite(cps) && cps > 0 ? cps : 0.5;
-  const cycles = Math.max(0.01, m.seconds * safeCps);
-  const shape = MOD_SHAPES[m.shape] || 'sine';
-  // .segment(32) keeps the signal from being flattened to its value at the
-  // cycle start when a track multiplies it by a per-cycle pattern (e.g.
-  // `dir.mul(pitch)`, where `dir` is `pure(1)`): without it the baked LFO
-  // collapses to one step per cycle. 32 steps/cycle is finer than the event
-  // rate of normal lanes.
-  return `${shape}.slow(${fmt(cycles)}).range(${fmt(m.from)}, ${fmt(m.to)}).segment(32)`;
+  return Number.isFinite(cps) && cps > 0 ? cps : 0.5;
 }
 
-function modBlockText(map, prefix = 'instruments.') {
-  if (!map.size) return '';
-  const out = ['// @modulation:start — generated by panel (MOD); re-bake replaces this block'];
-  for (const [path, m] of map) {
-    out.push(`// @mod ${path} from=${fmt(m.from)} to=${fmt(m.to)} cycle=${fmt(m.seconds)}s shape=${m.shape}`);
-    out.push(`${prefix}${path} = ${modSignal(m)}`);
+// Find `const <name> = { ... }` and return the span of the literal (start at
+// the declaration, end after the closing brace), quote/comment aware.
+function findObjectLiteral(src, name) {
+  const re = new RegExp(`(?:const|let|var)\\s+${name}\\s*=`);
+  const m = re.exec(src);
+  if (!m) return null;
+  let i = src.indexOf('{', m.index + m[0].length);
+  if (i < 0) return null;
+  const start = m.index;
+  const open = i;
+  let depth = 0;
+  let quote = null;
+  for (; i < src.length; i++) {
+    const c = src[i];
+    if (quote) {
+      if (c === '\\') { i++; continue; }
+      if (c === quote) quote = null;
+      continue;
+    }
+    if (c === "'" || c === '"' || c === '`') { quote = c; continue; }
+    if (c === '/' && src[i + 1] === '/') {
+      const e = src.indexOf('\n', i);
+      i = e < 0 ? src.length : e;
+      continue;
+    }
+    if (c === '/' && src[i + 1] === '*') {
+      const e = src.indexOf('*/', i + 2);
+      i = e < 0 ? src.length : e + 1;
+      continue;
+    }
+    if (c === '{') depth++;
+    else if (c === '}') {
+      depth--;
+      if (depth === 0) return { start, open, end: i + 1 };
+    }
   }
-  out.push('// @modulation:end');
+  return null;
+}
+
+// Read the panel object literal back into UI state (seconds, not cycles).
+function parsePanelObject(src, name) {
+  const found = findObjectLiteral(src, name);
+  const map = new Map();
+  if (!found) return map;
+  const body = src.slice(found.open + 1, found.end - 1);
+  const cps = modCps();
+  const re = /(['"])([^'"]+)\1\s*:\s*\{[^}]*?from:\s*(-?[\d.]+)[^}]*?to:\s*(-?[\d.]+)[^}]*?cycles:\s*(-?[\d.]+)[^}]*?shape:\s*(['"])(\w+)\6[^}]*?\}/g;
+  let m;
+  while ((m = re.exec(body))) {
+    map.set(m[2], {
+      from: Number(m[3]),
+      to: Number(m[4]),
+      seconds: Math.max(0.01, Number(m[5]) / cps),
+      shape: MOD_SHAPES[m[7]] ? m[7] : 'sine',
+    });
+  }
+  return map;
+}
+
+function panelObjectLiteral(name, map) {
+  const cps = modCps();
+  const lines = [`const ${name} = {`];
+  for (const [path, m] of map) {
+    const cycles = Math.max(0.01, Number(m.seconds) * cps);
+    lines.push(`  '${path}': { from: ${fmtCode(m.from)}, to: ${fmtCode(m.to)}, cycles: ${fmtCode(cycles)}, shape: '${m.shape}' },`);
+  }
+  lines.push('};');
+  return lines.join('\n');
+}
+
+const PANEL_MOD_START = '// panel:mod:start — generated, edit in the A popover';
+const PANEL_MOD_END = '// panel:mod:end';
+const PANEL_ANIM_START = '// panel:anim:start — generated, edit in the A popover; delete to stop';
+const PANEL_ANIM_END = '// panel:anim:end';
+const PANEL_MOD_RE = /\/\/\s*panel:mod:start[^\n]*\n[\s\S]*?\/\/\s*panel:mod:end/;
+const PANEL_ANIM_RE = /\/\/\s*panel:anim:start[^\n]*\n[\s\S]*?\/\/\s*panel:anim:end/;
+
+function panelModApplyText(hasInstruments, map) {
+  if (hasInstruments) {
+    return [
+      'for (const [path, m] of Object.entries(panelMod)) {',
+      "  const keys = path.split('.');",
+      '  let node = instruments;',
+      '  for (const key of keys.slice(0, -1)) node = node[key];',
+      "  const wave = m.shape === 'tri' ? tri : sine;",
+      '  // .segment(32): a plain signal collapses under `pure(1).mul(sig)`; keep',
+      '  // 32 steps/cycle so the movement survives that construction.',
+      '  node[keys[keys.length - 1]] = wave.slow(m.cycles).range(m.from, m.to).segment(32);',
+      '}',
+    ].join('\n');
+  }
+  const cps = modCps();
+  const out = [];
+  for (const [path, m] of map) {
+    const cycles = Math.max(0.01, Number(m.seconds) * cps);
+    const wave = m.shape === 'tri' ? 'tri' : 'sine';
+    out.push(`${path} = ${wave}.slow(${fmtCode(cycles)}).range(${fmtCode(m.from)}, ${fmtCode(m.to)}).segment(32)`);
+  }
   return out.join('\n');
 }
 
-// First `$:` line: the block must land after the instruments/destructure and
+function panelModRegion(map, hasInstruments) {
+  if (!map.size) return '';
+  return [
+    PANEL_MOD_START,
+    panelObjectLiteral('panelMod', map),
+    panelModApplyText(hasInstruments, map),
+    PANEL_MOD_END,
+  ].join('\n');
+}
+
+function panelAnimRegion(map) {
+  if (!map.size) return '';
+  return [PANEL_ANIM_START, panelObjectLiteral('panelAnim', map), PANEL_ANIM_END].join('\n');
+}
+
+// First `$:` line: panelMod must land after the instruments/destructure and
 // before the patterns that read them.
 function modInsertPos(src) {
   let off = 0;
@@ -3009,23 +3154,59 @@ function modInsertPos(src) {
   return src.length;
 }
 
-function writeModBlock(map) {
+function removeRegion(src, re) {
+  const m = re.exec(src);
+  if (!m) return null;
+  let to = m.index + m[0].length;
+  if (src[to] === '\n') to += 1;
+  return { from: m.index, to };
+}
+
+function writePanelMod(map) {
   if (!mirror?.editor) return false;
-  const src = mirror.editor.state.doc.toString();
-  const { start, end } = scanModBlock(src);
-  const prefix = /(?:const|let|var)\s+instruments\s*=/.test(src) ? 'instruments.' : '';
-  const text = modBlockText(map, prefix);
-  if (start >= 0) {
-    let to = end;
-    if (!text && src[to] === '\n') to += 1; // drop one blank line on unbake
-    mirror.editor.dispatch({ changes: { from: start, to, insert: text } });
+  let src = mirror.editor.state.doc.toString();
+  let changed = false;
+  const legacy = removeRegion(src, MOD_BLOCK_RE);
+  if (legacy) {
+    mirror.editor.dispatch({ changes: { ...legacy, insert: '' } });
+    changed = true;
+  }
+  src = mirror.editor.state.doc.toString();
+  const hasInstruments = /(?:const|let|var)\s+instruments\s*=/.test(src);
+  const region = panelModRegion(map, hasInstruments);
+  const at = removeRegion(src, PANEL_MOD_RE);
+  if (at) {
+    mirror.editor.dispatch({ changes: { ...at, insert: region } });
     return true;
   }
-  if (!text) return false;
+  if (!region) return changed;
   const pos = modInsertPos(src);
-  let ins = text + '\n';
+  let ins = region + '\n';
   if (pos > 0 && src[pos - 1] !== '\n') ins = '\n' + ins;
   mirror.editor.dispatch({ changes: { from: pos, to: pos, insert: ins } });
+  return true;
+}
+
+function writePanelAnim(map) {
+  if (!mirror?.editor) return false;
+  let src = mirror.editor.state.doc.toString();
+  let changed = false;
+  const legacy = removeRegion(src, VMOD_BLOCK_RE);
+  if (legacy) {
+    mirror.editor.dispatch({ changes: { ...legacy, insert: '' } });
+    changed = true;
+  }
+  src = mirror.editor.state.doc.toString();
+  const region = panelAnimRegion(map);
+  const at = removeRegion(src, PANEL_ANIM_RE);
+  if (at) {
+    mirror.editor.dispatch({ changes: { ...at, insert: region } });
+    return true;
+  }
+  if (!region) return false;
+  const base = src.replace(/\s+$/, '');
+  const ins = (base ? '\n\n' : '') + region + '\n';
+  mirror.editor.dispatch({ changes: { from: base.length, to: base.length, insert: ins } });
   return true;
 }
 
@@ -3075,16 +3256,20 @@ function ensureModPop() {
     <div class="btns">
       <button type="button" class="save" id="modOk">OK</button>
       <button type="button" class="bake" id="modBake">Bake in</button>
+      <button type="button" class="anim" id="modSaveAnim">Save anim</button>
     </div>
     <div class="btns">
       <button type="button" class="bakeout" id="modBakeOut">Bake out</button>
       <button type="button" class="del" id="modOff">Off</button>
+      <button type="button" class="close" id="modClose">Close</button>
     </div>`;
   document.body.appendChild(el);
   $('modOk').addEventListener('click', modApplyLive);
   $('modBake').addEventListener('click', modBakeIn);
+  $('modSaveAnim').addEventListener('click', modSaveVisual);
   $('modBakeOut').addEventListener('click', modBakeOut);
   $('modOff').addEventListener('click', modTurnOff);
+  $('modClose').addEventListener('click', closeModPopover);
   for (const id of ['modFrom', 'modTo', 'modCycle']) {
     $(id).addEventListener('keydown', (e) => {
       if (e.key === 'Enter') { e.preventDefault(); modApplyLive(); }
@@ -3104,7 +3289,7 @@ function openModPopover(k, anchorBtn) {
   const el = ensureModPop();
   const path = k.path.join('.');
   modPopPath = path;
-  const cur = modBaked.get(path) || modLive.get(path) || {
+  const cur = modBaked.get(path) || modLive.get(path) || modVisual.get(path) || {
     from: k.min,
     to: k.max,
     seconds: 8,
@@ -3138,9 +3323,15 @@ function modApplyLive() {
   if (modBaked.has(path)) {
     const entries = new Map(modBaked);
     entries.set(path, fields);
-    writeModBlock(entries);
+    writePanelMod(entries);
     evalMod();
     return;
+  }
+  if (modVisual.has(path)) {
+    const visual = new Map(modVisual);
+    visual.set(path, fields);
+    writePanelAnim(visual);
+    modVisual = visual;
   }
   modLive.set(path, { ...fields, phase0: performance.now() / 1000 });
   startModLoop();
@@ -3151,11 +3342,42 @@ function modApplyLive() {
 async function modBakeIn() {
   const path = modPopPath;
   if (!path) return;
+  const fields = modReadFields(knobByPath(path));
+  if (modVisual.has(path)) {
+    const visual = new Map(modVisual);
+    visual.delete(path);
+    writePanelAnim(visual);
+  }
   const entries = new Map(modBaked);
-  entries.set(path, modReadFields(knobByPath(path)));
-  if (!writeModBlock(entries)) return;
+  entries.set(path, fields);
+  if (!writePanelMod(entries)) return;
   stopLiveMod(path);
   await evalMod();
+  paintModButtons();
+  paintModPop();
+}
+
+// Save the live slider animation as a real `panelAnim` object at the bottom of
+// the file. The panel reads it on load and keeps animating; stock strudel.cc
+// treats it as inert data (no audio modulation).
+async function modSaveVisual() {
+  const path = modPopPath;
+  if (!path) return;
+  const fields = modReadFields(knobByPath(path));
+  const visual = new Map(modVisual);
+  visual.set(path, fields);
+  let audioChanged = false;
+  if (modBaked.has(path)) {
+    const audio = new Map(modBaked);
+    audio.delete(path);
+    writePanelMod(audio);
+    audioChanged = true;
+  }
+  writePanelAnim(visual);
+  modVisual = visual;
+  modLive.set(path, { ...fields, phase0: performance.now() / 1000 });
+  startModLoop();
+  if (audioChanged) await evalMod();
   paintModButtons();
   paintModPop();
 }
@@ -3168,7 +3390,7 @@ async function modBakeOut() {
   const fields = modReadFields(knobByPath(path));
   const entries = new Map(modBaked);
   entries.delete(path);
-  writeModBlock(entries);
+  writePanelMod(entries);
   const ok = await evalMod();
   if (!ok) return;
   modLive.set(path, { ...fields, phase0: performance.now() / 1000 });
@@ -3181,16 +3403,22 @@ async function modTurnOff() {
   const path = modPopPath;
   if (!path) return;
   const k = knobByPath(path);
+  let audioChanged = false;
   if (modBaked.has(path)) {
     const entries = new Map(modBaked);
     entries.delete(path);
-    writeModBlock(entries);
-    stopLiveMod(path);
-    await evalMod();
-  } else {
-    stopLiveMod(path, k);
-    paintModButtons();
+    writePanelMod(entries);
+    audioChanged = true;
   }
+  if (modVisual.has(path)) {
+    const visual = new Map(modVisual);
+    visual.delete(path);
+    writePanelAnim(visual);
+    modVisual = visual;
+  }
+  stopLiveMod(path, k);
+  if (audioChanged) await evalMod();
+  else paintModButtons();
   closeModPopover();
 }
 
@@ -3239,9 +3467,9 @@ function makeRow(k, label, opts = {}) {
     modBtn.type = 'button';
     modBtn.className = 'mod-btn';
     modBtn.dataset.path = modPath;
-    modBtn.textContent = 'MOD';
-    modBtn.title = 'LFO this parameter: preview live, then bake into the code';
-    modBtn.classList.toggle('on', modBaked.has(modPath) || modLive.has(modPath));
+    modBtn.textContent = 'A';
+    modBtn.title = 'automation: LFO this parameter (live preview, bake, or save the animation)';
+    modBtn.classList.toggle('on', modBaked.has(modPath) || modLive.has(modPath) || modVisual.has(modPath));
     modBtn.addEventListener('click', (e) => {
       e.preventDefault();
       e.stopPropagation();
@@ -3307,7 +3535,7 @@ function knobChange(k, v, src, sites) {
   const head = /^slider\(\s*(-?\d+(?:\.\d+)?)/.exec(src.slice(site.pos, site.pos + 40));
   if (!head) return null;
   const from = site.pos + head[0].length - head[1].length;
-  return { from, to: from + head[1].length, insert: fmt(v) };
+  return { from, to: from + head[1].length, insert: fmtCode(v) };
 }
 
 function applyKnob(k, v) {
@@ -3855,7 +4083,7 @@ async function loadTrack(p, opts = {}) {
   code = src;
   lastAutosaveCode = src;
   writeAutosave(p, src);
-  scenes = scanScenes(src);
+  scenes = scanScenes(src, scanUI(src));
   renderScenes();
   mirror.setCode(src);
   showTrackInfo(p, src);

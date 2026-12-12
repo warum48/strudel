@@ -82,11 +82,30 @@ One file `tracks/{{style}}/NN-{{slug}}.js`:
 2. `setcpm(BPM / 4)`.
 3. `samples({...})` block — only if samples are needed; jsDelivr CDN or
    local paths. No `raw.githubusercontent` (often 503).
-4. **UI manifest** — if the track has switches (the panel labels them):
-   `const UI = { switches: { mode: [...], gtr: [...] } }`. The switches
-   themselves are ordinary top-level `slider(0,0,N,1)` with `min 0` and `step 1`.
-   The panel shows a group only when there are ≥2 variants. The legacy
-   `// @switches name=variant1,variant2,...` comment is still parsed as a
+4. **UI manifest** — declare panel roles in real code, not comments:
+   ```js
+   const UI = {
+     transport: { name: 'play', labels: ['loop', 'song', 'hold'] },
+     holdBar: 'holdBar',
+     switches: { mode: [...], gtr: [...] },
+     scenes: {
+       intro: { 'drums.kick.vol': 0, mode: 1 },
+       theme: { 'drums.kick.vol': 0.6, mode: 2 },
+     },
+     pads: ['padRoll', 'padCut'],
+     mutes: ['muteDrums', 'muteBass'],
+     defaultMutes: true,
+   }
+   ```
+   All fields are optional. Switches are ordinary top-level `slider(0,0,N,1)`
+   with `min 0` and `step 1`; the panel shows a group only with ≥2 variants.
+   `scenes` keys are tree paths (`drums.kick.vol`) or global knob names.
+   `pads` are momentary top-level sliders; `mutes` are top-level 0/1 sliders
+   linked from instruments via `mute: '…'`; `defaultMutes: true` starts with
+   all volumes/gates at 0.
+
+   **Deprecated — do not use in new tracks:** `// @switches`, `// @scenes`,
+   `// @pads`, `// @mutes`, `// @defaultMutes`. They are still parsed only as a
    fallback for old tracks.
 5. **Mixer** — tree:
    ```js

@@ -83,7 +83,7 @@ Known properties to handle:
 - `loudVolumes()` raises every `*vol*` slider to `0.8` so lanes are audible and
   section multipliers dominate the shape. This normalizes instrument balance
   away — good for the *arc*, wrong for *mix* analysis. Alternatives: use real
-  slider values, a `@scenes` preset, or section-max values.
+  slider values, a `UI.scenes` preset, or section-max values.
 - Random controls (`degradeBy`, `sometimesBy`, `choose`) need a fixed seed or
   averaging over runs; otherwise `draw → render` is not reproducible.
 

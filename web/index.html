@@ -273,33 +273,40 @@
     font-size: 11px;
   }
   #modPop input:focus, #modPop select:focus { outline: none; border-color: var(--accent); }
-  #modPop .btns { display: flex; gap: 6px; margin-top: 9px; }
+  #modPop .btns { display: flex; gap: 5px; margin-top: 8px; }
   #modPop button {
     flex: 1;
-    padding: 5px 6px;
-    font-size: 9px;
-    letter-spacing: 0.04em;
+    padding: 5px 4px;
+    font-size: 8px;
+    letter-spacing: 0.03em;
     text-transform: uppercase;
   }
   #modPop button[hidden] { display: none; }
   #modPop button.save { background: var(--accent); border-color: var(--accent); color: #0d0f0c; font-weight: 700; }
   #modPop button.bake { border-color: #7fb0ff; color: #7fb0ff; }
+  #modPop button.anim { border-color: #b56cff; color: #b56cff; }
   #modPop button.bakeout { border-color: #c9a227; color: #c9a227; }
   #modPop button.del { background: transparent; border-color: var(--bad); color: var(--bad); }
-  .row.has-mod { grid-template-columns: 74px 1fr 42px 32px; }
+  #modPop button.close { background: transparent; border-color: var(--line); color: var(--dim); }
+  .row.has-mod { grid-template-columns: 74px 1fr 42px 20px; }
   .mod-btn {
-    padding: 1px 4px;
-    min-width: 28px;
-    font-size: 8px;
-    line-height: 1.4;
-    letter-spacing: 0.04em;
+    width: 18px;
+    height: 18px;
+    min-width: 18px;
+    padding: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 9px;
+    font-weight: 700;
+    line-height: 1;
     color: var(--dim);
     background: #0b0d0a;
     border: 1px solid var(--line);
     border-radius: 3px;
   }
   .mod-btn:hover { color: var(--text); border-color: #4a5340; }
-  .mod-btn.on { color: #0d0f0c; background: var(--accent); border-color: var(--accent); font-weight: 700; }
+  .mod-btn.on { color: #0d0f0c; background: var(--accent); border-color: var(--accent); }
   .rk-cell .mod-btn { margin-top: 1px; }
   /* загрузка сэмплов: компактный статус, виден только пока грузим или при ошибке */
   #sampleStatus {
@@ -887,8 +894,8 @@
   }
   details.inst > summary .n { margin-left: auto; color: var(--dim); font-weight: 400; font-size: 10px; }
   details.inst > .rows { padding: 2px 0 4px 2px; }
-  /* в узком столбце подпись короче, ползунок длиннее: 172px против 110px */
-  details.inst > .rows .row { grid-template-columns: 68px 1fr 38px; gap: 5px; }
+  /* в узком столбце подпись короче; 4-я колонка — маленькая кнопка A */
+  details.inst > .rows .row { grid-template-columns: 68px 1fr 38px 20px; gap: 5px; }
   /* ── floating TONE windows ─────────────────────────────────── */
   .flyout-open {
     margin-left: auto; flex: none; border: 0; background: none; padding: 0 2px;

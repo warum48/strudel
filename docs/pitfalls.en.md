@@ -86,11 +86,13 @@ writing a track. Every item is a real breakage, not theory.
 - The panel must not know track names, and metadata must not live in
   comments (they get erased). Declare roles and variants **in code** —
   `const UI = { ... }` — a plain JS object (strings in single quotes):
-  `transport: { name, labels }`, `holdBar: '...'`, `switches: { name: [...] }`.
-  The panel parses the literal itself (without eval). Comment markers are no
-  longer the primary source; for old tracks without a manifest there is a fallback
-  to the names `song`/`holdBar` and legacy `@switches` (only for labels and the
-  ≥2 variants rule).
+  `transport: { name, labels }`, `holdBar: '...'`, `switches: { name: [...] }`,
+  `scenes: { name: { path: value } }`, `pads: [...]`, `mutes: [...]`,
+  `defaultMutes: true`. The panel parses the literal itself (without eval).
+  **Deprecated:** the comment markers `// @switches`, `// @scenes`, `// @pads`,
+  `// @mutes`, `// @defaultMutes` are legacy fallbacks for old tracks only —
+  never use them in new tracks. For tracks without a manifest the panel also
+  falls back to the names `song`/`holdBar`.
 - **A disabled layer must not play.** `gain(0)` still builds an
   oscillator/sample per event. Mute at the pattern level:
   `.mask(tlOr(key).fmap(v => v > 0.001))` (we have `gateOf(key)`), otherwise in
@@ -105,9 +107,9 @@ writing a track. Every item is a real breakage, not theory.
   exception. Balance check: `node tools/levels.mjs <file> <bar>`; the lead must
   not be 2× quieter than the pad.
 - **A switch is drawn only if there is something to choose from.** The number
-  of variants is the length of the array in `UI.switches` (or labels in legacy
-  `@switches`): ≥2 — a button group, one — not a switch. A single rhythm/variant
-  is not exposed.
+  of variants is the length of the array in `UI.switches` (legacy `@switches`
+  labels are a deprecated fallback): ≥2 — a button group, one — not a switch. A
+  single rhythm/variant is not exposed.
 - Not every rhythm has to live in `grooves`: those are only the slots that
   `mode` switches. A single rhythm stays in the lane as is; one-off patterns
   (rim, toms with `sometimesBy`) are not exposed either. Need a switch — that is

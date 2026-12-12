@@ -264,7 +264,7 @@ note and writes `penv`.
 - `docs/khmer/02-tuning-rhythm.en.md` — seven tones ~171 cents, five-tone
   skeleton, 12-TET approximations, colotomy, Sathukar, boxing music.
 - `docs/khmer/03-strudel.en.md` — synthesis, VSCO/Dirt samples, `seg(1/8)`,
-  scene-rhythms, `@mutes`, CPU budgets, 1.2.6 gotchas (`.add(slider)`).
+  scene-rhythms, `UI.mutes`, CPU budgets, 1.2.6 gotchas (`.add(slider)`).
 - `docs/khmer/04-sources.en.md` — Wikipedia, UMBC/Sam-Ang Sam, UNESCO,
   Garzoli, Garland; what was taken and what was adapted.
 - `docs/khmer/05-samples.en.md` — which real samples exist, what is missing,

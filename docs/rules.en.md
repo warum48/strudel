@@ -11,6 +11,27 @@ broken and why.
 
 A pad is not mandatory: drums + bass + lead is a normal lineup.
 
+## UI manifest — real code, not comments
+
+Panel roles are declared in a plain JS object at the top of the track:
+
+```js
+const UI = {
+  transport: { name: 'play', labels: ['loop', 'song', 'hold'] },
+  holdBar: 'holdBar',
+  switches: { mode: ['a', 'b', 'c'] },
+  scenes: { intro: { 'drums.kick.vol': 0, mode: 1 }, theme: { ... } },
+  pads: ['padRoll'],
+  mutes: ['muteDrums'],
+  defaultMutes: true,
+}
+```
+
+The legacy comment markers `// @switches`, `// @scenes`, `// @pads`,
+`// @mutes`, `// @defaultMutes` are **deprecated**: they are read only as a
+fallback for old tracks. Never write them in a new track. Details:
+`docs/PANEL.md` → “UI manifest”.
+
 **Dub — only on request.** If “dub” / “dub techno” is not explicitly stated — we
 do not do reggae: no “skank” chords on every offbeat, no dub-reggae voicings by
 default. That is bad taste in techno/trance and other styles; chords are placed by
