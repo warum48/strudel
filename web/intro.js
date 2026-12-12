@@ -209,12 +209,15 @@ const TRACK_GROUPS = {
       tracks: [
         { path: "/tracks/_selected/00-jazzy-breaks.js" }, // same as /tracks/bigbeat/04-acid-breaks-v4.js
         { path: "/tracks/external/claude_music_files/atmos-dnb-165_2.js" },
+        { path: "/tracks/dnb/dnb-neurofunk-174.js" },
+        { path: "/tracks/dnb/dnb-xeno-172.js" },
         { path: "/tracks/dubstep/dubstep_140-v2.js" },
+        { path: "/tracks/dubstep/dubstep-ironjaw-140.js" },
       ],
     },
 
     {
-      label: "Experimental Sketches",
+      label: "Experimental Synth",
       tracks: [
         { path: "/tracks/synthesis/bia-lite.js" },
         { path: "/tracks/synthesis/voice-switch.js" },

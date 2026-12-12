@@ -4772,6 +4772,13 @@ function fitSwitchPanel(token) {
   const panel = $('switchPanel');
   const list = $('mixlist');
   if (!panel || !list || panel.hidden) return; // retry when it becomes visible
+  const src = mirror?.editor?.state?.doc?.toString?.() ?? '';
+  const ui = src ? scanUI(src) : null;
+  if (ui?.switchPanelOpen === true || ui?.switchesOpen === true) {
+    panel.open = true; // explicit track setting wins over the fit heuristic
+    switchPanelAutoDoneToken = token;
+    return;
+  }
   panel.open = true; // measure the expanded layout
   const available = list.clientHeight;
   const needed = list.scrollHeight;

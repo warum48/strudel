@@ -145,6 +145,7 @@ const UI = {
   pads: ['padRoll', 'padCut'],
   mutes: ['muteDrums', 'muteBass'],
   defaultMutes: true,
+  switchPanelOpen: true,
   voice: {
     switch: 'voice',
     labels: ['bia', 'saw', 'fm'],
@@ -169,6 +170,9 @@ const UI = {
 - `holdBar` is the bar used as the HOLD snapshot.
 - `switches` lists slider names and their variants. A switch is drawn only if
   it has two or more variants.
+- `switchPanelOpen: true` forces the Switches/Scenes panel open on track load,
+  even when the mixer-fit heuristic would collapse it (`switchesOpen` is an
+  alias). After load a manual toggle is kept.
 - `scenes` are Intro/Theme presets keyed by tree path (`drums.kick.vol`) or
   global knob name (`mode`).
 - `pads` are momentary top-level sliders; `mutes` are top-level 0/1 sliders
