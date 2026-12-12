@@ -18,6 +18,7 @@
     "cpu": "node tools/cpu.mjs",
     "web": "node tools/serve.mjs",
     "build:help": "node tools/build-help.mjs",
+    "llms": "node tools/build-llms-full.mjs",
     "live": "node tools/live.mjs",
     "render": "node tools/render.mjs",
     "arc": "node tools/arc.mjs",

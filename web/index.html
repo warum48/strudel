@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <link rel="icon" type="image/svg+xml" href="/web/favicon.svg" />
 <link rel="llms" href="/llms.txt" />
+<link rel="alternate" type="text/markdown" href="/llms-full.txt" title="STRUDEX agent context (single file)" />
 <script src="/web/features.js"></script>
 <script type="application/ld+json">
 {
@@ -1352,6 +1353,23 @@
 </script>
 </head>
 <body>
+<noscript>
+  <div style="max-width:760px;margin:24px auto;padding:20px;background:#151814;color:#e8e8e8;border:1px solid #39402f;border-radius:8px;font:14px/1.5 monospace">
+    <h1 style="font-size:16px;letter-spacing:.12em;text-transform:uppercase;margin:0 0 12px">STRUDEX — agent context</h1>
+    <p style="margin:0 0 10px">This is a JavaScript app. For plain-text instructions read:</p>
+    <ul style="margin:0 0 12px;padding-left:20px">
+      <li><a style="color:#b3d80d" href="/llms-full.txt">/llms-full.txt</a> — everything in one file (rules + track standard + pitfalls)</li>
+      <li><a style="color:#b3d80d" href="/llms.txt">/llms.txt</a> — quick index</li>
+      <li><a style="color:#b3d80d" href="/docs/prompt-track.en.md">/docs/prompt-track.en.md</a> — full track standard</li>
+    </ul>
+    <p style="margin:0 0 8px">Track shape: <code>setcpm(BPM/4)</code> → <code>const UI</code> → <code>const instruments</code> (vol + sliders) → <code>const TIMELINE</code> → <code>const AUTOMATION</code> → <code>$:</code> lanes. Mini-notation only through <code>m('...')</code>.</p>
+    <p style="margin:0">Ready examples:
+      <a style="color:#b3d80d" href="/tracks/_selected/00-jazzy-breaks.js">00-jazzy-breaks.js</a>,
+      <a style="color:#b3d80d" href="/tracks/external/claude_music_files/atmos-dnb-165_2.js">atmos-dnb-165_2.js</a>,
+      <a style="color:#b3d80d" href="/tracks/dubstep/burial-dusk-134.js">burial-dusk-134.js</a>.
+    </p>
+  </div>
+</noscript>
 <div id="sampleProg" aria-hidden="true"><i></i></div>
 <div id="unsaved" hidden>
   <div class="u-box" role="dialog" aria-modal="true" aria-labelledby="uTitle">

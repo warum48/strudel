@@ -29,3 +29,4 @@ services:
       - ../docs:/app/docs:ro
       - ../samples:/app/samples:ro
       - ../llms.txt:/app/llms.txt:ro
+      - ../llms-full.txt:/app/llms-full.txt:ro

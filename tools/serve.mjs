@@ -124,6 +124,27 @@ const server = http.createServer(async (req, res) => {
     hostName === '::1' ||
     hostName.endsWith('.local');
 
+  // Plain-text / LLM clients asking for the root get the single-file context
+  // instead of the JavaScript app shell. The HTML also carries a <noscript>
+  // block with the same links for clients that only fetch the page.
+  if (url === '/' && req.method === 'GET' && !isLocal) {
+    const accept = String(req.headers.accept || '');
+    const ua = String(req.headers['user-agent'] || '');
+    const wantsText = /text\/markdown|text\/plain/i.test(accept) && !/text\/html/i.test(accept);
+    const isBot = /bot|crawler|spider|gpt|claude|anthropic|openai|perplexity|cohere|llm/i.test(ua);
+    if (wantsText || isBot) {
+      const full = path.join(root, 'llms-full.txt');
+      if (fs.existsSync(full)) {
+        res.writeHead(200, {
+          'content-type': 'text/plain; charset=utf-8',
+          'cache-control': 'no-store',
+        });
+        fs.createReadStream(full).pipe(res);
+        return;
+      }
+    }
+  }
+
   // Список треков для выпадающего меню в шапке панели. Панель не хранит
   // имён файлов: положил новый .js в tracks/ — он появился в меню.
   if (url === '/api/tracks') {

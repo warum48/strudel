@@ -122,7 +122,7 @@ const CONTENT = {
       `
         <p><b>This studio is agent-ready.</b> Every track is one readable JS file; the panel is a live view over that code. There is a small stable API and plain-text docs, so an AI agent can drive it without clicking through the UI.</p>
         <p>Open the site for your agent and say what you want in one line — for example “make me a hip-hop track”. The agent can close this intro, read the template and examples, write the track, and set it live.</p>
-        <p>Agent entry point: <a href="/llms.txt" target="_blank" rel="noopener">/llms.txt</a>. Template: <code>/docs/prompt-track.en.md</code>. Rules: <code>/docs/rules.en.md</code>, <code>/docs/pitfalls.en.md</code>. Examples: <code>/tracks/_selected/</code>.</p>
+        <p>Agent entry point: <a href="/llms.txt" target="_blank" rel="noopener">/llms.txt</a>. Single-file context: <a href="/llms-full.txt" target="_blank" rel="noopener">/llms-full.txt</a>. Template: <code>/docs/prompt-track.en.md</code>. Rules: <code>/docs/rules.en.md</code>, <code>/docs/pitfalls.en.md</code>. Latest form: <code>/tracks/bigbeat/04-acid-breaks-v5.js</code>; legacy starter: <code>/tracks/_selected/new-track.js</code>.</p>
       `,
       `
         <p>Give your agent this prompt:</p>
@@ -208,6 +208,7 @@ const TRACK_GROUPS = {
       label: "DNB, Dubstep",
       tracks: [
         { path: "/tracks/_selected/00-jazzy-breaks.js" }, // same as /tracks/bigbeat/04-acid-breaks-v4.js
+        { path: "/tracks/bigbeat/04-acid-breaks-v5.js" }, // latest native arrange reference
         { path: "/tracks/external/claude_music_files/atmos-dnb-165_2.js" },
         { path: "/tracks/dnb/dnb-neurofunk-174.js" },
         { path: "/tracks/dnb/dnb-xeno-172.js" },

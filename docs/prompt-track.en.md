@@ -39,9 +39,11 @@ Style docs (if any): {{STYLE_DOCS_LINK}}
    (mandatory to follow).
 3. `docs/references.en.md` — index of external sources (docs, examples).
 4. Style docs, if given: `docs/{{style}}/README.en.md` or the link above.
-5. Reference file structure — `tracks/coldwave/03-cold-rooms-v3.js`
-   (full: mixer, TIMELINE, AUTOMATION, noise, granular). Simple example —
-   `tracks/coldwave/01-cold-rooms.js`. For jazz/trip-hop —
+5. **Latest form reference** — `tracks/bigbeat/04-acid-breaks-v5.js`
+   (native `arrange`: `FORM`/`SCENES`/`scene`, section-relative `AUTOMATION`,
+   full mixer). The panel-editable starter is `tracks/_selected/new-track.js`,
+   but it still uses the **legacy `TIMELINE`** form; do not copy that form for
+   new work. For jazz/trip-hop material —
    `tracks/trip-hop/02-acid-jazz-v2.js`.
 
 If there are no style docs — **find 2–3 sources yourself** (strudel.cc/learn/*,
@@ -85,8 +87,6 @@ One file `tracks/{{style}}/NN-{{slug}}.js`:
 4. **UI manifest** — declare panel roles in real code, not comments:
    ```js
    const UI = {
-     transport: { name: 'play', labels: ['loop', 'song', 'hold'] },
-     holdBar: 'holdBar',
      switches: { mode: [...], gtr: [...] },
      scenes: {
        intro: { 'drums.kick.vol': 0, mode: 1 },
@@ -97,7 +97,9 @@ One file `tracks/{{style}}/NN-{{slug}}.js`:
      defaultMutes: true,
    }
    ```
-   All fields are optional. Switches are ordinary top-level `slider(0,0,N,1)`
+   All fields are optional. `transport` and `holdBar` are **legacy** for
+   `TIMELINE` tracks; new `arrange` tracks do not need them.
+   Switches are ordinary top-level `slider(0,0,N,1)`
    with `min 0` and `step 1`; the panel shows a group only with ≥2 variants.
    `scenes` keys are tree paths (`drums.kick.vol`) or global knob names.
    `pads` are momentary top-level sliders; `mutes` are top-level 0/1 sliders
@@ -117,43 +119,37 @@ One file `tracks/{{style}}/NN-{{slug}}.js`:
    }
    const { drums, low, keys, fx } = instruments
    ```
-6. **Section timeline**: array `{ bars, name, values }` + function
-   `tlCurve(key)`/`tlOr(key)` (as in the reference) and a `song` gate for
-   SONG/LOOP. `at` is derived from the sum of previous `bars`; the old
-   `{ at, len }` form is deprecated and kept only as a read fallback.
-   `tlCurve` carries the last value forward — set `0` explicitly.
-   Separate material and rhythm: `figures` (notes, one source of truth),
-   `grooves` (rhythms per slot: kick/snare/hat/bass…) and `autoSwitch(key, knob)`
-   = “SONG → section / LOOP → knob / HOLD → section”. For each family
-   (`mode`, `gtr`, `arp`…) — its own switch and its own key in the sections, but
-   **only if there are ≥2 variants**: a single rhythm/variant stays without a
-   switch, otherwise the panel draws an empty group. List all variants in the
-   UI manifest — from their count the panel decides whether to show the group.
-   Switches on `autoSwitch` live only in LOOP (in SONG/HOLD TIMELINE drives
-   them, the panel hides them) — this is expected.
-   Make the mode switch **three-position** and declare the roles **in code**
-   with a manifest (a valid JS literal, not a comment):
-   a plain JS object, strings in **single** quotes (double quotes outside
-   `samples(...)` are turned into `m(...)` by the transpiler and the code crashes):
-   `const UI = { transport: { name: 'play', labels: ['loop','song','hold'] },
-   holdBar: 'holdBar', switches: { mode: [...], gtr: [...], arp: [...] } }`.
-   The panel parses this literal without eval; comment markers are a deprecated
-   fallback.
-   0 = LOOP (no TIMELINE, all layers), 1 = SONG (by form), 2 = HOLD (the section
-   state under `holdBar`, automation frozen). The panel switches and moves
-   `holdBar` itself; without this branch hold mode will not work.
-7. **AUTOMATION**: `[{ path, points: [[bar, mult], ...] }]` + `autoCurve`,
-   which builds `arrange` from `pure`/`saw.range`. The prefix is `pure(1)`.
-   A point may also be section-relative: `['VERSE', 4, 2]` resolves to
-   `sectionStart('VERSE') + 4` and follows a section-length change. Use the
-   absolute `[bar, value]` form only for events that must not move.
-   The curve works only in SONG; in LOOP — neutral (×1), in HOLD —
-   a snapshot at `holdBar`.
-8. **Lanes** — one per instrument, `$: ...` with the chain
-   `gain(vol.mul(tlOr('lane')))`, filter, envelope, `room`,
-   `.mask(gateOf('lane'))`, `filter(audible)`. Helper in the track:
-   `const gateOf = (key) => tlOr(key).fmap(v => v > 0.001)` — disabled
-   sections produce no events (CPU savings), not just play at zero.
+6. **Form — native `arrange` (current).** One `FORM` array is the only source
+   of bars:
+   ```js
+   const FORM = [
+     { name: 'INTRO', bars: 8,  values: { kick: 1, pad: 0 } },
+     { name: 'VERSE', bars: 16, values: { kick: 1, pad: 1 } },
+   ]
+   const SECTION_START = {}; let _at = 0;
+   for (const s of FORM) { SECTION_START[s.name] = _at; _at += s.bars }
+   const TL_TOTAL = _at;
+   const SCENES = {};
+   for (const s of FORM) SCENES[s.name] = scene(s.values, SECTION_START[s.name]);
+   $: arrange(...FORM.map((s) => [s.bars, SCENES[s.name]]));
+   ```
+   `scene(overrides, start)` merges `SCENE_DEFAULTS` and returns
+   `stack(...).filter(audible)`. Inside it use `v.key` / `v.mode`, and a
+   section-local `autoAt = (path) => autoCurve(path).early(start)`. Static
+   section gains are baked into `values`; do not also multiply the same lane by
+   them. `TIMELINE` + `tlCurve`/`tlOr`/`gateOf`/`sectionValue` is **legacy**
+   (soft-deprecated): supported for old tracks and the editable HOLD/seek
+   panel, but new tracks use `FORM` + `arrange`
+   (`docs/ARRANGE-MIGRATION.en.md`, `tracks/bigbeat/04-acid-breaks-v5.js`).
+   Switches: top-level `slider(0,0,N,1)` + `UI.switches`, only with ≥2 variants.
+   List the variants in the UI manifest; a single variant is not a switch.
+7. **AUTOMATION** — `[{ path, points: [['SECTION', offset, mult], ...] }]` +
+   `autoCurve`; section-relative points follow `FORM` changes. Resolve with
+   `SECTION_START[name] + offset`; `autoAt(path)` is a multiplier (`×1` neutral),
+   `off`/`step` still work.
+8. **Lanes** — inside `scene`: `gain(v.key)`, filter, envelope, `room`;
+   `audible` drops zero-gain sections (CPU). No `tlOr`/`gateOf`/`mask` in the
+   current form.
 9. Comment the key decisions (why this cutoff, why `seg`, where
    a layer enters) — briefly, to the point.
 
@@ -199,7 +195,8 @@ not volume (percussion is the exception).
 - `cpu` — worklets/s; budget ~150/s. Remember: it looks at the first 8 bars,
   check layers from later sections separately.
 - `levels` on a couple of sections: there must be no events at zero volume —
-  disabled layers are muted by `.mask`/`gateOf`, not just `gain 0`.
+  in the current `arrange` form the `audible` filter drops silent sections, not
+  just `gain 0` (legacy TIMELINE uses `.mask`/`gateOf`).
 - `tension` — only if there is `// @roots`; it is a random-dirt detector,
   deliberate dissonance can stay.
 

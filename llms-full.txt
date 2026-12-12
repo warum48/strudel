@@ -1,0 +1,795 @@
+# STRUDEX — single-file agent context
+
+This file is self-contained: read it and you can write a track without fetching
+more docs. The same rules live at the public URLs below; this is their concatenation.
+
+- Site: https://strudex.runyourbiz.dpdns.org/
+- Quick index: https://strudex.runyourbiz.dpdns.org/llms.txt
+- Track standard: https://strudex.runyourbiz.dpdns.org/docs/prompt-track.en.md
+- Rules: https://strudex.runyourbiz.dpdns.org/docs/rules.en.md
+- Pitfalls: https://strudex.runyourbiz.dpdns.org/docs/pitfalls.en.md
+
+Canonical ready tracks (copy the shape, then change the style):
+- **Latest native arrange:** https://strudex.runyourbiz.dpdns.org/tracks/bigbeat/04-acid-breaks-v5.js
+- Full production set: https://strudex.runyourbiz.dpdns.org/tracks/_selected/00-jazzy-breaks.js
+- More: https://strudex.runyourbiz.dpdns.org/tracks/external/claude_music_files/atmos-dnb-165_2.js
+  and https://strudex.runyourbiz.dpdns.org/tracks/dubstep/burial-dusk-134.js
+- Panel-editable starter (**legacy TIMELINE form, do not copy for new work**):
+  https://strudex.runyourbiz.dpdns.org/tracks/_selected/new-track.js
+
+Track shape in one line (current):
+`setcpm(BPM/4)` → `const UI` (switches/scenes/pads/mutes) → `const instruments`
+(`vol` + `slider(...)` tree) → `const FORM` + `SCENES`/`scene(...)` →
+`$: arrange(...)` → section-relative `AUTOMATION` → `$:` lanes inside scenes.
+Any mini-notation string goes through `m('...')` (single quotes).
+
+# ===== llms.txt =====
+
+# STRUDEX — Strudel Expander
+
+A browser studio for live-coding music with Strudel (JavaScript). Each track is
+one readable `.js` file; the panel is a live view over that code (mixer, timeline,
+automation). It is designed to be driven by an AI agent as well as a human.
+
+> **Single-file context:** `/llms-full.txt` concatenates this file, the rules,
+> the full track standard and the pitfalls. If you cannot fetch several docs,
+> read that one file. Public copy:
+> `https://strudex.runyourbiz.dpdns.org/llms-full.txt`.
+
+## Quickstart for an agent
+
+1. Open the site. Close the intro with `window.strudex.closeIntro()`.
+2. Read only what this task needs — docs are on demand, not a checklist:
+   - When writing code: `/docs/prompt-track.en.md` (track standard) and
+     `/docs/pitfalls.en.md` (mandatory).
+   - Only if the user named a style: that style's playbook under `/docs/<style>/`.
+     Do not read other styles. Big beat is the deepest worked example
+     (`/docs/bigbeat/README.en.md` → `06-practice` → `07-variants`).
+   - `/docs/rules.en.md`, `/docs/practice-atlas.en.md`, `/docs/new-tricks.en.md`,
+     `/docs/references.en.md` — open the one that answers the question, not all.
+   - If the user asks for a fresh take / internet research / the agent's own
+     knowledge instead of our templates, skip our genre docs and use that
+     source; still obey the hard rules below.
+3. **Latest form:** `tracks/bigbeat/04-acid-breaks-v5.js` — native `arrange`
+   with `FORM`/`SCENES`/`scene` and section-relative `AUTOMATION`. The
+   panel-editable `tracks/_selected/new-track.js` starter still uses the
+   **legacy `TIMELINE`** form; do not copy that form for new work. Study
+   `/tracks/_selected/` for mix and style.
+4. Write the track, then apply and start it in one call:
+   `window.strudex.setCode(code)`.
+5. When the user asks for changes: `const cur = window.strudex.getCode()`,
+   edit it, `window.strudex.setCode(edited)` again.
+
+Hard rules: sound must work in stock strudel.cc; mini-notation only through
+`m(...)` with single quotes inside (`m('...')`, never `m("...")` — the browser
+transpiler double-wraps double quotes and can throw `cannot parse as numeral:
+"object"`), including variables and receivers (`const p = m('...')`, never
+`const p = '...'` then `p.mul(...)`); automation only via native
+`autoCurve`/`arrange`; no negative literals in `slider(...)`.
+
+Before delivering a track, run both gates and fix until exit 0:
+
+```bash
+npm run verify -- tracks/<style>/<file>.js
+npm run arc    -- tracks/<style>/<file>.js   # also prevents a hidden Tensions strip
+```
+
+A Node eval error (`X.mul is not a function`, `"..." is not a number`, broken
+lane chain) is a delivery blocker even if the browser panel happens to play it.
+
+This is **not SUNO**: you generate code for browser synthesizers, not audio.
+Never imitate acoustic instruments (saxophone, flute, violin, trumpet, winds) and
+never add vocals or "songs". If the user explicitly asks for those, say plainly
+that this is a synth/electronic studio and offer the closest electronic timbre
+(Moog-like voice, Rhodes, synth brass). With no explicit request, silently pick
+the electronic equivalent — do not announce it. See `/docs/rules.en.md`.
+
+## Stable browser API — `window.strudex`
+
+| Method | Meaning |
+|---|---|
+| `ready()` | Promise; resolves when the engine has booted |
+| `closeIntro()` | Close the intro overlay if open |
+| `listTracks()` | Promise<string[]> of track paths from `/api/tracks` |
+| `loadTrack(path)` | Load and play a track file |
+| `newTrack()` | Load the blank starter (`/tracks/_selected/new-track.js`) |
+| `getCode()` | Current editor code as a string |
+| `setCode(code)` | Replace the editor code, evaluate and play |
+| `play()` / `stop()` | Transport |
+| `getTrack()` | Currently loaded track path |
+| `getStatus()` | Status-line text (errors show up here) |
+| `openMenu(tab)` | Open the overlay studio menu: `wav`, `tracks` or `share` |
+
+UI ids if a real click is needed: `#track` (picker), `#newTrack`, `#play`,
+`#stop`, `#root` (editor), `#status`, `#help`, `#appMenuBtn` (lime studio
+menu), `#menuBtn` (mobile track dropdown), `#wavRun`, `#savedSave`, `#shareMake`.
+
+## Track shape
+
+`setcpm(BPM/4)` → optional `samples({...})` → `const UI` (switches/scenes/pads/mutes) →
+`const instruments` (mixer tree of `slider(...)`) → `const FORM` +
+`SCENES`/`scene(...)` → `$: arrange(...)` → section-relative `const AUTOMATION`
+→ `$:` lanes inside scenes. Latest reference:
+`/tracks/bigbeat/04-acid-breaks-v5.js`. `TIMELINE`/`tlCurve`/`tlOr`/`gateOf`
+is the **legacy** form (soft-deprecated); `/tracks/_selected/new-track.js` is a
+panel-editable legacy starter, not the form to copy for new work.
+
+Plain `arrange([bars, pattern], ...)` tracks need no conversion: the panel
+imports them read-only (`/docs/ARRANGE-PARSER.md`).
+
+Sliced-sample / granular lanes (`striate`, `chop`, `clip`, grain canvas) are
+covered in `/docs/GRANULAR.md`.
+
+The TONE **MOD** button (LFO on a parameter, live preview, bake into native
+Strudel signals) is specified in `/docs/MODULATION.md`.
+
+## Hosts
+
+- Localhost sees the full library.
+- Any other host (the public deployment) lists and serves only
+  `/tracks/_selected/`; other track files answer 404.
+
+Same-tab browser control (extension/CDP, `window.strudex`): `/docs/agent-browser.en.md`.
+
+
+# ===== docs/rules.en.md =====
+
+# Track rules
+
+## Rule status
+
+These are **the frames of our style**, not absolute laws. They help when the goal
+is “our sound”: anti-pop, minimalism/complex jazz, counterpoint, muffled kicks, etc.
+If a track has **a different goal** (stylization, reference, experiment, teaching
+example, someone else's genre) — you can and should depart from the rules
+deliberately. Then record in the track comment, README or message: which rule was
+broken and why.
+
+A pad is not mandatory: drums + bass + lead is a normal lineup.
+
+## UI manifest — real code, not comments
+
+Panel roles are declared in a plain JS object at the top of the track:
+
+```js
+const UI = {
+  transport: { name: 'play', labels: ['loop', 'song', 'hold'] },
+  holdBar: 'holdBar',
+  switches: { mode: ['a', 'b', 'c'] },
+  scenes: { intro: { 'drums.kick.vol': 0, mode: 1 }, theme: { ... } },
+  pads: ['padRoll'],
+  mutes: ['muteDrums'],
+  defaultMutes: true,
+}
+```
+
+The legacy comment markers `// @switches`, `// @scenes`, `// @pads`,
+`// @mutes`, `// @defaultMutes` are **deprecated**: they are read only as a
+fallback for old tracks. Never write them in a new track. Details:
+`docs/PANEL.md` → “UI manifest”.
+
+**Dub — only on request.** If “dub” / “dub techno” is not explicitly stated — we
+do not do reggae: no “skank” chords on every offbeat, no dub-reggae voicings by
+default. That is bad taste in techno/trance and other styles; chords are placed by
+the track's musical logic. In trance or experimental techno anything can happen;
+adapt the rules to the goal.
+
+**We do not overwrite versions.** When editing a track, make the next version
+(`01` → `02` → `03`), and leave the old one as a reference of what was: it is
+convenient to go back and compare. Files are light — history costs less than a
+lost variant. So we do not touch `v2` when working on `v3`.
+
+**Never bind different-sounding instruments to one slider.** Each independent
+timbre has its own group and its own knobs (`vol`, cutoff, envelope, etc.), even
+if the notes/source match. A shared slider for two different instruments = the
+second one cannot be found in the mixer, and it lives “in the shadow” of someone
+else's volume. That is how an abstract guitar got lost under a regular guitar's
+knob.
+
+**No negative literals in `slider(...)`.** The widget reads only the raw literal
+of the argument, and `-2` is a unary minus → the value becomes `NaN`, the slider
+shows `NaN`, and the instrument goes silent. Keep `0…N`, and do the sign/shift in
+code (`.mul(-12)`, `.sub(4)`).
+
+## Slider ranges
+
+**Every cutoff slider's lower bound is 50, never higher** — `slider(160, 50, 400, 5)`.
+A min of 60/100/200/800 leaves the filter half-open and there is no way to close
+the layer in the panel. `min` below 50 (bass `40`) is fine. Applies to `cut` /
+`lpf` knobs of every layer, in every new track, without a separate request.
+
+## 303 cutoff automation
+
+A **recommendation, not a requirement.** Applies to 303-style basses and leads.
+
+- Acid lives in phrasing first (rests, repeats, accents). A static `cut` knob is
+  fine when the line already carries it.
+- Starting already open — full acid from bar 1 — or from about **100** is normal
+  and good.
+- A low-start sweep (from ~80 upward) is an ornament for a genuine acid moment,
+  at most ~4 bars. Do not stretch it over the track — and never over half of it:
+  a long climb out of a closed filter sounds like a mute, not acid.
+- When you do automate, tie it to a real section move (build / climax), not to
+  "every 303 must move".
+- `min` still stays 50 (see “Slider ranges”) — that part is hard.
+
+## LEVELS AND ENERGY
+
+**An instrument plays at one level in all sections.** We change only on/off
+(0/1), not volume: “quieter in the verse, louder in the chorus” — forbidden. The
+exception is percussion: accents/fills (toms, rim, open hat) may change level,
+that is justified.
+
+**Section energy is not volume.** We achieve it with density (event frequency,
+layers, fills), filter opening, decay/envelope length, ornaments. Volume — as a
+last resort, a little; better to avoid.
+
+**A disabled layer must not play.** `gain(0)` does not cancel building the
+oscillator/sample: mute at the pattern level — `gateOf(key) = tlOr(key).fmap(v => v > 0.001)`
+and `.mask(gateOf('lane'))`. Otherwise in INTRO/OUTRO the engine still counts
+disabled drums and strings.
+
+**The lead must not be in the shadow.** When creating a track, check the balance:
+`node tools/levels.mjs <file> [bar]` shows the “energy” of lanes per bar
+(Σ gain × unison over events). Guideline: lead/arp/pad/bass — in the same order;
+if the lead is 2× quieter than the pad — that is a mistake, raise density/cutoff/
+decay or the instrument level itself (constantly, not per section). Remember
+polyphony: a chord + unison sound louder than one voice at the same `vol`.
+
+**Checks** (`verify`, `tension`, `doubles`, `gains`, `cpu`, `levels`…) are also
+**a tool, not a judge**. Their job is to find accidental mistakes within our
+frames: “seems fine, but something hisses somewhere”. If the discrepancy is
+deliberate, it is not a blocker.
+
+## What “tension” is
+
+In `tools/tension.mjs`, “tension” is harmonic collisions inside phrases:
+1. **Tritone** (6 semitones) between a note and the bar root — in any octave.
+2. **Tritone or minor second** (1 semitone) between a note and the bar's pad
+   notes; a minor second is counted only in one octave.
+
+This is not “bad/good” in itself, but a check for **accidental dirt**: in our
+styles a tritone often sounds like a voicing mistake, not as color. Intentional
+dissonance is marked with `// @dark` (tritones in anchored phrases) — then it is
+considered the author's decision. A minor second in one register is often mush,
+but in clusters and dark styles it can be deliberate color.
+
+Threshold: 0 “tensions” is the norm for our “even” tracks, but **not a
+requirement**. Tritones and minor seconds are often acceptable and even needed:
+dark trance, industrial, experimental techno, tense transitions, clusters, acid
+lines. If the collision sounds like a device, not accidental dirt — that is fine.
+
+How to decide: listen, do not look at the counter. `tension` is a random-dirt
+detector; found tension can be left deliberately. Example: `techno/21-dark-trance.js` —
+`e+f+bb` cluster, drone `e+bb`, acid with +1/+6 semitones;
+we do not run `tension` there because dissonance is the compositional goal.
+
+By default, all bass is made with cutoff 80, not higher.
+
+ANTI-POP
+
+We do not make funny melodic lines.
+
+Doing it through acid 303 playing around chords with a “pew” sound on every note
+is funny; acid 303 is good for atonal riffs, or arpeggios where few notes change —
+like one note from chord to chord — but not as a means of playing around chords.
+
+DARK ≠ HORROR
+
+"Dark" means low, heavy and modal, not high-register horror. Do not answer a
+dark request with squeaky tritone leads, b2 clusters in the top octave or sharp
+resonant filters. Keep exposed melodies in the low/mid register, LPF the lead,
+use b2/tritone sparingly in low voices, and replace removed dissonance with
+weight (low stab, sub, darker pad), not with more highs.
+
+Kicks by default are as muffled as possible.
+
+We try to make music that is not funny, not to stay in the traditionally
+overplayed center.
+
+If jazz — we complicate the chords, more fourths, 9 11, move into modern jazz
+rather than cafe lounge, never try to imitate a saxophone.
+
+If reggae was not specifically requested — we do not do it; house must sound
+stylish and minimalist, do not shove reggae chords onto every offbeat.
+
+The main message — either minimalism-purity, with some juicy dissonances on 9ths,
+or, if jazz and instrumental — then complex chords, non-worn transitions, complex
+rhythms.
+
+Try not to use banal 4-bar 1-2-4-5 schemes, with dominant resolutions, more
+suspended notes.
+
+Or the opposite — more counterpoint; counterpoint is good: there is a main motif
+and a variety of harmonies on top. In the bass this rule is important too: the
+bass line is not a walk through the chord harmony from its tonic, but more
+counterpoint patterns characteristic of metal and techno riffs.
+
+All the music should come out ultra-stylish; the rules above will help.
+
+## No acoustic imitation, no vocals
+
+**We are not SUNO.** We do not generate audio and we do not imitate live
+instruments. The output is code that drives browser synthesizers.
+
+- Never build fake saxophones, flutes, violins, trumpets, breath/reed ensembles
+  or other acoustic “performers”. Winds especially read as cheap MIDI.
+- If the user explicitly asks for a saxophone / flute / violin — answer plainly:
+  this is a synth and electronic studio, we write code for browser synthesizers,
+  it is not text-to-audio. Offer the closest electronic timbre instead.
+- If there is no explicit request to imitate an acoustic instrument, do not
+  announce anything — just silently pick the nearest electronic sound: a Moog-like
+  voice instead of “piano”, an electric piano / Rhodes instead of an acoustic
+  piano, synth brass instead of a trumpet, etc.
+- No vocals and no “songs” in the lyrical sense: no singing and no vocal chops
+  pretending to be a voice. If asked for vocals — same answer as above.
+
+## Panel defaults
+
+- Tone auto-opens the `keys`, `moog`, `arp` and `arp2` groups/instruments.
+  A group that contains one of them opens as well, but its other instruments
+  stay collapsed.
+- The AUTOMATION body keeps its 160px max height; lanes stay 22px and the
+  body scrolls instead of shrinking rows.
+
+
+# ===== docs/prompt-track.en.md =====
+
+# Prompt: generate a track in Strudel
+
+> **IMPORTANT: the most common one — mini-notation only through `m(...)`.**
+> In original strudel.cc only **double** quotes are auto-wrapped in `m()`;
+> single quotes stay a string. Then `n('3 4 5')` gives
+> `"3 4 5" is not a number, falling back to 0`, `s('bd*4')` loses the kick,
+> `struct('x*4')` — the grid, `note('c4 e4')` — the melody. The panel calls
+> `miniAllStrings()` and masks this, so check the track in strudel.cc as well.
+> Any rhythm/pitch string — `m('...')`; data strings
+> (UI manifest, sample names) — plain single quotes.
+> Inside `m` use **single quotes** (`m('...')`, not `m("...")`): the browser
+> transpiler wraps double-quoted strings again, leaving Pattern objects inside
+> controls and spamming `[query] error: cannot parse as numeral: "object"`.
+> Static guard: `rg -n 'm\("' <file>` must be empty.
+> The same applies to **variables and receivers**:
+> `const p = '<0 3 2 -1>/2'; p.mul(2)` → `p.mul is not a function`;
+> `n('~ 0@6 ~'.add(roots))` also fails.
+> Write `const p = m('<0 3 2 -1>/2')` and `n(m('~ 0@6 ~').add(roots))`.
+
+A template for AI. Copy the block between the `BEGIN PROMPT` / `END PROMPT` markers,
+replace `{{...}}` and send it to the model. When publishing, replace internal
+repository links with direct URLs (see “Publishing” at the end).
+
+<!-- BEGIN PROMPT -->
+
+# Task
+
+Write a musical track in **Strudel** (live-coding, JavaScript) in the style
+**{{STYLE}}**. This is not a demo sketch but a full track by our standards:
+section-based form, automation, its own mixer, checks.
+
+Extra wishes (may be empty): {{TEMPO / KEY / MOOD / LENGTH}}
+Style docs (if any): {{STYLE_DOCS_LINK}}
+
+# What to read before the code
+
+1. `docs/rules.en.md` — our style frames and anti-patterns.
+2. `docs/pitfalls.en.md` — Strudel gotchas we have already hit
+   (mandatory to follow).
+3. `docs/references.en.md` — index of external sources (docs, examples).
+4. Style docs, if given: `docs/{{style}}/README.en.md` or the link above.
+5. **Latest form reference** — `tracks/bigbeat/04-acid-breaks-v5.js`
+   (native `arrange`: `FORM`/`SCENES`/`scene`, section-relative `AUTOMATION`,
+   full mixer). The panel-editable starter is `tracks/_selected/new-track.js`,
+   but it still uses the **legacy `TIMELINE`** form; do not copy that form for
+   new work. For jazz/trip-hop material —
+   `tracks/trip-hop/02-acid-jazz-v2.js`.
+
+If there are no style docs — **find 2–3 sources yourself** (strudel.cc/learn/*,
+GitHub examples from `docs/references.en.md`), write down tempo, harmony, rhythm,
+instruments, mix and “what is not done in the genre”, and only then write.
+
+# Hard requirements
+
+- The track must **sound in original strudel.cc**. “Panel magic” is forbidden:
+  only native Strudel functions. Automation — via
+  `arrange`/`saw.range` (`autoCurve`), sections — with ordinary code.
+- Mini-notation strings — **only through `m(...)`**: `note(m('d3 f3'))`,
+  `s(m('bd ~ sd ~'))`, `n(m('3 4 5'))`, `.struct(m('x*4'))`. Single
+  quotes do not parse in real strudel.cc (the panel masks this) — see
+  the red block above and `docs/pitfalls.en.md`.
+- No negative literals in `slider(...)` (the value becomes `NaN`).
+- **Not a text-to-audio toy.** We generate code for browser synthesizers, not
+  sampled “performers”. Never fake a saxophone, flute, violin, trumpet or any
+  acoustic instrument (winds especially). If the user explicitly asks for one,
+  say it plainly: this is a synth/electronic studio — we write code for browser
+  synths, it is not SUNO. Offer the closest electronic timbre (Moog-like voice,
+  Rhodes, synth brass). No vocals and no “songs”. Details: `docs/rules.en.md`.
+- One timbre — **its own sliders**, not a shared `vol` with another instrument.
+- One shared `roomsize` (`fx.reverb.size`) for all layers.
+- Do not put `distort`/`shape`/`crush`/`ftype('ladder')` on dense parts
+  (16ths, `seg(...)`): each such control is a worklet per event. Budget —
+  up to ~150 worklets/s (`npm run cpu`).
+- `supersaw` — 7 oscillators per voice: do not stack it in chords with `seg(8)`.
+- Do not add `chord()`/`voicing()` without need: they are not in the node check,
+  `verify` will not be able to check such a track. Write explicit notes.
+- Dub/reggae — only if the style explicitly asks for it.
+
+# File standard
+
+One file `tracks/{{style}}/NN-{{slug}}.js`:
+
+1. **Header comment**: BPM, genre, lineup, form, link to the style docs.
+2. `setcpm(BPM / 4)`.
+3. `samples({...})` block — only if samples are needed; jsDelivr CDN or
+   local paths. No `raw.githubusercontent` (often 503).
+4. **UI manifest** — declare panel roles in real code, not comments:
+   ```js
+   const UI = {
+     switches: { mode: [...], gtr: [...] },
+     scenes: {
+       intro: { 'drums.kick.vol': 0, mode: 1 },
+       theme: { 'drums.kick.vol': 0.6, mode: 2 },
+     },
+     pads: ['padRoll', 'padCut'],
+     mutes: ['muteDrums', 'muteBass'],
+     defaultMutes: true,
+   }
+   ```
+   All fields are optional. `transport` and `holdBar` are **legacy** for
+   `TIMELINE` tracks; new `arrange` tracks do not need them.
+   Switches are ordinary top-level `slider(0,0,N,1)`
+   with `min 0` and `step 1`; the panel shows a group only with ≥2 variants.
+   `scenes` keys are tree paths (`drums.kick.vol`) or global knob names.
+   `pads` are momentary top-level sliders; `mutes` are top-level 0/1 sliders
+   linked from instruments via `mute: '…'`; `defaultMutes: true` starts with
+   all volumes/gates at 0.
+
+   **Deprecated — do not use in new tracks:** `// @switches`, `// @scenes`,
+   `// @pads`, `// @mutes`, `// @defaultMutes`. They are still parsed only as a
+   fallback for old tracks.
+5. **Mixer** — tree:
+   ```js
+   const instruments = {
+     drums: { kick: { name: 'Kick', vol: slider(0.4, 0, 0.8, 0.01), cut: slider(...) } },
+     low:   { bass: { name: 'Bass', vol: ..., cut: ... } },
+     keys:  { pad:  { name: 'Pad',  vol: ..., cut: ..., atk: ... } },
+     fx:    { reverb: { size: slider(3, 1, 8, 0.5) } },
+   }
+   const { drums, low, keys, fx } = instruments
+   ```
+6. **Form — native `arrange` (current).** One `FORM` array is the only source
+   of bars:
+   ```js
+   const FORM = [
+     { name: 'INTRO', bars: 8,  values: { kick: 1, pad: 0 } },
+     { name: 'VERSE', bars: 16, values: { kick: 1, pad: 1 } },
+   ]
+   const SECTION_START = {}; let _at = 0;
+   for (const s of FORM) { SECTION_START[s.name] = _at; _at += s.bars }
+   const TL_TOTAL = _at;
+   const SCENES = {};
+   for (const s of FORM) SCENES[s.name] = scene(s.values, SECTION_START[s.name]);
+   $: arrange(...FORM.map((s) => [s.bars, SCENES[s.name]]));
+   ```
+   `scene(overrides, start)` merges `SCENE_DEFAULTS` and returns
+   `stack(...).filter(audible)`. Inside it use `v.key` / `v.mode`, and a
+   section-local `autoAt = (path) => autoCurve(path).early(start)`. Static
+   section gains are baked into `values`; do not also multiply the same lane by
+   them. `TIMELINE` + `tlCurve`/`tlOr`/`gateOf`/`sectionValue` is **legacy**
+   (soft-deprecated): supported for old tracks and the editable HOLD/seek
+   panel, but new tracks use `FORM` + `arrange`
+   (`docs/ARRANGE-MIGRATION.en.md`, `tracks/bigbeat/04-acid-breaks-v5.js`).
+   Switches: top-level `slider(0,0,N,1)` + `UI.switches`, only with ≥2 variants.
+   List the variants in the UI manifest; a single variant is not a switch.
+7. **AUTOMATION** — `[{ path, points: [['SECTION', offset, mult], ...] }]` +
+   `autoCurve`; section-relative points follow `FORM` changes. Resolve with
+   `SECTION_START[name] + offset`; `autoAt(path)` is a multiplier (`×1` neutral),
+   `off`/`step` still work.
+8. **Lanes** — inside `scene`: `gain(v.key)`, filter, envelope, `room`;
+   `audible` drops zero-gain sections (CPU). No `tlOr`/`gateOf`/`mask` in the
+   current form.
+9. Comment the key decisions (why this cutoff, why `seg`, where
+   a layer enters) — briefly, to the point.
+
+# Musical requirements for the style
+
+Before the code, write down (and follow) for {{STYLE}}:
+- tempo and meter, groove type;
+- harmony: key/modes, chords, how often they change;
+- rhythm: kick, snare/clap, hats, percussion;
+- bass: register, articulation, cutoff;
+- synths/guitars: timbres, envelopes, effects;
+- arrangement: 4–7 sections, what enters/exits, where the emptiness is;
+- mix: dark/bright top end, reverb/delay, what does not clog;
+- **what to avoid** in this genre (from docs/sources), including any temptation
+  to imitate acoustic soloists or add vocals.
+
+Key rule: **do not fill**. Emptiness and pauses are part of the music; removing
+a layer between sections is stronger than adding a new one.
+
+# Check before delivery (mandatory)
+
+Run and fix until exit 0:
+
+```bash
+npm run verify -- tracks/{{style}}/NN-{{slug}}.js
+npm run arc    -- tracks/{{style}}/NN-{{slug}}.js
+npm run gains  -- tracks/{{style}}/NN-{{slug}}.js
+npm run cpu    -- tracks/{{style}}/NN-{{slug}}.js
+npm run levels -- tracks/{{style}}/NN-{{slug}}.js 34   # balance: lead not quieter than pad
+npm run tension -- tracks/{{style}}/NN-{{slug}}.js   # if there is // @roots
+```
+
+Instrument levels are constant across sections; energy is density/filter/decay,
+not volume (percussion is the exception).
+
+- `verify` — parsing and the real 1/16 grid, the number of lanes/hits/sliders.
+- `arc` — evaluates the track in Node (same rules as the Tensions strip). Any
+  eval error (`X.mul is not a function`, `"..." is not a number`, broken lane
+  chain) is a delivery blocker: fix the track, do not rely on the panel
+  transpiler to mask it. Node does not catch the double-quote-in-`m()` problem —
+  check `rg -n 'm\("' <file>` separately.
+- `gains` — the track must mute to zero; otherwise look for `stut`/`echo` after `gain`.
+- `cpu` — worklets/s; budget ~150/s. Remember: it looks at the first 8 bars,
+  check layers from later sections separately.
+- `levels` on a couple of sections: there must be no events at zero volume —
+  in the current `arrange` form the `audible` filter drops silent sections, not
+  just `gain 0` (legacy TIMELINE uses `.mask`/`gateOf`).
+- `tension` — only if there is `// @roots`; it is a random-dirt detector,
+  deliberate dissonance can stay.
+
+In the final answer: file path, BPM/key, list of sections, `verify`/`arc`/`cpu`
+numbers, and what you left to your taste.
+
+# Delivery
+
+- Create the file at the path above. **Do not overwrite the previous version**
+  of the track: a new version is a new file (`01` → `02` → `03`), the old one
+  stays as a reference.
+- Add a track entry to `docs/TRACKS.md` (track section: style, BPM, lineup,
+  form, checks).
+- If you added a new genre — create/extend `docs/{{style}}/README.en.md`
+  (playbook: sound, rhythm, bass, synths, arrangement, mix, mistakes) and add
+  the link to `docs/references.en.md`.
+- Do not add placeholder comments, `TODO` or `...` to the code.
+
+# If something is unclear
+
+Do not guess silently: ask 2–3 short questions (tempo, key, length,
+mandatory/forbidden instruments) and only then write the code.
+
+<!-- END PROMPT -->
+
+## Publishing
+
+When the prompt goes online, replace internal links with direct URLs:
+
+| Internal link | Replace with |
+|---|---|
+| `docs/rules.en.md` | link to the published `rules.md` |
+| `docs/pitfalls.en.md` | link to the published `pitfalls.md` |
+| `docs/references.en.md` | link to the published `references.md` |
+| `docs/{{style}}/README.en.md` | link to the genre playbook |
+| `tracks/coldwave/03-cold-rooms-v3.js` | link to the raw reference file |
+| `docs/TRACKS.md` | link to the track index |
+
+When publishing, either leave the `npm run ...` commands as “if you have the
+repository environment”, or remove them and replace with a manual check in strudel.cc.
+
+
+# ===== docs/pitfalls.en.md =====
+
+# Strudel pitfalls (our experience)
+
+> **IMPORTANT. Rule #1 — any mini-notation only through `m(...)`.**
+> In real strudel.cc the transpiler wraps **only double** quotes in `m()`.
+> Single quotes stay a plain string:
+> `n('3 4 5')` → `"3 4 5" is not a number, falling back to 0`;
+> `s('bd*4')` → no kick; `struct('x*4')` → no grid; `note('c4 e4')` → silence.
+> Our panel calls `miniAllStrings()` before eval and **masks** this bug,
+> so a track can work in the panel and fall apart in strudel.cc.
+> Rule: notes, `n`, `struct`, `s` with `*`/`<>`/`~`/`[]` — always `m('...')`.
+> Plain data strings (UI manifest, sample names) — in single quotes.
+> Variables and receivers count too: `const p = '<0 3 2 -1>/2'; p.mul(2)` gives
+> `p.mul is not a function`; write `const p = m('<0 3 2 -1>/2')` and
+> `n(m('~ 0@6 ~').add(roots))`, not `'~ 0@6 ~'.add(...)`.
+> Inside `m` use **single quotes**: `m('...')`, never `m("...")`. The browser
+> transpiler wraps double-quoted strings again, leaving a Pattern object inside
+> a control: `[query] error: cannot parse as numeral: "object"` repeats while
+> the track plays. Node checks do not catch this; scan each file with
+> `rg -n 'm\("'`.
+> `verify`/`arc` catch many of these at runtime, but a non-evaluated path can
+> still slip — `m()` is the rule, not a workaround.
+
+A short list of the gotchas we have already stepped on. Read it before
+writing a track. Every item is a real breakage, not theory.
+
+## Mini-notation and sources
+
+- **Mini-notation strings — only through `m(...)`**: `note(m('d3 f3 a3'))`,
+  `s(m('bd ~ sd ~'))`. In stock strudel.cc `note('d3 f3')` can go into the
+  engine as a literal string — the melody is silent while the drums still sound.
+- `m()` is `mini.m`; in the REPL it is global, in node checks it comes from
+  `@strudel/mini`. Do not redefine it.
+- **Double quotes = mini-notation.** The Strudel transpiler turns any string
+  literal starting with `"` into `m("...")` (except `samples(...)` arguments).
+  So an object with double quotes in the code breaks transpilation
+  (`SyntaxError: Unexpected string`). Data strings — only in single quotes
+  (or a tagged template). The UI manifest is a plain JS object with single
+  quotes and unquoted keys: `{ switches: { gtr: ['riff','sparse'] } }`.
+- `chord()` + `voicing()` live in the tonal package and exist in the browser,
+  but are **not in `verify`** (only core+mini there). If you need a green
+  `verify` — write explicit notes (`m('<[d3,f3,a3] ...>')`), not chord symbols.
+
+## Event length and rhythm
+
+- `s('white').struct('<x ~ ~ ~ ~ ~ ~ ~>')` does **not** give “one hit every
+  8 bars”: `struct` slices on the cycle grid and retriggers every cycle —
+  you get a hat. For one long event — `s('white').slow(8)`
+  (one hap 8 cycles long) and put attack/sustain/release on it.
+- `seg(n)` is **sampling the signal n times per cycle**; on a pattern with
+  notes it multiplies the event count by n. `seg(8)` on a 3-note chord =
+  24 events per bar, and if each one carries `dist` — that is 24 worklet nodes.
+- `slow(n)` stretches an event, `fast(n)` speeds up a pattern. For “rare but
+  long” — `slow`, for “more often” — `fast`/`struct`.
+
+## CPU: oscillators and worklets
+
+- `supersaw` is **7 oscillators per voice**. `s('saw,supersaw')` × 3 notes
+  × `seg(8)` — already hundreds of oscillators per bar, the sound starts to
+  break. Check with a number, not by ear.
+- `shape`, `crush`, `coarse`, `distort` and `ftype('ladder')` are an
+  **AudioWorklet per event**, the engine does not reuse them. On dense parts
+  (16ths, `seg`) these are guaranteed dropouts. If you really need distortion —
+  put it on rare long events, not on every step.
+- `crush(n)` is **bit depth (1–16)**, not a 0–1 "amount". `crush(0.2)` crushes a
+  break into near-silence; use 8–14 for audible grit. Hit this in
+  `bigbeat/01-acid-breaks.js`; fixed in `02` (`crush: slider(12, 1, 16, 0.5)`).
+- `npm run cpu -- tracks/<...>.js` counts worklets from the actual output.
+  Budget: **up to ~150/s** is comfortable; 300+ breaks the sound on weak
+  machines.
+- `cpu` has a blind spot: it looks at the first 8 bars, so layers that enter
+  later (VERSE 3 etc.) must be checked separately — temporarily raise their
+  gate in the first section.
+- A “heavy instrument” ≠ a loud one. Count events and oscillators first
+  (`verify` prints “hits per bar”), then turn the volume.
+
+## Sliders and the panel
+
+- **No negative literals in `slider(...)`**: the widget reads the raw
+  literal, and `-2` is a unary minus → the value becomes `NaN`, the panel shows
+  `NaN`, and the lane goes silent. Keep `0…N`, apply the sign in code
+  (`oct.mul(-12)`).
+- **One timbre — one slider.** Do not bind another instrument to someone
+  else's `vol`: it cannot be found in the mixer, and it lives “in the shadow”.
+- A slider outside the `instruments` tree with `min 0` and `step 1` is treated
+  by the panel as a switch. Sliders inside the tree are normal knobs.
+- The panel must not know track names, and metadata must not live in
+  comments (they get erased). Declare roles and variants **in code** —
+  `const UI = { ... }` — a plain JS object (strings in single quotes):
+  `transport: { name, labels }`, `holdBar: '...'`, `switches: { name: [...] }`,
+  `scenes: { name: { path: value } }`, `pads: [...]`, `mutes: [...]`,
+  `defaultMutes: true`. The panel parses the literal itself (without eval).
+  **Deprecated:** the comment markers `// @switches`, `// @scenes`, `// @pads`,
+  `// @mutes`, `// @defaultMutes` are legacy fallbacks for old tracks only —
+  never use them in new tracks. For tracks without a manifest the panel also
+  falls back to the names `song`/`holdBar`.
+- **A disabled layer must not play.** `gain(0)` still builds an
+  oscillator/sample per event. Mute at the pattern level:
+  `.mask(tlOr(key).fmap(v => v > 0.001))` (we have `gateOf(key)`), otherwise in
+  INTRO/OUTRO the engine counts all disabled drums and strings for nothing.
+  `node tools/levels.mjs <file> <bar>` now complains about events with zero
+  volume.
+- **One source per noise.** Do not keep two identical `s('white')` for a
+  riser and “air”: brown/crackle/white are different timbres, but check that
+  white noise is not duplicated.
+- **Levels are constant across sections.** Do not do “quieter in the verse,
+  louder in the chorus”: energy is density, filter, decay. Percussion is the
+  exception. Balance check: `node tools/levels.mjs <file> <bar>`; the lead must
+  not be 2× quieter than the pad.
+- **A switch is drawn only if there is something to choose from.** The number
+  of variants is the length of the array in `UI.switches` (legacy `@switches`
+  labels are a deprecated fallback): ≥2 — a button group, one — not a switch. A
+  single rhythm/variant is not exposed.
+- Not every rhythm has to live in `grooves`: those are only the slots that
+  `mode` switches. A single rhythm stays in the lane as is; one-off patterns
+  (rim, toms with `sometimesBy`) are not exposed either. Need a switch — that is
+  a separate switch (`autoSwitch`) and a key in the sections, not someone else's
+  group.
+- The panel mirrors the structure `instruments = { group: { instrument: { name, ...slider } } }`.
+  Group = first level, instrument = second.
+- `slider()` also works in stock strudel.cc (it is a signal), but our panel
+  transpiles it into `sliderWithID` — do not rely on that in musical logic.
+
+## Filters and automation
+
+- `lpf` and `cutoff` are **the same control**; if you call both, the last one
+  wins. Do not “stack” cutoff with them.
+- `lpenv` is the filter envelope depth **in octaves** (can be < 0), while
+  `lpa`/`lpd`/`lpr` are seconds. It is not an LFO.
+- LFO on cutoff, if you need it slow: `sine.slow(n)` (n — bars per cycle),
+  not `sine.fast`. Controls are sampled at event onset — on sparse notes you
+  get stepped movement, on 16ths — almost smooth.
+- `AUTOMATION` must be **native**: `autoCurve` builds `arrange` from
+  `pure`/`saw.range`. The panel only draws points. In stock strudel.cc it
+  must sound without the panel.
+- The `autoCurve` prefix before the first point is `pure(1)`, otherwise the
+  layer sounds dull from the very start.
+- `tlCurve` **carries the last value forward**: if a new key appears in only
+  one section, it stays on in all subsequent ones until you explicitly set `0`.
+- Switches declared via `autoSwitch` are interactive **only in LOOP**.
+  In SONG/HOLD their value comes from TIMELINE, the buttons change nothing —
+  the panel hides them. If you need a switch that always works, do not tie it
+  to `autoSwitch`/sections.
+- `AUTOMATION` is only for SONG. In LOOP it must not change the sound:
+  `autoAt = autoCurve*songGate + loopGate + snapshot*holdGate` (in LOOP → ×1,
+  in HOLD → the value at `holdBar`). Otherwise the track “drifts” in filters
+  during the loop.
+- **One reverb config per orbit, not per lane.** `superdough` keeps one
+  `ConvolverNode` per orbit and **regenerates its impulse response** whenever
+  `roomsize`, `roomfade`, `roomlp`, `roomdim` or `ir` differs from the last
+  value it saw on that orbit (`Cc(t,e) => t !== undefined && t !== e` →
+  `reverbNode.generate(...)`). Lanes that share an orbit but pass different
+  `roomlp` (e.g. 5000 / 7000 / 1500) make it rebuild the IR on **nearly every
+  event** — an 8 s IR recreated several times a second. That, not the
+  oscillators, is what drops the sound. Keep **one `roomsize` and one `roomlp`
+  per orbit**; get “darker/brighter tail” from `room(...)` send or the dry
+  filter, not from per-lane `roomlp`. If a lane truly needs a different tail,
+  give it its own orbit (costs one more convolver) — but prefer unifying.
+  Checked in `06-acid-haze`; unifying `roomlp` per orbit fixed the dropouts.
+- `gain` before `stut()`/`echo()` is useless: they overwrite `gain`
+  (`pow(feedback, i)`), the first copy goes out at 1.0 past the knob. Use
+  `echoWith`/`withValue` or put the volume after.
+- Volume after effects is `postgain`, but `npm run gains` looks at
+  `gain` and complains “sounds at zero”. If a layer must be muted — put
+  `gain` after `dist`/the filter, not only `postgain`.
+
+## Pitch envelope (risers)
+
+- `penv` is a pitch envelope in **semitones**, anchored by `panchor` (`0` =
+  `[note, note+penv]`), shaped by `pattack` / `pdecay` / `psustain` /
+  `prelease` **in seconds**. It moves *inside* one event, so a rising siren is
+  one long note: `pattack` ≈ the event length. A `saw.range()` added to
+  `note()` does **not** glide — a discrete event samples its value once at
+  onset.
+- Timeline values carry over: `tlCurve` keeps the previous section's value for
+  any key a section omits, so a new layer must be listed in **every** section
+  (`siren: 0`), or it stays on into the next part.
+
+## Panning
+
+- **`pan` is `0..1`, center is `0.5`**, not `-1..1`. So `.pan(-0.5)` clamps to
+  `0` — hard left; `.pan(0.1)` is still left (`-0.8`). For “slightly left /
+  slightly right” use `0.4` / `0.6`.
+- **`<a b>` alternates per cycle, not per event.** With 8 slices and
+  `.pan(m('<-0.1 0.1>'))` all 8 slices share one pan for the whole bar. For
+  per-slice movement the pattern must list every slice:
+  `.pan(m('0.4 0.6 0.4 0.6 0.4 0.6 0.4 0.6'))`.
+
+## Samples and noise
+
+- `s('white')`, `s('pink')`, `s('brown')` are generators with a looped buffer;
+  a long event stretches as needed, but `brown` is noise, not a tone.
+  If you need a “tonal drone” — a resonant filter (`bpf`/`lpf` + `q`)
+  at the note frequency, not just noise.
+- `hpf` above the fundamental kills the body: on low notes either lower `hpf`,
+  or raise the register.
+- `struct('<x ~ ...>')` on a sample is the same per-cycle retrigger; for “one
+  time every N bars” you need `slow(N)` and a gate from the timeline.
+
+## Checks and file structure
+
+- `npm run verify -- tracks/...` is the single source of truth about whether
+  patterns parse and what actually lands on the 1/16 grid. It must exit 0.
+- `gains` catches “sounds at zero volume” (usually `stut`/`echo`).
+- `tension` (if there is a `// @roots ...` marker) is a random-dirt detector,
+  not a judge: deliberate dissonance can stay.
+- `verify` wraps every `$:` block in `P(...)`. Therefore **continuation lines
+  of a block must start with two spaces**, and closing brackets of nested
+  `stack(...)` must also be indented, otherwise the check fails
+  with “missing )”.
+- Move helper constructs into `const` before the block, and leave one line in
+  `$:` (`$: stack(a, b, c)`) — so both the check and the panel read the file
+  the same way.
+
+
+# ===== end =====
