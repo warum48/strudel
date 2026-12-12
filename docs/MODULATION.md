@@ -156,7 +156,7 @@ so it is easy to find and delete:
 
 ```js
 // panel:anim:start — generated, edit in the A popover; delete to stop
-const panelAnim = {
+globalThis.panelAnim = {
   'grain.g1.pitch': { from: -24, to: 24, cycles: 4, shape: 'sine' },
 };
 // panel:anim:end
@@ -167,6 +167,11 @@ keeps moving after reload and after re-eval. Stock strudel.cc treats it as inert
 data (nothing is applied; use **Bake in** for audible modulation there). **Off**
 removes it, and **Bake in** removes it for that path when an audio bake takes
 over.
+
+It must be an **assignment**, not `const panelAnim = …`: the panel transpiler
+rejects a top-level `const` after a `$:` lane (“unexpected ast format without
+body expression”), while an assignment expression evaluates. The reader still
+accepts both forms; only the generated form uses `globalThis`.
 
 ## 6. Composition with existing systems
 

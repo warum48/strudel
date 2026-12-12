@@ -3094,10 +3094,11 @@ function modCps() {
   return Number.isFinite(cps) && cps > 0 ? cps : 0.5;
 }
 
-// Find `const <name> = { ... }` and return the span of the literal (start at
-// the declaration, end after the closing brace), quote/comment aware.
+// Find `const <name> = { ... }` (or `globalThis.<name> = { ... }`) and return
+// the span of the literal (start at the declaration, end after the closing
+// brace), quote/comment aware.
 function findObjectLiteral(src, name) {
-  const re = new RegExp(`(?:const|let|var)\\s+${name}\\s*=`);
+  const re = new RegExp(`(?:(?:const|let|var)\\s+${name}|(?:globalThis|window)\\.${name})\\s*=`);
   const m = re.exec(src);
   if (!m) return null;
   let i = src.indexOf('{', m.index + m[0].length);
@@ -3153,9 +3154,9 @@ function parsePanelObject(src, name) {
   return map;
 }
 
-function panelObjectLiteral(name, map) {
+function panelObjectLiteral(name, map, asGlobal = false) {
   const cps = modCps();
-  const lines = [`const ${name} = {`];
+  const lines = [`${asGlobal ? `globalThis.${name}` : `const ${name}`} = {`];
   for (const [path, m] of map) {
     const cycles = Math.max(0.01, Number(m.seconds) * cps);
     lines.push(`  '${path}': { from: ${fmtCode(m.from)}, to: ${fmtCode(m.to)}, cycles: ${fmtCode(cycles)}, shape: '${m.shape}' },`);
@@ -3207,7 +3208,9 @@ function panelModRegion(map, hasInstruments) {
 
 function panelAnimRegion(map) {
   if (!map.size) return '';
-  return [PANEL_ANIM_START, panelObjectLiteral('panelAnim', map), PANEL_ANIM_END].join('\n');
+  // An assignment expression is valid after `$:` lanes; a trailing `const`
+  // makes the panel transpiler fail with “ast format without body expression”.
+  return [PANEL_ANIM_START, panelObjectLiteral('panelAnim', map, true), PANEL_ANIM_END].join('\n');
 }
 
 // First `$:` line: panelMod must land after the instruments/destructure and
