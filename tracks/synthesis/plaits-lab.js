@@ -7,7 +7,7 @@ setcpm(120 / 4)
 
 const UI = {
   switches: {
-    model: ['va', 'fm', 'additive', 'noise', 'chord', 'swarm'],
+    model: ['va', 'fm', 'additive', 'noise', 'chord', 'swarm', 'wave'],
   },
   voice: {
     target: 'plaits.voice',
@@ -15,7 +15,7 @@ const UI = {
   },
 }
 
-const model = slider(0, 0, 5, 1)
+const model = slider(0, 0, 6, 1)
 
 const instruments = {
   plaits: {
@@ -101,3 +101,14 @@ $: note(MEL.add(v.root))
   .gain(v.vol.mul(TRIM * 0.5))
   .mask(PICK(5))
   .label('plaits.swarm')
+
+$: note(MEL.add(v.root))
+  .s('sawtooth')
+  .partials(randL(v.harmonics.mul(24).add(4)))
+  .shape(v.timbre.mul(0.8))
+  .attack(v.attack).decay(v.decay)
+  .lpf(v.cut).lpq(v.res)
+  .room(v.room).delay(v.delay)
+  .gain(v.vol.mul(TRIM * 0.8))
+  .mask(PICK(6))
+  .label('plaits.wave')

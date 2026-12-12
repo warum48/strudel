@@ -1,6 +1,6 @@
 # Plaits (Mutable Instruments) — long-running import plan
 
-Status: **scaffold + 9 inspired models (VA, FM, Additive, Noise, Chord, Swarm, Kick, Snare, Hat).** Source: `pichenettes/eurorack`,
+Status: **scaffold + 10 inspired models (VA, FM, Additive, Noise, Chord, Swarm, Waveshaping, Kick, Snare, Hat).** Source: `pichenettes/eurorack`,
 `plaits/dsp/engine/*`, MIT (STM32F projects). Keep the copyright notice in any
 ported DSP.
 
@@ -46,7 +46,7 @@ Reference clone used for research: `/tmp/eurorack` (not committed).
 | 6 | String Machine | `string_machine_engine` | port | planned |
 | 7 | Chiptune | `chiptune_engine` | port | planned |
 | 8 | Virtual Analog | `virtual_analog_engine` | inspired | **done** |
-| 9 | Waveshaping | `waveshaping_engine` | inspired | planned |
+| 9 | Waveshaping | `waveshaping_engine` | inspired | **done** |
 | 10 | FM | `fm_engine` | inspired | **done** |
 | 11 | Grain | `grain_engine` | port | planned |
 | 12 | Additive | `additive_engine` | inspired | **done** |
@@ -116,6 +116,7 @@ Reference clone used for research: `/tmp/eurorack` (not committed).
 - [x] Noise: filtered `white`/`pink` inspired lane
 - [x] VA: `supersaw` + sub/pulse inspired lane
 - [x] Chord (inspired)
+- [x] Waveshaping (inspired)
 - [x] Swarm (inspired)
 - [x] Bass Drum, Snare, Hi-Hat (inspired)
 - [ ] Kabel ports: Bass Drum first

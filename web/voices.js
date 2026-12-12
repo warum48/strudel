@@ -39,7 +39,7 @@ export const PLAITS_MODELS = [
   { n: 6, id: 'string_machine', name: 'String Machine', group: 'new', tier: 'port', status: 'planned' },
   { n: 7, id: 'chiptune', name: 'Chiptune', group: 'new', tier: 'port', status: 'planned' },
   { n: 8, id: 'va', name: 'Virtual Analog', group: 'green', tier: 'inspired', status: 'inspired' },
-  { n: 9, id: 'waveshaping', name: 'Waveshaping', group: 'green', tier: 'inspired', status: 'planned' },
+  { n: 9, id: 'waveshaping', name: 'Waveshaping', group: 'green', tier: 'inspired', status: 'inspired' },
   { n: 10, id: 'fm', name: 'FM', group: 'green', tier: 'inspired', status: 'inspired' },
   { n: 11, id: 'grain', name: 'Grain', group: 'green', tier: 'port', status: 'planned' },
   { n: 12, id: 'additive', name: 'Additive', group: 'green', tier: 'inspired', status: 'inspired' },
@@ -161,6 +161,18 @@ export const VOICES = {
     // The chord notes themselves live in the lane (e.g. `.add(m('0,4,7'))`).
     code: (p = 'v') =>
       `s('sawtooth').unison(2).detune(${p}.timbre.mul(0.3))`,
+  },
+
+  plaits_wave: {
+    id: 'plaits_wave',
+    name: 'Plaits · Waveshaping',
+    kind: 'native',
+    tier: 'inspired',
+    trim: 0.6,
+    params: ['harmonics', 'timbre', 'morph'],
+    controls: PLAITS_MACROS,
+    code: (p = 'v') =>
+      `s('sawtooth').partials(randL(${p}.harmonics.mul(24).add(4))).shape(${p}.timbre.mul(0.8))`,
   },
 
   plaits_swarm: {
