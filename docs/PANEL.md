@@ -195,6 +195,11 @@ them in new tracks; use `UI` plus native `arrange` / `const AUTOMATION`.
 > gets no new features and should not be used for new tracks. Migration is
 > incremental (`plans/arrange-migration.md`).
 
+Panels are auto-collapsed when they have nothing to show: no timeline →
+Timeline **and Tensions** collapse; no `AUTOMATION` → Automation collapses.
+When a track first provides the data the panel opens it; after that a manual
+toggle is left alone until the next track.
+
 `const TIMELINE` is a normal JS array of objects:
 
 ```js

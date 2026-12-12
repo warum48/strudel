@@ -1071,6 +1071,8 @@ let timeline = []; // sections: { at, length, name, values }
 let importedArrange = null; // read-only result of parseArrangeTrack(src)
 let timelineReadOnly = false; // true when the form comes from arrange(...)
 let automation = []; // const AUTOMATION = [{ path, points, anchors }]
+let lastTimelinePresent = null; // null = first sync of this panel
+let lastAutomationPresent = null;
 let timelineSel = -1;
 let timelineTimer = null;
 let timelineBar = 0;
@@ -1777,9 +1779,35 @@ function seekTimeline(bar) {
   setSceneStatus(`seek: bar ${target}`);
 }
 
+// Empty panels should not take space: no TIMELINE -> Timeline and Tensions
+// collapse; no AUTOMATION -> Automation collapses. When a feature appears in a
+// track, its panel opens on the transition, then the user's toggle is kept.
+function syncDetailDefaults() {
+  const tl = $('timeline');
+  const au = $('automation');
+  const arc = $('arcStrip');
+  const hasTimeline = timeline.length > 0;
+  const hasAutomation = automation.length > 0;
+  if (tl) {
+    if (!hasTimeline) tl.open = false;
+    else if (lastTimelinePresent === false) tl.open = true;
+  }
+  if (arc) {
+    if (!hasTimeline) arc.open = false;
+    else if (lastTimelinePresent === false) arc.open = true;
+  }
+  if (au) {
+    if (!hasAutomation) au.open = false;
+    else if (lastAutomationPresent === false) au.open = true;
+  }
+  lastTimelinePresent = hasTimeline;
+  lastAutomationPresent = hasAutomation;
+}
+
 function renderTimeline() {
   const root = $('timeline');
   if (!root) return;
+  syncDetailDefaults();
   root.dataset.readonly = timelineReadOnly ? '1' : '';
   const add = $('tlAdd');
   const apply = $('tlApply');
