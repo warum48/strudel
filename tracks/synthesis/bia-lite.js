@@ -36,11 +36,15 @@ const BIA_SRC = [
 ].join('\n')
 
 const UI = {
-  switches: { mode: ['skin', 'liquid', 'metal'] },
+  switches: {
+    mode: ['skin', 'liquid', 'metal'],
+    range: ['bass', 'alto', 'treble'],
+  },
 }
 
-// Top-level switch: shown as labelled buttons, not as a TONE knob.
+// Top-level switches: shown as labelled buttons, not as TONE knobs.
 const mode = slider(0, 0, 2, 1)
+const range = slider(1, 0, 2, 1)
 
 const instruments = {
   bia: {
@@ -76,7 +80,7 @@ const RIFF = m('<[x ~ ~ x ~ ~ x ~ x ~ ~ x ~ ~ x ~] [x ~ ~ x ~ ~ x ~ x ~ ~ x ~ x 
 const PITCH = m('0 0 0 0 0 0 0 0 3 0 0 0 5 0 7 0')
 const ACCENT = m('1 .85 1 .9 1 .8 1 .9 1 .85 1 .9 1 .8 1 .9')
 
-$: note(v.root.add(PITCH)).struct(RIFF)
+$: note(v.root.add(range.sub(1).mul(24)).add(PITCH)).struct(RIFF)
   .worklet(BIA_SRC, v.attack, v.decay, v.morph, v.fold, v.harm, v.spread, v.noise, mode, v.penv)
   .lpf(v.cut).lpq(v.res)
   .room(v.room).delay(v.delay)

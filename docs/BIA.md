@@ -86,8 +86,10 @@ As built in `tracks/synthesis/bia-lite.js`:
 - Liquid: the same additive stack plus a pitched attack envelope (Penv);
 - Metal: a 3+3 additive/FM-ish stack (simplified, not a true 2×3-op PM yet);
 - shared ADSR from `sGate`, noise envelope, Fold, level compensation;
-- params: `vol, root, mode, attack, decay, morph, fold, harm, spread, noise,
-  penv, cut, res, room, delay`;
+- params: `vol, root, attack, decay, morph, fold, harm, spread, noise, penv,
+  cut, res, room, delay`;
+- top-level switches: `mode` (skin/liquid/metal) and `range` (bass/alto/treble,
+  a ±2-octave note offset, like the hardware B/A/T);
 - `pat[0..8]` = attack, decay, morph, fold, harm, spread, noise, mode, penv;
 - one instrument, one voice; a second BIA is a second instrument.
 
@@ -98,7 +100,7 @@ maps to 0..8 internally, so the wavefolder is not applied at the minimum
 (min 50) is intentionally dark; open `cut` for brightness.
 
 Not in v1: exact Infinifold, variable sample rate / hardware aliasing, exact
-wavetable morph, per-oscillator envelope curves, Range B/A/T, calibration.
+wavetable morph, per-oscillator envelope curves, exact B/A/T calibration.
 
 Deliverable (done): the track plays all three modes in the panel. CPU report and
 A/B tuning are still week-1/2 work.
@@ -132,7 +134,7 @@ bench, parameter smoothing.
 ### Week 3 — Metal, Range, aliasing, optimization
 
 - Metal: two 3-operator PM oscillators, ratio/spread and aliasing character.
-- Range B/A/T.
+- Range calibration (B/A/T is already exposed as a ±2-octave note offset).
 - Optimize: precompute wavetables, avoid per-sample allocation, k-rate params,
   voice cap; oversampling or variable-rate approximation if needed.
 - Exit: all three modes, full param set, desktop 8 voices comfortably, mobile

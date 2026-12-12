@@ -14,6 +14,33 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const port = Number(process.argv[2] ?? process.env.PORT ?? 8080);
 const host = process.argv[3] ?? process.env.HOST ?? '127.0.0.1';
 
+// Public hosts serve `_selected/` plus every track the intro lists explicitly.
+// `web/intro.js` is the single source of truth for the menu: add a `path` there
+// and the file becomes fetchable in production, without copying it into
+// `_selected/`. Comments are stripped so a commented-out row stays out.
+let introTracksCache = { mtimeMs: -1, set: new Set() };
+function introTracks() {
+  const file = path.join(root, 'web', 'intro.js');
+  try {
+    const st = fs.statSync(file);
+    if (st.mtimeMs !== introTracksCache.mtimeMs) {
+      const src = fs
+        .readFileSync(file, 'utf8')
+        .replace(/\/\*[\s\S]*?\*\//g, '') // block comments
+        .replace(/(^|[^:])\/\/[^\n]*/g, '$1'); // line comments (keep https://)
+      const set = new Set();
+      for (const m of src.matchAll(/path\s*:\s*["'](\/tracks\/[^"']+)["']/g)) {
+        const p = m[1].split('?')[0].split('#')[0];
+        if (p.endsWith('.js')) set.add(p);
+      }
+      introTracksCache = { mtimeMs: st.mtimeMs, set };
+    }
+  } catch {
+    // no intro -> public stays `_selected/` only
+  }
+  return introTracksCache.set;
+}
+
 const MIME = {
   '.html': 'text/html; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8',
@@ -113,8 +140,18 @@ const server = http.createServer(async (req, res) => {
       }
     };
     if (isLocal) walk(path.join(root, 'tracks'), '');
-    else walk(path.join(root, 'tracks', '_selected'), '_selected/');
+    else {
+      walk(path.join(root, 'tracks', '_selected'), '_selected/');
+      // Everything the intro lists is public too (the intro is the menu).
+      for (const p of introTracks()) {
+        const abs = path.join(root, p.replace(/^\/+/, ''));
+        if (fs.existsSync(abs) && abs.endsWith('.js')) out.push(p);
+      }
+    }
     out.sort();
+    const unique = [...new Set(out)];
+    out.length = 0;
+    out.push(...unique);
     res.writeHead(200, {
       'content-type': 'application/json; charset=utf-8',
       'cache-control': 'no-store',
@@ -168,7 +205,8 @@ const server = http.createServer(async (req, res) => {
       const tracksRoot = path.join(root, 'tracks');
       const selectedRoot = path.join(tracksRoot, '_selected');
       const inTracks = abs.startsWith(tracksRoot + path.sep) && abs.endsWith('.js');
-      const allowed = isLocal || abs.startsWith(selectedRoot + path.sep);
+      const introOk = introTracks().has('/' + relTrack.replace(/\\/g, '/'));
+      const allowed = isLocal || abs.startsWith(selectedRoot + path.sep) || introOk;
       if (!inTracks || !allowed || !fs.existsSync(abs)) {
         res.writeHead(404, { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store' }).end('no track');
         return;
@@ -229,9 +267,14 @@ const server = http.createServer(async (req, res) => {
   }
 
   let rel = url === '/' ? '/web/index.html' : url;
-  // Public hosts can only read the curated `_selected/` tracks; the rest of the
-  // library exists on the box but is not fetchable from the internet.
-  if (!isLocal && rel.startsWith('/tracks/') && !rel.startsWith('/tracks/_selected/')) {
+  // Public hosts can read `_selected/` plus every track listed in the intro.
+  // The rest of the local library stays on the box, unreachable from the internet.
+  if (
+    !isLocal &&
+    rel.startsWith('/tracks/') &&
+    !rel.startsWith('/tracks/_selected/') &&
+    !introTracks().has(rel)
+  ) {
     res.writeHead(404, { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store' }).end('нет файла: ' + rel);
     return;
   }
