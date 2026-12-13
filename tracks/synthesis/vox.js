@@ -6,7 +6,15 @@
 
 setcpm(60 / 4)
 
-const VOWELS = ['a', 'e', 'i', 'o', 'u', 'ae', 'aa', 'oe', 'ue', 'y', 'uh', 'un', 'en', 'an', 'on']
+const UI = {
+  switches: {
+    vowel: ['a', 'e', 'i', 'o', 'u', 'ae', 'aa', 'oe', 'ue', 'y', 'uh', 'un', 'en', 'an', 'on'],
+  },
+  voice: { target: 'vox.voice', switches: ['vowel'] },
+}
+
+const VOWELS = UI.switches.vowel
+const vowel = slider(0, 0, 14, 1)
 
 const instruments = {
   vox: {
@@ -15,7 +23,6 @@ const instruments = {
       name: 'Formant',
       vol: slider(0.55, 0, 1, 0.01),
       root: slider(0, -24, 24, 1),
-      vowel: slider(0.5, 0, 1, 0.01),
       saw: slider(0.6, 0, 1, 0.01),
       breath: slider(0.22, 0, 1, 0.01),
       choir: slider(2, 1, 4, 1),
@@ -30,7 +37,7 @@ const instruments = {
 }
 const { vox } = instruments
 const v = vox.voice
-const VOWEL = v.vowel.mul(14).round().pick(VOWELS)
+const VOWEL = vowel.pick(VOWELS)
 const CHORDS = m('<[a2 f3 c4] [f2 c3 g3] [c3 g3 e4] [g2 d3 a3]>')
 const TRIM = 0.5
 
