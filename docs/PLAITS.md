@@ -152,9 +152,12 @@ qf(saw, 0, 200 + pat[1]*6000, 1 + pat[2]*18)
 | 23 | String Machine | detune | cutoff | upper octaves |
 
 Speech follows SAM: `morph` picks one of 9 vowel/phoneme formant tables (F1/F2/F3
-at absolute Hz), `timbre` shifts all formants 1..3.5×, `harmonics` opens the
-glottal pulse excitation (6..36 × f0) and adds breath. It does not use the
-original's model-family split — the vowel knob is the musically useful part.
+at absolute Hz), `timbre` shifts all formants 1..3.5×, `harmonics` blends the
+glottal ramp with a square gate and adds breath. The formants are **sine
+oscillators at F1/F2/F3 gated by SAM's `1 - phase` glottal ramp** — not a
+bandpass on a buzzy source. A BPF on a pulse train leaves the formants weak and
+uneven (measured); the sine formants give exact, audible peaks. It does not use
+the original's model-family split — the vowel knob is the musically useful part.
 
 Every branch must answer all three macros; add a branch only when it does.
 
