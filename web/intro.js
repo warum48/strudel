@@ -224,6 +224,7 @@ const TRACK_GROUPS = {
         //{ path: "/tracks/synthesis/voice-switch.js" },
         { path: "/tracks/synthesis/plaits-lab.js" },
         { path: "/tracks/synthesis/plaits-drums.js" },
+        { path: "/tracks/synthesis/plaits-new.js" },
         { path: "/tracks/synthesis/granular-trio-animated.js" },
         { path: "/tracks/experimental/02-complex-bass-showcase.js" },
         { path: "/tracks/synthesis/01-fm-sine.js" },

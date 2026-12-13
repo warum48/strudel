@@ -30,14 +30,14 @@ export const PLAITS_MACROS = {
 // `tier`: inspired = native/Kabel approximation, port = faithful DSP.
 // `status`: planned | inspired | ported.
 export const PLAITS_MODELS = [
-  { n: 0, id: 'va_vcf', name: 'Virtual Analog VCF', group: 'new', tier: 'port', status: 'planned' },
-  { n: 1, id: 'phase_distortion', name: 'Phase Distortion', group: 'new', tier: 'port', status: 'planned' },
-  { n: 2, id: 'six_op_a', name: 'Six-Op FM A', group: 'new', tier: 'port', status: 'planned' },
-  { n: 3, id: 'six_op_b', name: 'Six-Op FM B', group: 'new', tier: 'port', status: 'planned' },
-  { n: 4, id: 'six_op_c', name: 'Six-Op FM C', group: 'new', tier: 'port', status: 'planned' },
+  { n: 0, id: 'va_vcf', name: 'Virtual Analog VCF', group: 'new', tier: 'inspired', status: 'inspired' },
+  { n: 1, id: 'phase_distortion', name: 'Phase Distortion', group: 'new', tier: 'inspired', status: 'inspired' },
+  { n: 2, id: 'six_op_a', name: 'Six-Op FM A', group: 'new', tier: 'inspired', status: 'inspired' },
+  { n: 3, id: 'six_op_b', name: 'Six-Op FM B', group: 'new', tier: 'inspired', status: 'inspired' },
+  { n: 4, id: 'six_op_c', name: 'Six-Op FM C', group: 'new', tier: 'inspired', status: 'inspired' },
   { n: 5, id: 'wave_terrain', name: 'Wave Terrain', group: 'new', tier: 'port', status: 'planned' },
-  { n: 6, id: 'string_machine', name: 'String Machine', group: 'new', tier: 'port', status: 'planned' },
-  { n: 7, id: 'chiptune', name: 'Chiptune', group: 'new', tier: 'port', status: 'planned' },
+  { n: 6, id: 'string_machine', name: 'String Machine', group: 'new', tier: 'inspired', status: 'inspired' },
+  { n: 7, id: 'chiptune', name: 'Chiptune', group: 'new', tier: 'inspired', status: 'inspired' },
   { n: 8, id: 'va', name: 'Virtual Analog', group: 'green', tier: 'inspired', status: 'inspired' },
   { n: 9, id: 'waveshaping', name: 'Waveshaping', group: 'green', tier: 'inspired', status: 'inspired' },
   { n: 10, id: 'fm', name: 'FM', group: 'green', tier: 'inspired', status: 'inspired' },
@@ -172,7 +172,7 @@ export const VOICES = {
     params: ['harmonics', 'timbre', 'morph'],
     controls: PLAITS_MACROS,
     code: (p = 'v') =>
-      `s('sawtooth').partials(randL(${p}.harmonics.mul(24).add(4))).shape(${p}.timbre.mul(0.8))`,
+      `s('sawtooth').partials(randL(${p}.harmonics.mul(24).add(4))).fmi(${p}.timbre.mul(2))`,
   },
 
   plaits_swarm: {
@@ -196,7 +196,7 @@ export const VOICES = {
     params: ['harmonics', 'timbre', 'morph'],
     controls: PLAITS_MACROS,
     code: (p = 'v') =>
-      `s('sine').penv(${p}.harmonics.mul(36).add(6)).pdec(0.04).shape(${p}.timbre.mul(0.25))`,
+      `s('sine').penv(${p}.harmonics.mul(36).add(6)).pdec(0.04).fmi(${p}.timbre.mul(3))`,
   },
 
   plaits_snare: {
@@ -221,6 +221,83 @@ export const VOICES = {
     controls: PLAITS_MACROS,
     code: (p = 'v') =>
       `s('white').hpf(${p}.timbre.mul(6000).add(3000))`,
+  },
+
+  plaits_vcf: {
+    id: 'plaits_vcf',
+    name: 'Plaits · Virtual Analog VCF',
+    kind: 'native',
+    tier: 'inspired',
+    trim: 0.65,
+    params: ['harmonics', 'timbre', 'morph'],
+    controls: PLAITS_MACROS,
+    code: (p = 'v') => `s('sawtooth').unison(2).detune(${p}.harmonics.mul(0.4))`,
+  },
+
+  plaits_phase: {
+    id: 'plaits_phase',
+    name: 'Plaits · Phase Distortion',
+    kind: 'native',
+    tier: 'inspired',
+    trim: 0.65,
+    params: ['harmonics', 'timbre', 'morph'],
+    controls: PLAITS_MACROS,
+    code: (p = 'v') => `s('sine').fmi(${p}.timbre.mul(6)).fmh(1)`,
+  },
+
+  plaits_six_a: {
+    id: 'plaits_six_a',
+    name: 'Plaits · Six-Op FM A',
+    kind: 'native',
+    tier: 'inspired',
+    trim: 0.6,
+    params: ['harmonics', 'timbre', 'morph'],
+    controls: PLAITS_MACROS,
+    code: (p = 'v') => `s('sine').fmi(${p}.harmonics.mul(24)).fmh(${p}.morph.mul(5).add(1))`,
+  },
+
+  plaits_six_b: {
+    id: 'plaits_six_b',
+    name: 'Plaits · Six-Op FM B',
+    kind: 'native',
+    tier: 'inspired',
+    trim: 0.6,
+    params: ['harmonics', 'timbre', 'morph'],
+    controls: PLAITS_MACROS,
+    code: (p = 'v') => `s('sine').fmi(${p}.harmonics.mul(24)).fmh(${p}.morph.mul(5).add(2))`,
+  },
+
+  plaits_six_c: {
+    id: 'plaits_six_c',
+    name: 'Plaits · Six-Op FM C',
+    kind: 'native',
+    tier: 'inspired',
+    trim: 0.6,
+    params: ['harmonics', 'timbre', 'morph'],
+    controls: PLAITS_MACROS,
+    code: (p = 'v') => `s('sine').fmi(${p}.harmonics.mul(24)).fmh(${p}.morph.mul(5).add(3))`,
+  },
+
+  plaits_string_machine: {
+    id: 'plaits_string_machine',
+    name: 'Plaits · String Machine',
+    kind: 'native',
+    tier: 'inspired',
+    trim: 0.55,
+    params: ['harmonics', 'timbre', 'morph'],
+    controls: PLAITS_MACROS,
+    code: (p = 'v') => `s('sawtooth').unison(3).detune(${p}.harmonics.mul(0.5))`,
+  },
+
+  plaits_chip: {
+    id: 'plaits_chip',
+    name: 'Plaits · Chiptune',
+    kind: 'native',
+    tier: 'inspired',
+    trim: 0.65,
+    params: ['harmonics', 'timbre', 'morph'],
+    controls: PLAITS_MACROS,
+    code: (p = 'v') => `s('square')`,
   },
 };
 

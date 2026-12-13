@@ -1,6 +1,6 @@
 # Plaits (Mutable Instruments) — long-running import plan
 
-Status: **scaffold + 10 inspired models (VA, FM, Additive, Noise, Chord, Swarm, Waveshaping, Kick, Snare, Hat).** Source: `pichenettes/eurorack`,
+Status: **scaffold + 17 inspired models (VA, FM, Additive, Noise, Chord, Swarm, Waveshaping, Kick, Snare, Hat, VCF, Phase, Six-Op A/B/C, String Machine, Chiptune).** Source: `pichenettes/eurorack`,
 `plaits/dsp/engine/*`, MIT (STM32F projects). Keep the copyright notice in any
 ported DSP.
 
@@ -37,14 +37,14 @@ Reference clone used for research: `/tmp/eurorack` (not committed).
 
 | # | Model | Engine | Tier | Status |
 |---|---|---|---|---|
-| 0 | Virtual Analog VCF | `virtual_analog_vcf_engine` | port | planned |
-| 1 | Phase Distortion | `phase_distortion_engine` | port | planned |
-| 2 | Six-Op FM A | `six_op_engine` | port | planned |
-| 3 | Six-Op FM B | `six_op_engine` | port | planned |
-| 4 | Six-Op FM C | `six_op_engine` | port | planned |
+| 0 | Virtual Analog VCF | `virtual_analog_vcf_engine` | inspired | **done** |
+| 1 | Phase Distortion | `phase_distortion_engine` | inspired | **done** |
+| 2 | Six-Op FM A | `six_op_engine` | inspired | **done** |
+| 3 | Six-Op FM B | `six_op_engine` | inspired | **done** |
+| 4 | Six-Op FM C | `six_op_engine` | inspired | **done** |
 | 5 | Wave Terrain | `wave_terrain_engine` | port | planned |
-| 6 | String Machine | `string_machine_engine` | port | planned |
-| 7 | Chiptune | `chiptune_engine` | port | planned |
+| 6 | String Machine | `string_machine_engine` | inspired | **done** |
+| 7 | Chiptune | `chiptune_engine` | inspired | **done** |
 | 8 | Virtual Analog | `virtual_analog_engine` | inspired | **done** |
 | 9 | Waveshaping | `waveshaping_engine` | inspired | **done** |
 | 10 | FM | `fm_engine` | inspired | **done** |
@@ -119,6 +119,8 @@ Reference clone used for research: `/tmp/eurorack` (not committed).
 - [x] Waveshaping (inspired)
 - [x] Swarm (inspired)
 - [x] Bass Drum, Snare, Hi-Hat (inspired)
+- [x] New 0-7 inspired batch (except Wave Terrain)
+- [x] `plaits-new.js` lab in intro
 - [ ] Kabel ports: Bass Drum first
 - [ ] Wavetable/Speech/Six-Op/Wave Terrain (WASM investigation)
 - [ ] A/B notes and CPU table per model
