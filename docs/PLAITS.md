@@ -1,6 +1,6 @@
 # Plaits (Mutable Instruments) — long-running import plan
 
-Status: **engine v1 (19 branches) + all 24 models inspired; faithful ports/tuning next.** The engine is `tracks/synthesis/plaits-engine.js`: one embedded Kabel worklet, a model switch, shared macros/ADSR/fold; branches so far: all 24 models (VA, Additive, Noise, FM, Chord, Swarm, Pulse, VCF, String, Waveshaping, Kick, Snare, Hat, Wavetable, Grain, Speech, Particle, Modal, Wave Terrain). Source: `pichenettes/eurorack`,
+Status: **engine v1 (24 branches) + all 24 models inspired; faithful ports/tuning next.** The engine is `tracks/synthesis/plaits-engine.js`: one embedded Kabel worklet, a model switch, shared macros/ADSR/fold; branches so far: all 24 models (VA, Additive, Noise, FM, Chord, Swarm, Pulse, VCF, String, Waveshaping, Kick, Snare, Hat, Wavetable, Grain, Speech, Particle, Modal, Wave Terrain, Phase, Six-Op A/B/C, String Machine). Source: `pichenettes/eurorack`,
 `plaits/dsp/engine/*`, MIT (STM32F projects). Keep the copyright notice in any
 ported DSP.
 
@@ -56,7 +56,7 @@ Reference clone used for research: `/tmp/eurorack` (not committed).
 | 16 | Swarm | `swarm_engine` | inspired | planned |
 | 17 | Noise | `noise_engine` | inspired | **done** |
 | 18 | Particle | `particle_engine` | inspired | **done** |
-| 19 | String | `string_engine` | port | planned |
+| 19 | String | `string_engine` | inspired | **done** |
 | 20 | Modal | `modal_engine` | inspired | **done** |
 | 21 | Bass Drum | `bass_drum_engine` | inspired | **done** |
 | 22 | Snare Drum | `snare_drum_engine` | inspired | **done** |
@@ -121,7 +121,7 @@ Reference clone used for research: `/tmp/eurorack` (not committed).
 - [x] Bass Drum, Snare, Hi-Hat (inspired)
 - [x] New 0-7 inspired batch (except Wave Terrain)
 - [x] `plaits-new.js` lab in intro
-- [x] **Engine v1** (`plaits-engine.js`): Kabel worklet, model ternary, all 24 models covered (19 branches)
+- [x] **Engine v1** (`plaits-engine.js`): Kabel worklet, model ternary, all 24 models covered (24 branches)
 - [ ] Add branches to the engine one model at a time (FM, Chord, drums, …)
 - [x] Kabel ports: Noise/Bass Drum/Snare/Hat in the engine
 - [x] Wave Terrain

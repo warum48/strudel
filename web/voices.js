@@ -49,7 +49,7 @@ export const PLAITS_MODELS = [
   { n: 16, id: 'swarm', name: 'Swarm', group: 'red', tier: 'inspired', status: 'inspired' },
   { n: 17, id: 'noise', name: 'Noise', group: 'red', tier: 'inspired', status: 'inspired' },
   { n: 18, id: 'particle', name: 'Particle', group: 'red', tier: 'inspired', status: 'inspired' },
-  { n: 19, id: 'string', name: 'String', group: 'red', tier: 'port', status: 'planned' },
+  { n: 19, id: 'string', name: 'String', group: 'red', tier: 'inspired', status: 'inspired' },
   { n: 20, id: 'modal', name: 'Modal', group: 'red', tier: 'inspired', status: 'inspired' },
   { n: 21, id: 'bass_drum', name: 'Bass Drum', group: 'red', tier: 'inspired', status: 'inspired' },
   { n: 22, id: 'snare', name: 'Snare Drum', group: 'red', tier: 'inspired', status: 'inspired' },
