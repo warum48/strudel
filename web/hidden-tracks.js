@@ -1,0 +1,9 @@
+// Hidden development tracks: served on public hosts for direct links and
+// testing, but never listed in the intro or `/api/tracks`. Move a row into
+// `web/intro.js` when it is ready to be public.
+export const HIDDEN_TRACKS = [
+  { path: "/tracks/synthesis/plaits-engine.js" },
+  { path: "/tracks/synthesis/plaits-lab.js" },
+  { path: "/tracks/synthesis/plaits-drums.js" },
+  { path: "/tracks/synthesis/plaits-new.js" },
+];

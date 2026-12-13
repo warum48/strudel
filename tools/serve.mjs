@@ -4,11 +4,13 @@
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
+import zlib from 'node:zlib';
 import { fileURLToPath } from 'node:url';
 import { loadSource, buildRows } from './arc.mjs';
 import { parseTimeline, buildArcSvg, detectPhases, stripConductBlock, arcSourceHash, formatConductBlock, upsertArcCode } from './arc-lib.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const gzipCache = new Map(); // "file:size:mtime:encoding" → compressed bytes
 // HOST/PORT для контейнера на VPS: там панель должна слушать 0.0.0.0.
 // Локально по умолчанию всё как раньше — 127.0.0.1:8080.
 const port = Number(process.argv[2] ?? process.env.PORT ?? 8080);
@@ -40,6 +42,33 @@ function introTracks() {
   }
   return introTracksCache.set;
 }
+
+// Hidden dev tracks: fetchable on the public host (direct link/testing) but
+// never listed in the intro or /api/tracks. Separate file keeps the visible
+// menu and the allowlist independent.
+let hiddenTracksCache = { mtimeMs: -1, set: new Set() };
+function hiddenTracks() {
+  const file = path.join(root, 'web', 'hidden-tracks.js');
+  try {
+    const st = fs.statSync(file);
+    if (st.mtimeMs !== hiddenTracksCache.mtimeMs) {
+      const src = fs
+        .readFileSync(file, 'utf8')
+        .replace(/\/\*[\s\S]*?\*\//g, '')
+        .replace(/(^|[^:])\/\/[^\n]*/g, '$1');
+      const set = new Set();
+      for (const m of src.matchAll(/path\s*:\s*["'](\/tracks\/[^"']+)["']/g)) {
+        const p = m[1].split('?')[0].split('#')[0];
+        if (p.endsWith('.js')) set.add(p);
+      }
+      hiddenTracksCache = { mtimeMs: st.mtimeMs, set };
+    }
+  } catch {
+    // no hidden list -> nothing extra
+  }
+  return hiddenTracksCache.set;
+}
+const publicTrackAllowed = (p) => introTracks().has(p) || hiddenTracks().has(p);
 
 const MIME = {
   '.html': 'text/html; charset=utf-8',
@@ -226,7 +255,7 @@ const server = http.createServer(async (req, res) => {
       const tracksRoot = path.join(root, 'tracks');
       const selectedRoot = path.join(tracksRoot, '_selected');
       const inTracks = abs.startsWith(tracksRoot + path.sep) && abs.endsWith('.js');
-      const introOk = introTracks().has('/' + relTrack.replace(/\\/g, '/'));
+      const introOk = publicTrackAllowed('/' + relTrack.replace(/\\/g, '/'));
       const allowed = isLocal || abs.startsWith(selectedRoot + path.sep) || introOk;
       if (!inTracks || !allowed || !fs.existsSync(abs)) {
         res.writeHead(404, { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store' }).end('no track');
@@ -294,7 +323,7 @@ const server = http.createServer(async (req, res) => {
     !isLocal &&
     rel.startsWith('/tracks/') &&
     !rel.startsWith('/tracks/_selected/') &&
-    !introTracks().has(rel)
+    !publicTrackAllowed(rel)
   ) {
     res.writeHead(404, { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store' }).end('нет файла: ' + rel);
     return;
@@ -305,24 +334,57 @@ const server = http.createServer(async (req, res) => {
     res.writeHead(403, { 'cache-control': 'no-store' }).end('forbidden');
     return;
   }
-  fs.readFile(full, (err, buf) => {
-    if (err) {
-      if (process.env.LOG_REQ) console.log('404', rel, err.code);
-      // no-store обязателен и здесь: без него браузер кеширует 404 по эвристике
-      // и файл, появившийся после редеплоя, остаётся «отсутствующим» до сброса кеша.
-      res
-        .writeHead(404, {
-          'content-type': 'text/plain; charset=utf-8',
-          'cache-control': 'no-store',
-        })
-        .end('нет файла: ' + rel);
+  const ext = path.extname(full).toLowerCase();
+  const isText = /\.(js|mjs|css|html|json|svg|txt|md)$/.test(ext);
+  const notFound = () => {
+    if (process.env.LOG_REQ) console.log('404', rel);
+    // no-store обязателен и здесь: без него браузер кеширует 404 по эвристике
+    // и файл, появившийся после редеплоя, остаётся «отсутствующим» до сброса кеша.
+    res
+      .writeHead(404, {
+        'content-type': 'text/plain; charset=utf-8',
+        'cache-control': 'no-store',
+      })
+      .end('нет файла: ' + rel);
+  };
+  fs.stat(full, (statErr, st) => {
+    if (statErr) return notFound();
+    const etag = `"${st.size}-${Math.floor(st.mtimeMs)}"`;
+    if (req.headers['if-none-match'] === etag) {
+      res.writeHead(304, { etag, 'cache-control': 'no-cache' }).end();
       return;
     }
-    res.writeHead(200, {
-      'content-type': MIME[path.extname(full)] ?? 'application/octet-stream',
-      'cache-control': 'no-store',
+    fs.readFile(full, (err, buf) => {
+      if (err) return notFound();
+      const headers = {
+        'content-type': MIME[ext] ?? 'application/octet-stream',
+        // Cache but always revalidate: a redeploy changes mtime/size and the
+        // ETag, so no stale file can survive, while repeat loads are fast 304s.
+        'cache-control': 'no-cache',
+        etag,
+        'last-modified': st.mtime.toUTCString(),
+        vary: 'Accept-Encoding',
+      };
+      let out = buf;
+      if (isText && buf.length > 1024) {
+        const ae = String(req.headers['accept-encoding'] || '');
+        const encoding = /\bbr\b/.test(ae) ? 'br' : /\bgzip\b/.test(ae) ? 'gzip' : '';
+        if (encoding) {
+          const key = `${full}:${st.size}:${Math.floor(st.mtimeMs)}:${encoding}`;
+          let cached = gzipCache.get(key);
+          if (!cached) {
+            cached = encoding === 'br' ? zlib.brotliCompressSync(buf) : zlib.gzipSync(buf);
+            if (gzipCache.size > 300) gzipCache.clear();
+            gzipCache.set(key, cached);
+          }
+          out = cached;
+          headers['content-encoding'] = encoding;
+        }
+      }
+      headers['content-length'] = out.length;
+      res.writeHead(200, headers);
+      res.end(out);
     });
-    res.end(buf);
   });
 });
 
