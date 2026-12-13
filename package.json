@@ -17,6 +17,7 @@
     "latch": "node tools/latch.mjs",
     "cpu": "node tools/cpu.mjs",
     "rms": "node --import ./tools/kabel-register.mjs tools/worklet-rms.mjs",
+    "macros": "node --import ./tools/kabel-register.mjs tools/worklet-macros.mjs",
     "web": "node tools/serve.mjs",
     "build:help": "node tools/build-help.mjs",
     "llms": "node tools/build-llms-full.mjs",

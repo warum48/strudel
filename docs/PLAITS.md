@@ -111,13 +111,52 @@ $: note(m('a2 c3 e3 a3').add(v.root))
 
 Both starter files are hidden from the intro (see `web/hidden-tracks.js`).
 
-### Macro mapping convention
+**Filter units inside the worklet.** `.lpf`/`.hpf`/`.bpf` are Kabel's two-pole
+filters: their cutoff is **normalized 0..1** (clamped), not Hz. Passing
+`200 + pat[1]*6000` left every filter wide open. Use `qf(input, type, Hz, QdB)`
+instead: `0` LP, `1` HP, `2` BP, `3` notch; Q is in dB. Example:
 
-| Macro | Inspired use |
-|---|---|
-| `harmonics` | partial count / detune / sub level |
-| `timbre` | brightness / FM index / pulse width |
-| `morph` | waveform crossfade / model character |
+```js
+qf(saw, 2, 800, 18)          // band-pass at 800 Hz, Q ≈ 8
+qf(saw, 0, 200 + pat[1]*6000, 1 + pat[2]*18)
+```
+
+`qf` reads the worklet global `sampleRate`; the offline tools set
+`globalThis.sampleRate = 48000`.
+
+### Macro map (engine branches, `pat[0..2]`)
+
+| # | Model | harmonics | timbre | morph |
+|---|---|---|---|---|
+| 0 | VA | saw detune | sine↔saw | sub |
+| 1 | Additive | partial level | even tilt | odd tilt |
+| 2 | Noise | band centers | lowpass | Q |
+| 3 | FM | index | index depth | ratio |
+| 4 | Chord | chord color | saw layer | octave layer |
+| 5 | Swarm | detune width | outer voices | extra detune |
+| 6 | Pulse | 2nd pulse | width | sub saw |
+| 7 | VCF | detune | cutoff | resonance |
+| 8 | String | dispersion | brightness | resonance |
+| 9 | Wave | folded layer | fold amount | pulse mix |
+| 10 | Kick | pitch env | click | fold |
+| 11 | Snare | HPF | noise band | body + Q |
+| 12 | Hat | HPF | resonance | metallic pitch |
+| 13 | Wavetable | odd partials | lower partials | upper partials |
+| 14 | Grain | carrier ratio | density | 2nd layer |
+| 15 | Speech | excitation + breath | formant shift | vowel |
+| 16 | Particle | band center | density | Q |
+| 17 | Modal | mode 1 | mode 2 | Q |
+| 18 | Terrain | terrain scale | FM index | 2nd index |
+| 19 | Phase | carrier harmonic | PD index | mod ratio |
+| 20–22 | Six-Op A/B/C | index | index depth | ratio |
+| 23 | String Machine | detune | cutoff | upper octaves |
+
+Speech follows SAM: `morph` picks one of 9 vowel/phoneme formant tables (F1/F2/F3
+at absolute Hz), `timbre` shifts all formants 1..3.5×, `harmonics` opens the
+glottal pulse excitation (6..36 × f0) and adds breath. It does not use the
+original's model-family split — the vowel knob is the musically useful part.
+
+Every branch must answer all three macros; add a branch only when it does.
 
 ## 5. Workflow (one model at a time)
 
@@ -142,6 +181,11 @@ Both starter files are hidden from the intro (see `web/hidden-tracks.js`).
   `@kabelsalat/lib`'s AudioGraph (same code as the browser worklet) and prints
   RMS/peak at a fixed 110 Hz note. The per-model gain LUT in `PLAITS_SRC`
   flattens all 24 branches to ≈ −18.5 dB RMS with peaks < 1.
+- `npm run macros` renders each branch at H/T/M 0.5 vs 1 and compares samples:
+  every branch shows a clear difference (no dead knobs). The first run exposed
+  the filter-unit bug above and the speech mis-mapping — both fixed.
+- Stock strudel.cc smoke test: the engine's `.worklet` + `qf` + `Math` + array
+  tables compile and play there (the panel is not required).
 
 ## 6. Porting notes
 
@@ -175,6 +219,9 @@ Both starter files are hidden from the intro (see `web/hidden-tracks.js`).
 - [x] Wave Terrain
 - [x] CPU budget check (`npm run cpu`: 4 worklet/s) and per-model loudness calibration (`npm run rms`)
 - [x] Packaging: insert template, demo track, engine voice entry (`web/voices.js`)
+- [x] Speech: SAM vowel formants (morph = vowel, timbre = formant shift)
+- [x] Macro pass: all 24 branches answer H/T/M (offline probe)
+- [x] Filter units fixed inside the worklet (`qf` with Hz), levels re-calibrated
 - [ ] Wavetable/Speech/Six-Op/Wave Terrain (WASM investigation)
 - [ ] A/B listening notes per model
 - [x] Add `plaits-lab` to the intro after the first stable batch

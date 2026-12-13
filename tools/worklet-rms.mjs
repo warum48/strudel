@@ -15,6 +15,9 @@ import { evaluate, n } from '@kabelsalat/core';
 import * as lib from '@kabelsalat/lib';
 import { AudioGraph } from '@kabelsalat/lib/src/audiograph.js';
 
+// AudioWorkletGlobalScope provides this; Node needs the shim for qf/BiquadFilter.
+globalThis.sampleRate = 48000;
+
 const file = process.argv[2];
 if (!file) {
   console.error('usage: node tools/worklet-rms.mjs <track.js> [--models a,b,c] [--seconds s] [--var NAME_SRC]');
