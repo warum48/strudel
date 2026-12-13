@@ -16,7 +16,8 @@ const instruments = {
       vol: slider(0.55, 0, 1, 0.01),
       root: slider(0, -24, 24, 1),
       vowel: slider(0.5, 0, 1, 0.01),
-      breath: slider(0.14, 0, 1, 0.01),
+      saw: slider(0.6, 0, 1, 0.01),
+      breath: slider(0.22, 0, 1, 0.01),
       choir: slider(2, 1, 4, 1),
       attack: slider(0.08, 0.001, 2, 0.001),
       release: slider(1.2, 0.05, 4, 0.01),
@@ -41,7 +42,7 @@ $: note(CHORDS.add(v.root))
   .attack(v.attack).sustain(0.7).release(v.release)
   .lpf(v.cut).lpq(v.res)
   .room(v.room).delay(v.delay)
-  .gain(v.vol.mul(TRIM))
+  .gain(v.vol.mul(TRIM).mul(v.saw))
   .label('vox.choir')
 
 $: s('white')
