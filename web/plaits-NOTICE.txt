@@ -1,0 +1,11 @@
+Plaits DSP (web/plaits.wasm)
+----------------------------
+Compiled from the MIT-licensed Rust port of the Mutable Instruments Plaits
+firmware:
+  - mi-plaits-dsp-rs by Oliver Rockstedt (MIT)
+    https://github.com/sourcebox/mi-plaits-dsp-rs
+  - Original Plaits DSP (c) Émilie Gillet, MIT
+    https://github.com/pichenettes/eurorack
+
+The wasm is unmodified DSP. The AudioWorklet wrapper (web/plaits-worklet.js)
+and the superdough source (web/plaits.js) are part of this project.

@@ -63,6 +63,14 @@ const core = V.core;
 const mini = V.mini;
 const tonal = V.tonal;
 const wa = V.wa;
+
+// Faithful Plaits: custom s('plaits') source + controls in this exact instance.
+try {
+  const { setupPlaits } = await import('/web/plaits.js');
+  await setupPlaits({ core, wa });
+} catch (err) {
+  console.warn('[plaits] setup failed', err);
+}
 const draw = V.draw;
 const { transpiler } = V.transpilerMod;
 

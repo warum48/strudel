@@ -74,6 +74,42 @@ Reference clone used for research: `/tmp/eurorack` (not committed).
 - Export stays self-contained; inspired lanes use native controls, ported lanes
   embed Kabel (or a WASM loader) directly in the track.
 
+### Faithful integration (panel only)
+
+The accurate Plaits is a **separate, panel-only instrument** — the real 24-engine
+DSP, not an imitation:
+
+- `web/plaits.wasm` — Plaits DSP compiled from the MIT Rust port
+  (`sourcebox/mi-plaits-dsp-rs`, based on Émilie Gillet's MIT firmware); see
+  `web/plaits-NOTICE.txt`.
+- `web/plaits-worklet.js` — AudioWorklet processor; one persistent wasm instance
+  (a Plaits module is monophonic) with an audio-clock gate.
+- `web/plaits.js` — `setupPlaits({ core, wa })` registers the
+  `engine/harmonics/timbre/morph/lpg/aux` controls, the worklet URL and the
+  `s('plaits')` superdough source.
+- `web/panel.js` calls `setupPlaits({ core, wa })` with the vendored Strudel
+  instance (so the registration lands in the editor's core/superdough).
+- `tracks/synthesis/plaits-faithful.js` — the demo; hidden from the intro.
+
+Track usage:
+
+```js
+note(MEL).s('plaits')
+  .engine(0)            // 0..23, hardware order
+  .harmonics(.5).timbre(.5).morph(.5)
+  .decay(.5).lpg(.5).aux(0)
+  .lpf(6000).lpq(1).room(.2).delay(.1).gain(.6)
+```
+
+One wasm voice is shared by all events; each event gets its own gain tap so
+superdough applies `gain/lpf/room/delay` per note. That is cheap and matches the
+monophonic hardware. Do not create one worklet per note — the wasm instance
+memory runs out (this bit us).
+
+This source is **not** available in stock strudel.cc; the Kabel engine remains
+the stock-compatible voice. To rebuild the wasm, use the MIT Rust crate (or the
+`noodlerack-dsp-build` Emscripten wrappers) and keep the NOTICE.
+
 ### Inserting the engine (contract)
 
 Copy the block from `tracks/synthesis/plaits-engine.js`; `plaits-template.js` is
@@ -228,6 +264,7 @@ Every branch must answer all three macros; add a branch only when it does.
 - [x] Wave Terrain
 - [x] CPU budget check (`npm run cpu`: 4 worklet/s) and per-model loudness calibration (`npm run rms`)
 - [x] Packaging: insert template, demo track, engine voice entry (`web/voices.js`)
+- [x] Faithful Plaits (panel): `s('plaits')` via wasm/worklet, all 24 engines
 - [x] Speech: native Strudel `vowel` lane (model 15 masks the worklet; morph = vowel)
 - [x] Macro pass: all 24 branches answer H/T/M (offline probe)
 - [x] Filter units fixed inside the worklet (`qf` with Hz), levels re-calibrated
