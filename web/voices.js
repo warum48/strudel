@@ -30,7 +30,7 @@ export const PLAITS_MACROS = {
 // Kabel worklet in tracks/synthesis/plaits-engine.js, and it is deliberately
 // NOT the hardware order of PLAITS_MODELS below. Keep the two in sync.
 export const PLAITS_ENGINE_MODELS = [
-  'va', 'additive', 'noise', 'fm', 'chord', 'swarm', 'pulse', 'vcf', 'string',
+  'va', 'additive', 'noise', 'fm', 'chord', 'swarm', 'chiptune', 'vcf', 'string',
   'wave', 'kick', 'snare', 'hat', 'wavetable', 'grain', 'speech', 'particle',
   'modal', 'terrain', 'phase', 'sixA', 'sixB', 'sixC', 'stringmachine',
 ];

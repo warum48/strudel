@@ -1,6 +1,6 @@
 # Plaits (Mutable Instruments) — long-running import plan
 
-Status: **engine v1 (24 branches) + all 24 models inspired; faithful ports/tuning next.** The engine is `tracks/synthesis/plaits-engine.js`: one embedded Kabel worklet, a model switch, shared macros/ADSR/fold; branches so far: all 24 models (VA, Additive, Noise, FM, Chord, Swarm, Pulse, VCF, String, Waveshaping, Kick, Snare, Hat, Wavetable, Grain, Speech, Particle, Modal, Wave Terrain, Phase, Six-Op A/B/C, String Machine). Source: `pichenettes/eurorack`,
+Status: **engine v1 (24 branches); Kabel macros aligned with the original; faithful wasm tier in the panel.** The engine is `tracks/synthesis/plaits-engine.js`: one embedded Kabel worklet, a model switch, shared macros/ADSR/fold; branches so far: all 24 models (VA, Additive, Noise, FM, Chord, Swarm, Chiptune, VCF, String, Waveshaping, Kick, Snare, Hat, Wavetable, Grain, Speech, Particle, Modal, Wave Terrain, Phase, Six-Op A/B/C, String Machine). Source: `pichenettes/eurorack`,
 `plaits/dsp/engine/*`, MIT (STM32F projects). Keep the copyright notice in any
 ported DSP.
 
@@ -168,16 +168,16 @@ qf(saw, 0, 200 + pat[1]*6000, 1 + pat[2]*18)
 | # | Model | harmonics | timbre | morph |
 |---|---|---|---|---|
 | 0 | VA | saw detune | sine↔saw | sub |
-| 1 | Additive | partial level | even tilt | odd tilt |
-| 2 | Noise | band centers | lowpass | Q |
-| 3 | FM | index | index depth | ratio |
+| 1 | Additive | bumps level | centroid | slope |
+| 2 | Noise | filter offset | clock rate | Q |
+| 3 | FM | ratio | index | feedback |
 | 4 | Chord | chord color | saw layer | octave layer |
 | 5 | Swarm | detune width | outer voices | extra detune |
-| 6 | Pulse | 2nd pulse | width | sub saw |
-| 7 | VCF | detune | cutoff | resonance |
+| 6 | Chiptune | chord | arpeggio/inversion | shape (duty) |
+| 7 | VCF | resonance | cutoff | waveform |
 | 8 | String | dispersion | brightness | resonance |
 | 9 | Wave | folded layer | fold amount | pulse mix |
-| 10 | Kick | pitch env | click | fold |
+| 10 | Kick | drive/fold | pitch env | click |
 | 11 | Snare | HPF | noise band | body + Q |
 | 12 | Hat | HPF | resonance | metallic pitch |
 | 13 | Wavetable | odd partials | lower partials | upper partials |
@@ -186,7 +186,7 @@ qf(saw, 0, 200 + pat[1]*6000, 1 + pat[2]*18)
 | 16 | Particle | band center | density | Q |
 | 17 | Modal | mode 1 | mode 2 | Q |
 | 18 | Terrain | terrain scale | FM index | 2nd index |
-| 19 | Phase | carrier harmonic | PD index | mod ratio |
+| 19 | Phase | waveform mix | PD amount | pulse width |
 | 20–22 | Six-Op A/B/C | index | index depth | ratio |
 | 23 | String Machine | detune | cutoff | upper octaves |
 
