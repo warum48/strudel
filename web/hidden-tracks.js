@@ -8,4 +8,5 @@ export const HIDDEN_TRACKS = [
   { path: "/tracks/synthesis/plaits-new.js" },
   { path: "/tracks/synthesis/plaits-template.js" },
   { path: "/tracks/synthesis/plaits-demo.js" },
+  { path: "/tracks/synthesis/vox.js" },
 ];
