@@ -1,6 +1,6 @@
 # Plaits (Mutable Instruments) — long-running import plan
 
-Status: **engine v1 (Kabel) + 17 inspired models.** The engine is `tracks/synthesis/plaits-engine.js`: one embedded Kabel worklet, a model switch, shared macros/ADSR/fold; branches so far: VA, Additive, Noise, FM, Chord, Swarm, Pulse, VCF, String, Waveshaping, Kick, Snare, Hat. Source: `pichenettes/eurorack`,
+Status: **engine v1 (18 branches) + 23 inspired models; only Wave Terrain left.** The engine is `tracks/synthesis/plaits-engine.js`: one embedded Kabel worklet, a model switch, shared macros/ADSR/fold; branches so far: VA, Additive, Noise, FM, Chord, Swarm, Pulse, VCF, String, Waveshaping, Kick, Snare, Hat, Wavetable, Grain, Speech, Particle, Modal. Source: `pichenettes/eurorack`,
 `plaits/dsp/engine/*`, MIT (STM32F projects). Keep the copyright notice in any
 ported DSP.
 
@@ -48,16 +48,16 @@ Reference clone used for research: `/tmp/eurorack` (not committed).
 | 8 | Virtual Analog | `virtual_analog_engine` | inspired | **done** |
 | 9 | Waveshaping | `waveshaping_engine` | inspired | **done** |
 | 10 | FM | `fm_engine` | inspired | **done** |
-| 11 | Grain | `grain_engine` | port | planned |
+| 11 | Grain | `grain_engine` | inspired | **done** |
 | 12 | Additive | `additive_engine` | inspired | **done** |
-| 13 | Wavetable | `wavetable_engine` | port | planned |
+| 13 | Wavetable | `wavetable_engine` | inspired | **done** |
 | 14 | Chord | `chord_engine` | inspired | planned |
-| 15 | Speech | `speech_engine` | port | planned |
+| 15 | Speech | `speech_engine` | inspired | **done** |
 | 16 | Swarm | `swarm_engine` | inspired | planned |
 | 17 | Noise | `noise_engine` | inspired | **done** |
-| 18 | Particle | `particle_engine` | port | planned |
+| 18 | Particle | `particle_engine` | inspired | **done** |
 | 19 | String | `string_engine` | port | planned |
-| 20 | Modal | `modal_engine` | port | planned |
+| 20 | Modal | `modal_engine` | inspired | **done** |
 | 21 | Bass Drum | `bass_drum_engine` | inspired | **done** |
 | 22 | Snare Drum | `snare_drum_engine` | inspired | **done** |
 | 23 | Hi-Hat | `hi_hat_engine` | inspired | **done** |
@@ -121,9 +121,10 @@ Reference clone used for research: `/tmp/eurorack` (not committed).
 - [x] Bass Drum, Snare, Hi-Hat (inspired)
 - [x] New 0-7 inspired batch (except Wave Terrain)
 - [x] `plaits-new.js` lab in intro
-- [x] **Engine v1** (`plaits-engine.js`): Kabel worklet, model ternary, 13 branches (VA, Additive, Noise, FM, Chord, Swarm, Pulse, VCF, String, Waveshaping, Kick, Snare, Hat)
+- [x] **Engine v1** (`plaits-engine.js`): Kabel worklet, model ternary, 18 branches (VA, Additive, Noise, FM, Chord, Swarm, Pulse, VCF, String, Waveshaping, Kick, Snare, Hat, Wavetable, Grain, Speech, Particle, Modal)
 - [ ] Add branches to the engine one model at a time (FM, Chord, drums, …)
-- [ ] Kabel ports: Bass Drum first
+- [x] Kabel ports: Noise/Bass Drum/Snare/Hat in the engine
+- [ ] Wave Terrain (only remaining model)
 - [ ] Wavetable/Speech/Six-Op/Wave Terrain (WASM investigation)
 - [ ] A/B notes and CPU table per model
 - [x] Add `plaits-lab` to the intro after the first stable batch
