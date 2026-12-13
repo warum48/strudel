@@ -222,6 +222,7 @@ const TRACK_GROUPS = {
       tracks: [
         { path: "/tracks/synthesis/bia-lite-animated.js" },
         //{ path: "/tracks/synthesis/voice-switch.js" },
+        { path: "/tracks/synthesis/plaits-engine.js" },
         { path: "/tracks/synthesis/plaits-lab.js" },
         { path: "/tracks/synthesis/plaits-drums.js" },
         { path: "/tracks/synthesis/plaits-new.js" },

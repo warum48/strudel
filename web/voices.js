@@ -299,6 +299,21 @@ export const VOICES = {
     controls: PLAITS_MACROS,
     code: (p = 'v') => `s('square')`,
   },
+
+  plaits_engine: {
+    id: 'plaits_engine',
+    name: 'Plaits · Engine',
+    kind: 'kabel',
+    tier: 'inspired',
+    params: ['harmonics', 'timbre', 'morph', 'decay', 'fold'],
+    controls: {
+      harmonics: PLAITS_MACROS.harmonics,
+      timbre: PLAITS_MACROS.timbre,
+      morph: PLAITS_MACROS.morph,
+      decay: [0.01, 1.5, 0.01, 0.3],
+      fold: [0, 1, 0.01, 0.2],
+    },
+  },
 };
 
 export const VOICE_IDS = Object.keys(VOICES);

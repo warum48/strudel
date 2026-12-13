@@ -1,6 +1,6 @@
 # Plaits (Mutable Instruments) — long-running import plan
 
-Status: **scaffold + 17 inspired models (VA, FM, Additive, Noise, Chord, Swarm, Waveshaping, Kick, Snare, Hat, VCF, Phase, Six-Op A/B/C, String Machine, Chiptune).** Source: `pichenettes/eurorack`,
+Status: **engine v1 (Kabel) + 17 inspired models.** The engine is `tracks/synthesis/plaits-engine.js`: one embedded Kabel worklet, a model switch, shared macros/ADSR/fold. Source: `pichenettes/eurorack`,
 `plaits/dsp/engine/*`, MIT (STM32F projects). Keep the copyright notice in any
 ported DSP.
 
@@ -121,6 +121,8 @@ Reference clone used for research: `/tmp/eurorack` (not committed).
 - [x] Bass Drum, Snare, Hi-Hat (inspired)
 - [x] New 0-7 inspired batch (except Wave Terrain)
 - [x] `plaits-new.js` lab in intro
+- [x] **Engine v1** (`plaits-engine.js`): Kabel worklet, model ternary, VA/Additive/Noise branches
+- [ ] Add branches to the engine one model at a time (FM, Chord, drums, …)
 - [ ] Kabel ports: Bass Drum first
 - [ ] Wavetable/Speech/Six-Op/Wave Terrain (WASM investigation)
 - [ ] A/B notes and CPU table per model

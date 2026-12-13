@@ -1,0 +1,63 @@
+// SYNTHESIS · PLAITS ENGINE
+// The first self-contained Plaits-style engine: one Kabel worklet, a model
+// switch, and the Plaits macros (harmonics / timbre / morph). Inspired models
+// for now; the branch table grows one engine at a time. See docs/PLAITS.md.
+
+setcpm(120 / 4)
+
+const PLAITS_SRC = [
+  '(',
+  '  pat[3] === 0',
+  '    ? sine(sFreq).mul(1-pat[1]).add(zaw(sFreq*(1+pat[0]*0.05)).mul(pat[1])).add(sine(sFreq*0.5).mul(pat[2]*0.5)).mix(1)',
+  '    : pat[3] === 1',
+  '    ? sine([sFreq, sFreq*2, sFreq*3, sFreq*4, sFreq*5]).mul([1, pat[0]*.6, pat[0]*.4, pat[0]*.25, pat[0]*.15]).mix(1)',
+  '    : noise().mul(.12).add(sine(sFreq).mul(.2)).mix(1)',
+  ').apply(x => x',
+  '  .mul(sGate.adsr(0.002, pat[4], 0, pat[4]))',
+  '  .fold(pat[5]*6)',
+  '  .mul(0.25)',
+  ').out()',
+].join('\n')
+
+const UI = {
+  switches: {
+    model: ['va', 'additive', 'noise'],
+  },
+  voice: {
+    target: 'plaits.voice',
+    switches: ['model'],
+  },
+}
+
+const model = slider(0, 0, 2, 1)
+
+const instruments = {
+  plaits: {
+    name: 'Plaits Engine',
+    voice: {
+      name: 'Engine',
+      vol: slider(0.5, 0, 1, 0.01),
+      root: slider(0, -24, 24, 1),
+      decay: slider(0.3, 0.01, 1.5, 0.01),
+      fold: slider(0.2, 0, 1, 0.01),
+      harmonics: slider(0.5, 0, 1, 0.01),
+      timbre: slider(0.5, 0, 1, 0.01),
+      morph: slider(0.5, 0, 1, 0.01),
+      cut: slider(2600, 50, 9000, 50),
+      res: slider(1, 0, 20, 0.1),
+      room: slider(0.15, 0, 1, 0.01),
+      delay: slider(0.1, 0, 1, 0.01),
+    },
+  },
+}
+const { plaits } = instruments
+const v = plaits.voice
+const TRIM = 0.7
+const MEL = m('<[a1 c2 e2 g2 a2 g2 e2 c2] [a1 c2 e2 g2 a2 g2 e2 d2] [f1 a1 c2 e2 g2 e2 c2 a1] [g1 b1 d2 f2 a2 f2 d2 b1]>')
+
+$: note(MEL.add(v.root))
+  .worklet(PLAITS_SRC, v.harmonics, v.timbre, v.morph, model, v.decay, v.fold)
+  .lpf(v.cut).lpq(v.res)
+  .room(v.room).delay(v.delay)
+  .gain(v.vol.mul(TRIM))
+  .label('plaits.engine')
