@@ -41,7 +41,9 @@ const PLAITS_SRC = [
   '    ? zaw(sFreq).bpf(sFreq*(2+pat[0]*4), 8).add(zaw(sFreq).bpf(sFreq*(6+pat[1]*8), 8)).mul(4).add(zaw(sFreq).mul(.15))',
   '    : pat[3] === 16',
   '    ? noise().mul(dust(pat[1]*80).lag(.03)).mul(6).add(noise().hpf(1500).mul(.5))',
-  '    : bpf(noise(), sFreq*(1+pat[0]*.5), 25).add(bpf(noise(), sFreq*(2+pat[1]*2), 25)).mul(.6)',
+  '    : pat[3] === 17',
+  '    ? bpf(noise(), sFreq*(1+pat[0]*.5), 25).add(bpf(noise(), sFreq*(2+pat[1]*2), 25)).mul(.6)',
+  '    : zaw(sFreq).apply(x => zaw(sFreq*(1.3+pat[0]*0.4)).apply(y => sin(x.mul(2+pat[1]*3).add(y.mul(1+pat[2]*3))).mul(.5)))',
   ').apply(x => x',
   '  .mul(sGate.adsr(0.002, pat[4], 0, pat[4]))',
   '  .fold(pat[5]*6)',
@@ -51,7 +53,7 @@ const PLAITS_SRC = [
 
 const UI = {
   switches: {
-    model: ['va', 'additive', 'noise', 'fm', 'chord', 'swarm', 'pulse', 'vcf', 'string', 'wave', 'kick', 'snare', 'hat', 'wavetable', 'grain', 'speech', 'particle', 'modal'],
+    model: ['va', 'additive', 'noise', 'fm', 'chord', 'swarm', 'pulse', 'vcf', 'string', 'wave', 'kick', 'snare', 'hat', 'wavetable', 'grain', 'speech', 'particle', 'modal', 'terrain'],
   },
   voice: {
     target: 'plaits.voice',
@@ -59,7 +61,7 @@ const UI = {
   },
 }
 
-const model = slider(0, 0, 17, 1)
+const model = slider(0, 0, 18, 1)
 
 const instruments = {
   plaits: {

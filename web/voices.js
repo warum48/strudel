@@ -35,7 +35,7 @@ export const PLAITS_MODELS = [
   { n: 2, id: 'six_op_a', name: 'Six-Op FM A', group: 'new', tier: 'inspired', status: 'inspired' },
   { n: 3, id: 'six_op_b', name: 'Six-Op FM B', group: 'new', tier: 'inspired', status: 'inspired' },
   { n: 4, id: 'six_op_c', name: 'Six-Op FM C', group: 'new', tier: 'inspired', status: 'inspired' },
-  { n: 5, id: 'wave_terrain', name: 'Wave Terrain', group: 'new', tier: 'port', status: 'planned' },
+  { n: 5, id: 'wave_terrain', name: 'Wave Terrain', group: 'new', tier: 'inspired', status: 'inspired' },
   { n: 6, id: 'string_machine', name: 'String Machine', group: 'new', tier: 'inspired', status: 'inspired' },
   { n: 7, id: 'chiptune', name: 'Chiptune', group: 'new', tier: 'inspired', status: 'inspired' },
   { n: 8, id: 'va', name: 'Virtual Analog', group: 'green', tier: 'inspired', status: 'inspired' },

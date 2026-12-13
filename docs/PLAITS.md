@@ -1,6 +1,6 @@
 # Plaits (Mutable Instruments) — long-running import plan
 
-Status: **engine v1 (18 branches) + 23 inspired models; only Wave Terrain left.** The engine is `tracks/synthesis/plaits-engine.js`: one embedded Kabel worklet, a model switch, shared macros/ADSR/fold; branches so far: VA, Additive, Noise, FM, Chord, Swarm, Pulse, VCF, String, Waveshaping, Kick, Snare, Hat, Wavetable, Grain, Speech, Particle, Modal. Source: `pichenettes/eurorack`,
+Status: **engine v1 (19 branches) + all 24 models inspired; faithful ports/tuning next.** The engine is `tracks/synthesis/plaits-engine.js`: one embedded Kabel worklet, a model switch, shared macros/ADSR/fold; branches so far: all 24 models (VA, Additive, Noise, FM, Chord, Swarm, Pulse, VCF, String, Waveshaping, Kick, Snare, Hat, Wavetable, Grain, Speech, Particle, Modal, Wave Terrain). Source: `pichenettes/eurorack`,
 `plaits/dsp/engine/*`, MIT (STM32F projects). Keep the copyright notice in any
 ported DSP.
 
@@ -42,7 +42,7 @@ Reference clone used for research: `/tmp/eurorack` (not committed).
 | 2 | Six-Op FM A | `six_op_engine` | inspired | **done** |
 | 3 | Six-Op FM B | `six_op_engine` | inspired | **done** |
 | 4 | Six-Op FM C | `six_op_engine` | inspired | **done** |
-| 5 | Wave Terrain | `wave_terrain_engine` | port | planned |
+| 5 | Wave Terrain | `wave_terrain_engine` | inspired | planned |**done** |
 | 6 | String Machine | `string_machine_engine` | inspired | **done** |
 | 7 | Chiptune | `chiptune_engine` | inspired | **done** |
 | 8 | Virtual Analog | `virtual_analog_engine` | inspired | **done** |
@@ -121,10 +121,10 @@ Reference clone used for research: `/tmp/eurorack` (not committed).
 - [x] Bass Drum, Snare, Hi-Hat (inspired)
 - [x] New 0-7 inspired batch (except Wave Terrain)
 - [x] `plaits-new.js` lab in intro
-- [x] **Engine v1** (`plaits-engine.js`): Kabel worklet, model ternary, 18 branches (VA, Additive, Noise, FM, Chord, Swarm, Pulse, VCF, String, Waveshaping, Kick, Snare, Hat, Wavetable, Grain, Speech, Particle, Modal)
+- [x] **Engine v1** (`plaits-engine.js`): Kabel worklet, model ternary, all 24 models covered (19 branches)
 - [ ] Add branches to the engine one model at a time (FM, Chord, drums, …)
 - [x] Kabel ports: Noise/Bass Drum/Snare/Hat in the engine
-- [ ] Wave Terrain (only remaining model)
+- [x] Wave Terrain
 - [ ] Wavetable/Speech/Six-Op/Wave Terrain (WASM investigation)
 - [ ] A/B notes and CPU table per model
 - [x] Add `plaits-lab` to the intro after the first stable batch
