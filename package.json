@@ -16,6 +16,7 @@
     "modes": "node tools/modes.mjs",
     "latch": "node tools/latch.mjs",
     "cpu": "node tools/cpu.mjs",
+    "rms": "node --import ./tools/kabel-register.mjs tools/worklet-rms.mjs",
     "web": "node tools/serve.mjs",
     "build:help": "node tools/build-help.mjs",
     "llms": "node tools/build-llms-full.mjs",

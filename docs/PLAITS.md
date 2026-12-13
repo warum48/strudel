@@ -42,7 +42,7 @@ Reference clone used for research: `/tmp/eurorack` (not committed).
 | 2 | Six-Op FM A | `six_op_engine` | inspired | **done** |
 | 3 | Six-Op FM B | `six_op_engine` | inspired | **done** |
 | 4 | Six-Op FM C | `six_op_engine` | inspired | **done** |
-| 5 | Wave Terrain | `wave_terrain_engine` | inspired | planned |**done** |
+| 5 | Wave Terrain | `wave_terrain_engine` | inspired | **done** |
 | 6 | String Machine | `string_machine_engine` | inspired | **done** |
 | 7 | Chiptune | `chiptune_engine` | inspired | **done** |
 | 8 | Virtual Analog | `virtual_analog_engine` | inspired | **done** |
@@ -51,9 +51,9 @@ Reference clone used for research: `/tmp/eurorack` (not committed).
 | 11 | Grain | `grain_engine` | inspired | **done** |
 | 12 | Additive | `additive_engine` | inspired | **done** |
 | 13 | Wavetable | `wavetable_engine` | inspired | **done** |
-| 14 | Chord | `chord_engine` | inspired | planned |
+| 14 | Chord | `chord_engine` | inspired | **done** |
 | 15 | Speech | `speech_engine` | inspired | **done** |
-| 16 | Swarm | `swarm_engine` | inspired | planned |
+| 16 | Swarm | `swarm_engine` | inspired | **done** |
 | 17 | Noise | `noise_engine` | inspired | **done** |
 | 18 | Particle | `particle_engine` | inspired | **done** |
 | 19 | String | `string_engine` | inspired | **done** |
@@ -92,7 +92,19 @@ Reference clone used for research: `/tmp/eurorack` (not committed).
 4. `npm run verify -- tracks/synthesis/plaits-lab.js` and `node --check`.
 5. Browser check: model switch, macros, sound, no eval error.
 6. `npm run cpu` if the lane is heavy; note the result here.
-7. Update the status table (inspired/ported/planned).
+7. `npm run rms -- <track>` — per-branch loudness; recalibrate the gain LUT if a
+   branch drifts by more than ~3 dB.
+8. Update the status table (inspired/ported/planned).
+
+### QA: CPU and loudness
+
+- `.worklet()` builds one AudioWorkletNode per event, like `shape`. The `cpu`
+  tool now counts it (`workletSrc`): the engine is **8 worklet/bar = 4/s** at
+  120 BPM, far under the ~150/s budget.
+- `npm run rms` renders every model branch offline through
+  `@kabelsalat/lib`'s AudioGraph (same code as the browser worklet) and prints
+  RMS/peak at a fixed 110 Hz note. The per-model gain LUT in `PLAITS_SRC`
+  flattens all 24 branches to ≈ −18.5 dB RMS with peaks < 1.
 
 ## 6. Porting notes
 
@@ -122,11 +134,11 @@ Reference clone used for research: `/tmp/eurorack` (not committed).
 - [x] New 0-7 inspired batch (except Wave Terrain)
 - [x] `plaits-new.js` lab in intro
 - [x] **Engine v1** (`plaits-engine.js`): Kabel worklet, model ternary, all 24 models covered (24 branches)
-- [ ] Add branches to the engine one model at a time (FM, Chord, drums, …)
 - [x] Kabel ports: Noise/Bass Drum/Snare/Hat in the engine
 - [x] Wave Terrain
+- [x] CPU budget check (`npm run cpu`: 4 worklet/s) and per-model loudness calibration (`npm run rms`)
 - [ ] Wavetable/Speech/Six-Op/Wave Terrain (WASM investigation)
-- [ ] A/B notes and CPU table per model
+- [ ] A/B listening notes per model
 - [x] Add `plaits-lab` to the intro after the first stable batch
 
 ## 8. Open decisions

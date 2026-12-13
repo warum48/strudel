@@ -1,6 +1,6 @@
 // Разовая проверка: сколько worklet'ов реально строится за такт.
-// worklet = shape / crush / coarse / distort / ftype("ladder") — по исходнику
-// superdough каждый из них делает new AudioWorkletNode на КАЖДОЕ событие.
+// worklet = shape / crush / coarse / distort / ftype("ladder") / .worklet() — по
+// исходнику superdough каждый из них делает new AudioWorkletNode на КАЖДОЕ событие.
 // Громкости поднимаются до 0.8 (иначе все ветки режимов с gain 0 и считать
 // нечего), запрос — 8 тактов, результат делится на 8.
 // ══════════════════════════════════════════════════════════════════
@@ -8,8 +8,8 @@
 // ══════════════════════════════════════════════════════════════════
 //   npm run cpu -- tracks/techno/10-slowtrap.js
 //
-// Зачем: `shape`, `crush`, `coarse`, `distort` и `ftype("ladder")` — это
-// AudioWorklet, и superdough делает `new AudioWorkletNode` на КАЖДОЕ событие,
+// Зачем: `shape`, `crush`, `coarse`, `distort`, `ftype("ladder")` и `.worklet()`
+// — это AudioWorklet, и superdough делает `new AudioWorkletNode` на КАЖДОЕ событие,
 // никогда их не переиспользуя (обычные biquad-фильтры берутся из пула). Это
 // самая дорогая операция в движке, и именно она роняет звук на слабых машинах.
 //
@@ -67,6 +67,7 @@ function run(modeValue) {
       let w = 0;
       for (const k of KEYS) if (h.value[k] !== undefined) w++;
       if (h.value.ftype === 'ladder') w++;
+      if (h.value.workletSrc !== undefined) w++;
       n += w;
     }
     if (n) per.push(i + ':' + Math.round(n / BARS));
