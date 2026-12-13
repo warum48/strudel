@@ -39,7 +39,7 @@ const PLAITS_SRC = [
   '    : pat[3] === 14',
   '    ? sine(sFreq*(1+pat[0]*.6)).mul(dust(pat[1]*80).lag(.03)).mul(2.5).add(sine(sFreq*(2+pat[2]*3)).mul(dust(pat[1]*45).lag(.05)).mul(1.2)).add(sine(sFreq).mul(.12))',
   '    : pat[3] === 15',
-  '    ? sine([480,320,264,176,408,232,104,160,104][Math.round(pat[2]*8)]*(1+pat[1]*2.5)).mul([.49,.34,.41,.34,.49,.34,.28,.49,.11][Math.round(pat[2]*8)]).add(sine([720,912,1240,1512,792,520,824,912,1312][Math.round(pat[2]*8)]*(1+pat[1]*2.5)).mul([.34,.28,.28,.20,.28,.14,.05,.05,.05][Math.round(pat[2]*8)])).add(sine([1600,1112,1672,1976,1560,1440,1456,1704,1776][Math.round(pat[2]*8)]*(1+pat[1]*2.5)).mul([.04,.09,.11,.14,.04,.03,.03,.03,.41][Math.round(pat[2]*8)])).mul(zaw(sFreq).mul(-1).add(1).mul(1-pat[0]*.6).add(pulse(sFreq,.5).mul(.5).add(.5).mul(pat[0]*.6))).add(noise().mul(pat[0]*.05)).mul(2)',
+  '    ? zaw(sFreq*(1+pat[0]*.01)).fold(1+pat[1]*3).mul(.2+pat[2]*.3)',
   '    : pat[3] === 16',
   '    ? noise().mul(dust(pat[1]*80).lag(.03)).mul(6).add(qf(noise(), 2, sFreq*(1+pat[0]*4), 4+pat[2]*14).mul(.8)).add(qf(noise(), 1, 1500, 1).mul(.4))',
   '    : pat[3] === 17',
@@ -58,7 +58,7 @@ const PLAITS_SRC = [
   '  ).apply(x => x',
   '  .mul(sGate.adsr(0.002, pat[4], 0, pat[4]))',
   '  .fold(pat[5]*6)',
-  '  .mul([1.07,0.91,2.55,1.61,1.64,2.31,1.07,1.59,1.57,2.3,1.53,8.5,1.16,1.32,6.69,1.43,2.13,3.9,1.65,1.61,1.61,1.61,1.61,1.63][pat[3]])',
+  '  .mul([1.07,0.91,2.55,1.61,1.64,2.31,1.07,1.59,1.57,2.3,1.53,8.5,1.16,1.32,6.69,2.69,2.13,3.9,1.65,1.61,1.61,1.61,1.61,1.63][pat[3]])',
   ').out()',
 ].join('\n')
 
@@ -96,6 +96,9 @@ const instruments = {
 const { plaits } = instruments
 const v = plaits.voice
 const TRIM = 0.7
+const VOWELS = ['a', 'e', 'i', 'o', 'u', 'ae', 'aa', 'oe', 'ue', 'y', 'uh', 'un', 'en', 'an', 'on']
+const VOWEL = v.morph.mul(14).round().pick(VOWELS)
+const SPEECH_TRIM = 0.5
 const MEL = m('<[a1 c2 e2 g2 a2 g2 e2 c2] [a1 c2 e2 g2 a2 g2 e2 d2] [f1 a1 c2 e2 g2 e2 c2 a1] [g1 b1 d2 f2 a2 f2 d2 b1]>')
 
 $: note(MEL.add(v.root))
@@ -103,4 +106,20 @@ $: note(MEL.add(v.root))
   .lpf(v.cut).lpq(v.res)
   .room(v.room).delay(v.delay)
   .gain(v.vol.mul(TRIM))
+  .mask(model.eq(15).fmap((on) => !on))
   .label('plaits.engine')
+// Speech: Strudel's native 5-band vowel filter (stock-compatible). morph picks
+// the vowel; harmonics opens the saw; timbre thins it. The worklet is muted for
+// model 15 by the mask above.
+$: note(MEL.add(v.root))
+  .s('sawtooth')
+  .partials(v.harmonics.mul(56).add(8))
+  .vowel(VOWEL)
+  .hpf(v.timbre.mul(400))
+  .attack(0.002).decay(v.decay).sustain(0).release(v.decay)
+  .lpf(v.cut).lpq(v.res)
+  .room(v.room).delay(v.delay)
+  .gain(v.vol.mul(SPEECH_TRIM))
+  .mask(model.eq(15))
+  .label('plaits.speech')
+

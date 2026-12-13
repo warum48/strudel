@@ -109,7 +109,10 @@ $: note(m('a2 c3 e3 a3').add(v.root))
   .label('plaits.voice')
 ```
 
-Both starter files are hidden from the intro (see `web/hidden-tracks.js`).
+The template and demo also contain the **native speech lane** and the two
+`model.eq(15)` masks (worklet off for speech, speech lane off for the rest);
+copy both lanes when inserting. Both starter files are hidden from the intro
+(see `web/hidden-tracks.js`).
 
 **Filter units inside the worklet.** `.lpf`/`.hpf`/`.bpf` are Kabel's two-pole
 filters: their cutoff is **normalized 0..1** (clamped), not Hz. Passing
@@ -143,7 +146,7 @@ qf(saw, 0, 200 + pat[1]*6000, 1 + pat[2]*18)
 | 12 | Hat | HPF | resonance | metallic pitch |
 | 13 | Wavetable | odd partials | lower partials | upper partials |
 | 14 | Grain | carrier ratio | density | 2nd layer |
-| 15 | Speech | excitation + breath | formant shift | vowel |
+| 15 | Speech | saw partials (native lane) | HPF (native lane) | vowel (native lane) |
 | 16 | Particle | band center | density | Q |
 | 17 | Modal | mode 1 | mode 2 | Q |
 | 18 | Terrain | terrain scale | FM index | 2nd index |
@@ -151,13 +154,14 @@ qf(saw, 0, 200 + pat[1]*6000, 1 + pat[2]*18)
 | 20–22 | Six-Op A/B/C | index | index depth | ratio |
 | 23 | String Machine | detune | cutoff | upper octaves |
 
-Speech follows SAM: `morph` picks one of 9 vowel/phoneme formant tables (F1/F2/F3
-at absolute Hz), `timbre` shifts all formants 1..3.5×, `harmonics` blends the
-glottal ramp with a square gate and adds breath. The formants are **sine
-oscillators at F1/F2/F3 gated by SAM's `1 - phase` glottal ramp** — not a
-bandpass on a buzzy source. A BPF on a pulse train leaves the formants weak and
-uneven (measured); the sine formants give exact, audible peaks. It does not use
-the original's model-family split — the vowel knob is the musically useful part.
+Speech is **not a worklet branch**. Model 15 masks the worklet lane and plays a
+second, native lane: `s('sawtooth').vowel(VOWEL)` using Strudel's own 5-band
+formant filter (15 vowels: `a e i o u ae aa oe ue y uh un en an on`). `morph`
+picks the vowel via `morph.mul(14).round().pick(VOWELS)`, `harmonics` sets the saw
+partial count, `timbre` opens an HPF. This is stock-compatible and sounds much
+closer to a voice than sine formants; it is still a fixed formant bank (no LPC /
+prosody), because Kabel has no all-pole vocal-tract filter. The worklet's branch
+15 is a cheap macro-responsive saw fallback for copying the block alone.
 
 Every branch must answer all three macros; add a branch only when it does.
 
@@ -185,8 +189,10 @@ Every branch must answer all three macros; add a branch only when it does.
   RMS/peak at a fixed 110 Hz note. The per-model gain LUT in `PLAITS_SRC`
   flattens all 24 branches to ≈ −18.5 dB RMS with peaks < 1.
 - `npm run macros` renders each branch at H/T/M 0.5 vs 1 and compares samples:
-  every branch shows a clear difference (no dead knobs). The first run exposed
-  the filter-unit bug above and the speech mis-mapping — both fixed.
+  every worklet branch shows a clear difference (no dead knobs). Model 15 there
+  is the fallback saw; the real speech lane is native and outside this probe.
+  The first run exposed the filter-unit bug above and the speech mis-mapping —
+  both fixed.
 - Stock strudel.cc smoke test: the engine's `.worklet` + `qf` + `Math` + array
   tables compile and play there (the panel is not required).
 
@@ -222,7 +228,7 @@ Every branch must answer all three macros; add a branch only when it does.
 - [x] Wave Terrain
 - [x] CPU budget check (`npm run cpu`: 4 worklet/s) and per-model loudness calibration (`npm run rms`)
 - [x] Packaging: insert template, demo track, engine voice entry (`web/voices.js`)
-- [x] Speech: SAM vowel formants (morph = vowel, timbre = formant shift)
+- [x] Speech: native Strudel `vowel` lane (model 15 masks the worklet; morph = vowel)
 - [x] Macro pass: all 24 branches answer H/T/M (offline probe)
 - [x] Filter units fixed inside the worklet (`qf` with Hz), levels re-calibrated
 - [ ] Wavetable/Speech/Six-Op/Wave Terrain (WASM investigation)
