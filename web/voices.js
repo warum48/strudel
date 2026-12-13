@@ -26,6 +26,15 @@ export const PLAITS_MACROS = {
   morph: [0, 1, 0.01, 0.5],
 };
 
+// The engine's model switch order — this is the `pat[3]` index used by the
+// Kabel worklet in tracks/synthesis/plaits-engine.js, and it is deliberately
+// NOT the hardware order of PLAITS_MODELS below. Keep the two in sync.
+export const PLAITS_ENGINE_MODELS = [
+  'va', 'additive', 'noise', 'fm', 'chord', 'swarm', 'pulse', 'vcf', 'string',
+  'wave', 'kick', 'snare', 'hat', 'wavetable', 'grain', 'speech', 'particle',
+  'modal', 'terrain', 'phase', 'sixA', 'sixB', 'sixC', 'stringmachine',
+];
+
 // The 24 Plaits models in hardware order (voice.cc registration order).
 // `tier`: inspired = native/Kabel approximation, port = faithful DSP.
 // `status`: planned | inspired | ported.
@@ -305,7 +314,9 @@ export const VOICES = {
     name: 'Plaits · Engine',
     kind: 'kabel',
     tier: 'inspired',
+    trim: 0.7,
     params: ['harmonics', 'timbre', 'morph', 'decay', 'fold'],
+    switches: { model: PLAITS_ENGINE_MODELS },
     controls: {
       harmonics: PLAITS_MACROS.harmonics,
       timbre: PLAITS_MACROS.timbre,

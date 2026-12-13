@@ -74,6 +74,43 @@ Reference clone used for research: `/tmp/eurorack` (not committed).
 - Export stays self-contained; inspired lanes use native controls, ported lanes
   embed Kabel (or a WASM loader) directly in the track.
 
+### Inserting the engine (contract)
+
+Copy the block from `tracks/synthesis/plaits-engine.js`; `plaits-template.js` is
+the minimal starter, `plaits-demo.js` puts the same voice in a short piece. The
+track stays self-contained: the Kabel source is a single-quoted string array
+compiled by Strudel's native `.worklet()` control (no imports).
+
+Worklet inputs — the order in `.worklet(...)` maps to `pat[i]`:
+
+| i | input | range |
+|---|---|---|
+| 0 | `harmonics` | 0..1 |
+| 1 | `timbre` | 0..1 |
+| 2 | `morph` | 0..1 |
+| 3 | `model` | 0..23 |
+| 4 | `decay` | 0.01..1.5 |
+| 5 | `fold` | 0..1 |
+
+`model` is a 0..23 `slider` driven by `UI.switches.model`. The engine's switch
+order is `PLAITS_ENGINE_MODELS` in `web/voices.js`; it is deliberately **not**
+the hardware order of `PLAITS_MODELS`.
+
+The final `.mul([…][pat[3]])` is the per-model gain table. Recalibrate it with
+`npm run rms -- <track>` after changing a branch; the reference is ≈ −18.5 dB RMS
+per model at 110 Hz with peaks < 1. `TRIM` (0.7) is the track-level gain on top.
+
+```js
+$: note(m('a2 c3 e3 a3').add(v.root))
+  .worklet(PLAITS_SRC, v.harmonics, v.timbre, v.morph, model, v.decay, v.fold)
+  .lpf(v.cut).lpq(v.res)
+  .room(v.room).delay(v.delay)
+  .gain(v.vol.mul(TRIM))
+  .label('plaits.voice')
+```
+
+Both starter files are hidden from the intro (see `web/hidden-tracks.js`).
+
 ### Macro mapping convention
 
 | Macro | Inspired use |
@@ -137,6 +174,7 @@ Reference clone used for research: `/tmp/eurorack` (not committed).
 - [x] Kabel ports: Noise/Bass Drum/Snare/Hat in the engine
 - [x] Wave Terrain
 - [x] CPU budget check (`npm run cpu`: 4 worklet/s) and per-model loudness calibration (`npm run rms`)
+- [x] Packaging: insert template, demo track, engine voice entry (`web/voices.js`)
 - [ ] Wavetable/Speech/Six-Op/Wave Terrain (WASM investigation)
 - [ ] A/B listening notes per model
 - [x] Add `plaits-lab` to the intro after the first stable batch
