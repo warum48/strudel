@@ -771,16 +771,8 @@ async function loadTrackGroups() {
     groups.push({ label: "More", rows: extras.map((path) => ({ path })) });
   }
 
-  const rows = groups.flatMap((group) => group.rows);
-  await Promise.all(
-    rows.map(async (row) => {
-      const meta = await trackMeta(row.path);
-      row.title = row.title || meta.title;
-      row.genre = row.genre || meta.genre;
-      row.bpm = row.bpm || meta.bpm;
-    }),
-  );
-
+  // Metadata is decoration, not a render gate: show the list immediately and
+  // fill titles/BPM in the background (mount's enrichGroups).
   return groups;
 }
 
@@ -880,6 +872,10 @@ function renderTrackGroups(trackList, groups) {
 }
 
 function mount() {
+  // Deep links go straight to the panel; the welcome overlay would cover the
+  // track the user explicitly asked for. Press PLAY to start (no autoplay).
+  if (location.hash.startsWith("#/tracks/")) return;
+
   const style = document.createElement("style");
   style.textContent = STYLE;
   document.head.appendChild(style);
@@ -1194,10 +1190,24 @@ function mount() {
   renderPage();
   next.focus();
 
+  const enrichGroups = async (groups) => {
+    const rows = groups.flatMap((group) => group.rows);
+    await Promise.all(
+      rows.map(async (row) => {
+        const meta = await trackMeta(row.path);
+        row.title = row.title || meta.title;
+        row.genre = row.genre || meta.genre;
+        row.bpm = row.bpm || meta.bpm;
+      }),
+    );
+    if (allGroups === groups) renderGroupsPage();
+  };
+
   introGroups().then((groups) => {
     allGroups = groups;
     groupPage = 0;
     renderGroupsPage();
+    void enrichGroups(groups);
   });
 }
 
