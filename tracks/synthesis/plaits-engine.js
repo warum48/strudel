@@ -23,7 +23,15 @@ const PLAITS_SRC = [
   '    ? pulse(sFreq, 0.25 + pat[1]*0.5).mul(.5)',
   '    : pat[3] === 7',
   '    ? zaw(sFreq).add(zaw(sFreq*(1+pat[0]*.02))).mix(1).lpf(200 + pat[1]*6000).mul(.4)',
-  '    : zaw(sFreq).add(zaw(sFreq*1.005)).add(zaw(sFreq*0.995)).mix(1).mul(.33)',
+  '    : pat[3] === 8',
+  '    ? zaw(sFreq).add(zaw(sFreq*1.005)).add(zaw(sFreq*0.995)).mix(1).mul(.33)',
+  '    : pat[3] === 9',
+  '    ? zaw(sFreq).fold(1 + pat[1]*6).mul(.4)',
+  '    : pat[3] === 10',
+  '    ? sine(sGate.adsr(0, .05, 0, .05).mul(pat[0]*120).add(sFreq)).mul(.8)',
+  '    : pat[3] === 11',
+  '    ? noise().hpf(800).mul(.5).add(sine(sFreq*1.5).mul(.3))',
+  '    : noise().hpf(7000).mul(.4)',
   ').apply(x => x',
   '  .mul(sGate.adsr(0.002, pat[4], 0, pat[4]))',
   '  .fold(pat[5]*6)',
@@ -33,7 +41,7 @@ const PLAITS_SRC = [
 
 const UI = {
   switches: {
-    model: ['va', 'additive', 'noise', 'fm', 'chord', 'swarm', 'pulse', 'vcf', 'string'],
+    model: ['va', 'additive', 'noise', 'fm', 'chord', 'swarm', 'pulse', 'vcf', 'string', 'wave', 'kick', 'snare', 'hat'],
   },
   voice: {
     target: 'plaits.voice',
@@ -41,7 +49,7 @@ const UI = {
   },
 }
 
-const model = slider(0, 0, 8, 1)
+const model = slider(0, 0, 12, 1)
 
 const instruments = {
   plaits: {
