@@ -1,84 +1,109 @@
-// AMBIENT · PAD WALL 01 ("warm bloom")
-// A controlled pad study on the pad-unison v2 engine: 7 detuned saws with a
-// `unison` control, saw/pulse/sub levels, HPF → resonant LPF with its own
-// filter envelope, fold, amp envelope and chorus. A slow filter LFO is exposed
-// but tiny by default (lfoDepth 0.06 → ±120 Hz). Chords change every 2 bars so
-// the voice knobs respond within a few seconds.
+// AMBIENT · PAD WALL 01 — deep drone pad on the proven recipe
+// Native supersaw WALL (the two low voices, octave-down + centre) + a clean
+// sine/triangle organ bed + a sine sub, all on long overlapping notes (coprime
+// slots) into one shared reverb. No noise, grains or clicks: a continuous
+// drone you can open up with the wall filter / drive / bed sliders.
 //
-// Structure: one Kabel pad voice per note + a quiet sine sub under the chord
-// root. No hidden modulation: every movement is a visible knob or envelope.
+// Material: D-major pentatonic (D E F# A B). Voice slots are coprime so the
+// stack never repeats audibly and no two voices change together.
 
 setcpm(60 / 4) // one cycle = one 4/4 bar at 60 BPM
-
-const PAD_SRC = [
-  'saw([-3,-2,-1,0,1,2,3].map(o => sFreq * Math.pow(2, o * pat[0] / 1200)))',
-  '  .mul([0.35*pat[1],0.55*pat[1],0.75*pat[1],1,0.75*pat[1],0.55*pat[1],0.35*pat[1]]).mix(1).mul(pat[2])',
-  '  .add(pulse(sFreq, 0.5).mul(pat[3] * 0.5))',
-  '  .add(saw(sFreq * 0.5).mul(pat[4] * 0.5))',
-  '  .fold(1 + pat[13] * 3)',
-  '  .mul(1 / (1 + pat[13] * 1.5))',
-  '  .qf(1, pat[5], 0.7)',
-  '  .qf(0, sine(pat[15]).mul(pat[16]).mul(2000).add(pat[6]).add(sGate.adsr(pat[9], pat[10], 0, pat[10]).mul(pat[8]).mul(6000)), pat[7])',
-  '  .qf(0, sine(pat[15]).mul(pat[16]).mul(2000).add(pat[6]).add(sGate.adsr(pat[9], pat[10], 0, pat[10]).mul(pat[8]).mul(6000)), pat[7] * 0.7)',
-  '  .mul(sGate.adsr(pat[11], 0.3, 1, pat[12]))',
-  '  .apply(x => x.add(x.delay(sine(0.33).mul(0.0015).add(0.007)).mul(pat[14] * 0.5)))',
-  '  .out()',
-].join('\n')
 
 const UI = {}
 
 const instruments = {
-  pad: {
-    name: 'Pad Wall',
+  wall: {
+    name: 'Wall (supersaw)',
     voice: {
-      name: 'Pad',
-      vol: slider(0.5, 0, 1, 0.01),
-      root: slider(0, -24, 24, 1),
-      detune: slider(11, 0, 40, 0.1),
-      unison: slider(0.7, 0, 1, 0.01),
-      saw: slider(0.9, 0, 1, 0.01),
-      pulse: slider(0.08, 0, 1, 0.01),
-      sub: slider(0.25, 0, 1, 0.01),
-      hpf: slider(60, 20, 1200, 5),
-      cut: slider(1200, 50, 8000, 50),
-      res: slider(1.6, 0, 18, 0.1),
-      fenv: slider(0.22, 0, 1, 0.01),
-      fAtt: slider(3, 0.01, 8, 0.05),
-      fDec: slider(5, 0.05, 10, 0.05),
-      att: slider(2.5, 0.01, 8, 0.05),
-      rel: slider(4.5, 0.05, 10, 0.05),
-      drive: slider(0.08, 0, 1, 0.01),
-      chorus: slider(0.25, 0, 1, 0.01),
-      lfoRate: slider(0.06, 0.01, 2, 0.01),
-      lfoDepth: slider(0.05, 0, 1, 0.01),
-      room: slider(0.45, 0, 1, 0.01),
-      delay: slider(0.1, 0, 1, 0.01),
-    },
-    sub: {
-      name: 'Sub',
       vol: slider(0.1, 0, 0.4, 0.005),
+      cut: slider(1100, 50, 5000, 20),
+      lpq: slider(2, 0, 12, 0.1),
+      drive: slider(1.6, 0, 8, 0.1),
+      trim: slider(1, 0.2, 1.6, 0.01),
+      att: slider(5, 0.5, 12, 0.1),
+      rel: slider(8, 1, 16, 0.1),
+    },
+  },
+  bed: {
+    name: 'Organ bed',
+    voice: {
+      vol: slider(0.07, 0, 0.3, 0.005),
+      cut: slider(2200, 50, 8000, 50),
+      att: slider(3, 0.2, 10, 0.1),
+      rel: slider(8, 1, 16, 0.1),
+    },
+  },
+  sub: {
+    name: 'Sub',
+    voice: {
+      vol: slider(0.38, 0, 1, 0.01),
+      cut: slider(80, 50, 160, 1),
+    },
+  },
+  fx: {
+    reverb: {
+      name: 'Reverb',
+      size: slider(6, 1, 8, 0.5),
     },
   },
 }
-const { pad } = instruments
-const v = pad.voice
+const { wall, bed, sub, fx } = instruments
+const verb = slider(0.8, 0, 1.2, 0.01)
 
-// Input params: 0 detune, 1 unison, 2 saw, 3 pulse, 4 sub, 5 hpf, 6 cut,
-// 7 res, 8 fenv, 9 fAtt, 10 fDec, 11 aAtt, 12 aRel, 13 drive, 14 chorus,
-// 15 lfoRate, 16 lfoDepth.
-const padVoice = (p) =>
-  p
-    .worklet(
-      PAD_SRC,
-      v.detune, v.unison, v.saw, v.pulse, v.sub, v.hpf, v.cut, v.res,
-      v.fenv, v.fAtt, v.fDec, v.att, v.rel, v.drive, v.chorus,
-      v.lfoRate, v.lfoDepth,
-    )
-    .compressor('-24:6:10:0.02:0.25').room(v.room).delay(v.delay).gain(v.vol)
+// Soft-knee make-up for the fold drive (same as the fennesz original).
+const foldComp = (d) => d.fmap((a) => 1 / (1 + (3 * a) / (a + 3)))
 
-const CHORDS = m('<[d3,f#3,a3] [b2,d3,f#3] [e3,a3,b3] [g3,b3,d4]>')
-const SUBS = m('<d1 b1 e1 g1>')
+// Voice = [notes, slot length in bars], coprime slots -> never repeats audibly.
+const VOICES = [
+  ['d3 b2 e3 f#3 d3', 10],
+  ['f#3 e3 b3 d4 a3 f#3', 7],
+  ['b3 d4 f#4 e4 d4 b3 e4', 9],
+  ['f#4 b4 e4 d5 f#4', 13],
+  ['e5 d5 f#5 b4 e5 f#5', 11],
+]
+const ROOTS = ['d1', 'b1', 'e1', 'b1', 'd1'] // 12 bars each
 
-$: padVoice(note(CHORDS.add(v.root)).slow(2)).label('pad.wall')
-$: note(SUBS.add(v.root)).s('sine').attack(2).sustain(1).release(3)
-  .lpf(140).room(0.2).orbit(1).gain(pad.sub.vol).label('pad.sub')
+const voiceLoop = (v) => note(m('<' + v[0] + '>').slow(v[1]))
+const rootLoop = () => note(m('<' + ROOTS.join(' ') + '>').slow(12))
+const VO = VOICES.map(voiceLoop)
+const ROOT = rootLoop()
+
+// WALL - native supersaw on the three low voices; slow filter env blooms
+// inside the note, then fold. Long attack/release, shared reverb.
+$: stack(VO[0].ctranspose(-12), VO[0], VO[1], VO[2]).s('supersaw')
+  .gain(wall.voice.vol)
+  .attack(wall.voice.att).decay(2).sustain(1).release(wall.voice.rel)
+  .hpf(60)
+  .lpf(wall.voice.cut).lpq(wall.voice.lpq)
+  .lpenv(2).lpa(6).lpd(10).lps(0.4)
+  .distort(wall.voice.drive).distorttype('fold')
+  .distortvol(foldComp(wall.voice.drive).mul(wall.voice.trim))
+  .compressor('-24:6:10:0.02:0.25')
+  .room(verb.mul(0.9)).roomsize(fx.reverb.size)
+  .pan(sine.slow(23).range(0.3, 0.7))
+  .orbit(1).label('pad.wall')
+
+// ORGAN BED - clean partials of the five voices: harmonic anchor, not driven.
+$: stack(
+  ...VO.map((p) => stack(
+    p.s('sine').gain(bed.voice.vol),
+    p.ctranspose(12).s('sine').gain(bed.voice.vol.mul(0.3)),
+    p.s('triangle').gain(bed.voice.vol.mul(0.12)),
+  )),
+)
+  .attack(bed.voice.att).sustain(1).release(bed.voice.rel)
+  .lpf(bed.voice.cut).lpq(1)
+  .chorus(0.3)
+  .room(verb.mul(0.8)).roomsize(fx.reverb.size)
+  .pan(sine.slow(29).range(0.4, 0.6))
+  .orbit(1).label('pad.bed')
+
+// SUB - sine root, 12-bar slots, long crossfades.
+$: stack(
+  ROOT.s('sine').gain(sub.voice.vol),
+  ROOT.ctranspose(12).s('sine').gain(sub.voice.vol.mul(0.3)),
+)
+  .attack(6).sustain(1).release(8)
+  .lpf(sub.voice.cut)
+  .pan(0.5)
+  .orbit(1).label('pad.sub')
