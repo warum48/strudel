@@ -6,6 +6,10 @@
 
 setcpm(120 / 4)
 
+// Panel-only live cutoff (orange knob): a low-pass on the worklet output that
+// follows the slider while notes are held. Not part of stock strudel.cc.
+const cutLive = slider(18000, 50, 18000, 50)
+
 const PLAITS_SRC = [
   '(',
   '  pat[3] === 0',

@@ -13,6 +13,10 @@
 
 setcpm(136 / 4) // one cycle = one 4/4 bar at 136 BPM
 
+// Panel-only live cutoff (orange knob): a low-pass on the worklet output that
+// follows the slider while notes are held. Not part of stock strudel.cc.
+const cutLive = slider(18000, 50, 18000, 50)
+
 const F = 'sFreq * Math.pow(2, pat[13]/1200)' // note freq + per-note slop
 const CUTENV =
   'sGate.adsr(pat[7], pat[4] + pat[5]*pat[16]*pat[12], 0, pat[8])' +

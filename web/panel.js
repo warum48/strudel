@@ -431,6 +431,73 @@ const sliderWithID = (id, value) => {
 };
 const slider = (value) => core.pure(value);
 
+// ── live worklet cutoff (panel only) ─────────────────────────────
+// Kabel worklet inputs are sampled when a note starts, so a held voice cannot
+// follow a slider. Panel-only fix: a low-pass Biquad is spliced after every
+// Kabel worklet node and driven live by the orange `cutLive` slider (Hz).
+// Stock strudel.cc is unaffected.
+const LIVE_CUT_NAME = 'cutLive';
+const LIVE_CUT_OPEN = 18000;
+let liveCutHz = LIVE_CUT_OPEN;
+const liveCutFilters = new Set();
+
+function applyLiveCut(hz) {
+  const n = Number(hz);
+  if (!Number.isFinite(n)) return;
+  liveCutHz = Math.max(20, Math.min(22000, n));
+  for (const filt of liveCutFilters) {
+    try {
+      const t = filt.context.currentTime;
+      filt.frequency.cancelScheduledValues(t);
+      filt.frequency.setTargetAtTime(liveCutHz, t, 0.02);
+    } catch {
+      try { filt.frequency.value = liveCutHz; } catch {}
+    }
+  }
+}
+
+function syncLiveCutFromKnobs() {
+  const k = knobs.find((x) => x.name === LIVE_CUT_NAME);
+  const v = k ? Number(values['slider_' + k.anchor] ?? k.value) : LIVE_CUT_OPEN;
+  applyLiveCut(Number.isFinite(v) ? v : LIVE_CUT_OPEN);
+}
+
+(function installLiveWorkletCut() {
+  if (typeof window === 'undefined' || !window.AudioWorkletNode || window.__liveCutPatched) return;
+  window.__liveCutPatched = true;
+  const Native = window.AudioWorkletNode;
+  function Patched(context, name, options) {
+    const node = new Native(context, name, options);
+    if (name !== 'generic-processor') return node;
+    const filt = context.createBiquadFilter();
+    filt.type = 'lowpass';
+    filt.Q.value = 0.7;
+    filt.frequency.value = liveCutHz;
+    let attached = false;
+    const origConnect = node.connect.bind(node);
+    node.connect = function (dest, out, inp) {
+      if (!attached) {
+        attached = true;
+        try { origConnect(filt); } catch {}
+        liveCutFilters.add(filt);
+      }
+      try { return filt.connect(dest, out, inp); } catch { return dest; }
+    };
+    const origDisconnect = node.disconnect.bind(node);
+    node.disconnect = function (...args) {
+      try { origDisconnect(...args); } catch {}
+      try { filt.disconnect(); } catch {}
+      liveCutFilters.delete(filt);
+      return node;
+    };
+    return node;
+  }
+  Patched.prototype = Native.prototype;
+  try { Object.setPrototypeOf(Patched, Native); } catch {}
+  window.AudioWorkletNode = Patched;
+  window.__liveCutState = () => ({ liveCutHz, filters: liveCutFilters.size });
+})();
+
 // a widget posts here when you drag it in the editor
 window.addEventListener('message', (e) => {
   const d = e.data;
@@ -438,6 +505,7 @@ window.addEventListener('message', (e) => {
   if (values[d.id] === undefined) return;
   values[d.id] = d.value;
   const ui = knobByAnchor.get(d.id);
+  if (ui?.knob?.name === LIVE_CUT_NAME) applyLiveCut(d.value);
   if (ui) {
     ui.input.value = d.value;
     ui.out.textContent = fmt(d.value);
@@ -2199,6 +2267,7 @@ function render() {
     ? `${importedArrange.instruments.length} imported`
     : `${[...groups.values()].reduce((a, m) => a + m.size, 0)} inst`;
   $('toneCount').textContent = `${groups.size} groups`;
+  syncLiveCutFromKnobs();
   applyMixerState();
 }
 
@@ -4511,7 +4580,7 @@ function makeRow(k, label, opts = {}) {
   const canMod = k.path.length >= 3 && k.name !== 'vol';
   const modPath = canMod ? k.path.join('.') : '';
   const row = document.createElement('div');
-  row.className = 'row' + (k.name === 'vol' ? ' is-vol' : '') + (k.name === 'cut' ? ' is-cut' : '') + (opts.round ? ' is-knob' : '');
+  row.className = 'row' + (k.name === 'vol' ? ' is-vol' : '') + (k.name === 'cut' ? ' is-cut' : '') + (k.name === LIVE_CUT_NAME ? ' is-livecut' : '') + (opts.round ? ' is-knob' : '');
   const lab = document.createElement('label');
   lab.textContent = label || k.name;
   lab.title = k.path.length >= 3
@@ -4540,7 +4609,7 @@ function makeRow(k, label, opts = {}) {
   });
   const rk = opts.round ? attachRoundKnob(input, { format: fmt }) : null;
   if (rk) {
-    row.className = 'rk-cell' + (canMod ? ' has-mod' : '');
+    row.className = 'rk-cell' + (canMod ? ' has-mod' : '') + (k.name === LIVE_CUT_NAME ? ' is-livecut' : '');
     lab.classList.add('rk-label');
     row.append(rk.el, lab);
   } else {
