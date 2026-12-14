@@ -1,9 +1,14 @@
-// AMBIENT · DUB TRIO DEMO
-// A dub-flavoured trio of our stock-compatible Kabel engines:
-//   · Elements (inspired) — the melody, struck/bowed modal bell
-//   · BIA (Basimilus Iteritas Alter) — the drum riff and the bass
-//   · Plaits (inspired) — formant "speech" stabs (native vowel) and a pad
-// All sources are inline Kabel worklets, so this plays in stock strudel.cc.
+// AMBIENT · DUB TRIO — a small dub piece with a real form (not a loop)
+// 72 BPM, 36 bars (≈2:00): INTRO 4 → DUB A 8 → BREAK 4 → DUB B 8 → PERC 8 → OUTRO 4.
+//
+//   · Plaits (inspired) — the drums: kick (model 10), snare (model 11), hat
+//     (model 12), plus the formant "chat" (native vowel) and the pad (worklet
+//     chord model).
+//   · BIA (Basimilus Iteritas Alter) — the percussion (metal mode) and the bass
+//     (liquid mode). Mode / range switches are per instrument, as in bia-lite.
+//   · Elements (inspired) — the melody: struck/bowed modal bell.
+//
+// Every engine source is inline Kabel, so this plays in stock strudel.cc.
 
 setcpm(72 / 4) // 72 BPM, one cycle = one 4/4 bar
 
@@ -106,7 +111,22 @@ const PLAITS_SRC = [
   ').mul(cc(\'live:plaits.voice\').mul(0).add(1)).out()',
 ].join('\n')
 
-const UI = {}
+const UI = {
+  switches: {
+    elemModel: ['modal', 'string'],
+    percMode: ['skin', 'liquid', 'metal'],
+    percRange: ['bass', 'alto', 'treble'],
+    bassMode: ['skin', 'liquid', 'metal'],
+    bassRange: ['bass', 'alto', 'treble'],
+  },
+}
+
+// Instrument switches (labelled buttons in the panel).
+const elemModel = slider(0, 0, 1, 1)
+const percMode = slider(2, 0, 2, 1)
+const percRange = slider(1, 0, 2, 1)
+const bassMode = slider(1, 0, 2, 1)
+const bassRange = slider(1, 0, 2, 1)
 
 const instruments = {
   elements: {
@@ -115,7 +135,6 @@ const instruments = {
       name: 'Elements',
       vol: slider(0.7, 0, 1, 0.01),
       root: slider(0, -24, 24, 1),
-      model: slider(0, 0, 1, 1),
       geometry: slider(0.45, 0, 1, 0.01),
       brightness: slider(0.55, 0, 1, 0.01),
       damping: slider(0.45, 0, 1, 0.01),
@@ -133,30 +152,73 @@ const instruments = {
       delay: slider(0.3, 0, 1, 0.01),
     },
   },
-  drums: {
-    name: 'BIA Drums',
+  kick: {
+    name: 'Plaits Kick',
     voice: {
-      vol: slider(0.55, 0, 1, 0.01),
-      root: slider(36, 24, 60, 1),
-      attack: slider(0.003, 0.001, 0.2, 0.001),
-      decay: slider(0.22, 0.01, 1.5, 0.01),
+      name: 'Kick',
+      vol: slider(0.28, 0, 1, 0.01),
+      root: slider(0, -24, 24, 1),
+      harmonics: slider(0.4, 0, 1, 0.01),
+      timbre: slider(0.6, 0, 1, 0.01),
+      morph: slider(0.1, 0, 1, 0.01),
+      decay: slider(0.34, 0.01, 1.5, 0.01),
+      cut: slider(1200, 50, 6000, 50),
+      res: slider(1, 0, 20, 0.1),
+    },
+  },
+  snare: {
+    name: 'Plaits Snare',
+    voice: {
+      name: 'Snare',
+      vol: slider(0.3, 0, 1, 0.01),
+      root: slider(0, -24, 24, 1),
+      harmonics: slider(0.35, 0, 1, 0.01),
+      timbre: slider(0.6, 0, 1, 0.01),
       morph: slider(0.5, 0, 1, 0.01),
-      fold: slider(0.3, 0, 1, 0.01),
+      decay: slider(0.16, 0.01, 1.5, 0.01),
+      cut: slider(6000, 50, 12000, 50),
+      res: slider(1, 0, 20, 0.1),
+    },
+  },
+  hat: {
+    name: 'Plaits Hat',
+    voice: {
+      name: 'Hat',
+      vol: slider(0.7, 0, 1, 0.01),
+      root: slider(0, -24, 24, 1),
+      harmonics: slider(0.45, 0, 1, 0.01),
+      timbre: slider(0.55, 0, 1, 0.01),
+      morph: slider(0.45, 0, 1, 0.01),
+      decay: slider(0.08, 0.01, 1.5, 0.01),
+      cut: slider(9000, 50, 14000, 50),
+      res: slider(1, 0, 20, 0.1),
+    },
+  },
+  perc: {
+    name: 'BIA Percussion',
+    voice: {
+      name: 'Perc',
+      vol: slider(0.7, 0, 1, 0.01),
+      root: slider(0, -24, 24, 1),
+      attack: slider(0.002, 0.001, 0.2, 0.001),
+      decay: slider(0.09, 0.01, 1.5, 0.01),
+      morph: slider(0.5, 0, 1, 0.01),
+      fold: slider(0.35, 0, 1, 0.01),
       harm: slider(0.5, 0, 1, 0.01),
-      spread: slider(0.3, 0, 1, 0.01),
-      noise: slider(0.08, 0, 1, 0.01),
-      mode: slider(0, 0, 2, 1),
-      penv: slider(0.45, 0, 1, 0.01),
-      cut: slider(4200, 50, 9000, 50),
+      spread: slider(0.4, 0, 1, 0.01),
+      noise: slider(0.3, 0, 1, 0.01),
+      penv: slider(0.4, 0, 1, 0.01),
+      cut: slider(5200, 50, 9000, 50),
       res: slider(2, 0, 20, 0.1),
-      room: slider(0.18, 0, 1, 0.01),
-      delay: slider(0.12, 0, 1, 0.01),
+      room: slider(0.25, 0, 1, 0.01),
+      delay: slider(0.2, 0, 1, 0.01),
     },
   },
   bass: {
     name: 'BIA Bass',
     voice: {
-      vol: slider(0.55, 0, 1, 0.01),
+      name: 'Bass',
+      vol: slider(0.75, 0, 1, 0.01),
       root: slider(0, -24, 24, 1),
       attack: slider(0.004, 0.001, 0.2, 0.001),
       decay: slider(0.45, 0.01, 1.5, 0.01),
@@ -165,7 +227,6 @@ const instruments = {
       harm: slider(0.55, 0, 1, 0.01),
       spread: slider(0.2, 0, 1, 0.01),
       noise: slider(0, 0, 1, 0.01),
-      mode: slider(1, 0, 2, 1),
       penv: slider(0.5, 0, 1, 0.01),
       cut: slider(900, 50, 5000, 50),
       res: slider(2, 0, 20, 0.1),
@@ -195,9 +256,12 @@ const instruments = {
     },
   },
 }
-const { elements, drums, bass, plaits } = instruments
+const { elements, kick, snare, hat, perc, bass, plaits } = instruments
 const ve = elements.voice
-const vd = drums.voice
+const vk = kick.voice
+const vs = snare.voice
+const vh = hat.voice
+const vpc = perc.voice
 const vb = bass.voice
 const vp = plaits.voice
 
@@ -205,18 +269,29 @@ const elementsVoice = (p) =>
   p
     .worklet(
       ELEMENTS_SRC,
-      ve.geometry, ve.brightness, ve.damping, ve.position, ve.model,
+      ve.geometry, ve.brightness, ve.damping, ve.position, elemModel,
       ve.strike, ve.bow, ve.blow,
       ve.strikeTone, ve.blowTone, ve.bowTone,
       ve.decay, ve.strength,
     )
     .room(ve.room).delay(ve.delay)
 
-const biaVoice = (p, v) =>
+// Plaits drum voices: fixed models (10 kick, 11 snare, 12 hat).
+const PLAITS_DRUM_SRC = PLAITS_SRC.replace('cc(\'live:plaits.voice\').mul(0).add(1)', '1')
+
+const plaitsDrum = (p, v, model, foldVal) =>
+  p
+    .worklet(
+      PLAITS_DRUM_SRC,
+      v.harmonics, v.timbre, v.morph, model, v.decay, foldVal, 0.4, 0,
+    )
+    .lpf(v.cut).lpq(v.res)
+
+const biaVoice = (p, v, mode) =>
   p
     .worklet(
       BIA_SRC,
-      v.attack, v.decay, v.morph, v.fold, v.harm, v.spread, v.noise, v.mode, v.penv,
+      v.attack, v.decay, v.morph, v.fold, v.harm, v.spread, v.noise, mode, v.penv,
     )
     .lpf(v.cut).lpq(v.res).room(v.room).delay(v.delay)
 
@@ -231,34 +306,83 @@ const plaitsPad = (p) =>
 const VOWELS = ['a', 'e', 'i', 'o', 'u', 'ae', 'aa', 'oe', 'ue', 'y', 'uh', 'un', 'en', 'an', 'on']
 const VOWEL = vp.morph.mul(14).round().pick(VOWELS)
 
-// Elements melody — dotted dub phrase (quarter notes, 0.8 s each at 72 BPM).
-const MEL = m('d4@3 a4@2 g4@2 f4@3 e4@2 d4@4')
+// ── form ───────────────────────────────────────────────────────────
+// 36 bars at 72 BPM (≈ 2:00). Each lane gets a level per section; zero = masked.
+const FORM = [
+  ['INTRO', 4],
+  ['DUB A', 8],
+  ['BREAK', 4],
+  ['DUB B', 8],
+  ['PERC', 8],
+  ['OUTRO', 4],
+]
+const laneLevel = (levels) =>
+  arrange(...FORM.map(([name, bars]) => [bars, pure(levels[name] ?? 0)]))
 
-// BIA drums — 2-bar broken dub riff with accents.
-const DRUM_RIFF = m('<[x ~ ~ x ~ ~ x ~ ~ ~ x ~ ~ x ~ ~] [x ~ ~ x ~ ~ x ~ ~ x ~ ~ x ~ x ~]>')
-const DRUM_PITCH = m('0 0 0 0 0 0 0 0 7 0 0 0 9 0 12 0')
-const DRUM_ACC = m('1 .85 1 .9 1 .8 1 .9 1 .85 1 .9 1 .8 1 .9')
+// ── patterns ───────────────────────────────────────────────────────
+// Plaits drums — dub groove: syncopated kick, one-drop snare, offbeat hats.
+const KICK = m('x ~ ~ ~ ~ ~ x ~ ~ ~ ~ ~ x ~ ~ ~')
+const SNARE = m('~ ~ ~ ~ ~ ~ ~ ~ x ~ ~ ~ ~ ~ ~ ~')
+const HAT = m('~ x ~ x ~ x ~ x ~ x ~ x ~ x ~ x')
+
+// BIA percussion — metallic 16th syncopations.
+const PERC = m('~ ~ x ~ ~ x ~ ~ x ~ ~ x ~ ~ x ~')
 
 // BIA bass — deep eighth-note dub line.
-const BASS = m('a1@4 ~@2 c2@2 a1@2 ~@2 e1@2 d1@2')
+const BASS = m('a1@3 ~ a1@2 c2@2 d2@2 ~@2 a1@3 e1@2')
 
-// Plaits formants — sparse vowel stabs (native 5-band vowel filter).
+// Elements melody — dotted dub phrase.
+const MEL = m('d4@3 a4@2 g4@2 f4@3 e4@2 d4@4')
+
+// Plaits formants — sparse vowel stabs.
 const FORMANT = m('~ ~ a3 ~ ~ e4 ~ ~ ~ a3 ~ g3 ~ ~ ~ ~')
 
 // Plaits pad — slow four-chord progression.
 const PAD = m('<[a2,e3,a3,c4] [g2,d3,g3,b3] [f2,c3,f3,a3] [e2,b2,e3,g3]>').slow(2)
 
+// ── lanes ──────────────────────────────────────────────────────────
+const lvElem = laneLevel({ 'DUB A': 0.9, BREAK: 0.6, 'DUB B': 1, PERC: 0.85, OUTRO: 0.5 })
+const lvKick = laneLevel({ 'DUB A': 1, BREAK: 0.55, 'DUB B': 1, PERC: 1 })
+const lvSnare = laneLevel({ 'DUB A': 1, 'DUB B': 1, PERC: 1 })
+const lvHat = laneLevel({ INTRO: 0.55, 'DUB A': 0.75, BREAK: 0.5, 'DUB B': 0.8, PERC: 1, OUTRO: 0.35 })
+const lvPerc = laneLevel({ INTRO: 0.6, 'DUB A': 0.6, BREAK: 0.8, 'DUB B': 0.8, PERC: 1.1, OUTRO: 0.5 })
+const lvBass = laneLevel({ 'DUB A': 0.9, BREAK: 0.55, 'DUB B': 0.9, PERC: 1, OUTRO: 0.3 })
+const lvFormant = laneLevel({ 'DUB A': 0.7, BREAK: 0.9, 'DUB B': 0.6, PERC: 0.45, OUTRO: 0.25 })
+const lvPad = laneLevel({ INTRO: 1, 'DUB A': 0.75, BREAK: 1, 'DUB B': 0.65, PERC: 0.5, OUTRO: 0.9 })
+const on = (lv) => lv.fmap((v) => v > 0)
+
 $: elementsVoice(note(MEL.add(ve.root)))
   .delayfeedback(0.35)
-  .gain(ve.vol)
+  .mask(on(lvElem))
+  .gain(ve.vol.mul(lvElem))
   .label('elements.melody')
 
-$: biaVoice(note(vd.root.add(DRUM_PITCH)).struct(DRUM_RIFF), vd)
-  .gain(vd.vol.mul(DRUM_ACC))
-  .label('bia.drums')
+$: plaitsDrum(note(m('a1').add(vk.root)).struct(KICK), vk, 10, 0.2)
+  .room(0.1).delay(0.02)
+  .mask(on(lvKick))
+  .gain(vk.vol.mul(lvKick))
+  .label('plaits.kick')
 
-$: biaVoice(note(BASS.add(vb.root)), vb)
-  .gain(vb.vol)
+$: plaitsDrum(note(m('f#3').add(vs.root)).struct(SNARE), vs, 11, 0)
+  .room(0.3).delay(0.18).delayfeedback(0.4)
+  .mask(on(lvSnare))
+  .gain(vs.vol.mul(lvSnare))
+  .label('plaits.snare')
+
+$: plaitsDrum(note(m('a4').add(vh.root)).struct(HAT), vh, 12, 0)
+  .room(0.12).delay(0.05)
+  .mask(on(lvHat))
+  .gain(vh.vol.mul(lvHat))
+  .label('plaits.hat')
+
+$: biaVoice(note(m('a3').add(vpc.root).add(percRange.sub(1).mul(12))).struct(PERC), vpc, percMode)
+  .mask(on(lvPerc))
+  .gain(vpc.vol.mul(lvPerc).mul(1.8))
+  .label('bia.perc')
+
+$: biaVoice(note(BASS.add(vb.root).add(bassRange.sub(1).mul(12))), vb, bassMode)
+  .mask(on(lvBass))
+  .gain(vb.vol.mul(lvBass).mul(1.3))
   .label('bia.bass')
 
 $: note(FORMANT.add(vp.root))
@@ -269,9 +393,12 @@ $: note(FORMANT.add(vp.root))
   .attack(0.002).decay(vp.decay).sustain(0).release(vp.decay)
   .lpf(vp.cut).lpq(vp.res)
   .room(vp.room).delay(vp.delay).delayfeedback(0.35)
-  .gain(vp.vol.mul(0.6))
+  .mask(on(lvFormant))
+  .gain(vp.vol.mul(lvFormant).mul(0.6))
   .label('plaits.formant')
 
 $: plaitsPad(note(PAD.add(vp.root)))
-  .gain(vp.vol.mul(0.35))
+  .delayfeedback(0.25)
+  .mask(on(lvPad))
+  .gain(vp.vol.mul(lvPad).mul(0.35))
   .label('plaits.pad')
