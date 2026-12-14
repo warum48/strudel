@@ -11,7 +11,8 @@
 setcpm(70 / 4) // one cycle = one 4/4 bar at 70 BPM
 
 const CS80_SRC = [
-  '(sine(pat[15]).mul(pat[16]).add(1)).mul(sFreq).apply(fq => (',
+  // Pitch: vibrato (LFO) + ribbon scoop (starts flat, rises over its attack).
+  '((sine(pat[15]).mul(pat[16])).add(sGate.adsr(pat[18], 0.01, 1, 0.01).sub(1).mul(pat[17])).add(1)).mul(sFreq).apply(fq => (',
   '  saw(fq.mul(Math.pow(2, pat[0]/1200))).mul(0.45)',
   '    .add(saw(fq.mul(Math.pow(2, -pat[0]/1200))).mul(0.45))',
   '    .add(saw(fq).mul(0.35))',
@@ -19,8 +20,9 @@ const CS80_SRC = [
   '    .add(saw(fq.mul(0.5)).mul(pat[2] * (pat[3] === 1 ? 0.7 : 0.45)))',
   '    .add(saw(fq.mul(Math.pow(2, pat[0]/1200))).mul(saw(fq.mul(Math.pow(2, -pat[0]/1200)))).mul(pat[12] * 0.2))',
   '    .qf(1, pat[4], 0.7)',
-  '    .qf(0, sGate.adsr(pat[8], pat[9], 0, pat[9]).mul(pat[7]).mul(6500).add(pat[5]), pat[6])',
-  '    .mul(sGate.adsr(pat[10], 0.3, 0.85, pat[11]))',
+  '    .qf(0, sGate.adsr(pat[8], pat[9], 0, pat[9]).mul(pat[7] * (pat[3] === 0 ? 1.15 : pat[3] === 1 ? 0.9 : 0.7)).mul(6500).add(pat[5]), pat[6])',
+  '    .mul(sGate.adsr(pat[10] * (pat[3] === 1 ? 2.5 : pat[3] === 2 ? 2 : 1), 0.3, 0.85, pat[11]))',
+  '    .apply(x => x.add(x.delay(sine(0.33).mul(0.0015).add(0.007)).mul(pat[19] * 0.5)))',
   ')).out()',
 ].join('\n')
 
@@ -57,6 +59,9 @@ const instruments = {
       pwmDepth: slider(0.12, 0, 0.35, 0.005),
       vibRate: slider(4.6, 0.1, 8, 0.01),
       vibDepth: slider(0.05, 0, 0.4, 0.005),
+      scoop: slider(0.012, 0, 0.06, 0.001),
+      scoopAtt: slider(0.12, 0.02, 0.6, 0.005),
+      chorus: slider(0.25, 0, 1, 0.01),
       room: slider(0.35, 0, 1, 0.01),
       delay: slider(0.15, 0, 1, 0.01),
     },
@@ -68,7 +73,7 @@ const v = cs80.voice
 // One reusable voice: dual-VCO polyanalog with PWM, sub, ring, HPF→LPF and a
 // filter envelope. Input params are (0 detune, 1 pw, 2 sub, 3 preset, 4 hpf,
 // 5 cut, 6 res, 7 fenv, 8 fAtt, 9 fDec, 10 aAtt, 11 aRel, 12 ring, 13 pwmRate,
-// 14 pwmDepth, 15 vibRate, 16 vibDepth).
+// 14 pwmDepth, 15 vibRate, 16 vibDepth, 17 scoop, 18 scoopAtt, 19 chorus).
 const cs80Voice = (p) =>
   p
     .worklet(
@@ -78,6 +83,7 @@ const cs80Voice = (p) =>
       v.fenv, v.fAtt, v.fDec,
       v.aAtt, v.aRel, v.ring,
       v.pwmRate, v.pwmDepth, v.vibRate, v.vibDepth,
+      v.scoop, v.scoopAtt, v.chorus,
     )
     .room(v.room).delay(v.delay).gain(v.vol)
 
