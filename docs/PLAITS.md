@@ -110,6 +110,39 @@ This source is **not** available in stock strudel.cc; the Kabel engine remains
 the stock-compatible voice. To rebuild the wasm, use the MIT Rust crate (or the
 `noodlerack-dsp-build` Emscripten wrappers) and keep the NOTICE.
 
+### Modulation matrix and CV (wasm)
+
+The DSP already has the module matrix. In the C++ reference
+(`/tmp/eurorack/plaits/dsp/voice.h`, `voice.cc`):
+
+- `Patch` carries `frequency_modulation_amount`, `timbre_modulation_amount`,
+  `morph_modulation_amount`;
+- `Modulations` carries `engine/note/frequency/harmonics/timbre/morph/trigger/
+  level` plus `frequency_patched/timbre_patched/morph_patched/trigger_patched/
+  level_patched`;
+- `Voice::Render` reads them **once per block** — real block-rate CV, not per
+  event. Note: `harmonics` is added unconditionally (`p.harmonics = patch.harmonics
+  + modulations.harmonics`), so it has **no** `harmonics_patched` flag.
+
+The wasm exposes this through `plaits_set_param(id, value)`. Our
+`web/plaits.js` currently sends only `ENGINE/NOTE/HARMONICS/TIMBRE/MORPH/DECAY/
+LPG_COLOUR` plus `MOD_TRIGGER=22`, `MOD_LEVEL=23`, `TRIGGER_PATCHED=35`,
+`LEVEL_PATCHED=36`. The other destinations (`MOD_ENGINE=16`, `MOD_NOTE=17`,
+`MOD_FREQUENCY=18`, `MOD_HARMONICS=19`, `MOD_TIMBRE=20`, `MOD_MORPH=21`,
+`*_PATCHED=32..36`) live in the Rust wrapper's param map, not in this file:
+add them to `PARAM` and verify the IDs against the Rust source before use.
+
+To drive the matrix: send the base patch as today, enable the matching
+`*_PATCHED` flag, and feed the `MOD_*` input from a block-rate source (a worklet
+LFO/stepper config, not a Strudel pattern). Fractional `MOD_ENGINE` is the
+wrapper's engine crossfade (`engine_quantizer`); the current JS clamps `engine`
+to an integer, so crossfade needs a JS change too.
+
+This is **panel-only**: the faithful wasm path gets the matrix almost for free,
+but the Kabel/stock-compatible engine (`plaits-engine.js`) would need the same
+LFO/stepper implemented in Kabel. One wasm voice is monophonic; per-note CV or
+polyphony needs a voice pool, not one worklet per note.
+
 ### Inserting the engine (contract)
 
 Copy the block from `tracks/synthesis/plaits-engine.js`; `plaits-template.js` is
@@ -268,6 +301,11 @@ Every branch must answer all three macros; add a branch only when it does.
 - [x] Speech: native Strudel `vowel` lane (model 15 masks the worklet; morph = vowel)
 - [x] Macro pass: all 24 branches answer H/T/M (offline probe)
 - [x] Filter units fixed inside the worklet (`qf` with Hz), levels re-calibrated
+- [ ] Expose the wasm modulation matrix (`MOD_FREQUENCY/TIMBRE/MORPH` +
+  `*_PATCHED`; `harmonics` is additive, no patched flag)
+- [ ] Worklet LFO/stepper CV slots (panel live + baked), Plaits first
+- [ ] Verify fractional `MOD_ENGINE` crossfade; add a voice pool before
+  per-note CV / polyphony
 - [ ] Wavetable/Speech/Six-Op/Wave Terrain (WASM investigation)
 - [ ] A/B listening notes per model
 - [x] Add `plaits-lab` to the intro after the first stable batch
@@ -279,3 +317,6 @@ Every branch must answer all three macros; add a branch only when it does.
   self-containment) or as a WASM asset with a loader.
 - How much of the Plaits output/aux pair to expose: one lane per output or a
   `pan`/`aux` macro.
+- CV slot format (`{src, dest, rate, depth, shape|steps}`) and whether the
+  source or the worklet owns it; one wasm voice is monophonic, so a voice pool
+  is a prerequisite for per-note CV / polyphony.
