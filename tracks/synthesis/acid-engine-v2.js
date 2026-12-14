@@ -15,9 +15,12 @@ setcpm(136 / 4) // one cycle = one 4/4 bar at 136 BPM
 
 
 const F = 'sFreq * Math.pow(2, pat[13]/1200)' // note freq + per-note slop
+// The filter envelope opens RELATIVE to the base cut (min(1, cut/600)):
+// at cut=50 the sweep stays low (truly muffled), at 560 it reaches the old
+// ~4.2 kHz peak, and above 600 the envelope is at full range.
 const CUTENV =
   'sGate.adsr(pat[7], pat[4] + pat[5]*pat[16]*pat[12], 0, pat[8])' +
-  '.mul(pat[3] + pat[5]*pat[16]*0.5).mul(6000).add(pat[1] + pat[14])'
+  '.mul((pat[3] + pat[5]*pat[16]*0.5) * Math.min(1, pat[1] / 600)).mul(6000).add(pat[1] + pat[14])'
 const AMPENV =
   'sGate.adsr(pat[7], pat[4] + pat[5]*pat[16]*pat[12], 0, pat[8])' +
   '.mul(1 + pat[5]*pat[16]*0.4)'
