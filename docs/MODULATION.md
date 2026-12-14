@@ -5,13 +5,14 @@ TONE “modulation” button and for baking that modulation into a track so it p
 in stock strudel.cc.
 
 What shipped: a small **A** (automation) square after every instrument TONE
-slider (not `vol`), a popover (`from` / `to` / `cycle` seconds / `sine`|`tri`),
-**OK** for live preview, **Bake in** for the audio `panelMod` code, **Save anim**
-for the inert `panelAnim` object at the bottom of the file, **Bake out** to
-remove the audio code but keep it as an editable live LFO, **Off** to stop,
-**Close** to dismiss the popover, and read-back of both objects on load. v1 uses
-**absolute** ranges (see §3). UI readouts round to two decimals; code generation
-keeps four.
+slider (not `vol`), a popover with two modes — **LFO** (`from` / `to` / `cycle`
+seconds / `sine`|`tri`) and **Steps** (2–16 values, tempo-locked) — **OK** for
+live preview, **Bake in** for the audio `panelMod` code, **Save anim** for the
+inert `panelAnim` object at the bottom of the file, **Bake out** to remove the
+audio code but keep it as an editable live modulation, **Off** to stop, a round
+**×** in the top-right corner to dismiss, and read-back of both objects on load.
+v1 uses **absolute** ranges (see §3). UI readouts round to two decimals; code
+generation keeps four.
 
 ## 1. Goal
 
@@ -59,6 +60,32 @@ only the slider’s own value is dropped. Press **Off** to restore the base.
 A **multiplier** mode is the planned next step and is more composable
 (`path = path.mul(signal)`), but it needs `lo`/`hi` ratios instead of absolute
 numbers, so it is a separate mode rather than the v1 default.
+
+### 3.1 Steps mode
+
+The **Steps** tab is a hold-style step sequencer for one parameter: 2–16
+absolute values (default 4). Each cell has a `×` (remove, from the middle too)
+and a `+` (insert a new step after it); **+ add step** appends. Values are
+clamped to the slider range. The tempo controls are musical, not seconds:
+
+- `rate` **16 / 8 / 4** — steps per cycle (16th / 8th / quarter at one cycle per
+  bar);
+- `× len` **×1 / ×2 / ×4 / ×8** — each step lasts 1/2/4/8× longer (slower);
+- **triplet 3:2** — each step is 2/3 of its straight length (3 steps over 2).
+
+Step length in cycles is `mult / rate · (triplet ? 2/3 : 1)`. Baked code:
+
+```js
+'keys.pad.cut': { steps: [200, 400, 800, 1400], rate: 4, mult: 2, triplet: false },
+// applied as:
+node[keys[keys.length - 1]] = cat(...m.steps).slow(sc); // sc = mult/rate·(triplet?2/3:1)
+```
+
+`cat(...)` is one value per cycle and `slow(sc)` sets the step length, so the
+pattern is tempo-locked. A stepped pattern keeps its `part` spans under
+`pure(1).mul(sig)`, so it does not need the LFO’s `.segment(32)`; steps hold
+(staircase) rather than glide. The live preview computes the current step index
+from `cps` and the same `mult/rate` formula.
 
 ## 4. Live mode (panel-only)
 
@@ -173,6 +200,43 @@ rejects a top-level `const` after a `$:` lane (“unexpected ast format without
 body expression”), while an assignment expression evaluates. The reader still
 accepts both forms; only the generated form uses `globalThis`.
 
+### 5.6 Worklet CV (block-rate) — the middle ground
+
+Everything above is **event-rate**: the panel writes `values[slider]` and the
+scheduler reads the ref when it schedules an event, so an LFO is sampled at the
+note onset. That is fine for drums and dense event streams; a long held pad will
+not sweep inside the note.
+
+For CV *inside* the note, the generator must live in the DSP and advance per
+block. The faithful Plaits wasm already does this: `Voice::Render` reads its
+`Modulations` once per block (128 frames ≈ 375 Hz at 48 kHz; 32-frame
+sub-blocks ≈ 1.5 kHz if the worklet renders them). The Kabel engine can do the
+same with `impulse`/`seq`/`hold` inside the source.
+
+Model it as a **slot**, not a Strudel signal:
+
+```js
+// live: panel → worklet message; baked: this readable config.
+// Place before the first `$:` like panelMod (or use globalThis.panelCV at the
+// bottom, as panelAnim does).
+const panelCV = {
+  'plaits.voice': { src: 'lfo', dest: 'morph', shape: 'sine', rate: 0.25, depth: 0.4 },
+};
+```
+
+- **live** — the panel holds the slot and posts it to the voice
+  (`set_param`/message bus); the code has nothing.
+- **baked** — write the slot object (same live/baked split, but the target is the
+  voice config, not an `instruments` property).
+- **unbake** — parse the block back into the UI.
+
+This is a **sibling** of `panelMod`/`panelAnim`, not the same apply loop: those
+assign native *patterns* to instrument properties; a worklet CV is a *config*
+read by the source/worklet. The two can coexist (e.g. a baked LFO on `cut` plus a
+worklet CV on `morph`). The prerequisite is a destination in the DSP: Plaits has
+frequency/timbre/morph mod inputs; a plain slider-only instrument needs a
+worklet that reads the slot.
+
 ## 6. Composition with existing systems
 
 - **AUTOMATION / `autoAt(path)`** — applied by the track downstream, so
@@ -233,3 +297,5 @@ sound-engine changes.
   session-only so baking is the only durable state?
 - Add `perlin` as a third shape.
 - Cycle unit: keep seconds, or offer bars/cycles too?
+- Steps: optional glide/smooth between values (v1 is hold) and swing.
+- Steps: paste/clear a whole row at once.

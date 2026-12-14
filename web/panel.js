@@ -1778,13 +1778,20 @@ const fmtCode = (x) => {
 let knobs = []; // { idx, path, name, anchor, min, max, step, value }
 // MOD state lives up here so buildKnobs can hydrate it without a TDZ window.
 let modTrackId = null;
-const modLive = new Map(); // path → { from, to, seconds, shape, phase0 }
-let modBaked = new Map(); // path → { from, to, seconds, shape }
+const modLive = new Map(); // path → { kind:'lfo', from, to, seconds, shape, phase0 } | { kind:'steps', steps, rate, mult, triplet, phase0 }
+let modBaked = new Map(); // path → lfo | steps (no phase0)
 let modVisual = new Map(); // saved slider-animation mode (code comments only)
 let modRaf = 0;
 let modLastPaint = 0;
 let modPopEl = null;
 let modPopPath = null;
+let modMode = 'lfo'; // popover mode: 'lfo' | 'steps'
+let modSteps = []; // steps draft while the popover is open
+let modRateVal = 16; // steps per cycle
+let modMultVal = 1; // step-length multiplier (1/2/4/8)
+let modAnchorRect = null; // where the popover was opened from
+const MOD_STEP_MIN = 2;
+const MOD_STEP_MAX = 16;
 const MOD_SHAPES = { sine: 'sine', tri: 'tri' };
 const MOD_BLOCK_RE = /\/\/\s*@modulation:start[^\n]*\n[\s\S]*?\/\/\s*@modulation:end/;
 const MOD_LINE_RE = /^\s*\/\/\s*@mod\s+(\S+)\s+from=(-?[\d.]+)\s+to=(-?[\d.]+)\s+cycle=(-?[\d.]+)s\s+shape=(\w+)\s*$/;
@@ -3741,6 +3748,7 @@ function scanModBlock(src) {
     const mm = MOD_LINE_RE.exec(line);
     if (!mm) continue;
     map.set(mm[1], {
+      kind: 'lfo',
       from: Number(mm[2]),
       to: Number(mm[3]),
       seconds: Number(mm[4]),
@@ -3758,6 +3766,7 @@ function scanVisualBlock(src) {
     const mm = VMOD_LINE_RE.exec(line);
     if (!mm) continue;
     map.set(mm[1], {
+      kind: 'lfo',
       from: Number(mm[2]),
       to: Number(mm[3]),
       seconds: Number(mm[4]),
@@ -3773,7 +3782,22 @@ function modUnit(shape, phase) {
   return 0.5 - 0.5 * Math.cos(2 * Math.PI * p);
 }
 
+// Musical length of one step in cycles. rate = steps per cycle, mult = slower
+// factor, triplet = 3 steps over 2 straight ones (2/3 of the length).
+function modStepCycles(m) {
+  const rate = Number(m.rate) > 0 ? Number(m.rate) : 16;
+  const mult = Number(m.mult) > 0 ? Number(m.mult) : 1;
+  return (mult / rate) * (m.triplet ? 2 / 3 : 1);
+}
+
 function modValue(k, m, nowMs) {
+  if (Array.isArray(m.steps) && m.steps.length) {
+    const stepSec = Math.max(0.02, modStepCycles(m) / modCps());
+    const n = m.steps.length;
+    const t = nowMs / 1000 - (m.phase0 || 0);
+    const idx = ((Math.floor(t / stepSec) % n) + n) % n;
+    return clamp(Number(m.steps[idx]), k.min, k.max);
+  }
   const t = nowMs / 1000;
   const u = modUnit(m.shape, (t - (m.phase0 || 0)) / Math.max(0.1, m.seconds));
   return clamp(m.from + (m.to - m.from) * u, k.min, k.max);
@@ -3892,14 +3916,41 @@ function parsePanelObject(src, name) {
   if (!found) return map;
   const body = src.slice(found.open + 1, found.end - 1);
   const cps = modCps();
-  const re = /(['"])([^'"]+)\1\s*:\s*\{[^}]*?from:\s*(-?[\d.]+)[^}]*?to:\s*(-?[\d.]+)[^}]*?cycles:\s*(-?[\d.]+)[^}]*?shape:\s*(['"])(\w+)\6[^}]*?\}/g;
+  const entryRe = /(['"])([^'"]+)\1\s*:\s*\{([^}]*)\}/g;
   let m;
-  while ((m = re.exec(body))) {
-    map.set(m[2], {
-      from: Number(m[3]),
-      to: Number(m[4]),
-      seconds: Math.max(0.01, Number(m[5]) / cps),
-      shape: MOD_SHAPES[m[7]] ? m[7] : 'sine',
+  while ((m = entryRe.exec(body))) {
+    const path = m[2];
+    const inner = m[3];
+    if (/\bsteps\s*:/.test(inner)) {
+      const arr = /steps\s*:\s*\[([^\]]*)\]/.exec(inner);
+      const steps = arr
+        ? arr[1].split(',').map((s) => Number(s.trim())).filter((v) => Number.isFinite(v))
+        : [];
+      if (!steps.length) continue;
+      const rateM = /rate\s*:\s*(-?[\d.]+)/.exec(inner);
+      const multM = /mult\s*:\s*(-?[\d.]+)/.exec(inner);
+      const rate = rateM && Number(rateM[1]) > 0 ? Number(rateM[1]) : 16;
+      const mult = multM && Number(multM[1]) > 0 ? Number(multM[1]) : 1;
+      map.set(path, {
+        kind: 'steps',
+        steps: steps.slice(0, MOD_STEP_MAX),
+        rate,
+        mult,
+        triplet: /\btriplet\s*:\s*true/.test(inner),
+      });
+      continue;
+    }
+    const fm = /from:\s*(-?[\d.]+)/.exec(inner);
+    const tm = /to:\s*(-?[\d.]+)/.exec(inner);
+    const cm = /cycles:\s*(-?[\d.]+)/.exec(inner);
+    const sm = /shape:\s*(['"])(\w+)\1/.exec(inner);
+    if (!fm || !tm || !cm) continue;
+    map.set(path, {
+      kind: 'lfo',
+      from: Number(fm[1]),
+      to: Number(tm[1]),
+      seconds: Math.max(0.01, Number(cm[1]) / cps),
+      shape: sm && MOD_SHAPES[sm[2]] ? sm[2] : 'sine',
     });
   }
   return map;
@@ -3909,8 +3960,15 @@ function panelObjectLiteral(name, map, asGlobal = false) {
   const cps = modCps();
   const lines = [`${asGlobal ? `globalThis.${name}` : `const ${name}`} = {`];
   for (const [path, m] of map) {
-    const cycles = Math.max(0.01, Number(m.seconds) * cps);
-    lines.push(`  '${path}': { from: ${fmtCode(m.from)}, to: ${fmtCode(m.to)}, cycles: ${fmtCode(cycles)}, shape: '${m.shape}' },`);
+    if (Array.isArray(m.steps) && m.steps.length) {
+      const steps = m.steps.map((v) => fmtCode(v)).join(', ');
+      const rate = Number(m.rate) > 0 ? Number(m.rate) : 16;
+      const mult = Number(m.mult) > 0 ? Number(m.mult) : 1;
+      lines.push(`  '${path}': { steps: [${steps}], rate: ${rate}, mult: ${mult}, triplet: ${m.triplet ? 'true' : 'false'} },`);
+    } else {
+      const cycles = Math.max(0.01, Number(m.seconds) * cps);
+      lines.push(`  '${path}': { from: ${fmtCode(m.from)}, to: ${fmtCode(m.to)}, cycles: ${fmtCode(cycles)}, shape: '${m.shape}' },`);
+    }
   }
   lines.push('};');
   return lines.join('\n');
@@ -3930,16 +3988,27 @@ function panelModApplyText(hasInstruments, map) {
       "  const keys = path.split('.');",
       '  let node = instruments;',
       '  for (const key of keys.slice(0, -1)) node = node[key];',
-      "  const wave = m.shape === 'tri' ? tri : sine;",
-      '  // .segment(32): a plain signal collapses under `pure(1).mul(sig)`; keep',
-      '  // 32 steps/cycle so the movement survives that construction.',
-      '  node[keys[keys.length - 1]] = wave.slow(m.cycles).range(m.from, m.to).segment(32);',
+      '  if (m.steps) {',
+      '    // stepped: cat() is one value per cycle; slow() sets the step length.',
+      '    const sc = (m.mult || 1) / (m.rate || 16) * (m.triplet ? 2 / 3 : 1);',
+      '    node[keys[keys.length - 1]] = cat(...m.steps).slow(sc);',
+      '  } else {',
+      "    const wave = m.shape === 'tri' ? tri : sine;",
+      '    // .segment(32): a plain signal collapses under `pure(1).mul(sig)`; keep',
+      '    // 32 steps/cycle so the movement survives that construction.',
+      '    node[keys[keys.length - 1]] = wave.slow(m.cycles).range(m.from, m.to).segment(32);',
+      '  }',
       '}',
     ].join('\n');
   }
   const cps = modCps();
   const out = [];
   for (const [path, m] of map) {
+    if (Array.isArray(m.steps) && m.steps.length) {
+      const args = m.steps.map((v) => fmtCode(v)).join(', ');
+      out.push(`${path} = cat(${args}).slow(${fmtCode(modStepCycles(m))})`);
+      continue;
+    }
     const cycles = Math.max(0.01, Number(m.seconds) * cps);
     const wave = m.shape === 'tri' ? 'tri' : 'sine';
     out.push(`${path} = ${wave}.slow(${fmtCode(cycles)}).range(${fmtCode(m.from)}, ${fmtCode(m.to)}).segment(32)`);
@@ -4047,11 +4116,25 @@ async function evalMod() {
 }
 
 function modReadFields(k) {
+  if (modMode === 'steps') {
+    const fallback = k ? k.value : 0;
+    let steps = modSteps.filter((v) => Number.isFinite(v));
+    if (!steps.length) steps = [fallback];
+    if (k) steps = steps.map((v) => clamp(v, k.min, k.max));
+    return {
+      kind: 'steps',
+      steps: steps.slice(0, MOD_STEP_MAX),
+      rate: Number(modRateVal) > 0 ? Number(modRateVal) : 16,
+      mult: Number(modMultVal) > 0 ? Number(modMultVal) : 1,
+      triplet: $('modTriplet').checked,
+    };
+  }
   const num = (id, fallback) => {
     const v = Number($(id).value);
     return Number.isFinite(v) ? v : fallback;
   };
   const f = {
+    kind: 'lfo',
     from: num('modFrom', 0),
     to: num('modTo', 1),
     seconds: Math.max(0.1, num('modCycle', 8)),
@@ -4064,16 +4147,163 @@ function modReadFields(k) {
   return f;
 }
 
+// Seed a 4-step ramp. If an LFO already exists, keep its from/to as the ends.
+function defaultSteps(k, cur) {
+  const lo = Number.isFinite(cur?.from) ? cur.from : (k ? k.min : 0);
+  const hi = Number.isFinite(cur?.to) ? cur.to : (k ? k.max : 1);
+  return [0, 1, 2, 3].map((i) => {
+    const v = lo + (hi - lo) * (i / 3);
+    return k ? clamp(v, k.min, k.max) : v;
+  });
+}
+
+function renderModSteps() {
+  const box = $('modSteps');
+  if (!box) return;
+  box.innerHTML = '';
+  modSteps.forEach((v, i) => {
+    const cell = document.createElement('div');
+    cell.className = 'step-cell';
+    const inp = document.createElement('input');
+    inp.type = 'number';
+    inp.step = 'any';
+    inp.className = 'step-input';
+    inp.value = fmt(v);
+    inp.title = `step ${i + 1}`;
+    inp.addEventListener('input', () => {
+      if (inp.value === '') return;
+      const nv = Number(inp.value);
+      if (!Number.isFinite(nv)) return;
+      modSteps[i] = nv;
+      previewStepsLive();
+    });
+    inp.addEventListener('blur', () => {
+      if (inp.value === '') inp.value = fmt(modSteps[i]);
+    });
+    const tools = document.createElement('div');
+    tools.className = 'step-tools';
+    const del = document.createElement('button');
+    del.type = 'button';
+    del.className = 'step-del';
+    del.textContent = '×';
+    del.title = 'remove step';
+    del.disabled = modSteps.length <= MOD_STEP_MIN;
+    del.addEventListener('click', (e) => {
+      e.preventDefault();
+      removeStep(i);
+    });
+    const ins = document.createElement('button');
+    ins.type = 'button';
+    ins.className = 'step-ins';
+    ins.textContent = '+';
+    ins.title = 'insert step after';
+    ins.disabled = modSteps.length >= MOD_STEP_MAX;
+    ins.addEventListener('click', (e) => {
+      e.preventDefault();
+      insertStep(i);
+    });
+    tools.append(del, ins);
+    cell.append(inp, tools);
+    box.appendChild(cell);
+  });
+  const add = $('modStepAdd');
+  if (add) add.disabled = modSteps.length >= MOD_STEP_MAX;
+}
+
+function appendStep() {
+  if (modSteps.length >= MOD_STEP_MAX) return;
+  const k = knobByPath(modPopPath);
+  const last = modSteps[modSteps.length - 1];
+  modSteps.push(Number.isFinite(last) ? last : (k ? k.value : 0));
+  renderModSteps();
+  previewStepsLive();
+}
+
+function insertStep(after) {
+  if (modSteps.length >= MOD_STEP_MAX) return;
+  const a = modSteps[after];
+  const b = modSteps[after + 1];
+  const k = knobByPath(modPopPath);
+  let v;
+  if (Number.isFinite(a) && Number.isFinite(b)) v = (a + b) / 2;
+  else if (Number.isFinite(a)) v = a;
+  else v = k ? k.value : 0;
+  modSteps.splice(after + 1, 0, v);
+  renderModSteps();
+  previewStepsLive();
+}
+
+function removeStep(i) {
+  if (modSteps.length <= MOD_STEP_MIN) return;
+  modSteps.splice(i, 1);
+  renderModSteps();
+  previewStepsLive();
+}
+
+// While previewing, edits are heard immediately. A baked path is code-owned,
+// so its edits wait for OK / Bake in.
+function previewStepsLive() {
+  const path = modPopPath;
+  if (!path || modBaked.has(path)) return;
+  const k = knobByPath(path);
+  if (!k || !modLive.has(path)) return;
+  const prev = modLive.get(path);
+  modLive.set(path, { ...modReadFields(k), phase0: prev?.phase0 ?? performance.now() / 1000 });
+  startModLoop();
+}
+
+function paintTempo() {
+  $('modRate').querySelectorAll('button').forEach((b) => {
+    b.classList.toggle('on', Number(b.dataset.rate) === modRateVal);
+  });
+  $('modMult').querySelectorAll('button').forEach((b) => {
+    b.classList.toggle('on', Number(b.dataset.mult) === modMultVal);
+  });
+}
+
+function setModMode(mode) {
+  modMode = mode === 'steps' ? 'steps' : 'lfo';
+  $('modTabLfo').classList.toggle('on', modMode === 'lfo');
+  $('modTabSteps').classList.toggle('on', modMode === 'steps');
+  $('modLfoPane').hidden = modMode !== 'lfo';
+  $('modStepsPane').hidden = modMode !== 'steps';
+  modPopEl?.classList.toggle('steps', modMode === 'steps');
+  placeModPop();
+}
+
+function placeModPop() {
+  if (!modPopEl || !modAnchorRect) return;
+  const w = modPopEl.offsetWidth;
+  const h = modPopEl.offsetHeight;
+  const r = modAnchorRect;
+  modPopEl.style.left = Math.max(8, Math.min(r.left, window.innerWidth - w - 8)) + 'px';
+  modPopEl.style.top = Math.max(8, Math.min(r.bottom + 6, window.innerHeight - h - 8)) + 'px';
+}
+
 function ensureModPop() {
   if (modPopEl) return modPopEl;
   const el = document.createElement('div');
   el.id = 'modPop';
   el.innerHTML = `
+    <button type="button" class="xclose" id="modClose" aria-label="Close" title="Close">×</button>
     <div class="ttl" id="modPopTitle"></div>
-    <div class="row"><label for="modFrom">from</label><input id="modFrom" type="number" step="any" /></div>
-    <div class="row"><label for="modTo">to</label><input id="modTo" type="number" step="any" /></div>
-    <div class="row"><label for="modCycle">cycle s</label><input id="modCycle" type="number" min="0.1" step="any" /></div>
-    <div class="row"><label for="modShape">shape</label><select id="modShape"><option value="sine">sine</option><option value="tri">triangle</option></select></div>
+    <div class="mod-tabs">
+      <button type="button" class="tab" id="modTabLfo">LFO</button>
+      <button type="button" class="tab" id="modTabSteps">Steps</button>
+    </div>
+    <div id="modLfoPane">
+      <div class="row"><label for="modFrom">from</label><input id="modFrom" type="number" step="any" /></div>
+      <div class="row"><label for="modTo">to</label><input id="modTo" type="number" step="any" /></div>
+      <div class="row"><label for="modCycle">cycle s</label><input id="modCycle" type="number" min="0.1" step="any" /></div>
+      <div class="row"><label for="modShape">shape</label><select id="modShape"><option value="sine">sine</option><option value="tri">triangle</option></select></div>
+    </div>
+    <div id="modStepsPane" hidden>
+      <div class="mod-steps" id="modSteps"></div>
+      <button type="button" class="step-add" id="modStepAdd">+ add step</button>
+      <div class="row"><label>rate</label><div class="seg" id="modRate"><button type="button" data-rate="16">16</button><button type="button" data-rate="8">8</button><button type="button" data-rate="4">4</button></div></div>
+      <div class="row"><label>× len</label><div class="seg" id="modMult"><button type="button" data-mult="1">×1</button><button type="button" data-mult="2">×2</button><button type="button" data-mult="4">×4</button><button type="button" data-mult="8">×8</button></div></div>
+      <div class="row"><label>triplet</label><label class="chk"><input type="checkbox" id="modTriplet" /> 3:2</label></div>
+    </div>
     <div class="btns">
       <button type="button" class="save" id="modOk">OK</button>
       <button type="button" class="bake" id="modBake">Bake in</button>
@@ -4082,7 +4312,6 @@ function ensureModPop() {
     <div class="btns">
       <button type="button" class="bakeout" id="modBakeOut">Bake out</button>
       <button type="button" class="del" id="modOff">Off</button>
-      <button type="button" class="close" id="modClose">Close</button>
     </div>`;
   document.body.appendChild(el);
   $('modOk').addEventListener('click', modApplyLive);
@@ -4091,6 +4320,27 @@ function ensureModPop() {
   $('modBakeOut').addEventListener('click', modBakeOut);
   $('modOff').addEventListener('click', modTurnOff);
   $('modClose').addEventListener('click', closeModPopover);
+  $('modTabLfo').addEventListener('click', () => setModMode('lfo'));
+  $('modTabSteps').addEventListener('click', () => setModMode('steps'));
+  $('modStepAdd').addEventListener('click', (e) => {
+    e.preventDefault();
+    appendStep();
+  });
+  $('modRate').addEventListener('click', (e) => {
+    const b = e.target.closest('button[data-rate]');
+    if (!b) return;
+    modRateVal = Number(b.dataset.rate);
+    paintTempo();
+    previewStepsLive();
+  });
+  $('modMult').addEventListener('click', (e) => {
+    const b = e.target.closest('button[data-mult]');
+    if (!b) return;
+    modMultVal = Number(b.dataset.mult);
+    paintTempo();
+    previewStepsLive();
+  });
+  $('modTriplet').addEventListener('change', previewStepsLive);
   for (const id of ['modFrom', 'modTo', 'modCycle']) {
     $(id).addEventListener('keydown', (e) => {
       if (e.key === 'Enter') { e.preventDefault(); modApplyLive(); }
@@ -4111,28 +4361,42 @@ function openModPopover(k, anchorBtn) {
   const path = k.path.join('.');
   modPopPath = path;
   const cur = modBaked.get(path) || modLive.get(path) || modVisual.get(path) || {
+    kind: 'lfo',
     from: k.min,
     to: k.max,
     seconds: 8,
     shape: 'sine',
   };
+  const isSteps = Array.isArray(cur.steps) && cur.steps.length > 0;
   $('modPopTitle').textContent = path;
-  $('modFrom').value = String(fmt(cur.from));
-  $('modTo').value = String(fmt(cur.to));
-  $('modCycle').value = String(fmt(cur.seconds));
+  $('modFrom').value = String(fmt(cur.from ?? k.min));
+  $('modTo').value = String(fmt(cur.to ?? k.max));
+  $('modCycle').value = String(fmt(cur.seconds ?? 8));
   $('modShape').value = MOD_SHAPES[cur.shape] ? cur.shape : 'sine';
+  if (isSteps) {
+    modSteps = cur.steps.slice(0, MOD_STEP_MAX);
+    modRateVal = Number(cur.rate) > 0 ? Number(cur.rate) : 16;
+    modMultVal = Number(cur.mult) > 0 ? Number(cur.mult) : 1;
+    $('modTriplet').checked = !!cur.triplet;
+  } else {
+    modSteps = defaultSteps(k, cur);
+    modRateVal = 16;
+    modMultVal = 1;
+    $('modTriplet').checked = false;
+  }
+  renderModSteps();
+  paintTempo();
   paintModPop();
   el.classList.add('open');
-  const r = anchorBtn.getBoundingClientRect();
-  const w = 214;
-  const h = 196;
-  el.style.left = Math.max(8, Math.min(r.left, window.innerWidth - w - 8)) + 'px';
-  el.style.top = Math.max(8, Math.min(r.bottom + 6, window.innerHeight - h - 8)) + 'px';
+  modAnchorRect = anchorBtn.getBoundingClientRect();
+  setModMode(isSteps ? 'steps' : 'lfo');
+  placeModPop();
 }
 
 function closeModPopover() {
   if (modPopEl) modPopEl.classList.remove('open');
   modPopPath = null;
+  modAnchorRect = null;
 }
 
 function modApplyLive() {
