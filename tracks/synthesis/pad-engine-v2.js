@@ -10,9 +10,6 @@
 
 setcpm(60 / 4) // one cycle = one 4/4 bar at 60 BPM
 
-// Panel-only live cutoff (orange knob): a low-pass on the worklet output that
-// follows the slider while notes are held. Not part of stock strudel.cc.
-const cutLive = slider(18000, 50, 18000, 50)
 
 const PAD_SRC = [
   'saw([-3,-2,-1,0,1,2,3].map(o => sFreq * Math.pow(2, o * pat[0] / 1200)))',
@@ -26,6 +23,7 @@ const PAD_SRC = [
   '  .qf(0, sine(pat[15]).mul(pat[16]).mul(2000).add(pat[6]).add(sGate.adsr(pat[9], pat[10], 0, pat[10]).mul(pat[8]).mul(6000)), pat[7] * 0.7)',
   '  .mul(sGate.adsr(pat[11], 0.3, 1, pat[12]))',
   '  .apply(x => x.add(x.delay(sine(0.33).mul(0.0015).add(0.007)).mul(pat[14] * 0.5)))',
+  '  .mul(cc(\'live:pad.voice\').mul(0).add(1))',
   '  .out()',
 ].join('\n')
 
@@ -43,6 +41,7 @@ const instruments = {
       sub: slider(0.25, 0, 1, 0.01),
       hpf: slider(60, 20, 1200, 5),
       cut: slider(1600, 50, 8000, 50),
+      cutLive: slider(18000, 50, 18000, 50),
       res: slider(2, 0, 18, 0.1),
       fenv: slider(0.25, 0, 1, 0.01),
       fAtt: slider(2, 0.01, 8, 0.05),

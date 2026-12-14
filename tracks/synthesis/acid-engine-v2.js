@@ -13,9 +13,6 @@
 
 setcpm(136 / 4) // one cycle = one 4/4 bar at 136 BPM
 
-// Panel-only live cutoff (orange knob): a low-pass on the worklet output that
-// follows the slider while notes are held. Not part of stock strudel.cc.
-const cutLive = slider(18000, 50, 18000, 50)
 
 const F = 'sFreq * Math.pow(2, pat[13]/1200)' // note freq + per-note slop
 const CUTENV =
@@ -26,17 +23,18 @@ const AMPENV =
   '.mul(1 + pat[5]*pat[16]*0.4)'
 
 const ACID_SRC = [
-  `(pat[0] === 1 ? pulse(${F}, 0.5) : saw(${F}))`,
-  `  .add(saw(${F} * 1.006).mul(pat[15] * 0.4))`,
+  '(pat[0] === 1 ? pulse(' + F + ', 0.5) : saw(' + F + '))',
+  '  .add(saw(' + F + ' * 1.006).mul(pat[15] * 0.4))',
   '  .distort(pat[6])',
   '  .mul(1 / (1 + pat[6] * 2))',
-  `  .qf(0, ${CUTENV}, pat[2])`,
-  `  .qf(0, ${CUTENV}, pat[2] * 0.7)`,
-  `  .add(saw(${F} * 0.5).mul(pat[9] * 0.7))`,
-  `  .add(qf(saw(${F}), 0, 170, 0.7).mul(pat[10] * 0.6))`,
-  `  .mul(${AMPENV})`,
+  '  .qf(0, ' + CUTENV + ', pat[2])',
+  '  .qf(0, ' + CUTENV + ', pat[2] * 0.7)',
+  '  .add(saw(' + F + ' * 0.5).mul(pat[9] * 0.7))',
+  '  .add(qf(saw(' + F + '), 0, 170, 0.7).mul(pat[10] * 0.6))',
+  '  .mul(' + AMPENV + ')',
   '  .apply(x => x.distort(pat[11]).mul(1 / (1 + pat[11] * 2)))',
   '  .clamp(-1, 1)',
+  '  .mul(cc(\'live:acid.voice\').mul(0).add(1))',
   '  .out()',
 ].join('\n')
 
@@ -58,6 +56,7 @@ const instruments = {
       vol: slider(0.5, 0, 1, 0.01),
       root: slider(0, -24, 24, 1),
       cut: slider(560, 50, 4200, 10),
+      cutLive: slider(18000, 50, 18000, 50),
       res: slider(11, 0, 26, 0.1),
       env: slider(0.65, 0, 1, 0.01),
       decay: slider(0.22, 0.02, 1.2, 0.01),

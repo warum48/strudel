@@ -434,34 +434,59 @@ const slider = (value) => core.pure(value);
 // ── live worklet cutoff (panel only) ─────────────────────────────
 // Kabel worklet inputs are sampled when a note starts, so a held voice cannot
 // follow a slider. Panel-only fix: a low-pass Biquad is spliced after every
-// Kabel worklet node and driven live by the orange `cutLive` slider (Hz).
-// Stock strudel.cc is unaffected.
+// Kabel worklet node and driven live by the orange `cutLive` slider of that
+// instrument (Hz). Each worklet source tags itself with `cc('live:<inst>')`;
+// the panel reads the tag from the compiled schema and routes the right slider
+// to the right voices. Stock strudel.cc is unaffected.
 const LIVE_CUT_NAME = 'cutLive';
 const LIVE_CUT_OPEN = 18000;
-let liveCutHz = LIVE_CUT_OPEN;
+const liveCutByInst = new Map(); // instrument key → Hz
 const liveCutFilters = new Set();
 
-function applyLiveCut(hz) {
+const liveInstOfPath = (path) => (Array.isArray(path) && path.length >= 3 ? path.slice(0, 2).join('.') : '');
+const liveCutFor = (inst) => {
+  const v = liveCutByInst.get(inst);
+  return Number.isFinite(v) ? v : LIVE_CUT_OPEN;
+};
+const setFilterCut = (filt, hz) => {
+  try {
+    const t = filt.context.currentTime;
+    filt.frequency.cancelScheduledValues(t);
+    filt.frequency.setTargetAtTime(hz, t, 0.02);
+  } catch {
+    try { filt.frequency.value = hz; } catch {}
+  }
+};
+function applyLiveCut(inst, hz) {
   const n = Number(hz);
   if (!Number.isFinite(n)) return;
-  liveCutHz = Math.max(20, Math.min(22000, n));
+  const v = Math.max(20, Math.min(22000, n));
+  if (inst) liveCutByInst.set(inst, v);
   for (const filt of liveCutFilters) {
-    try {
-      const t = filt.context.currentTime;
-      filt.frequency.cancelScheduledValues(t);
-      filt.frequency.setTargetAtTime(liveCutHz, t, 0.02);
-    } catch {
-      try { filt.frequency.value = liveCutHz; } catch {}
-    }
+    if (!inst || (filt.__liveInst || '') === inst) setFilterCut(filt, v);
   }
 }
-
 function syncLiveCutFromKnobs() {
-  const k = knobs.find((x) => x.name === LIVE_CUT_NAME);
-  const v = k ? Number(values['slider_' + k.anchor] ?? k.value) : LIVE_CUT_OPEN;
-  applyLiveCut(Number.isFinite(v) ? v : LIVE_CUT_OPEN);
+  liveCutByInst.clear();
+  for (const k of knobs) {
+    if (k.name !== LIVE_CUT_NAME) continue;
+    const inst = liveInstOfPath(k.path);
+    const val = Number(values['slider_' + k.anchor] ?? k.value);
+    if (Number.isFinite(val)) liveCutByInst.set(inst, val);
+  }
+  for (const filt of liveCutFilters) setFilterCut(filt, liveCutFor(filt.__liveInst || ''));
 }
-
+const liveTagFromSchema = (schema) => {
+  for (const u of schema?.ugens || []) {
+    const ins = u?.inputs;
+    if (!Array.isArray(ins)) continue;
+    for (const v of ins) {
+      const clean = String(v).replace(/^["']|["']$/g, '');
+      if (clean.startsWith('live:')) return clean.slice(5);
+    }
+  }
+  return '';
+};
 (function installLiveWorkletCut() {
   if (typeof window === 'undefined' || !window.AudioWorkletNode || window.__liveCutPatched) return;
   window.__liveCutPatched = true;
@@ -469,13 +494,29 @@ function syncLiveCutFromKnobs() {
   function Patched(context, name, options) {
     const node = new Native(context, name, options);
     if (name !== 'generic-processor') return node;
-    const filt = context.createBiquadFilter();
-    filt.type = 'lowpass';
-    filt.Q.value = 0.7;
-    filt.frequency.value = liveCutHz;
+    let tag = '';
+    try {
+      const port = node.port;
+      const origPost = port.postMessage.bind(port);
+      port.postMessage = (msg) => {
+        try {
+          const t = liveTagFromSchema(msg?.schema);
+          if (t) { tag = t; node.__liveInst = t; }
+        } catch {}
+        return origPost(msg);
+      };
+    } catch {}
+    let filt = null;
     let attached = false;
     const origConnect = node.connect.bind(node);
     node.connect = function (dest, out, inp) {
+      if (!filt) {
+        filt = context.createBiquadFilter();
+        filt.type = 'lowpass';
+        filt.Q.value = 0.7;
+        filt.__liveInst = tag || node.__liveInst || '';
+        filt.frequency.value = liveCutFor(filt.__liveInst);
+      }
       if (!attached) {
         attached = true;
         try { origConnect(filt); } catch {}
@@ -486,8 +527,10 @@ function syncLiveCutFromKnobs() {
     const origDisconnect = node.disconnect.bind(node);
     node.disconnect = function (...args) {
       try { origDisconnect(...args); } catch {}
-      try { filt.disconnect(); } catch {}
-      liveCutFilters.delete(filt);
+      if (filt) {
+        try { filt.disconnect(); } catch {}
+        liveCutFilters.delete(filt);
+      }
       return node;
     };
     return node;
@@ -495,7 +538,10 @@ function syncLiveCutFromKnobs() {
   Patched.prototype = Native.prototype;
   try { Object.setPrototypeOf(Patched, Native); } catch {}
   window.AudioWorkletNode = Patched;
-  window.__liveCutState = () => ({ liveCutHz, filters: liveCutFilters.size });
+  window.__liveCutState = () => ({
+    live: Object.fromEntries(liveCutByInst),
+    filters: [...liveCutFilters].map((f) => ({ inst: f.__liveInst || '', hz: Math.round(f.frequency.value) })),
+  });
 })();
 
 // a widget posts here when you drag it in the editor
@@ -505,7 +551,7 @@ window.addEventListener('message', (e) => {
   if (values[d.id] === undefined) return;
   values[d.id] = d.value;
   const ui = knobByAnchor.get(d.id);
-  if (ui?.knob?.name === LIVE_CUT_NAME) applyLiveCut(d.value);
+  if (ui?.knob?.name === LIVE_CUT_NAME) applyLiveCut(liveInstOfPath(ui.knob.path), d.value);
   if (ui) {
     ui.input.value = d.value;
     ui.out.textContent = fmt(d.value);

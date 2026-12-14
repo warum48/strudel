@@ -9,9 +9,6 @@
 
 setcpm(136 / 4) // one cycle = one 4/4 bar at 136 BPM
 
-// Panel-only live cutoff (orange knob): a low-pass on the worklet output that
-// follows the slider while notes are held. Not part of stock strudel.cc.
-const cutLive = slider(18000, 50, 18000, 50)
 
 const ACID_SRC = [
   '(pat[0] === 1 ? pulse(sFreq, 0.5) : saw(sFreq))',
@@ -19,6 +16,7 @@ const ACID_SRC = [
   '  .distort(pat[6])',
   '  .mul(sGate.adsr(pat[7], pat[4], 0, pat[8]).mul(1 + pat[5]*0.35))',
   '  .clamp(-1, 1)',
+  '  .mul(cc(\'live:acid.voice\').mul(0).add(1))',
   '  .out()',
 ].join('\n')
 
@@ -40,6 +38,7 @@ const instruments = {
       vol: slider(0.5, 0, 1, 0.01),
       root: slider(0, -24, 24, 1),
       cut: slider(620, 50, 4200, 10),
+      cutLive: slider(18000, 50, 18000, 50),
       res: slider(14, 0, 28, 0.1),
       env: slider(0.6, 0, 1, 0.01),
       decay: slider(0.22, 0.02, 1.2, 0.01),

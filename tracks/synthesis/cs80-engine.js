@@ -10,9 +10,6 @@
 
 setcpm(70 / 4) // one cycle = one 4/4 bar at 70 BPM
 
-// Panel-only live cutoff (orange knob): a low-pass on the worklet output that
-// follows the slider while notes are held. Not part of stock strudel.cc.
-const cutLive = slider(18000, 50, 18000, 50)
 
 const CS80_SRC = [
   // Pitch: vibrato (LFO) + ribbon scoop (starts flat, rises over its attack).
@@ -27,7 +24,7 @@ const CS80_SRC = [
   '    .qf(0, sGate.adsr(pat[8], pat[9], 0, pat[9]).mul(pat[7] * (pat[3] === 0 ? 1.15 : pat[3] === 1 ? 0.9 : 0.7)).mul(6500).add(pat[5]), pat[6])',
   '    .mul(sGate.adsr(pat[10] * (pat[3] === 1 ? 2.5 : pat[3] === 2 ? 2 : 1), 0.3, 0.85, pat[11]))',
   '    .apply(x => x.add(x.delay(sine(0.33).mul(0.0015).add(0.007)).mul(pat[19] * 0.5)))',
-  ')).out()',
+  ')).mul(cc(\'live:cs80.voice\').mul(0).add(1)).out()',
 ].join('\n')
 
 const UI = {
@@ -52,6 +49,7 @@ const instruments = {
       sub: slider(0.35, 0, 1, 0.01),
       hpf: slider(70, 20, 1200, 5),
       cut: slider(1800, 50, 9000, 50),
+      cutLive: slider(18000, 50, 18000, 50),
       res: slider(4, 0, 18, 0.1),
       fenv: slider(0.45, 0, 1, 0.01),
       fAtt: slider(0.01, 0.001, 1.5, 0.001),

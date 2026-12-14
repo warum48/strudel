@@ -8,9 +8,6 @@
 
 setcpm(120 / 4)
 
-// Panel-only live cutoff (orange knob): a low-pass on the worklet output that
-// follows the slider while notes are held. Not part of stock strudel.cc.
-const cutLive = slider(18000, 50, 18000, 50)
 
 const PLAITS_BODY = [
   '  pat[3] === 0',
@@ -63,18 +60,18 @@ const PLAITS_BODY = [
 ].join('\n')
 
 // Shift every numeric harmonics use by `delta` (a numeric expression).
-const hAt = (delta) => PLAITS_BODY.replace(/\bpat\[0\]/g, `(pat[0]${delta})`)
+const hAt = (delta) => PLAITS_BODY.replace(/\bpat\[0\]/g, '(pat[0]' + delta + ')')
 
 const PLAITS_SRC = [
   '(',
   '  pat[7] > 0',
-  `    ? ((${hAt(' + pat[7]*.5')}).mul(sine(pat[6]).mul(-.5).add(.5)).add((${hAt(' - pat[7]*.5')}).mul(sine(pat[6]).mul(.5).add(.5))))`,
-  `    : (${PLAITS_BODY})`,
+  '    ? ((' + hAt(' + pat[7]*.5') + ').mul(sine(pat[6]).mul(-.5).add(.5)).add((' + hAt(' - pat[7]*.5') + ').mul(sine(pat[6]).mul(.5).add(.5))))',
+  '    : (' + PLAITS_BODY + ')',
   '  ).apply(x => x',
   '  .mul(sGate.adsr(0.002, pat[4], 0, pat[4]))',
   '  .fold(pat[5]*6)',
   '  .mul([1.07,0.91,0.95,2.25,1.64,2.31,0.99,4.4,1.57,2.3,1.8,8.2,1.16,1.32,6.69,2.69,2.13,3.9,1.65,1.61,1.61,1.61,1.61,1.63][pat[3]])',
-  ').out()',
+  ').mul(cc(\'live:plaits.voice\').mul(0).add(1)).out()',
 ].join('\n')
 
 const UI = {
@@ -102,6 +99,7 @@ const instruments = {
       timbre: slider(0.5, 0, 1, 0.01),
       morph: slider(0.5, 0, 1, 0.01),
       cut: slider(2600, 50, 9000, 50),
+      cutLive: slider(18000, 50, 18000, 50),
       res: slider(1, 0, 20, 0.1),
       lfoRate: slider(0.5, 0.05, 8, 0.01),
       lfoDepth: slider(0, 0, 1, 0.01),
