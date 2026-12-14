@@ -6,6 +6,7 @@ export const HIDDEN_TRACKS = [
   { path: "/tracks/synthesis/plaits-engine-lfo.js" },
   { path: "/tracks/synthesis/cs80-engine.js" },
   { path: "/tracks/synthesis/acid-engine.js" },
+  { path: "/tracks/synthesis/acid-engine-v2.js" },
   { path: "/tracks/synthesis/pad-engine.js" },
   { path: "/tracks/synthesis/plaits-lab.js" },
   { path: "/tracks/synthesis/plaits-drums.js" },
