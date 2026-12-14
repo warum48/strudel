@@ -13,7 +13,7 @@ setcpm(84 / 4) // one cycle = one 4/4 bar at 84 BPM
 const ELEMENTS_SRC = [
   '(noise().qf(2, Math.min(12000, sFreq * (2 + pat[8] * 12)), 1.2).mul(sGate.adsr(0.001, Math.max(0.02, pat[11] * 0.35), 0, 0.05)).mul(pat[5])',
   '  .add(pink().qf(2, Math.min(8000, sFreq * (1 + pat[10] * 5)), 2).mul(sGate.adsr(0.06, 0.05, 0.9, Math.max(0.05, pat[11] * 0.5))).mul(pat[6] * 0.18))',
-  '  .add(brown().qf(2, Math.min(6000, sFreq * (0.5 + pat[9] * 2)), 6).add(pink().qf(2, Math.min(9000, sFreq * (2 + pat[9] * 6)), 3)).mul(sGate.adsr(0.09, 0.05, 0.92, Math.max(0.05, pat[11] * 0.5))).mul(pat[7] * 0.05)))',
+  '  .add(brown().qf(2, Math.min(6000, sFreq * (0.5 + pat[9] * 2)), 6).add(pink().qf(2, Math.min(9000, sFreq * (2 + pat[9] * 6)), 3)).mul(sGate.adsr(0.09, 0.05, 0.92, Math.max(0.05, pat[11] * 0.5))).mul(pat[7] * 0.10)))',
   '  .apply(ex => (pat[4] === 1',
   '    ? ex.add(x => x.delay(Math.max(0.0005, 1 / sFreq)).qf(0, 600 + pat[1] * 6000, 0.7).mul(0.55 + (1 - pat[2]) * 0.43)).mul(2.5)',
   '    : [1,2,3,4,5,6,7,8].map(k => ex.qf(2, Math.min(18000, sFreq * Math.pow(k, 1 + pat[0] * 1.3)), 1.5 + (1 - pat[2]) * 120 / k).mul(Math.cos(Math.PI * pat[3] * k) * Math.pow(k, -(1 + (1 - pat[1]) * 2)))).reduce((a, b) => a.add(b)).mul(4)))',
@@ -75,6 +75,7 @@ const elementsVoice = (p) =>
     )
     .room(v.room).delay(v.delay).gain(v.vol)
 
-const LINE = m('d3 ~ ~ ~ a3 ~ ~ ~ f3 ~ ~ ~ c4 ~ ~ ~')
+// Quarter notes (0.71 s at 84 BPM): long enough for the bow/blow attacks to open.
+const LINE = m('d3@4 a3@4 f3@4 c4@4')
 
 $: elementsVoice(note(LINE.add(v.root))).label('elements.voice')
