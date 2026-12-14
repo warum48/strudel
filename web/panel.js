@@ -52,6 +52,7 @@ import { initSavedTracks } from '/web/saved-tracks.js';
 import { initShare, readSharedCode } from '/web/share.js';
 import { introTrackOrder } from '/web/intro.js';
 import { parseArrangeTrack } from '/web/arrange-parse.js';
+import { scanPatternSources, scanInlinePatterns } from '/web/pattern-sources.js';
 import { attachRoundKnob } from '/web/round-knob.js';
 import { createGrainViz } from '/web/grain-viz.js';
 import { attachFlyoutControl, beginFlyoutRender, collapseAllFlyouts, endFlyoutRender, expandAllFlyouts, getFlyoutPrefs, resetFlyouts, setFlyoutScope } from '/web/flyout.js';
@@ -797,6 +798,7 @@ function scanLanes(src, sites) {
   const known = [...instruments];
   const lines = src.split('\n');
   const lanes = [];
+  let searchPos = 0;
   let i = 0;
   while (i < lines.length) {
     if (!lines[i].startsWith('$:')) { i++; continue; }
@@ -826,9 +828,722 @@ function scanLanes(src, sites) {
     }
     const orbits = [...text.matchAll(/\.orbit\(\s*(\d+)\s*\)/g)].map((m) => Number(m[1]));
     const label = /\.label\(\s*['"]([^'"]+)['"]\s*\)/.exec(text)?.[1] || null;
-    lanes.push({ insts, samples, orbits, label, text, vols: [...insts].map((x) => `${x}.vol`) });
+    const from = src.indexOf(text, searchPos);
+    const to = from >= 0 ? from + text.length : -1;
+    if (from >= 0) searchPos = to;
+    lanes.push({ insts, samples, orbits, label, text, from, to, vols: [...insts].map((x) => `${x}.vol`) });
   }
   return lanes;
+}
+
+function balancedParen(src, open) {
+  let depth = 0;
+  let quote = null;
+  for (let i = open; i < src.length; i++) {
+    const c = src[i];
+    if (quote) {
+      if (c === '\\') i++;
+      else if (c === quote) quote = null;
+      continue;
+    }
+    if (c === "'" || c === '"' || c === '`') {
+      quote = c;
+      continue;
+    }
+    if (c === '(') depth++;
+    else if (c === ')') {
+      depth--;
+      if (depth === 0) return i;
+    }
+  }
+  return -1;
+}
+
+// Instrument chains inside scene()/helpers: s(...), note(...), sound(...)
+// with their method chains. `$:` lanes cover the old form; this finds the
+// arrange form where the chains live in scene().
+function scanChains(src, known) {
+  const chains = [];
+  let i = 0;
+  let quote = null;
+  while (i < src.length) {
+    const c = src[i];
+    if (quote) {
+      if (c === '\\') i++;
+      else if (c === quote) quote = null;
+      i++;
+      continue;
+    }
+    if (c === '/' && src[i + 1] === '/') {
+      const e = src.indexOf('\n', i);
+      i = e < 0 ? src.length : e + 1;
+      continue;
+    }
+    if (c === '/' && src[i + 1] === '*') {
+      const e = src.indexOf('*/', i + 2);
+      i = e < 0 ? src.length : e + 2;
+      continue;
+    }
+    if (c === "'" || c === '"' || c === '`') {
+      quote = c;
+      i++;
+      continue;
+    }
+    if (!/[A-Za-z_$]/.test(c) || (i > 0 && /[\w$.]/.test(src[i - 1]))) {
+      i++;
+      continue;
+    }
+    let j = i;
+    while (j < src.length && /[\w$]/.test(src[j])) j++;
+    const word = src.slice(i, j);
+    if (word === 's' || word === 'note' || word === 'sound') {
+      let k = j;
+      while (k < src.length && /\s/.test(src[k])) k++;
+      if (src[k] === '(') {
+        const close = balancedParen(src, k);
+        if (close > k) {
+          let pos = close + 1;
+          while (pos < src.length) {
+            let t = pos;
+            while (t < src.length && /\s/.test(src[t])) t++;
+            if (src[t] === '/' && src[t + 1] === '/') {
+              const e = src.indexOf('\n', t);
+              pos = e < 0 ? src.length : e + 1;
+              continue;
+            }
+            if (src[t] === '/' && src[t + 1] === '*') {
+              const e = src.indexOf('*/', t + 2);
+              pos = e < 0 ? src.length : e + 2;
+              continue;
+            }
+            if (src[t] !== '.') break;
+            let u = t + 1;
+            while (u < src.length && /[\w$]/.test(src[u])) u++;
+            if (u === t + 1) break;
+            let v = u;
+            while (v < src.length && /\s/.test(src[v])) v++;
+            if (src[v] === '(') {
+              const e = balancedParen(src, v);
+              if (e < 0) break;
+              pos = e + 1;
+            } else {
+              pos = u;
+            }
+          }
+          const text = src.slice(i, pos);
+          const insts = new Set();
+          for (const inst of known) {
+            const [g, name] = inst.split('.');
+            if (new RegExp(`\\b${g}\\.${name}\\b`).test(text)) insts.add(inst);
+          }
+          const samples = laneSamples(text);
+          const label = /\.label\(\s*['"]([^'"]+)['"]\s*\)/.exec(text)?.[1] || null;
+          chains.push({ insts, samples, label, text, from: i, to: pos });
+          i = pos;
+          continue;
+        }
+      }
+    }
+    i = j;
+  }
+  return chains;
+}
+
+// ── Pattern library (Phase 1) ────────────────────────────────────
+// The library is an index of the track's own `const` patterns. It never stores
+// pattern data: Insert writes a snippet at the cursor, Gate replaces/appends
+// `.struct(expr)` on a lane. The code stays the source of truth; Cmd+Z is undo.
+let patternSources = [];
+let patternKind = 'all';
+// Baked modulations are persisted as an `// @mods [...]` comment in the track:
+// portable (travels with the file), survives reload, ignored by eval. The code
+// stays the single source of truth — the panel only reads/writes the marker.
+const MODS_PREFIX = '// @mods';
+let paramSlots = []; // derived from the marker on each render: { lane, method, expr, prev }
+
+function readMods(src) {
+  const line = String(src || '')
+    .split('\n')
+    .find((l) => l.startsWith(MODS_PREFIX));
+  if (!line) return [];
+  try {
+    const arr = JSON.parse(line.slice(MODS_PREFIX.length).trim());
+    return Array.isArray(arr)
+      ? arr.filter((s) => s && typeof s.method === 'string' && typeof s.expr === 'string')
+      : [];
+  } catch {
+    return [];
+  }
+}
+
+function modsLine(slots) {
+  return `${MODS_PREFIX} ${JSON.stringify(slots)}`;
+}
+
+function lineStart(src, i) {
+  const lines = src.split('\n');
+  let start = 0;
+  for (let k = 0; k < i; k++) start += lines[k].length + 1;
+  return start;
+}
+
+// Rewrites (or inserts/removes) the marker. Does not evaluate; callers do.
+function writeMods(slots) {
+  const ed = mirror?.editor;
+  if (!ed) return;
+  const src = ed.state.doc.toString();
+  const lines = src.split('\n');
+  const i = lines.findIndex((l) => l.startsWith(MODS_PREFIX));
+  if (!slots.length) {
+    if (i < 0) return;
+    let start = lineStart(src, i);
+    let end = start + lines[i].length;
+    if (src[end] === '\n') end += 1;
+    else if (start > 0 && src[start - 1] === '\n') start -= 1;
+    ed.dispatch({ changes: { from: start, to: end, insert: '' } });
+    return;
+  }
+  const line = modsLine(slots);
+  if (i >= 0) {
+    const start = lineStart(src, i);
+    ed.dispatch({ changes: { from: start, to: start + lines[i].length, insert: line } });
+  } else {
+    const at = src.length;
+    const pre = src.length && !src.endsWith('\n') ? '\n' : '';
+    ed.dispatch({ changes: { from: at, to: at, insert: `${pre}${line}\n` } });
+  }
+}
+
+function laneLabel(lane, index) {
+  return (
+    lane.label ||
+    [...lane.insts].join(', ') ||
+    lane.samples.map((s) => s.base).filter(Boolean).join(', ') ||
+    `lane ${index + 1}`
+  );
+}
+
+function patternLanes() {
+  const src = editorCode();
+  const { sites } = scanSliders(src);
+  const known = new Set(
+    sites.filter((s) => s.path.length >= 2).map((s) => `${s.path[0]}.${s.path[1]}`),
+  );
+  // Target exact chains, not whole `$:` lanes: a lane can stack several
+  // instruments, and `.struct` must land on the right one.
+  return scanChains(src, known).filter(
+    (chain) =>
+      chain.samples.length + chain.insts.size > 0 &&
+      /\b(s|note|sound)\s*\(/.test(chain.text),
+  );
+}
+
+function callEnd(text, open) {
+  let depth = 0;
+  let quote = null;
+  for (let i = open; i < text.length; i++) {
+    const c = text[i];
+    if (quote) {
+      if (c === '\\') i++;
+      else if (c === quote) quote = null;
+      continue;
+    }
+    if (c === "'" || c === '"' || c === '`') {
+      quote = c;
+      continue;
+    }
+    if (c === '(') depth++;
+    else if (c === ')') {
+      depth--;
+      if (depth === 0) return i;
+    }
+  }
+  return -1;
+}
+
+function insertPatternSnippet(snippet) {
+  const ed = mirror?.editor;
+  if (!ed) return;
+  const pos = ed.state.selection.main.head;
+  ed.dispatch({ changes: { from: pos, to: pos, insert: snippet } });
+  mirror.evaluate?.().catch((err) => setStatus(err.message, true));
+  setStatus(`inserted ${snippet}`);
+}
+
+function patternInsertPos(src) {
+  const lines = src.split('\n');
+  let i = 0;
+  let block = false;
+  while (i < lines.length) {
+    const line = lines[i];
+    if (block) {
+      if (line.includes('*/')) block = false;
+      i++;
+      continue;
+    }
+    if (/^\s*$/.test(line) || /^\s*\/\//.test(line)) {
+      i++;
+      continue;
+    }
+    if (/^\s*\/\*/.test(line)) {
+      if (!line.includes('*/')) block = true;
+      i++;
+      continue;
+    }
+    break;
+  }
+  return lines.slice(0, i).join('\n').length + (i ? 1 : 0);
+}
+
+function extractInlinePatterns() {
+  const ed = mirror?.editor;
+  if (!ed) return;
+  const src = ed.state.doc.toString();
+  const inline = scanInlinePatterns(src);
+  if (!inline.length) {
+    setStatus('no inline m(...) patterns');
+    return;
+  }
+  const at = patternInsertPos(src);
+  const uses = inline.reduce((n, p) => n + p.ranges.length, 0);
+  const toAdd = inline.filter((p) => !p.reuse);
+  const reused = inline.length - toAdd.length;
+  const header = src.includes('// Extracted patterns (panel)') ? '' : '// Extracted patterns (panel)\n';
+  const block = toAdd.length
+    ? header + toAdd.map((p) => `const ${p.name} = ${p.text}`).join('\n') + '\n\n'
+    : '';
+  const changes = [];
+  for (const p of inline) {
+    for (const r of p.ranges) {
+      changes.push({ from: r.from, to: r.to, insert: p.reuse || p.name });
+    }
+  }
+  if (toAdd.length) changes.push({ from: at, to: at, insert: block });
+  changes.sort((a, b) => a.from - b.from);
+  ed.dispatch({ changes });
+  mirror.evaluate?.().catch((err) => setStatus(err.message, true));
+  setStatus(
+    `reused ${reused}, extracted ${toAdd.length} pattern${toAdd.length === 1 ? '' : 's'} (${uses} uses)`,
+  );
+  renderPatternLibrary();
+}
+
+const MOD_TEMPLATES = {
+  lfoUnit: { base: 'lfo', make: (name) => `const ${name} = sine.slow(4).range(0.2, 0.8)` },
+  lfoHz: { base: 'lfoCut', make: (name) => `const ${name} = sine.slow(4).range(300, 3000)` },
+  stepUnit: {
+    base: 'step',
+    make: (name) =>
+      `const ${name} = signal((t) => [0, 1, .5, .25][Math.floor(t * 4) % 4]).range(0.2, 0.8)`,
+  },
+  stepHz: {
+    base: 'stepCut',
+    make: (name) =>
+      `const ${name} = signal((t) => [0, 1, .5, .25][Math.floor(t * 4) % 4]).range(300, 3000)`,
+  },
+};
+
+function nextConstName(base) {
+  const src = editorCode();
+  const used = new Set(
+    [...src.matchAll(/(?:const|let|var)\s+([A-Za-z_$][\w$]*)/g)].map((m) => m[1]),
+  );
+  let n = 1;
+  let name = `${base}${n}`;
+  while (used.has(name)) {
+    n += 1;
+    name = `${base}${n}`;
+  }
+  return name;
+}
+
+function addModSource(kind) {
+  const tpl = MOD_TEMPLATES[kind];
+  if (!tpl || !mirror?.editor) return;
+  const name = nextConstName(tpl.base);
+  const src = editorCode();
+  const at = patternInsertPos(src);
+  const header = src.includes('// Modulation sources (panel)') ? '' : '// Modulation sources (panel)\n';
+  const block = `${header}${tpl.make(name)}\n\n`;
+  mirror.editor.dispatch({ changes: { from: at, to: at, insert: block } });
+  mirror.evaluate?.().catch((err) => setStatus(err.message, true));
+  setStatus(`added ${name}`);
+  renderPatternLibrary();
+}
+
+function parseSignalSource(text) {
+  const t = String(text || '').trim();
+  let m = /^(sine|saw|perlin|isaw)\.slow\(\s*([-\d.]+)\s*\)\.range\(\s*([-\d.]+)\s*,\s*([-\d.]+)\s*\)$/.exec(t);
+  if (m) return { type: 'lfo', shape: m[1], rate: +m[2], min: +m[3], max: +m[4] };
+  m = /^signal\(\(t\)\s*=>\s*\[([^\]]*)\]\[Math\.floor\(t\s*\*\s*([-\d.]+)\)\s*%\s*([0-9]+)\]\)\.range\(\s*([-\d.]+)\s*,\s*([-\d.]+)\s*\)$/.exec(t);
+  if (m) {
+    const steps = m[1]
+      .split(',')
+      .map((x) => x.trim())
+      .filter((x) => x !== '' && Number.isFinite(+x))
+      .map(Number);
+    if (!steps.length) return null;
+    return { type: 'step', steps, clock: +m[2], min: +m[4], max: +m[5] };
+  }
+  return null;
+}
+
+function updateSignalSource(name, expr) {
+  const ed = mirror?.editor;
+  if (!ed) return;
+  const src = ed.state.doc.toString();
+  const lines = src.split('\n');
+  const i = lines.findIndex((l) => new RegExp(`^\\s*const\\s+${name}\\s*=`).test(l));
+  if (i < 0) return;
+  const old = lines[i];
+  const indent = (old.match(/^\s*/) || [''])[0];
+  const from = lines.slice(0, i).join('\n').length + (i ? 1 : 0);
+  const to = from + old.length;
+  ed.dispatch({ changes: { from, to, insert: `${indent}const ${name} = ${expr}` } });
+  mirror.evaluate?.().catch((err) => setStatus(err.message, true));
+  setStatus(`updated ${name}`);
+  renderPatternLibrary();
+}
+
+function buildSignalEditor(source) {
+  const src = editorCode();
+  const lines = src.split('\n');
+  const i = lines.findIndex((l) => new RegExp(`^\\s*const\\s+${source.name}\\s*=`).test(l));
+  if (i < 0) return null;
+  const line = lines[i];
+  const value = line.slice(line.indexOf('=') + 1).trim();
+  const parsed = parseSignalSource(value);
+  if (!parsed) return null;
+  const wrap = document.createElement('div');
+  wrap.className = 'pm-mod';
+  const num = (label, val, onChange) => {
+    const lab = document.createElement('label');
+    lab.textContent = label;
+    const input = document.createElement('input');
+    input.type = 'number';
+    input.step = 'any';
+    input.value = String(val);
+    input.addEventListener('change', onChange);
+    lab.append(input);
+    wrap.append(lab);
+    return input;
+  };
+  if (parsed.type === 'lfo') {
+    const rate = num('rate', parsed.rate, apply);
+    const lo = num('low', parsed.min, apply);
+    const hi = num('high', parsed.max, apply);
+    function apply() {
+      const r = Number(rate.value);
+      const l = Number(lo.value);
+      const h = Number(hi.value);
+      if (![r, l, h].every(Number.isFinite)) return;
+      updateSignalSource(source.name, `${parsed.shape}.slow(${r}).range(${l}, ${h})`);
+    }
+  } else {
+    const lab = document.createElement('label');
+    lab.textContent = 'steps';
+    const steps = document.createElement('input');
+    steps.type = 'text';
+    steps.value = parsed.steps.join(' ');
+    lab.append(steps);
+    wrap.append(lab);
+    const clock = num('clock', parsed.clock, apply);
+    const lo = num('low', parsed.min, apply);
+    const hi = num('high', parsed.max, apply);
+    function apply() {
+      const arr = steps.value
+        .split(/[,\s]+/)
+        .map(Number)
+        .filter(Number.isFinite);
+      if (!arr.length) return;
+      const c = Number(clock.value);
+      const l = Number(lo.value);
+      const h = Number(hi.value);
+      if (![c, l, h].every(Number.isFinite)) return;
+      updateSignalSource(
+        source.name,
+        `signal((t) => [${arr.join(', ')}][Math.floor(t * ${c}) % ${arr.length}]).range(${l}, ${h})`,
+      );
+    }
+    steps.addEventListener('change', apply);
+  }
+  return wrap;
+}
+
+function setLaneParam(lane, method, expr, laneName) {
+  const ed = mirror?.editor;
+  if (!ed || !lane || lane.from < 0) return;
+  const src = ed.state.doc.toString();
+  const text = src.slice(lane.from, lane.to);
+  const found = new RegExp(`\\.${method}\\s*\\(`).exec(text);
+  let change = null;
+  let prevArg = null;
+  if (found) {
+    const open = found.index + found[0].length - 1;
+    const close = callEnd(text, open);
+    if (close > open) {
+      prevArg = text.slice(open + 1, close).trim();
+      change = { from: lane.from + open + 1, to: lane.from + close, insert: expr };
+    }
+  }
+  if (!change) {
+    const pos = lane.from + text.replace(/\s+$/, '').length;
+    change = { from: pos, to: pos, insert: `.${method}(${expr})` };
+  }
+  const laneName2 = laneName || null;
+  const before = readMods(src);
+  ed.dispatch({ changes: change });
+  // Persist the un-bake recipe as an `// @mods` marker: re-applying the same
+  // source keeps the original static value so unbake can restore it.
+  if (prevArg !== expr) {
+    const exists = before.some(
+      (s) =>
+        s.method === method &&
+        s.expr === expr &&
+        (s.prev ?? null) === prevArg &&
+        (s.lane ?? null) === laneName2,
+    );
+    if (!exists) writeMods([...before, { lane: laneName2, method, expr, prev: prevArg }]);
+  }
+  mirror.evaluate?.().catch((err) => setStatus(err.message, true));
+  setStatus(`→ ${method}(${expr})`);
+  renderPatternLibrary();
+}
+
+function unbakeSlot(slot) {
+  const ed = mirror?.editor;
+  if (!ed) return;
+  const src = ed.state.doc.toString();
+  const matches = [];
+  for (const chain of scanChains(src, new Set())) {
+    const text = src.slice(chain.from, chain.to);
+    const found = new RegExp(`\\.${slot.method}\\s*\\(`).exec(text);
+    if (!found) continue;
+    const open = found.index + found[0].length - 1;
+    const close = callEnd(text, open);
+    if (close <= open) continue;
+    if (text.slice(open + 1, close).trim() !== slot.expr) continue;
+    matches.push({ chain, found, open, close });
+  }
+  const pick =
+    (slot.lane != null && matches.find((m) => laneLabel(m.chain, 0) === slot.lane)) || matches[0];
+  const rest = readMods(src).filter(
+    (s) =>
+      !(
+        s.method === slot.method &&
+        s.expr === slot.expr &&
+        (s.prev ?? null) === (slot.prev ?? null) &&
+        (s.lane ?? null) === (slot.lane ?? null)
+      ),
+  );
+  if (pick) {
+    const change =
+      slot.prev != null
+        ? { from: pick.chain.from + pick.open + 1, to: pick.chain.from + pick.close, insert: String(slot.prev) }
+        : { from: pick.chain.from + pick.found.index, to: pick.chain.from + pick.close + 1, insert: '' };
+    ed.dispatch({ changes: change });
+    setStatus(`unbaked ${slot.method}(${slot.expr})`);
+  } else {
+    setStatus(`slot not found: ${slot.method}(${slot.expr})`, true);
+  }
+  writeMods(rest);
+  mirror.evaluate?.().catch((err) => setStatus(err.message, true));
+  renderPatternLibrary();
+}
+
+function gatePatternLane(lane, expr) {
+  const ed = mirror?.editor;
+  if (!ed || !lane || lane.from < 0) return;
+  const src = ed.state.doc.toString();
+  const text = src.slice(lane.from, lane.to);
+  let change = null;
+  const st = /\.struct\s*\(/.exec(text);
+  if (st) {
+    const open = st.index + st[0].length - 1;
+    const close = callEnd(text, open);
+    if (close > open) {
+      change = { from: lane.from + open + 1, to: lane.from + close, insert: expr };
+    }
+  }
+  if (!change) {
+    const sc = /\.s\s*\(/.exec(text);
+    if (sc) {
+      const open = sc.index + sc[0].length - 1;
+      const close = callEnd(text, open);
+      if (close > open) {
+        const pos = lane.from + close + 1;
+        change = { from: pos, to: pos, insert: `.struct(${expr})` };
+      }
+    }
+  }
+  if (!change) {
+    const pos = lane.from + text.replace(/\s+$/, '').length;
+    change = { from: pos, to: pos, insert: `.struct(${expr})` };
+  }
+  ed.dispatch({ changes: change });
+  mirror.evaluate?.().catch((err) => setStatus(err.message, true));
+  setStatus(`gate ← ${expr}`);
+}
+
+function renderPatternLibrary() {
+  const box = $('patternList');
+  if (!box) return;
+  const src = editorCode();
+  patternSources = scanPatternSources(src);
+  paramSlots = readMods(src);
+  box.replaceChildren();
+  const list = patternSources.filter((s) => patternKind === 'all' || s.kind === patternKind);
+  if (!list.length) {
+    const empty = document.createElement('p');
+    empty.className = 'pm-empty';
+    empty.textContent = 'No patterns found for this filter.';
+    box.append(empty);
+  }
+  const lanes = patternLanes();
+  const mkButton = (label, title, onClick) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = label;
+    if (title) b.title = title;
+    b.addEventListener('click', onClick);
+    return b;
+  };
+  for (const s of list) {
+    const row = document.createElement('div');
+    row.className = 'pm-row';
+    const head = document.createElement('div');
+    head.className = 'pm-head';
+    const expr = document.createElement('span');
+    expr.className = 'pm-expr';
+    expr.textContent = s.expr;
+    const kind = document.createElement('span');
+    kind.className = 'pm-kind';
+    kind.textContent = s.kind;
+    head.append(expr, kind);
+    row.append(head);
+    if (s.text) {
+      const text = document.createElement('p');
+      text.className = 'pm-text';
+      text.textContent = s.text.length > 220 ? `${s.text.slice(0, 220)}…` : s.text;
+      row.append(text);
+    }
+    const actions = document.createElement('div');
+    actions.className = 'pm-actions';
+    const inserts = [];
+    if (s.kind === 'rhythm') {
+      inserts.push(['+ struct', `.struct(${s.expr})`], ['+ mask', `.mask(${s.expr})`]);
+    } else if (s.kind === 'melody') {
+      inserts.push(['+ note', `.note(${s.expr})`]);
+    } else if (s.kind === 'signal') {
+      inserts.push(['+ lpf', `.lpf(${s.expr})`], ['+ gain', `.gain(${s.expr})`]);
+    } else if (s.kind === 'generative') {
+      inserts.push(['+ lpf', `.lpf(${s.expr})`], ['+ note', `.note(${s.expr})`]);
+    } else {
+      inserts.push(['+ note', `.note(${s.expr})`], ['+ lpf', `.lpf(${s.expr})`]);
+    }
+    for (const [label, snippet] of inserts) {
+      actions.append(mkButton(label, `insert ${snippet} at the cursor`, () => insertPatternSnippet(snippet)));
+    }
+    actions.append(
+      mkButton('copy', `copy ${s.expr}`, () => {
+        navigator.clipboard?.writeText(s.expr).then(
+          () => setStatus(`copied ${s.expr}`),
+          () => setStatus(`copy failed: ${s.expr}`, true),
+        );
+      }),
+    );
+    if (s.kind === 'rhythm' && lanes.length) {
+      const sel = document.createElement('select');
+      sel.title = 'gate a lane';
+      lanes.forEach((lane, index) => {
+        const opt = document.createElement('option');
+        opt.value = String(index);
+        opt.textContent = laneLabel(lane, index);
+        sel.append(opt);
+      });
+      actions.append(
+        sel,
+        mkButton('gate', `apply .struct(${s.expr}) to the lane`, () => {
+          const fresh = patternLanes();
+          const lane = fresh[Number(sel.value)];
+          if (lane) gatePatternLane(lane, s.expr);
+        }),
+      );
+    }
+    if (s.kind === 'signal' && lanes.length) {
+      const sel = document.createElement('select');
+      sel.title = 'apply a signal to a lane';
+      lanes.forEach((lane, index) => {
+        const opt = document.createElement('option');
+        opt.value = String(index);
+        opt.textContent = laneLabel(lane, index);
+        sel.append(opt);
+      });
+      const param = document.createElement('select');
+      param.title = 'destination parameter';
+      for (const p of ['lpf', 'gain']) {
+        const opt = document.createElement('option');
+        opt.value = p;
+        opt.textContent = `.${p}`;
+        param.append(opt);
+      }
+      actions.append(
+        sel,
+        param,
+        mkButton('→ param', `apply .<param>(${s.expr}) to the lane`, () => {
+          const fresh = patternLanes();
+          const idx = Number(sel.value);
+          const lane = fresh[idx];
+          if (lane) setLaneParam(lane, param.value, s.expr, laneLabel(lane, idx));
+        }),
+      );
+    }
+    row.append(actions);
+    if (s.kind === 'signal') {
+      const mod = buildSignalEditor(s);
+      if (mod) row.append(mod);
+    }
+    box.append(row);
+  }
+  if (paramSlots.length) {
+    const head = document.createElement('p');
+    head.className = 'pm-slots-head';
+    head.textContent = `Baked modulations (${paramSlots.length})`;
+    box.append(head);
+    for (const slot of paramSlots) {
+      const line = document.createElement('div');
+      line.className = 'pm-slot';
+      const expr = document.createElement('span');
+      expr.className = 'pm-expr';
+      expr.textContent = `${slot.lane ? `${slot.lane} ` : ''}← .${slot.method}(${slot.expr})`;
+      line.append(expr, mkButton('unbake', 'restore the previous value', () => unbakeSlot(slot)));
+      box.append(line);
+    }
+  }
+  const status = $('patternStatus');
+  if (status) {
+    const label = patternKind === 'all' ? 'all' : patternKind;
+    status.textContent = `${list.length} pattern${list.length === 1 ? '' : 's'} (${label}).`;
+  }
+}
+
+function initPatternLibrary() {
+  const tab = document.querySelector('[data-menu-tab="patterns"]');
+  tab?.addEventListener('click', () => renderPatternLibrary());
+  const filter = $('patternFilter');
+  filter?.addEventListener('click', (event) => {
+    const btn = event.target.closest('[data-pattern-kind]');
+    if (!btn) return;
+    patternKind = btn.dataset.patternKind || 'all';
+    for (const b of filter.querySelectorAll('button')) b.classList.toggle('on', b === btn);
+    renderPatternLibrary();
+  });
+  $('patternSources')?.addEventListener('click', (event) => {
+    const btn = event.target.closest('[data-src-template]');
+    if (btn) addModSource(btn.dataset.srcTemplate);
+  });
+  $('patternExtract')?.addEventListener('click', extractInlinePatterns);
+  if (tab?.classList.contains('on')) renderPatternLibrary();
 }
 
 // Подписи. Приоритет: `name:` из трека → человеческая форма ключа.
@@ -4185,6 +4900,7 @@ async function loadTrack(p, opts = {}) {
   $('tlLoop')?.classList.toggle('on', timelineLoop);
   timelineSel = -1;
   track = p;
+  paramSlots = readMods(src); // unbake list comes from the track's @mods marker
   playerWarned = false; // a new track gets its own notice
   code = src;
   lastAutosaveCode = src;
@@ -4414,6 +5130,7 @@ async function boot() {
   const saved = readAutosave(track);
   const savedCode = saved && saved.base === fileSrc ? saved.code : null;
   code = savedCode && savedCode !== fileSrc ? savedCode : fileSrc;
+  paramSlots = readMods(code);
   lastAutosaveCode = code;
   scenes = scanScenes(code);
   renderScenes();
@@ -4859,6 +5576,7 @@ const studioBridge = {
 };
 
 initAppMenu();
+initPatternLibrary();
 initWavExport(studioBridge);
 initSavedTracks(studioBridge);
 initShare(studioBridge);

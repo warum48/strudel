@@ -57,7 +57,10 @@ const PLAITS_SRC = [
   '    : qf(zaw([sFreq, sFreq*(1.003+pat[0]*.008), sFreq*.997, sFreq*2.005, sFreq*3.01]).mul([1, 1, 1, pat[2]*.7, pat[2]*.5]).mix(1), 0, 600+pat[1]*6000, 1).mul(.25)',
   '  ).apply(x => x',
   '  .mul(sGate.adsr(0.002, pat[4], 0, pat[4]))',
-  '  .fold(pat[5]*6)',
+  // Intra-note LFO (Kabel node): with depth > 0 the fold amount is swept inside
+  // the graph, so a held note moves. Depth 0 keeps the original number, so the
+  // default patch is unchanged. pat[6] = rate Hz, pat[7] = depth.
+  '  .fold(pat[7] > 0 ? sine(pat[6]).mul(pat[7]*1.2).add(1 + pat[5]*4) : pat[5]*6)',
   '  .mul([1.07,0.91,0.95,2.25,1.64,2.31,0.99,4.4,1.57,2.3,1.8,8.2,1.16,1.32,6.69,2.69,2.13,3.9,1.65,1.61,1.61,1.61,1.61,1.63][pat[3]])',
   ').out()',
 ].join('\n')
@@ -88,6 +91,8 @@ const instruments = {
       morph: slider(0.5, 0, 1, 0.01),
       cut: slider(2600, 50, 9000, 50),
       res: slider(1, 0, 20, 0.1),
+      lfoRate: slider(0.5, 0.05, 8, 0.01),
+      lfoDepth: slider(0, 0, 1, 0.01),
       room: slider(0.15, 0, 1, 0.01),
       delay: slider(0.1, 0, 1, 0.01),
     },
@@ -102,7 +107,7 @@ const SPEECH_TRIM = 0.5
 const MEL = m('<[a1 c2 e2 g2 a2 g2 e2 c2] [a1 c2 e2 g2 a2 g2 e2 d2] [f1 a1 c2 e2 g2 e2 c2 a1] [g1 b1 d2 f2 a2 f2 d2 b1]>')
 
 $: note(MEL.add(v.root))
-  .worklet(PLAITS_SRC, v.harmonics, v.timbre, v.morph, model, v.decay, v.fold)
+  .worklet(PLAITS_SRC, v.harmonics, v.timbre, v.morph, model, v.decay, v.fold, v.lfoRate, v.lfoDepth)
   .lpf(v.cut).lpq(v.res)
   .room(v.room).delay(v.delay)
   .gain(v.vol.mul(TRIM))

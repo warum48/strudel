@@ -450,6 +450,24 @@
   #appMenu .am-actions button { font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase; padding: 7px 10px; }
   #appMenu .am-run { background: var(--accent); border-color: var(--accent); color: #0d0f0c; font-weight: 700; }
   #appMenu .am-run:disabled { opacity: 0.5; cursor: progress; }
+  #appMenu #patternFilter button.on { color: #0d0f0c; background: var(--accent); border-color: var(--accent); font-weight: 700; }
+  #appMenu .pm-list { display: flex; flex-direction: column; gap: 6px; }
+  #appMenu .pm-row { border: 1px solid var(--line); border-radius: 4px; padding: 8px 9px; background: #11140f; }
+  #appMenu .pm-head { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+  #appMenu .pm-expr { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; color: var(--accent); }
+  #appMenu .pm-kind { font-size: 9px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--dim); }
+  #appMenu .pm-text { margin: 4px 0 0; color: var(--dim); font-size: 11px; white-space: pre-wrap; word-break: break-word; max-height: 3.6em; overflow: hidden; }
+  #appMenu .pm-actions { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; align-items: center; }
+  #appMenu .pm-actions button { font-size: 9px; letter-spacing: 0.06em; text-transform: uppercase; padding: 4px 7px; }
+  #appMenu .pm-actions select { width: auto; max-width: 190px; font-size: 10px; padding: 4px 6px; }
+  #appMenu .pm-empty { color: var(--dim); font-size: 11px; margin: 0; }
+  #appMenu .pm-mod { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+  #appMenu .pm-mod label { display: inline-flex; align-items: center; gap: 4px; font-size: 9px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--dim); }
+  #appMenu .pm-mod input { width: 72px; font-size: 10px; padding: 3px 5px; }
+  #appMenu .pm-mod input[type="text"] { width: 120px; }
+  #appMenu .pm-slots-head { margin: 8px 0 0; font-size: 9px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--dim); }
+  #appMenu .pm-slot { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 5px 9px; border-top: 1px solid var(--line); }
+  #appMenu .pm-slot button { font-size: 9px; letter-spacing: 0.06em; text-transform: uppercase; padding: 3px 7px; }
   #appMenu .am-list { display: flex; flex-direction: column; gap: 4px; border-top: 1px solid var(--line); padding-top: 8px; }
   #appMenu .am-track { display: flex; align-items: center; justify-content: space-between; gap: 10px; text-align: left; background: transparent; border-color: var(--line); }
   #appMenu .am-track.on { border-color: var(--accent); color: var(--accent); }
@@ -1406,6 +1424,7 @@
       <button type="button" data-menu-tab="wav" class="on">WAV export</button>
       <button type="button" data-menu-tab="tracks">Tracks</button>
       <button type="button" data-menu-tab="share">Share</button>
+      <button type="button" data-menu-tab="patterns">Patterns</button>
     </nav>
     <div class="am-body">
       <section data-menu-panel="wav">
@@ -1460,6 +1479,30 @@
         </div>
         <input id="shareUrl" type="text" readonly placeholder="Share link appears here" aria-label="share link" />
         <p class="am-hint" id="shareStatus"></p>
+      </section>
+
+      <section data-menu-panel="patterns" hidden>
+        <p class="am-hint">Patterns found in this track. Insert a snippet at the cursor, or gate a lane with a rhythm. The track code stays the source of truth; Cmd+Z undoes an edit.</p>
+        <div class="am-actions" id="patternFilter">
+          <button type="button" data-pattern-kind="all" class="on">All</button>
+          <button type="button" data-pattern-kind="rhythm">Rhythm</button>
+          <button type="button" data-pattern-kind="melody">Melody</button>
+          <button type="button" data-pattern-kind="signal">Signal</button>
+          <button type="button" data-pattern-kind="generative">Generative</button>
+        </div>
+        <div class="am-actions" id="patternSources">
+          <button type="button" data-src-template="lfoUnit">+ LFO</button>
+          <button type="button" data-src-template="lfoHz">+ LFO Hz</button>
+          <button type="button" data-src-template="stepUnit">+ Step</button>
+          <button type="button" data-src-template="stepHz">+ Step Hz</button>
+        </div>
+        <p class="am-hint">LFO/Step are inserted as consts. For long held notes use the Hz source with Insert → + lpf.</p>
+        <div class="am-actions">
+          <button type="button" id="patternExtract" class="am-run">Extract inline → const</button>
+        </div>
+        <p class="am-hint">Inline m(...) become named consts; Cmd+Z undoes.</p>
+        <div id="patternList" class="pm-list"></div>
+        <p class="am-hint" id="patternStatus"></p>
       </section>
     </div>
   </aside>

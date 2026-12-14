@@ -3,6 +3,7 @@
 // `web/intro.js` when it is ready to be public.
 export const HIDDEN_TRACKS = [
   { path: "/tracks/synthesis/plaits-engine.js" },
+  { path: "/tracks/synthesis/plaits-engine-lfo.js" },
   { path: "/tracks/synthesis/plaits-lab.js" },
   { path: "/tracks/synthesis/plaits-drums.js" },
   { path: "/tracks/synthesis/plaits-new.js" },
