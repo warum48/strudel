@@ -9,6 +9,7 @@ export const HIDDEN_TRACKS = [
   { path: "/tracks/synthesis/acid-engine-v2.js" },
   { path: "/tracks/synthesis/pad-engine.js" },
   { path: "/tracks/synthesis/pad-engine-v2.js" },
+  { path: "/tracks/synthesis/elements-engine.js" },
   { path: "/tracks/synthesis/plaits-lab.js" },
   { path: "/tracks/synthesis/plaits-drums.js" },
   { path: "/tracks/synthesis/plaits-new.js" },
