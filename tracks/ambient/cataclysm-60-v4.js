@@ -323,7 +323,7 @@ const scene = (overrides, start, bars) => {
         .orbit(3)),
 
     // ROCKS - rare low BIA-style thuds (about one every 2-3 bars at most); v.rocks = nearness.
-    biaHit(ROCK_ROOT, ROCK_TRIG, SKIN, atmos.rocks.vol.mul(v.rocks).mul(0.5), atmos.rocks.att, 0.5, 20, 0.05, 2, atmos.rocks.click.mul(0.15 * v.rocks), 0.015)
+    biaHit(ROCK_ROOT, ROCK_TRIG, SKIN, atmos.rocks.vol.mul(v.rocks).mul(0.5), atmos.rocks.att, 0.5, 20, 0.05, 2, atmos.rocks.vol.mul(atmos.rocks.click.mul(0.15 * v.rocks)), 0.015)
       .lpf(250 + 5500 * v.rocks * v.rocks)
       .distort(atmos.rocks.drive.mul(0.3 + 0.7 * v.rocks)).distortvol(atmos.rocks.post)
       .room(fx.deep.level.mul(1.5 - 0.5 * v.rocks)).roomsize(fx.deep.size).roomlp(6000).roomdim(0.2)
@@ -340,7 +340,7 @@ const scene = (overrides, start, bars) => {
     // IMPACT - big BIA-style hit: six partials on D1 with a slow swell (ATTACK slider) and a long
     // growl sweep, folded, dry sub weight and a soft brown tail. [bar offset, nearness].
     ...v.boom.map(([o, lv]) => stack(
-        biaHit(m('d1'), m('x'), SKIN, atmos.boom.vol.mul(0.5 * lv), atmos.boom.att, 6, 30, 0.4, 3, atmos.boom.click.mul(0.3 * lv), 0.02)
+        biaHit(m('d1'), m('x'), SKIN, atmos.boom.vol.mul(0.5 * lv), atmos.boom.att, 6, 30, 0.4, 3, atmos.boom.vol.mul(atmos.boom.click.mul(0.3 * lv)), 0.02)
           .lpf(250 + 5500 * lv * lv)
           .distort(atmos.boom.drive.mul(0.3 + 0.7 * lv)).distortvol(atmos.boom.post),
         note(m('a0')).s('sine').gain(atmos.boom.vol.mul(0.5 * lv))

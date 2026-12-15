@@ -156,6 +156,9 @@ const TRACK_GROUPS = {
         { path: "/tracks/ambient/06-acid-haze-v2.js" },
         { path: "/tracks/ambient/04-phasing-glass-v2.js" },
         { path: "/tracks/external/claude_music_files/boc-hazel-82.js" },
+        { path: "/tracks/ambient/bladerunner-cs80-70-v3.js" },
+        { path: "/tracks/ambient/fennesz-hecker-60-v2.js" },
+        { path: "/tracks/ambient/murcof-meridian-104-v2.js" },
       ],
     },
 
@@ -207,6 +210,7 @@ const TRACK_GROUPS = {
     {
       label: "DNB, Dubstep",
       tracks: [
+        { path: "/tracks/dnb/goodlooking-drift-168.js" },
         { path: "/tracks/_selected/00-jazzy-breaks.js" }, // same as /tracks/bigbeat/04-acid-breaks-v4.js
         { path: "/tracks/bigbeat/04-acid-breaks-v5.js" }, // latest native arrange reference
         { path: "/tracks/external/claude_music_files/atmos-dnb-165_2.js" },
