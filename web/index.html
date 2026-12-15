@@ -34,7 +34,7 @@
     --accent: #b3d80d;
     --warn: #e3f07a;
     --bad: #e06c5b;
-    --mix-w: 338px;
+    --mix-w: 398px;
     --tone-w: 344px;
   }
   * { box-sizing: border-box; }
@@ -854,6 +854,27 @@
   .row input[type=range] { width: 100%; accent-color: var(--accent); height: 14px; }
   .row .v { font-size: 11px; color: var(--warn); text-align: right; }
   .row.is-vol label { color: var(--text); font-weight: 600; }
+  /* master output peak meter (green / orange / red + dB readout) */
+  .out-meter { margin-top: 8px; }
+  .om-bar {
+    position: relative; height: 10px; border: 1px solid var(--line);
+    border-radius: 2px; overflow: hidden; display: flex; background: #0f120d;
+  }
+  .om-zone { height: 100%; }
+  .om-zone.g { width: 77.78%; background: linear-gradient(90deg, #2f6b2f, #5fa34a); }
+  .om-zone.o { width: 11.11%; background: #c98a2a; }
+  .om-zone.r { width: 11.11%; background: #c8452f; }
+  .om-mark {
+    position: absolute; top: 0; bottom: 0; width: 2px; left: 0;
+    transform: translateX(-1px); background: #fff;
+    box-shadow: 0 0 4px rgba(255, 255, 255, .7);
+  }
+  .om-read {
+    display: flex; justify-content: space-between; gap: 8px; margin-top: 3px;
+    font-size: 10px; font-variant-numeric: tabular-nums; color: var(--dim);
+  }
+  #outPeak { color: var(--text); }
+  #outOver.over { color: var(--bad); font-weight: 600; }
   .row.is-cut input[type=range] { accent-color: #7fb0ff; }
   .row.is-livecut label, .row.is-livecut .v { color: #ff9a3c; }
   .row.is-livecut input[type=range] { accent-color: #ff9a3c; }
@@ -1690,6 +1711,16 @@
           <label for="out" title="output gain after the engine — not a track slider">master</label>
           <input id="out" type="range" min="0" max="1.2" step="0.01" value="0.9" />
           <span class="v" id="outV">0.90</span>
+        </div>
+      </div>
+      <div class="out-meter" id="outMeter" title="master output peak level after master gain — red = over 0 dBFS (clipping)">
+        <div class="om-bar">
+          <span class="om-zone g"></span><span class="om-zone o"></span><span class="om-zone r"></span>
+          <span class="om-mark" id="outMark"></span>
+        </div>
+        <div class="om-read">
+          <span id="outPeak">--</span>
+          <span id="outOver"></span>
         </div>
       </div>
       <div class="rows" id="globalRows"></div>

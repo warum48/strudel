@@ -73,6 +73,20 @@ writing a track. Every item is a real breakage, not theory.
 - A “heavy instrument” ≠ a loud one. Count events and oscillators first
   (`verify` prints “hits per bar”), then turn the volume.
 
+## Distortion, drive and peaks
+
+- **A high `distort()` drive must be compensated by gain — not by removing the
+  distortion.** `distort` is a waveshaper with big make-up: `.distort(3–4)` at an
+  untrimmed `distortvol` can raise peaks to +6…+10 dBFS while RMS barely changes
+  (so it sounds “balanced” but clips). Keep the drive, lower `distortvol`
+  (post-shaper volume) and/or the hit's gain, add a gentle
+  `.compressor('-14:6:8:.003:.12')` on the distorted chain if needed, and trim
+  the hot sustained mix layers (drone/pad) instead of deleting the effect.
+- Verify on audio: `npm run render -- <file> <begin> <cycles> /tmp/x.wav`. The
+  rendered peak must be **≤ -1 dBFS with 0 clipped samples**. The tool's reported
+  peak is the mono downmix — a hard-panned/wide layer can hit 0 dBFS on one
+  channel while mono looks lower, so check the per-channel peak too.
+
 ## Sliders and the panel
 
 - **No negative literals in `slider(...)`**: the widget reads the raw

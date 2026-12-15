@@ -570,6 +570,10 @@ let ctx;
 let masterGain;
 let analyser;
 let eq = null;
+let meterBuf = null;
+let meterHold = 0;
+let meterMaxDb = -Infinity;
+let meterLastPaint = 0;
 
 function buildMasterChain() {
   ctx = wa.getAudioContext();
@@ -633,6 +637,60 @@ function bindMaster() {
   apply();
 }
 
+// ── master output peak meter (green / orange / red + dB readout) ───
+const OUT_METER_MIN = -48;
+const OUT_METER_MAX = 6;
+function resetOutMeter() {
+  meterHold = 0;
+  meterMaxDb = -Infinity;
+  const peak = $('outPeak');
+  if (peak) peak.textContent = '--';
+  const over = $('outOver');
+  if (over) { over.textContent = ''; over.classList.remove('over'); }
+  const mark = $('outMark');
+  if (mark) mark.style.left = '0%';
+}
+function drawOutMeter(ts) {
+  if (!analyser) return;
+  if (ts && ts - meterLastPaint < 45) return;
+  meterLastPaint = ts;
+  const n = analyser.fftSize;
+  if (!meterBuf || meterBuf.length !== n) meterBuf = new Float32Array(n);
+  let peak = 0;
+  if (typeof analyser.getFloatTimeDomainData === 'function') {
+    analyser.getFloatTimeDomainData(meterBuf);
+    for (let i = 0; i < n; i++) {
+      const v = Math.abs(meterBuf[i]);
+      if (v > peak) peak = v;
+    }
+  } else {
+    const b = new Uint8Array(n);
+    analyser.getByteTimeDomainData(b);
+    for (let i = 0; i < n; i++) {
+      const v = Math.abs((b[i] - 128) / 128);
+      if (v > peak) peak = v;
+    }
+  }
+  meterHold = Math.max(peak, meterHold * 0.93);
+  const db = 20 * Math.log10(Math.max(meterHold, 1e-6));
+  if (db > meterMaxDb) meterMaxDb = db;
+  const frac = clamp((db - OUT_METER_MIN) / (OUT_METER_MAX - OUT_METER_MIN), 0, 1);
+  const mark = $('outMark');
+  if (mark) mark.style.left = `${frac * 100}%`;
+  const peakEl = $('outPeak');
+  if (peakEl) peakEl.textContent = db <= OUT_METER_MIN ? '-∞ dB' : `${db.toFixed(1)} dBFS`;
+  const overEl = $('outOver');
+  if (overEl) {
+    if (meterMaxDb > 0) {
+      overEl.textContent = `over +${meterMaxDb.toFixed(1)} dB`;
+      overEl.classList.add('over');
+    } else {
+      overEl.textContent = 'no clip';
+      overEl.classList.remove('over');
+    }
+  }
+}
+
 // ── 3. spectrum ───────────────────────────────────────────────────
 // Канвас 440×132 в разметке, CSS 220×66: рисуем в двойном разрешении, браузер
 // сжимает — так полосы не мылятся. Угол фиксированный, см. #scope в CSS.
@@ -645,6 +703,7 @@ function drawSpectrum(ts = 0) {
     return;
   }
   lastSpectrumPaint = ts;
+  drawOutMeter(ts);
   const cv = $('scope');
   const g = cv.getContext('2d');
   const w = cv.width;
@@ -947,7 +1006,110 @@ function scanLanes(src, sites) {
     if (from >= 0) searchPos = to;
     lanes.push({ insts, samples, orbits, label, text, from, to, vols: [...insts].map((x) => `${x}.vol`) });
   }
+  // Native-arrange tracks have one `$: arrange(...)` line and keep every layer
+  // inside scene()/stack(...); fall back to the top-level stack arguments.
+  if (!lanes.some((l) => l.insts.size > 0)) {
+    for (const arg of stackArgTexts(src)) {
+      const insts = new Set();
+      for (const inst of known) {
+        const [g, name] = inst.split('.');
+        if (new RegExp(`\\b${g}\\.${name}\\b`).test(arg)) insts.add(inst);
+      }
+      const label = /\.label\(\s*['"]([^'"]+)['"]\s*\)/.exec(arg)?.[1] || null;
+      if (label && known.includes(label)) insts.add(label);
+      if (!insts.size) continue;
+      const samples = laneSamples(arg);
+      if (!samples.length) {
+        const calls = [...arg.matchAll(/\b([A-Za-z_$][\w$]*)\s*\(/g)].map((m) => m[1]);
+        for (const name of new Set(calls)) samples.push(...helperSamples(src, name));
+      }
+      const orbits = [...arg.matchAll(/\.orbit\(\s*(\d+)\s*\)/g)].map((m) => Number(m[1]));
+      lanes.push({ insts, samples, orbits, label, text: arg, from: -1, to: -1, vols: [...insts].map((x) => `${x}.vol`) });
+    }
+  }
   return lanes;
+}
+
+// Top-level argument texts of every `stack(...)` call in the source.
+function stackArgTexts(src) {
+  const out = [];
+  const n = src.length;
+  let i = 0;
+  let quote = null;
+  while (i < n) {
+    const c = src[i];
+    if (quote) {
+      if (c === '\\') i++;
+      else if (c === quote) quote = null;
+      i++;
+      continue;
+    }
+    if (c === '/' && src[i + 1] === '/') {
+      const e = src.indexOf('\n', i);
+      i = e < 0 ? n : e + 1;
+      continue;
+    }
+    if (c === '/' && src[i + 1] === '*') {
+      const e = src.indexOf('*/', i + 2);
+      i = e < 0 ? n : e + 2;
+      continue;
+    }
+    if (c === "'" || c === '"' || c === '`') {
+      quote = c;
+      i++;
+      continue;
+    }
+    if (!/[A-Za-z_$]/.test(c) || (i > 0 && /[\w$.]/.test(src[i - 1]))) {
+      i++;
+      continue;
+    }
+    let j = i;
+    while (j < n && /[\w$]/.test(src[j])) j++;
+    const word = src.slice(i, j);
+    if (word === 'stack' && src[j] === '(') {
+      let k = j + 1;
+      let depth = 1;
+      let start = k;
+      let q = null;
+      while (k < n && depth > 0) {
+        const ch = src[k];
+        if (q) {
+          if (ch === '\\') { k += 2; continue; }
+          if (ch === q) q = null;
+          k++;
+          continue;
+        }
+        if (ch === '/' && src[k + 1] === '/') {
+          const e = src.indexOf('\n', k);
+          k = e < 0 ? n : e + 1;
+          continue;
+        }
+        if (ch === '/' && src[k + 1] === '*') {
+          const e = src.indexOf('*/', k + 2);
+          k = e < 0 ? n : e + 2;
+          continue;
+        }
+        if (ch === "'" || ch === '"' || ch === '`') {
+          q = ch;
+          k++;
+          continue;
+        }
+        if (ch === '(' || ch === '[' || ch === '{') depth++;
+        else if (ch === ')' || ch === ']' || ch === '}') {
+          depth--;
+          if (depth === 0) { out.push(src.slice(start, k)); break; }
+        } else if (ch === ',' && depth === 1) {
+          out.push(src.slice(start, k));
+          start = k + 1;
+        }
+        k++;
+      }
+      i = k;
+      continue;
+    }
+    i = j;
+  }
+  return out.map((s) => s.trim()).filter(Boolean);
 }
 
 function balancedParen(src, open) {
@@ -3368,6 +3530,8 @@ function activityTick() {
         for (const lane of hits) for (const inst of lane.insts) actSeen.set(inst, t);
         continue;
       }
+      const direct = knobs.find((k) => k.path.length >= 3 && `${k.path[0]}.${k.path[1]}` === label);
+      if (direct) { actSeen.set(label, t); continue; }
     }
     let bySample = activityLanes.filter((l) => laneHasSample(l, h));
     const orbit = h.value?.orbit;
@@ -3432,6 +3596,7 @@ function stopActivity() {
   actTimer = null;
   actSeen.clear();
   paintActivity();
+  resetOutMeter();
 }
 function timelineTick() {
   if (!playing || !mirror) return;

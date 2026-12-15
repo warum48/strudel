@@ -38,7 +38,10 @@ Hard rules: sound must work in stock strudel.cc; mini-notation only through
 transpiler double-wraps double quotes and can throw `cannot parse as numeral:
 "object"`), including variables and receivers (`const p = m('...')`, never
 `const p = '...'` then `p.mul(...)`); automation only via native
-`autoCurve`/`arrange`; no negative literals in `slider(...)`.
+`autoCurve`/`arrange`; no negative literals in `slider(...)`; **never remove
+distortion drive to tame peaks — keep the drive and compensate it with volume
+(lower `distortvol`/gain + optional gentle `.compressor(...)`) so the rendered
+peak stays ≤ -1 dBFS with 0 clipped samples** (rules → LEVELS AND ENERGY).
 
 Before delivering a track, run both gates and fix until exit 0:
 

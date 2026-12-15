@@ -88,6 +88,17 @@ that is justified.
 layers, fills), filter opening, decay/envelope length, ornaments. Volume — as a
 last resort, a little; better to avoid.
 
+**Distortion drive is compensated by gain, not removed.** `distort(3–4)` is a
+normal creative setting, but the shaper is much hotter than its input: an
+uncompensated high drive at a high `distortvol` can push peaks to +6…+10 dBFS
+while the RMS barely moves. Keep the drive and lower the volume instead —
+`distortvol` (post-shaper gain) and/or the affected hit's gain, optionally plus
+a gentle `.compressor('-14:6:8:.003:.12')`. Never fix clipping by turning the
+distortion off. Tame the mix by trimming sustained layers (drone/pad first), and
+verify on audio: `npm run render -- <file> <begin> <cycles> /tmp/x.wav` —
+**rendered peak ≤ -1 dBFS, 0 clipped samples** (check per-channel as well; the
+mono downmix can hide one-channel peaks).
+
 **A disabled layer must not play.** `gain(0)` does not cancel building the
 oscillator/sample: mute at the pattern level — `gateOf(key) = tlOr(key).fmap(v => v > 0.001)`
 and `.mask(gateOf('lane'))`. Otherwise in INTRO/OUTRO the engine still counts

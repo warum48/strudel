@@ -26,6 +26,18 @@ closed and the user cannot tame the layer. `min` below 50 (e.g. bass `40`) is
 fine. This is a standing request, not a per-track nicety — apply it when writing
 any track without being asked. Details: `docs/rules.en.md` → “Slider ranges”.
 
+## Distortion drive must be compensated by gain — never by removing the effect
+
+**AI tends to set `.distort(3–4)` and leave `distortvol` too high: the track clips
+hard (`+6…+10 dBFS` peaks) while its RMS barely changes. Keep the distortion
+amount and compensate it with volume** — lower `distortvol` / the hit gain, add a
+gentle `.compressor('threshold:ratio:knee:attack:release')` if needed, and trim
+the hot sustained layers (drone/pad) rather than deleting the effect. A delivered
+track's rendered peak must stay **≤ -1 dBFS with 0 clipped samples**: check with
+`npm run render -- <file> <begin> <cycles> /tmp/x.wav`. Details:
+`docs/rules.en.md` → “LEVELS AND ENERGY”, `docs/pitfalls.en.md` → “Distortion,
+drive and peaks”.
+
 ## 303 cutoff automation — an ornament, not a law
 
 **Cutoff automation on a 303 is a recommendation, not a standing requirement.**

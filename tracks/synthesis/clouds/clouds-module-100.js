@@ -257,3 +257,10 @@ const SCENES = {}
 for (const s of FORM) SCENES[s.name] = scene(s.values, SECTION_START[s.name])
 
 $: arrange(...FORM.map((s) => [s.bars, SCENES[s.name]]))
+
+/*
+Приближения.
+
+Режимы stretch, loop и spectral — похожие по смыслу трактовки, а не точные алгоритмы Clouds.
+Spectral — это зёрна через случайный bandpass, а не настоящая спектральная обработка.
+Freeze не «запоминает» текущий момент, а переходит к позиции freezeAt. */
