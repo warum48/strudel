@@ -2580,7 +2580,6 @@ function render() {
   renderGlobals(globals);
   renderSwitches(switches);
   renderPads(pads);
-  renderImported();
   renderMixer(groups);
   beginFlyoutRender();
   renderTone(groups, internalSwitches);
@@ -3746,6 +3745,20 @@ function laneHasGain(lane, h) {
   }
   return false;
 }
+// When the track has exactly one instrument with a vol slider (fx/reverb
+// groups don't count), an unmatched hap belongs to it — covers single-voice
+// engines built through helper functions where source scanning finds no lane.
+function soleVolInst() {
+  const src = activityKnobs.length ? activityKnobs : knobs;
+  let only = null;
+  for (const k of src) {
+    if (k.path.length < 3 || k.path[2] !== 'vol') continue;
+    const id = `${k.path[0]}.${k.path[1]}`;
+    if (only === null) only = id;
+    else if (only !== id) return null;
+  }
+  return only;
+}
 // Which instruments does this hap belong to? Shared by the activity lamps and
 // the per-channel output meters (the output wrapper tags the hap for a tap).
 function matchHapInsts(h) {
@@ -3775,7 +3788,10 @@ function matchHapInsts(h) {
       if (sameOrbit.length) bySample = sameOrbit;
     }
   }
-  if (!bySample.length) return [];
+  if (!bySample.length) {
+    const sole = soleVolInst();
+    return sole ? [sole] : [];
+  }
   let chosen = bySample.filter((l) => laneHasGain(l, h));
   // акценты (хэты) — gain = vol × accent, поэтому сверка по громкости мимо;
   // если по сэмплу+индексу дорожка одна, зажигаем её.
@@ -3813,7 +3829,10 @@ function matchHapInsts(h) {
         chosen = [scored[0][0]];
     }
   }
-  return [...new Set(chosen.flatMap((l) => [...l.insts]))];
+  const out = [...new Set(chosen.flatMap((l) => [...l.insts]))];
+  if (out.length) return out;
+  const sole = soleVolInst();
+  return sole ? [sole] : [];
 }
 // Per-channel metering: tag each hap with `analyze: 'sx:<inst>'` so superdough
 // taps its post-gain voice into a named AnalyserNode (the built-in `analyze`
@@ -4027,40 +4046,6 @@ function applyValues(values, label = 'scene') {
   renderScenes();
   setSceneStatus(`${label}: ${pairs.length}/${entries.length} values`);
   return pairs.length;
-}
-
-function renderImported() {
-  const root = $('imported');
-  if (!root) return;
-  if (!importedArrange || !timelineReadOnly) {
-    root.hidden = true;
-    root.innerHTML = '';
-    return;
-  }
-  root.hidden = false;
-  root.innerHTML = '';
-  const head = document.createElement('div');
-  head.className = 'gl';
-  head.textContent = 'Imported arrangement';
-  const n = document.createElement('span');
-  n.className = 'n';
-  n.textContent = `${importedArrange.timeline.length} sections · ${importedArrange.total} bars · read-only`;
-  head.appendChild(n);
-  const list = document.createElement('div');
-  list.className = 'insts';
-  for (const inst of importedArrange.instruments) {
-    const el = document.createElement('span');
-    el.className = 'inst';
-    el.textContent = inst.name;
-    if (inst.sample && inst.sample !== inst.name) {
-      const small = document.createElement('small');
-      small.textContent = inst.sample;
-      el.appendChild(small);
-    }
-    el.title = inst.sample ? `${inst.name} · sample ${inst.sample}` : inst.name;
-    list.appendChild(el);
-  }
-  root.append(head, list);
 }
 
 function renderMixer(groups) {
@@ -5683,7 +5668,8 @@ function bpmFromCode(src) {
 function showTrackInfo(p, src) {
   const info = trackHeaderInfo(p, src);
   $('title').textContent = info.title;
-  $('trackPath').textContent = trackName(p) + '.js';
+  const tp = $('trackPath');
+  if (tp) tp.textContent = trackName(p) + '.js';
   const parsedBpm = bpmFromCode(src);
   const commentBpm = info.bpm ? info.bpm.match(/\d+(?:\.\d+)?/) : null;
   const importedBpm = !parsedBpm && !commentBpm ? parseArrangeTrack(src)?.bpm : null;
@@ -6403,7 +6389,8 @@ const studioBridge = {
     await play();
     if (label) {
       $('title').textContent = label;
-      $('trackPath').textContent = label.replace(/\.js$/i, '') + '.js';
+      const tp = $('trackPath');
+      if (tp) tp.textContent = label.replace(/\.js$/i, '') + '.js';
     }
     writeAutosave(track, editorCode());
   },
@@ -6557,7 +6544,8 @@ audioReady.then(() => {
   if (!shared || !mirror) return;
   mirror.setCode(shared);
   $('title').textContent = 'shared track';
-  $('trackPath').textContent = 'shared track.js';
+  const tp = $('trackPath');
+  if (tp) tp.textContent = 'shared track.js';
   writeAutosave(track, shared);
   setStatus('shared track loaded — press PLAY');
 }).catch(() => {});

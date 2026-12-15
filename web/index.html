@@ -645,25 +645,6 @@
   #pads button.pad .k { color: var(--dim); font-weight: 400; margin-left: 5px; }
   #pads button.pad.on { background: var(--warn); border-color: var(--warn); color: #0d0f0c; font-weight: 700; }
   #pads button.pad.on .k { color: #0d0f0c; }
-  /* ── IMPORTED — read-only form parsed from a plain arrange(...) track ── */
-  #imported {
-    flex: none;
-    padding: 8px 12px 10px;
-    border-bottom: 1px solid var(--line);
-    background: #10130e;
-  }
-  #imported .gl { font-size: 10px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--dim); margin-bottom: 6px; }
-  #imported .gl .n { color: var(--warn); margin-left: 6px; letter-spacing: 0; }
-  #imported .insts { display: flex; flex-wrap: wrap; gap: 4px; }
-  #imported .inst {
-    font-size: 10px;
-    color: var(--text);
-    border: 1px solid var(--line);
-    border-radius: 3px;
-    padding: 1px 5px;
-    background: #151812;
-  }
-  #imported .inst small { color: var(--dim); margin-left: 4px; font-size: 9px; }
   /* ── TIMELINE: горизонтальная полоса секций + инспектор ── */
   #timeline { flex: none; border-bottom: 1px solid var(--line); background: #11140f; }
   #timeline > summary {
@@ -728,21 +709,21 @@
     flex: 1;
     min-width: 0;
     position: relative;
-    height: 74px;
-    border: 1px solid var(--line);
-    background: #0b0d0a;
+    height: 72px;
     overflow: hidden;
     cursor: pointer;
   }
-  #timeline .tl-ruler { position: absolute; left: 0; right: 0; top: 0; height: 20px; border-bottom: 1px solid var(--line); }
+  #timeline .tl-ruler {
+    position: absolute; left: 0; right: 0; top: 0; height: 20px;
+    background: #000; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line);
+  }
   #timeline .tl-tick { position: absolute; top: 0; bottom: 0; border-left: 1px solid #20251d; color: var(--dim); font-size: 9px; padding-left: 3px; }
   #timeline .tl-sections { position: absolute; left: 0; right: 0; top: 20px; bottom: 0; }
   #timeline button.tl-block {
     position: absolute;
     top: 4px;
-    bottom: 4px;
     min-width: 18px;
-    padding: 4px 5px;
+    padding: 3px 5px;
     text-align: left;
     overflow: hidden;
     border: 1px solid #39402f;
@@ -763,7 +744,7 @@
   #timeline button.tl-block .mt { display: block; color: var(--dim); font-size: 9px; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   /* approximate mix loudness per section: dark-gray bars under the labels */
   #timeline button.tl-block .tl-mix {
-    display: flex; align-items: flex-end; gap: 1px; height: 10px;
+    display: flex; align-items: flex-end; gap: 1px; height: 14px;
     margin-top: 1px; pointer-events: none;
   }
   #timeline button.tl-block .tl-mix i {
@@ -1750,7 +1731,6 @@
       <div class="rows" id="globalRows"></div>
     </div>
     <div id="pads"></div>
-    <div id="imported" hidden></div>
     <div id="mixlist"></div>
     <details id="switchPanel">
       <summary>
@@ -1784,7 +1764,6 @@
 
   <section id="right">
     <div class="bar">
-      <span>track: <span class="kbd" id="trackPath">…</span></span>
       <span class="spacer"></span>
       <label class="viz-toggle"><input type="checkbox" id="vizToggle" checked /> visualizations</label>
       <span>Ctrl+Enter — run · Ctrl+. — stop</span>
