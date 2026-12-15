@@ -1,7 +1,7 @@
 // SYNTHESIS · PLAITS ENGINE — DEMO
 // The engine in a short musical context: a Plaits lead over a saw bass and two
 // drum lanes. Flip the model switch in TONE to audition all 24 branches. The
-// canonical engine lives in `tracks/synthesis/plaits-engine.js` — keep
+// canonical engine lives in `tracks/synthesis/plaits/strudel/plaits-engine.js` — keep
 // PLAITS_SRC in sync when a branch changes. Contract: docs/PLAITS.md.
 
 setcpm(120 / 4)

@@ -1,6 +1,6 @@
 # BIA voice — v1 and full-clone plan
 
-Status: **v1 implemented (`tracks/synthesis/bia-lite.js`); full clone pending.**
+Status: **v1 implemented (`tracks/synthesis/bia/bia-lite.js`); full clone pending.**
 Target: a BIA voice that is good enough to feel like a module, then a full clone,
 both **self-contained in the track**.
 
@@ -77,7 +77,7 @@ drum/percussion voice, one trigger, one output.
 
 Goal: a believable BIA *module feel* fast, then replace the DSP.
 
-As built in `tracks/synthesis/bia-lite.js`:
+As built in `tracks/synthesis/bia/bia-lite.js`:
 
 - one Kabel source string, `mode` selects the branch with a ternary — only the
   chosen branch is built per event;

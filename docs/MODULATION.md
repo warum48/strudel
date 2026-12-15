@@ -135,7 +135,7 @@ reads; destructuring `keys` shares the same object). `sine`, `tri`, `.slow`,
 bake time, so an 8-second cycle becomes `cycles: 4` at cps 0.5.
 
 **Why `.segment(32)`.** A plain signal multiplied by a per-cycle pattern —
-`dir.mul(pitch)` where `dir` is `pure(1)` (`tracks/synthesis/granular-trio.js`)
+`dir.mul(pitch)` where `dir` is `pure(1)` (`tracks/synthesis/granular/granular-trio.js`)
 — collapses to one value per cycle: the multiplication takes the signal at the
 cycle start and holds it. That is heard as a 3-step LFO (−24 / 0 / +24 for a
 ±24 pitch range). Segmenting the signal into 32 haps per cycle preserves the

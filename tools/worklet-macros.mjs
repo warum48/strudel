@@ -5,8 +5,8 @@
 // samples barely change has a dead knob — the exact bug a listening pass tends
 // to miss on a quick click-through.
 //
-//   npm run macros -- tracks/synthesis/plaits-engine.js
-//   npm run macros -- tracks/synthesis/plaits-engine.js --models 4,15
+//   npm run macros -- tracks/synthesis/plaits/strudel/plaits-engine.js
+//   npm run macros -- tracks/synthesis/plaits/strudel/plaits-engine.js --models 4,15
 //
 // Assumes the Plaits contract: pat = [harmonics, timbre, morph, model, decay,
 // fold]. Uses the same Kabel pipeline and AudioGraph as the browser worklet.

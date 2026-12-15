@@ -6,8 +6,8 @@
 // inside the browser worklet). Reports RMS/peak per model branch at a fixed
 // note so unbalanced branches stand out.
 //
-//   npm run rms -- tracks/synthesis/plaits-engine.js
-//   npm run rms -- tracks/synthesis/plaits-engine.js --models 0,10,12 --seconds 1
+//   npm run rms -- tracks/synthesis/plaits/strudel/plaits-engine.js
+//   npm run rms -- tracks/synthesis/plaits/strudel/plaits-engine.js --models 0,10,12 --seconds 1
 //
 // The track must expose the Kabel source as `const <NAME>_SRC = [...].join('\n')`.
 import fs from 'node:fs';

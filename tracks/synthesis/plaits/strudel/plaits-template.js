@@ -1,7 +1,7 @@
 // SYNTHESIS · PLAITS ENGINE — INSERT TEMPLATE
 // Minimal copy-paste starter for the Plaits-style Kabel engine: one voice and
 // one lane. The canonical engine and its per-model gain table live in
-// `tracks/synthesis/plaits-engine.js` — keep PLAITS_SRC in sync when a branch
+// `tracks/synthesis/plaits/strudel/plaits-engine.js` — keep PLAITS_SRC in sync when a branch
 // changes. Insert contract and model indices: docs/PLAITS.md.
 
 setcpm(120 / 4)

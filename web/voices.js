@@ -27,7 +27,7 @@ export const PLAITS_MACROS = {
 };
 
 // The engine's model switch order — this is the `pat[3]` index used by the
-// Kabel worklet in tracks/synthesis/plaits-engine.js, and it is deliberately
+// Kabel worklet in tracks/synthesis/plaits/strudel/plaits-engine.js, and it is deliberately
 // NOT the hardware order of PLAITS_MODELS below. Keep the two in sync.
 export const PLAITS_ENGINE_MODELS = [
   'va', 'additive', 'noise', 'fm', 'chord', 'swarm', 'chiptune', 'vcf', 'string',
