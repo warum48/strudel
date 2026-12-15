@@ -4096,6 +4096,18 @@ const PANEL_ANIM_END = '// panel:anim:end';
 const PANEL_MOD_RE = /\/\/\s*panel:mod:start[^\n]*\n[\s\S]*?\/\/\s*panel:mod:end/;
 const PANEL_ANIM_RE = /\/\/\s*panel:anim:start[^\n]*\n[\s\S]*?\/\/\s*panel:anim:end/;
 
+// Older builds dropped the newline after a regenerated panel:mod / panel:anim
+// region, gluing the next line (often `$: ...`) onto the `// panel:...:end`
+// comment and breaking the transpiler. Repair that on load.
+function repairGeneratedRegions(src) {
+  let out = String(src || '');
+  for (const end of [PANEL_MOD_END, PANEL_ANIM_END]) {
+    const esc = end.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    out = out.replace(new RegExp(esc + '(?!\n)', 'g'), end + '\n');
+  }
+  return out;
+}
+
 function panelModApplyText(hasInstruments, map) {
   if (hasInstruments) {
     return [
@@ -4181,7 +4193,7 @@ function writePanelMod(map) {
   const region = panelModRegion(map, hasInstruments);
   const at = removeRegion(src, PANEL_MOD_RE);
   if (at) {
-    mirror.editor.dispatch({ changes: { ...at, insert: region } });
+    mirror.editor.dispatch({ changes: { ...at, insert: region ? region + '\n' : '' } });
     return true;
   }
   if (!region) return changed;
@@ -4205,7 +4217,7 @@ function writePanelAnim(map) {
   const region = panelAnimRegion(map);
   const at = removeRegion(src, PANEL_ANIM_RE);
   if (at) {
-    mirror.editor.dispatch({ changes: { ...at, insert: region } });
+    mirror.editor.dispatch({ changes: { ...at, insert: region ? region + '\n' : '' } });
     return true;
   }
   if (!region) return false;
@@ -5265,7 +5277,7 @@ async function loadTrack(p, opts = {}) {
   baseCode = fileSrc;
   const saved = readAutosave(p);
   const savedCode = saved && saved.base === fileSrc ? saved.code : null;
-  const src = savedCode && savedCode !== fileSrc ? savedCode : fileSrc;
+  const src = repairGeneratedRegions(savedCode && savedCode !== fileSrc ? savedCode : fileSrc);
   stop(); // старый паттерн глушим: иначе два трека играют разом
   soloed.clear();
   muted.clear();
@@ -5508,7 +5520,9 @@ async function boot() {
   baseCode = fileSrc;
   const saved = readAutosave(track);
   const savedCode = saved && saved.base === fileSrc ? saved.code : null;
-  code = savedCode && savedCode !== fileSrc ? savedCode : fileSrc;
+  const rawCode = savedCode && savedCode !== fileSrc ? savedCode : fileSrc;
+  code = repairGeneratedRegions(rawCode);
+  if (code !== rawCode) writeAutosave(track, code);
   paramSlots = readMods(code);
   lastAutosaveCode = code;
   scenes = scanScenes(code);
