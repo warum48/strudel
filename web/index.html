@@ -701,8 +701,23 @@
   .sw.toggle .tgl span.on { color: #0d0f0c; font-weight: 700; }
   .sw.toggle .tgl i { position: absolute; z-index: 0; top: 2px; left: 2px; width: calc(50% - 2px); height: 16px; border-radius: 9px; background: var(--accent); transition: transform .18s ease; }
   .sw.toggle .tgl.on i { transform: translateX(100%); }
-  .row.is-vol { grid-template-columns: 74px 1fr 42px 66px; }
+  .row.is-vol { grid-template-columns: 74px 1fr 42px 66px 38px; }
   .mx-tools { display: flex; gap: 2px; justify-content: flex-start; }
+  .mx-meter { display: flex; align-items: center; gap: 3px; height: 14px; }
+  .mx-meter i {
+    position: relative; display: block; width: 5px; height: 14px;
+    border-radius: 1px; background: #1c2218; overflow: hidden;
+  }
+  .mx-meter i::after {
+    content: ''; position: absolute; left: 0; right: 0; bottom: 0;
+    height: var(--lv, 0%); background: var(--mc, #5fa34a);
+  }
+  .mx-meter b {
+    min-width: 28px; font-size: 8px; font-weight: 600; color: var(--bad);
+    font-variant-numeric: tabular-nums; white-space: nowrap;
+  }
+  .mx-meter.over i { box-shadow: 0 0 5px var(--bad); }
+  .row.is-vol:has(.mx-meter.over) label { color: var(--bad); }
   .mx-tools button { padding: 1px 4px; font-size: 9px; line-height: 1.2; min-width: 18px; }
   .mx-tools button.on.m { background: var(--bad); border-color: var(--bad); color: #0d0f0c; font-weight: 700; }
   .mx-tools button.on.s { background: var(--warn); border-color: var(--warn); color: #0d0f0c; font-weight: 700; }
@@ -746,6 +761,15 @@
   #automation.mode-locked > summary { opacity: 0.3; cursor: default; }
   #timeline button.tl-block .nm { display: block; font-weight: 700; letter-spacing: 0.04em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   #timeline button.tl-block .mt { display: block; color: var(--dim); font-size: 9px; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  /* approximate mix loudness per section: dark-gray bars under the labels */
+  #timeline button.tl-block .tl-mix {
+    display: flex; align-items: flex-end; gap: 1px; height: 10px;
+    margin-top: 1px; pointer-events: none;
+  }
+  #timeline button.tl-block .tl-mix i {
+    flex: 1 1 0; min-width: 1px; height: 0;
+    background: #4a5245; border-radius: 1px 1px 0 0;
+  }
   #timeline .tl-playhead { position: absolute; top: 20px; bottom: 0; width: 2px; left: 0; background: var(--accent); box-shadow: 0 0 8px var(--accent); pointer-events: none; }
   /* ── SECTION DETAILS popup: hangs under the selected timeline block ── */
   #sectionPop {

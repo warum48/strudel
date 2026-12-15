@@ -639,16 +639,110 @@ function bindMaster() {
 
 // ── master output peak meter (green / orange / red + dB readout) ───
 const OUT_METER_MIN = -48;
+const INST_METER_MIN = -60;
 const OUT_METER_MAX = 6;
+const METER_PREFIX = 'sx:';
+const instHold = new Map();
+const instMaxDb = new Map();
+const instBuf = new Map();
+const meterTaps = new WeakSet();
+let meterSink = null;
 function resetOutMeter() {
   meterHold = 0;
   meterMaxDb = -Infinity;
+  instHold.clear();
+  instMaxDb.clear();
   const peak = $('outPeak');
   if (peak) peak.textContent = '--';
   const over = $('outOver');
   if (over) { over.textContent = ''; over.classList.remove('over'); }
   const mark = $('outMark');
   if (mark) mark.style.left = '0%';
+  for (const el of document.querySelectorAll('.mx-meter')) {
+    const bar = el.firstElementChild;
+    if (bar) bar.style.setProperty('--lv', '0%');
+    const num = el.lastElementChild;
+    if (num) num.textContent = '';
+    el.classList.remove('over');
+  }
+}
+function meterTap(inst) {
+  if (typeof wa?.getAnalyserById !== 'function') return null;
+  let an;
+  try { an = wa.getAnalyserById(METER_PREFIX + inst, 4096); } catch { return null; }
+  if (!an) return null;
+  if (!meterTaps.has(an)) {
+    meterTaps.add(an);
+    try {
+      const ac = an.context;
+      if (!meterSink || meterSink.context !== ac) {
+        meterSink = ac.createGain();
+        meterSink.gain.value = 0;
+        meterSink.connect(ac.destination);
+      }
+      an.connect(meterSink);
+    } catch {}
+  }
+  return an;
+}
+function readPeak(an, buf) {
+  const n = an.fftSize;
+  let peak = 0;
+  if (typeof an.getFloatTimeDomainData === 'function') {
+    an.getFloatTimeDomainData(buf);
+    for (let i = 0; i < n; i++) {
+      const v = buf[i] < 0 ? -buf[i] : buf[i];
+      if (v > peak) peak = v;
+    }
+  } else {
+    const b = new Uint8Array(n);
+    an.getByteTimeDomainData(b);
+    for (let i = 0; i < n; i++) {
+      const v = Math.abs((b[i] - 128) / 128);
+      if (v > peak) peak = v;
+    }
+  }
+  return peak;
+}
+function drawInstMeters() {
+  const cells = document.querySelectorAll('.mx-meter');
+  const seen = new Set();
+  for (const el of cells) {
+    const inst = el.dataset.inst;
+    if (!inst) continue;
+    seen.add(inst);
+    const an = meterTap(inst);
+    let peak = 0;
+    if (an) {
+      let buf = instBuf.get(inst);
+      if (!buf || buf.length !== an.fftSize) {
+        buf = new Float32Array(an.fftSize);
+        instBuf.set(inst, buf);
+      }
+      peak = readPeak(an, buf);
+    }
+    const hold = Math.max(peak, (instHold.get(inst) || 0) * 0.9);
+    instHold.set(inst, hold);
+    const db = 20 * Math.log10(Math.max(hold, 1e-6));
+    const max = Math.max(instMaxDb.get(inst) ?? -Infinity, db);
+    instMaxDb.set(inst, max);
+    const frac = clamp((db - INST_METER_MIN) / (OUT_METER_MAX - INST_METER_MIN), 0, 1);
+    const bar = el.firstElementChild;
+    if (bar) {
+      bar.style.setProperty('--lv', `${(frac * 100).toFixed(1)}%`);
+      bar.style.setProperty('--mc', db > 0 ? '#e06c5b' : db > -6 ? '#d8a03a' : '#5fa34a');
+    }
+    const num = el.lastElementChild;
+    if (num) num.textContent = max > 0 ? `+${max.toFixed(1)}` : '';
+    el.classList.toggle('over', max > 0);
+  }
+  for (const inst of [...instHold.keys()]) {
+    if (!seen.has(inst)) {
+      instHold.delete(inst);
+      instMaxDb.delete(inst);
+      instBuf.delete(inst);
+    }
+  }
 }
 function drawOutMeter(ts) {
   if (!analyser) return;
@@ -689,6 +783,7 @@ function drawOutMeter(ts) {
       overEl.classList.remove('over');
     }
   }
+  drawInstMeters();
 }
 
 // ── 3. spectrum ───────────────────────────────────────────────────
@@ -1028,6 +1123,24 @@ function scanLanes(src, sites) {
     }
   }
   return lanes;
+}
+
+// Snapshot lanes + slider values straight from the new source, before eval.
+// The scheduler can fire its first haps inside evaluate(), i.e. before
+// buildKnobs() has rebuilt the widgets; metering must already know the track.
+function syncActivitySource(src) {
+  const { sites } = scanSliders(src);
+  activityLanes = scanLanes(src, sites);
+  activityKnobs = [];
+  for (const s of sites) {
+    if (!s.path.length) continue;
+    const args = sliderNumbers(src, s.pos);
+    activityKnobs.push({
+      path: s.path,
+      name: s.path[s.path.length - 1],
+      value: args.length ? args[0] : 0,
+    });
+  }
 }
 
 // Top-level argument texts of every `stack(...)` call in the source.
@@ -2107,6 +2220,7 @@ let playerWarned = false; // the edit notice was already shown for this track
 // Мы разбираем `$:`-блоки в том же порядке и знаем, какие group.inst они
 // трогают; в такте спрашиваем играющий pattern и подсвечиваем точки.
 let activityLanes = []; // { insts:Set, samples:[{base,n}], vols:[…] }
+let activityKnobs = []; // pre-eval source snapshot so metering works before buildKnobs
 let actTimer = null;
 const actSeen = new Map(); // 'drums.kick' → performance.now()
 const actDotState = new WeakMap(); // dot element → last on/off (skip redundant toggles)
@@ -2371,6 +2485,7 @@ function buildKnobs() {
     });
   }
   activityLanes = scanLanes(src, sites);
+  activityKnobs = knobs;
   // UI.voice: show only the common block plus the params of the selected voice,
   // and move that voice's internal switches into its TONE section.
   voiceFilter = null;
@@ -2811,6 +2926,132 @@ function syncDetailDefaults() {
   lastAutomationPresent = hasAutomation;
 }
 
+// ── approximate per-section mix bars (cheap, no audio render) ──────
+// Per step we sum the squared gains of the pattern's haps overlapping the
+// step (weighted by how much of the step they cover) and take the root —
+// an RMS-like envelope from the arrangement itself. No OfflineAudioContext,
+// so it is instant and safe while the live audio is playing.
+const mixPreviewCache = new Map();
+let mixPreviewToken = 0;
+function mixPreviewPattern() {
+  return mirror?.repl?.scheduler?.pattern || mirror?.repl?.state?.pattern || mirror?.state?.pattern || null;
+}
+function hashCode(s) {
+  let h = 5381;
+  for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0;
+  return (h >>> 0).toString(36);
+}
+function stepRms(pat, c0, c1) {
+  let sum = 0;
+  let haps;
+  try { haps = pat.queryArc(c0, c1); } catch { return 0; }
+  const span = Math.max(c1 - c0, 1e-9);
+  for (const h of haps) {
+    const raw = Number(h.value?.gain);
+    const g = Number.isFinite(raw) ? raw : 1;
+    if (g <= 0) continue;
+    const wb = Number(h.whole?.begin ?? c0);
+    const we = Number(h.whole?.end ?? c1);
+    const ov = Math.max(0, Math.min(c1, we) - Math.max(c0, wb));
+    if (ov <= 0) continue;
+    sum += g * g * Math.min(1, ov / span);
+  }
+  return Math.sqrt(sum);
+}
+function paintMixPreview(entry) {
+  const blocks = document.querySelectorAll('#tlSections .tl-block');
+  if (!entry) {
+    for (const b of blocks) {
+      const host = b.querySelector('.tl-mix');
+      if (host) host.innerHTML = '';
+    }
+    return;
+  }
+  const { envs } = entry;
+  let maxDb = -Infinity;
+  let minDb = Infinity;
+  for (const env of envs) {
+    for (const v of env) {
+      if (!(v > 0)) continue;
+      const db = 20 * Math.log10(v + 1e-9);
+      if (db > maxDb) maxDb = db;
+      if (db < minDb) minDb = db;
+    }
+  }
+  if (!Number.isFinite(maxDb)) {
+    for (const b of blocks) {
+      const host = b.querySelector('.tl-mix');
+      if (host) host.innerHTML = '';
+    }
+    return;
+  }
+  const floorDb = Math.max(minDb, maxDb - 30);
+  const range = Math.max(maxDb - floorDb, 0.5);
+  blocks.forEach((b, i) => {
+    const host = b.querySelector('.tl-mix');
+    const env = envs[i];
+    if (!host || !env) return;
+    if (host.childElementCount !== env.length) {
+      host.innerHTML = '';
+      for (let k = 0; k < env.length; k++) host.appendChild(document.createElement('i'));
+    }
+    for (let k = 0; k < env.length; k++) {
+      const v = env[k];
+      let h = 0;
+      if (v > 0) {
+        const db = 20 * Math.log10(v + 1e-9);
+        h = clamp((db - floorDb) / range, 0.08, 1);
+      }
+      host.children[k].style.height = `${Math.round(h * 100)}%`;
+    }
+  });
+}
+function scheduleMixPreview() {
+  const token = ++mixPreviewToken;
+  const src = mirror?.editor?.state?.doc?.toString?.() ?? '';
+  const sig = hashCode(src) + '|' + timeline.map((s) => `${s.at}:${s.length}:${s.name}`).join(',');
+  const cached = mixPreviewCache.get(sig);
+  if (cached) { paintMixPreview(cached); return; }
+  let tries = 0;
+  const run = () => {
+    if (token !== mixPreviewToken) return;
+    const pat = mixPreviewPattern();
+    if (!pat || typeof pat.queryArc !== 'function') {
+      if (tries++ < 20) setTimeout(run, 150);
+      else paintMixPreview(null);
+      return;
+    }
+    const secs = timeline.map((s) => ({ at: s.at, length: s.length }));
+    const envs = [];
+    let max = 0;
+    const step = () => {
+      if (token !== mixPreviewToken) return;
+      const i = envs.length;
+      if (i >= secs.length) {
+        if (mixPreviewCache.size > 8) mixPreviewCache.clear();
+        const entry = { envs, max };
+        mixPreviewCache.set(sig, entry);
+        paintMixPreview(entry);
+        return;
+      }
+      const sec = secs[i];
+      // 4 steps per bar (a quarter-bar per bar), so bars line up with beats
+      const n = Math.max(1, Math.round(sec.length * 4));
+      const env = new Float32Array(n);
+      for (let k = 0; k < n; k++) {
+        const c0 = sec.at + (sec.length * k) / n;
+        const c1 = sec.at + (sec.length * (k + 1)) / n;
+        env[k] = stepRms(pat, c0, c1);
+        if (env[k] > max) max = env[k];
+      }
+      envs.push(env);
+      setTimeout(step, 0);
+    };
+    step();
+  };
+  run();
+}
+
 function renderTimeline() {
   const root = $('timeline');
   if (!root) return;
@@ -2847,7 +3088,10 @@ function renderTimeline() {
     const mt = document.createElement('span');
     mt.className = 'mt';
     mt.textContent = `${sec.at}–${sec.at + sec.length}`;
-    b.append(nm, mt);
+    const mix = document.createElement('span');
+    mix.className = 'tl-mix';
+    mix.setAttribute('aria-hidden', 'true');
+    b.append(nm, mt, mix);
     b.addEventListener('click', (e) => {
       e.stopPropagation();
       timelineSel = i;
@@ -2886,6 +3130,7 @@ function renderTimeline() {
   });
   updatePlayhead();
   syncSectionEditor();
+  scheduleMixPreview();
 }
 
 function commitTimeline() {
@@ -3480,7 +3725,7 @@ function paintActivity(t = performance.now()) {
     }
   }
 }
-const knobByPath = (path) => knobs.find((k) => k.path.join('.') === path);
+const knobByPath = (path) => activityKnobs.find((k) => k.path.join('.') === path) || knobs.find((k) => k.path.join('.') === path);
 const hapSample = (h) => {
   const s = h.value?.s;
   if (typeof s !== 'string') return null;
@@ -3501,6 +3746,92 @@ function laneHasGain(lane, h) {
   }
   return false;
 }
+// Which instruments does this hap belong to? Shared by the activity lamps and
+// the per-channel output meters (the output wrapper tags the hap for a tap).
+function matchHapInsts(h) {
+  // muted / gated-to-zero events do not sound — keep the lamp dark
+  if (typeof h.value?.gain === 'number' && h.value.gain <= 0.0005) return [];
+  // Exact match: `$: … .label('drums.kick')` carries the instrument through
+  // the engine, so shared samples / scaled gains cannot confuse the lamp.
+  const label = h.value?.label;
+  if (typeof label === 'string' && label) {
+    const hits = activityLanes.filter((l) =>
+      [...l.insts].some((id) => id === label || id.endsWith('.' + label)),
+    );
+    if (hits.length) return [...new Set(hits.flatMap((l) => [...l.insts]))];
+    const direct = activityKnobs.find((k) => k.path.length >= 3 && `${k.path[0]}.${k.path[1]}` === label)
+      || knobs.find((k) => k.path.length >= 3 && `${k.path[0]}.${k.path[1]}` === label);
+    if (direct) return [label];
+  }
+  let bySample = activityLanes.filter((l) => laneHasSample(l, h));
+  const orbit = h.value?.orbit;
+  // Lanes built through a helper (rhodes(), upright(), …) may still have an
+  // empty sample list; the lane's .orbit(n) is a reliable second key.
+  if (typeof orbit === 'number') {
+    if (!bySample.length) {
+      bySample = activityLanes.filter((l) => (l.orbits || []).includes(orbit));
+    } else if (bySample.length > 1) {
+      const sameOrbit = bySample.filter((l) => (l.orbits || []).includes(orbit));
+      if (sameOrbit.length) bySample = sameOrbit;
+    }
+  }
+  if (!bySample.length) return [];
+  let chosen = bySample.filter((l) => laneHasGain(l, h));
+  // акценты (хэты) — gain = vol × accent, поэтому сверка по громкости мимо;
+  // если по сэмплу+индексу дорожка одна, зажигаем её.
+  if (!chosen.length && bySample.length === 1) chosen = bySample;
+  // Несколько дорожек с тем же сэмплом, но все ведут к одному инструменту
+  // (например, motif в разных секциях с разным множителем громкости):
+  // лампа должна гореть, даже если эффективный gain тише ручки.
+  if (!chosen.length && bySample.length) {
+    const key = (l) => [...l.insts].sort().join(',');
+    const only = key(bySample[0]);
+    if (only && bySample.every((l) => key(l) === only)) chosen = bySample;
+  }
+  // Секции масштабируют gain (gain = vol × tlOr), поэтому точное равенство
+  // ручке не работает. Берём дорожку, у которой hap/vol ближе всего к 1,
+  // и только если она явно впереди — иначе оставляем лампу потухшей.
+  if (!chosen.length && bySample.length) {
+    const g = h.value?.gain;
+    if (typeof g === 'number') {
+      const closeness = (l) => {
+        let best = Infinity;
+        for (const vp of l.vols) {
+          const k = knobByPath(vp);
+          const kv = Number(k?.value);
+          if (!(kv > EPS)) continue;
+          const r = g / kv;
+          if (r > 0.02 && r <= 1.35) best = Math.min(best, Math.abs(Math.log(r)));
+        }
+        return best;
+      };
+      const scored = bySample
+        .map((l) => [l, closeness(l)])
+        .filter(([, d]) => Number.isFinite(d))
+        .sort((a, b) => a[1] - b[1]);
+      if (scored.length && (scored.length === 1 || scored[1][1] > scored[0][1] + 0.15))
+        chosen = [scored[0][0]];
+    }
+  }
+  return [...new Set(chosen.flatMap((l) => [...l.insts]))];
+}
+// Per-channel metering: tag each hap with `analyze: 'sx:<inst>'` so superdough
+// taps its post-gain voice into a named AnalyserNode (the built-in `analyze`
+// control creates one per key). Audio is unchanged; the meter loop reads taps.
+function meteredOutput(hap, deadline, duration, cps, time) {
+  let value = hap?.value;
+  try {
+    if (typeof hap?.ensureObjectValue === 'function') hap.ensureObjectValue();
+    value = hap?.value ?? value;
+  } catch {}
+  if (value && typeof value === 'object' && value.analyze == null) {
+    try {
+      const ids = matchHapInsts(hap);
+      if (ids.length) value = { ...value, analyze: METER_PREFIX + ids[0], fft: 7 };
+    } catch {}
+  }
+  return wa.superdough(value, time, duration, cps, hap?.whole?.begin?.valueOf?.());
+}
 function activityTick() {
   if (!playing || !mirror) return;
   if (document.hidden) return;
@@ -3517,73 +3848,7 @@ function activityTick() {
   }
   const t = performance.now();
   for (const h of haps) {
-    // muted / gated-to-zero events do not sound — keep the lamp dark
-    if (typeof h.value?.gain === 'number' && h.value.gain <= 0.0005) continue;
-    // Exact match: `$: … .label('drums.kick')` carries the instrument through
-    // the engine, so shared samples / scaled gains cannot confuse the lamp.
-    const label = h.value?.label;
-    if (typeof label === 'string' && label) {
-      const hits = activityLanes.filter((l) =>
-        [...l.insts].some((id) => id === label || id.endsWith('.' + label)),
-      );
-      if (hits.length) {
-        for (const lane of hits) for (const inst of lane.insts) actSeen.set(inst, t);
-        continue;
-      }
-      const direct = knobs.find((k) => k.path.length >= 3 && `${k.path[0]}.${k.path[1]}` === label);
-      if (direct) { actSeen.set(label, t); continue; }
-    }
-    let bySample = activityLanes.filter((l) => laneHasSample(l, h));
-    const orbit = h.value?.orbit;
-    // Lanes built through a helper (rhodes(), upright(), …) may still have an
-    // empty sample list; the lane's .orbit(n) is a reliable second key.
-    if (typeof orbit === 'number') {
-      if (!bySample.length) {
-        bySample = activityLanes.filter((l) => (l.orbits || []).includes(orbit));
-      } else if (bySample.length > 1) {
-        const sameOrbit = bySample.filter((l) => (l.orbits || []).includes(orbit));
-        if (sameOrbit.length) bySample = sameOrbit;
-      }
-    }
-    if (!bySample.length) continue;
-    let chosen = bySample.filter((l) => laneHasGain(l, h));
-    // акценты (хэты) — gain = vol × accent, поэтому сверка по громкости мимо;
-    // если по сэмплу+индексу дорожка одна, зажигаем её.
-    if (!chosen.length && bySample.length === 1) chosen = bySample;
-    // Несколько дорожек с тем же сэмплом, но все ведут к одному инструменту
-    // (например, motif в разных секциях с разным множителем громкости):
-    // лампа должна гореть, даже если эффективный gain тише ручки.
-    if (!chosen.length && bySample.length) {
-      const key = (l) => [...l.insts].sort().join(',');
-      const only = key(bySample[0]);
-      if (only && bySample.every((l) => key(l) === only)) chosen = bySample;
-    }
-    // Секции масштабируют gain (gain = vol × tlOr), поэтому точное равенство
-    // ручке не работает. Берём дорожку, у которой hap/vol ближе всего к 1,
-    // и только если она явно впереди — иначе оставляем лампу потухшей.
-    if (!chosen.length && bySample.length) {
-      const g = h.value?.gain;
-      if (typeof g === 'number') {
-        const closeness = (l) => {
-          let best = Infinity;
-          for (const vp of l.vols) {
-            const k = knobByPath(vp);
-            const kv = Number(k?.value);
-            if (!(kv > EPS)) continue;
-            const r = g / kv;
-            if (r > 0.02 && r <= 1.35) best = Math.min(best, Math.abs(Math.log(r)));
-          }
-          return best;
-        };
-        const scored = bySample
-          .map((l) => [l, closeness(l)])
-          .filter(([, d]) => Number.isFinite(d))
-          .sort((a, b) => a[1] - b[1]);
-        if (scored.length && (scored.length === 1 || scored[1][1] > scored[0][1] + 0.15))
-          chosen = [scored[0][0]];
-      }
-    }
-    for (const lane of chosen) for (const inst of lane.insts) actSeen.set(inst, t);
+    for (const inst of matchHapInsts(h)) actSeen.set(inst, t);
   }
   paintActivity(t);
 }
@@ -3863,6 +4128,14 @@ function renderMixer(groups) {
         }
       }
       row.appendChild(tools);
+      const meter = document.createElement('span');
+      meter.className = 'mx-meter';
+      meter.dataset.inst = id;
+      meter.title = id + ' — output peak (voice + inserts); red = over 0 dBFS';
+      const bar = document.createElement('i');
+      const num = document.createElement('b');
+      meter.append(bar, num);
+      row.appendChild(meter);
       rows.appendChild(row);
     }
   }
@@ -5712,7 +5985,7 @@ async function boot() {
     // движок находит его и никуда не лезет.
     drawContext: draw.getDrawContext('test-canvas'),
     pattern: core.silence,
-    defaultOutput: wa.webaudioOutput,
+    defaultOutput: meteredOutput,
     getTime: wa.getAudioContextCurrentTime,
     transpiler,
     prebake: async () => {
@@ -5747,7 +6020,10 @@ async function boot() {
     beforeEval: () => {
       const src = mirror?.editor?.state?.doc?.toString();
       initOverrides = src ? computeInitOverrides(src) : new Map();
-      if (src) holdBarInitOverride(src, initOverrides);
+      if (src) {
+        holdBarInitOverride(src, initOverrides);
+        syncActivitySource(src);
+      }
     },
     onUpdateState: (s) => {
       if (s?.evalError) setStatus(s.evalError.message, true);
