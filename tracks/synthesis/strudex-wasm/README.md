@@ -14,14 +14,28 @@ versions:
 | Braids | per-note recipe over stock synths | oscillators computed per sample, Timbre/Color/pitch modulated at audio rate |
 | Buchla 259 | tremolo stands in for AM, fold via `distort` | true linear FM, ring-mod AM, 4x oversampled cascaded folder, vactrol LPG |
 
+## Monsoon (Parasites Clouds, faithful original DSP)
+
+`dist/monsoon.wasm` (116 KB) is the original MIT C++ DSP of Mutable
+Instruments Clouds **as patched by Parasites** (Olivier Gillet's Clouds +
+Matthias Puech's OLIVERB / RESONESTOR), compiled to WASI. Sources are vendored
+unchanged under `src/monsoon/clouds` and `src/monsoon/stmlib` (see
+`src/monsoon/NOTICE.md`); `src/monsoon/monsoon_wrap.cc` adds the float ABI,
+the 15 controls and a 48 kHz host ↔ 32 kHz core resampler. Modes: granular,
+stretch, looping delay, spectral, oliverb, resonestor. Controls: mode, quality
+(16/8-bit, stereo/mono + 1/2/4/8 s buffers), freeze, reverse, position, size,
+pitch, density, texture, dry/wet, stereo spread, feedback, reverb, in/out gain.
+It is the "Parasites Monsoon" choice in the SFX menu; `clouds.wasm` above stays
+as the small in-house effect.
+
 ## Files
 
-    dist/clouds.wasm  braids.wasm  buchla259.wasm     the DSP
+    dist/clouds.wasm  monsoon.wasm  braids.wasm  buchla259.wasm     the DSP
     dist/strudex-dsp-worklet.js                       AudioWorklet (registers strudex-clouds / -braids / -buchla259)
     dist/strudex-dsp.js                               main-thread loader: createModule(ctx, name)
     dist/manifest.json                                parameter schema (build the panel sliders from this)
     demo.html                                         Braids / Buchla 259 -> Clouds playground
-    src/*.c, js/*                                     sources;  build.sh builds wasm, js/build-js.mjs builds the js
+    src/*.c, src/monsoon/*, js/*                      sources;  build.sh builds wasm (monsoon = C++), js/build-js.mjs builds the js
     test/                                             python + node test suites
 
 Serve the folder over http (ES modules + fetch do not work from file://):
@@ -84,7 +98,7 @@ bright, level, pitch cv depth. CV: cv_timbre, cv_fm, cv_pitch.
 
 ## What was verified (and what was not)
 
-Run: `cd test && python3 test_clouds.py && python3 test_braids.py && python3 test_buchla.py && node test_worklet.mjs`
+Run: `cd test && python3 test_clouds.py && python3 test_monsoon.py && python3 test_braids.py && python3 test_buchla.py && node test_worklet.mjs`
 (needs `pip install wasmtime numpy`). The suites render audio through the real `.wasm`
 and measure it: pitch accuracy by spectrum / autocorrelation (grains, WSOLA, spectral
 shift, all 14 pitched Braids models), FM sidebands against Bessel functions, ring-mod

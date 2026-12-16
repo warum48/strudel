@@ -229,6 +229,216 @@ export const SCHEMA = {
    }
   ]
  },
+ "monsoon": {
+  "title": "Parasites Monsoon",
+  "kind": "effect",
+  "description": "Full Parasites Clouds DSP (MIT, original 32 kHz core + resampling): granular, stretch, looping delay, spectral, Oliverb and Resonestor. Records stereo input; feedback, reverb, freeze, reverse.",
+  "actions": [
+   "trigger"
+  ],
+  "params": [
+   {
+    "id": 0,
+    "name": "mode",
+    "label": "Mode",
+    "min": 0,
+    "max": 5,
+    "default": 0,
+    "type": "switch",
+    "options": [
+     "granular",
+     "stretch",
+     "looping delay",
+     "spectral",
+     "oliverb",
+     "resonestor"
+    ],
+    "rate": "k",
+    "group": "Main"
+   },
+   {
+    "id": 1,
+    "name": "quality",
+    "label": "Quality",
+    "min": 0,
+    "max": 3,
+    "default": 0,
+    "type": "switch",
+    "options": [
+     "16 bit stereo (1 s)",
+     "16 bit mono (2 s)",
+     "8 bit stereo (4 s)",
+     "8 bit mono (8 s)"
+    ],
+    "rate": "k",
+    "group": "Main"
+   },
+   {
+    "id": 2,
+    "name": "freeze",
+    "label": "Freeze",
+    "min": 0,
+    "max": 1,
+    "default": 0,
+    "type": "switch",
+    "options": [
+     "live",
+     "freeze"
+    ],
+    "rate": "k",
+    "group": "Main"
+   },
+   {
+    "id": 3,
+    "name": "reverse",
+    "label": "Grains",
+    "min": 0,
+    "max": 1,
+    "default": 0,
+    "type": "switch",
+    "options": [
+     "forward",
+     "reverse"
+    ],
+    "rate": "k",
+    "group": "Main"
+   },
+   {
+    "id": 4,
+    "name": "position",
+    "label": "Position",
+    "min": 0,
+    "max": 1,
+    "default": 0.4,
+    "type": "knob",
+    "rate": "k",
+    "step": 0.001,
+    "group": "Grains"
+   },
+   {
+    "id": 5,
+    "name": "size",
+    "label": "Size",
+    "min": 0,
+    "max": 1,
+    "default": 0.5,
+    "type": "knob",
+    "rate": "k",
+    "step": 0.001,
+    "group": "Grains"
+   },
+   {
+    "id": 6,
+    "name": "pitch",
+    "label": "Pitch",
+    "min": -24,
+    "max": 24,
+    "default": 0,
+    "type": "knob",
+    "rate": "k",
+    "step": 0.01,
+    "unit": "st",
+    "group": "Grains"
+   },
+   {
+    "id": 7,
+    "name": "density",
+    "label": "Density",
+    "min": 0,
+    "max": 1,
+    "default": 0.75,
+    "type": "knob",
+    "rate": "k",
+    "step": 0.001,
+    "group": "Grains",
+    "hint": "0.5 = no grains, left random, right regular"
+   },
+   {
+    "id": 8,
+    "name": "texture",
+    "label": "Texture",
+    "min": 0,
+    "max": 1,
+    "default": 0.5,
+    "type": "knob",
+    "rate": "k",
+    "step": 0.001,
+    "group": "Grains"
+   },
+   {
+    "id": 9,
+    "name": "dry_wet",
+    "label": "Dry / wet",
+    "min": 0,
+    "max": 1,
+    "default": 0.6,
+    "type": "knob",
+    "rate": "k",
+    "step": 0.001,
+    "group": "Blend"
+   },
+   {
+    "id": 10,
+    "name": "stereo_spread",
+    "label": "Spread",
+    "min": 0,
+    "max": 1,
+    "default": 0.5,
+    "type": "knob",
+    "rate": "k",
+    "step": 0.001,
+    "group": "Blend"
+   },
+   {
+    "id": 11,
+    "name": "feedback",
+    "label": "Feedback",
+    "min": 0,
+    "max": 1,
+    "default": 0,
+    "type": "knob",
+    "rate": "k",
+    "step": 0.001,
+    "group": "Blend"
+   },
+   {
+    "id": 12,
+    "name": "reverb",
+    "label": "Reverb",
+    "min": 0,
+    "max": 1,
+    "default": 0.2,
+    "type": "knob",
+    "rate": "k",
+    "step": 0.001,
+    "group": "Blend"
+   },
+   {
+    "id": 13,
+    "name": "in_gain",
+    "label": "In gain",
+    "min": 0,
+    "max": 2,
+    "default": 1,
+    "type": "knob",
+    "rate": "k",
+    "step": 0.01,
+    "group": "Main"
+   },
+   {
+    "id": 14,
+    "name": "out_gain",
+    "label": "Out gain",
+    "min": 0,
+    "max": 2,
+    "default": 1,
+    "type": "knob",
+    "rate": "k",
+    "step": 0.01,
+    "group": "Main"
+   }
+  ]
+ },
  "braids": {
   "title": "Braids",
   "kind": "synth",

@@ -543,6 +543,66 @@
   #appMenu .am-actions button { font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase; padding: 7px 10px; }
   #appMenu .am-run { background: var(--accent); border-color: var(--accent); color: #0d0f0c; font-weight: 700; }
   #appMenu .am-run:disabled { opacity: 0.5; cursor: progress; }
+  /* WASM DSP rack (DSP tab) */
+  #wasmRack { display: flex; flex-direction: column; gap: 10px; }
+  .wr-bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .wr-status { color: var(--dim); font-size: 11px; }
+  .wr-check { display: flex; align-items: center; gap: 6px; color: var(--text); font-size: 12px; letter-spacing: 0; text-transform: none; }
+  .wr-lbl { font-size: 10px; color: var(--dim); letter-spacing: 0.08em; text-transform: uppercase; }
+  #wrTarget { width: auto; min-width: 110px; }
+  .wr-keys { display: flex; flex-wrap: wrap; gap: 3px; }
+  .wr-keys button { min-width: 26px; padding: 4px 5px; font-size: 10px; border-radius: 3px; touch-action: none; }
+  .wr-keys button.down { background: var(--accent); color: #0d0f0c; border-color: var(--accent); }
+  .wr-mods { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 10px; align-items: start; }
+  .wr-card { background: #11140f; border: 1px solid var(--line); border-radius: 5px; padding: 8px; min-width: 0; }
+  .wr-card h3 { margin: 0 0 2px; font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); }
+  .wr-desc { margin: 0 0 6px; color: var(--dim); font-size: 10px; line-height: 1.35; }
+  .wr-group { border: 1px solid var(--line); border-radius: 4px; margin: 6px 0 0; padding: 5px 6px; }
+  .wr-group legend { font-size: 9px; color: var(--dim); text-transform: uppercase; letter-spacing: 0.1em; padding: 0 4px; }
+  .wr-row { display: grid; grid-template-columns: 96px minmax(0, 1fr) 46px; gap: 5px; align-items: center; margin: 2px 0; }
+  .wr-row label { font-size: 10px; color: var(--text); letter-spacing: 0; text-transform: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .wr-row input[type="range"] { width: 100%; accent-color: var(--accent); min-width: 0; }
+  .wr-row select { width: 100%; background: #11140f; color: var(--text); border: 1px solid var(--line); border-radius: 3px; font-size: 11px; padding: 2px 4px; }
+  .wr-row output { font-size: 10px; color: var(--dim); text-align: right; font-variant-numeric: tabular-nums; }
+  .wr-actions { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin-top: 4px; }
+  .wr-actions button { font-size: 10px; padding: 4px 8px; letter-spacing: 0.06em; }
+  .wr-stat { color: var(--dim); font-size: 10px; }
+  .wr-meter { font-size: 10px; color: var(--dim); margin-top: 4px; min-height: 12px; font-variant-numeric: tabular-nums; }
+  /* ── SFX: per-instrument / master WASM effects ── */
+  .sfx-btn { font-size: 9px; letter-spacing: 0.08em; padding: 1px 5px; border-radius: 3px; line-height: 1.4; margin-left: 6px; color: var(--dim); }
+  .sfx-btn.on { background: var(--warn); border-color: var(--warn); color: #0d0f0c; font-weight: 700; }
+  .sfx-badge { font-size: 9px; color: var(--warn); margin-left: 5px; letter-spacing: 0.04em; text-transform: none; font-weight: 500; }
+  .gl .sfx-badge { margin-left: 4px; }
+  .gl .sfx-btn { float: right; }
+  .sfx-panel { flex: none; border-top: 1px solid var(--line); padding: 6px 10px 10px; max-height: 38vh; overflow: auto; }
+  .sfx-panel[hidden] { display: none; }
+  .sfx-head { font-size: 10px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--accent); margin-bottom: 4px; }
+  .sfx-status { color: var(--dim); letter-spacing: 0; text-transform: none; font-size: 10px; margin-left: 6px; }
+  .sfx-item { border: 1px solid var(--line); border-radius: 4px; background: #11140f; margin-bottom: 5px; }
+  .sfx-item > summary { display: flex; align-items: center; gap: 5px; padding: 3px 6px; font-size: 11px; cursor: pointer; }
+  .sfx-nm { color: var(--warn); font-weight: 600; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .sfx-bypass { display: flex; align-items: center; gap: 3px; color: var(--dim); font-size: 9px; text-transform: uppercase; letter-spacing: 0.04em; }
+  .sfx-bypass input { accent-color: var(--warn); }
+  .sfx-pop, .sfx-del { font-size: 12px; line-height: 1; padding: 1px 5px; border-radius: 3px; }
+  .sfx-del { color: var(--bad); }
+  .sfx-ctl { padding: 4px 7px 6px; border-top: 1px solid var(--line); }
+  .sfx-group { border: 1px solid var(--line); border-radius: 3px; margin: 4px 0 0; padding: 3px 5px; }
+  .sfx-group legend { font-size: 8px; color: var(--dim); text-transform: uppercase; letter-spacing: 0.08em; padding: 0 3px; }
+  .sfx-row { display: grid; grid-template-columns: 88px minmax(0, 1fr) 46px; gap: 5px; align-items: center; margin: 2px 0; }
+  .sfx-row label { font-size: 10px; color: var(--text); letter-spacing: 0; text-transform: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .sfx-row input[type="range"] { width: 100%; min-width: 0; accent-color: var(--warn); }
+  .sfx-row select { width: 100%; background: #11140f; color: var(--text); border: 1px solid var(--line); border-radius: 3px; font-size: 10px; padding: 1px 3px; }
+  .sfx-row output { font-size: 9px; color: var(--dim); text-align: right; font-variant-numeric: tabular-nums; }
+  .sfx-menu { position: fixed; z-index: 5000; min-width: 160px; background: #151814; border: 1px solid var(--line); border-radius: 5px; box-shadow: 0 8px 26px rgba(0,0,0,.6); padding: 4px; }
+  .sfx-menu[hidden] { display: none; }
+  .sfx-menu-head { font-size: 9px; text-transform: uppercase; letter-spacing: 0.1em; color: var(--dim); padding: 2px 6px 4px; }
+  .sfx-menu-item { display: block; width: 100%; text-align: left; font-size: 11px; padding: 4px 6px; border-radius: 3px; }
+  #sfxPopup { position: fixed; inset: 0; z-index: 6000; background: rgba(0,0,0,.55); display: grid; place-items: center; }
+  #sfxPopup[hidden] { display: none; }
+  .sfx-pop-box { width: min(460px, 94vw); max-height: 86vh; display: flex; flex-direction: column; background: #151814; border: 1px solid var(--line); border-radius: 6px; box-shadow: 0 14px 44px rgba(0,0,0,.65); }
+  .sfx-pop-head { display: flex; align-items: center; justify-content: space-between; padding: 9px 12px; border-bottom: 1px solid var(--line); font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); }
+  .sfx-pop-head button { font-size: 18px; line-height: 1; padding: 1px 8px; }
+  .sfx-pop-body { padding: 8px 12px 12px; overflow: auto; }
   #appMenu #patternFilter button.on { color: #0d0f0c; background: var(--accent); border-color: var(--accent); font-weight: 700; }
   #appMenu .pm-list { display: flex; flex-direction: column; gap: 6px; }
   #appMenu .pm-row { border: 1px solid var(--line); border-radius: 4px; padding: 8px 9px; background: #11140f; }
@@ -1548,6 +1608,7 @@
       <button type="button" data-menu-tab="tracks">Tracks</button>
       <button type="button" data-menu-tab="share">Share</button>
       <button type="button" data-menu-tab="patterns">Patterns</button>
+      <button type="button" data-menu-tab="dsp">DSP</button>
     </nav>
     <div class="am-body">
       <section data-menu-panel="wav">
@@ -1626,6 +1687,25 @@
         <p class="am-hint">Inline m(...) become named consts; Cmd+Z undoes.</p>
         <div id="patternList" class="pm-list"></div>
         <p class="am-hint" id="patternStatus"></p>
+      </section>
+
+      <section data-menu-panel="dsp" hidden>
+        <p class="am-hint">Panel-only WASM DSP sandbox: Braids and Buchla 259 mono synths. Clouds now lives in the SFX buttons on instruments and the master (real input). Controls come from the module manifest; nothing here is stock Strudel.</p>
+        <div id="wasmRack">
+          <div class="wr-bar">
+            <button type="button" id="wrAudio" class="am-run">Start audio</button>
+            <span class="wr-status" id="wrStatus">audio: off</span>
+          </div>
+          <div class="wr-bar">
+            <label for="wrTarget" class="wr-lbl">Keys play</label>
+            <select id="wrTarget">
+              <option value="braids">Braids</option>
+              <option value="buchla259">Buchla 259</option>
+            </select>
+            <div id="wrKeys" class="wr-keys" aria-label="note keyboard"></div>
+          </div>
+          <div id="wrMods" class="wr-mods"></div>
+        </div>
       </section>
     </div>
   </aside>
@@ -1710,7 +1790,7 @@
   <aside id="mixer">
     <div class="colhead">Mixer <span class="n" id="mixCount"></span></div>
     <div id="globals">
-      <div class="gl">Global</div>
+      <div class="gl">Global <button id="sfxMasterBtn" class="sfx-btn" type="button" title="add a WASM SFX to the master">SFX</button><span id="sfxMasterBadge" class="sfx-badge" hidden></span></div>
       <div class="rows">
         <div class="row is-vol">
           <label for="out" title="output gain after the engine — not a track slider">master</label>
@@ -1756,6 +1836,10 @@
       </span>
     </div>
     <div id="tonelist"></div>
+    <div id="sfxPanel" class="sfx-panel" hidden>
+      <div class="sfx-head">SFX <span id="sfxStatus" class="sfx-status"></span></div>
+      <div id="sfxList"></div>
+    </div>
     <div id="flyoutBar" class="flyout-globalbar">
       <button id="flyoutCollapseAll" type="button" title="collapse all floating instrument windows">collapse all</button>
       <button id="flyoutExpandAll" type="button" title="expand all collapsed floating windows">expand all</button>

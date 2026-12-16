@@ -50,6 +50,8 @@ import { initAppMenu, openAppMenu } from '/web/menu.js';
 import { initWavExport } from '/web/wav-export.js';
 import { initSavedTracks } from '/web/saved-tracks.js';
 import { initShare, readSharedCode } from '/web/share.js';
+import { initWasmRack, bindWasmAudio } from '/web/wasm-rack.js';
+import { initWasmSfx, bindWasmSfxAudio, sfxOrbitFor, refreshSfxUi } from '/web/wasm-sfx.js';
 import { introTrackOrder } from '/web/intro.js';
 import { parseArrangeTrack } from '/web/arrange-parse.js';
 import { scanPatternSources, scanInlinePatterns } from '/web/pattern-sources.js';
@@ -71,6 +73,13 @@ try {
   await setupPlaits({ core, wa });
 } catch (err) {
   console.warn('[plaits] setup failed', err);
+}
+// Strudex WASM voices: s('braids') and s('buchla259') (Braids/Buchla manifest).
+try {
+  const { setupStrudexVoices } = await import('/web/strudex-voices.js');
+  await setupStrudexVoices({ core, wa });
+} catch (err) {
+  console.warn('[strudex-voices] setup failed', err);
 }
 const draw = V.draw;
 const { transpiler } = V.transpilerMod;
@@ -568,6 +577,7 @@ window.addEventListener('message', (e) => {
 // ── 2. master chain: EQ + analyser ────────────────────────────────
 let ctx;
 let masterGain;
+let masterChain = null;
 let analyser;
 let eq = null;
 let meterBuf = null;
@@ -579,6 +589,7 @@ function buildMasterChain() {
   ctx = wa.getAudioContext();
   const out = wa.getSuperdoughAudioController().output;
 
+  const preEq = new GainNode(ctx, { gain: 1 });
   const eqIn = new GainNode(ctx, { gain: 1 });
   const low = new BiquadFilterNode(ctx, { type: 'lowshelf', frequency: 120, gain: 0 });
   const mid = new BiquadFilterNode(ctx, { type: 'peaking', frequency: 900, Q: 0.9, gain: 0 });
@@ -593,14 +604,19 @@ function buildMasterChain() {
   masterGain.connect(analyser);
   analyser.connect(ctx.destination);
 
-  // engine output → our chain (before this destinationGain went straight to speakers)
+  // engine output → pre-master bus → our chain (before this destinationGain went straight to speakers)
   out.destinationGain.disconnect();
-  out.destinationGain.connect(eqIn);
+  out.destinationGain.connect(preEq);
+  preEq.connect(eqIn);
 
   eq = { low, mid, high };
-  globalThis.__panel = { ctx, eq, masterGain, analyser, get knobs() { return knobs; } };
+  const controller = wa.getSuperdoughAudioController();
+  masterChain = { ctx, engineOut: out.destinationGain, preEq, eqIn, masterGain, analyser, controller };
+  globalThis.__panel = { ctx, eq, masterGain, analyser, chain: masterChain, get knobs() { return knobs; } };
   bindMaster();
   bindEq();
+  bindWasmAudio(masterChain);
+  bindWasmSfxAudio(masterChain);
 }
 
 // ── MASTER EQ ─────────────────────────────────────────────────────
@@ -2591,6 +2607,7 @@ function render() {
   $('toneCount').textContent = `${groups.size} groups`;
   syncLiveCutFromKnobs();
   applyMixerState();
+  refreshSfxUi();
 }
 
 function renderGlobals(list) {
@@ -3843,10 +3860,19 @@ function meteredOutput(hap, deadline, duration, cps, time) {
     if (typeof hap?.ensureObjectValue === 'function') hap.ensureObjectValue();
     value = hap?.value ?? value;
   } catch {}
-  if (value && typeof value === 'object' && value.analyze == null) {
+  if (value && typeof value === 'object') {
     try {
       const ids = matchHapInsts(hap);
-      if (ids.length) value = { ...value, analyze: METER_PREFIX + ids[0], fft: 7 };
+      if (ids.length) {
+        const patch = {};
+        if (value.analyze == null) {
+          patch.analyze = METER_PREFIX + ids[0];
+          patch.fft = 7;
+        }
+        const sfxOrbit = sfxOrbitFor(ids);
+        if (sfxOrbit != null) patch.orbit = sfxOrbit;
+        if (Object.keys(patch).length) value = { ...value, ...patch };
+      }
     } catch {}
   }
   return wa.superdough(value, time, duration, cps, hap?.whole?.begin?.valueOf?.());
@@ -4212,6 +4238,8 @@ function renderTone(groups, internalSwitches = new Map()) {
       const canGrain = !!grainLane(g, inst, own);
       const id = document.createElement('details');
       id.className = 'inst';
+      id.dataset.inst = key;
+      id.dataset.label = instLabel(g, inst);
       id.open = openState.get(key) ?? true;
       id.addEventListener('toggle', () => openState.set(key, id.open));
       const label = instLabel(g, inst);
@@ -6379,7 +6407,14 @@ const studioBridge = {
   status: (text, err) => setStatus(text, err),
   stop: () => stop(),
   play: () => play(),
-  resetAudio: () => { ctx = null; masterGain = null; analyser = null; eq = null; },
+  resetAudio: () => { ctx = null; masterGain = null; analyser = null; eq = null; masterChain = null; },
+  ensureAudio: async () => {
+    const ac = wa.getAudioContext();
+    if (ac.state !== 'running') await ac.resume();
+    await audioReady;
+    if (!eq) buildMasterChain();
+    return masterChain;
+  },
   setCode: async (src, label) => {
     if (!mirror) throw new Error('engine not ready');
     stop();
@@ -6400,6 +6435,8 @@ initAppMenu();
 initPatternLibrary();
 initWavExport(studioBridge);
 initSavedTracks(studioBridge);
+initWasmRack(studioBridge);
+initWasmSfx({ wa, core, bridge: studioBridge });
 initShare(studioBridge);
 bindPadKeys();
 bindVizToggle();
