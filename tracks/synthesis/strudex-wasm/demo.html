@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Strudex DSP - Clouds / Braids / Buchla 259 (WASM)</title>
+<style>
+  :root { color-scheme: light dark; --bg:#fff; --fg:#1a1a1a; --mut:#666; --card:#f4f4f5; --acc:#2563eb; --line:#d4d4d8; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#121214; --fg:#e8e8ea; --mut:#9a9aa2; --card:#1c1c20; --acc:#60a5fa; --line:#32323a; } }
+  body { margin:0; padding:16px; font:14px/1.4 system-ui,sans-serif; background:var(--bg); color:var(--fg); }
+  h1 { font-size:18px; margin:0 0 4px; } p.sub { color:var(--mut); margin:0 0 12px; }
+  .row { display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-bottom:12px; }
+  button, select { font:inherit; padding:6px 10px; border:1px solid var(--line); background:var(--card); color:var(--fg); border-radius:6px; cursor:pointer; }
+  button.on { background:var(--acc); color:#fff; border-color:var(--acc); }
+  .mods { display:grid; grid-template-columns:repeat(auto-fit,minmax(320px,1fr)); gap:12px; }
+  .mod { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:12px; }
+  .mod h2 { font-size:15px; margin:0 0 2px; } .mod .d { color:var(--mut); font-size:12px; margin-bottom:8px; }
+  fieldset { border:1px solid var(--line); border-radius:8px; margin:0 0 8px; padding:6px 8px 8px; }
+  legend { font-size:11px; color:var(--mut); padding:0 4px; text-transform:uppercase; letter-spacing:.05em; }
+  .p { display:grid; grid-template-columns:110px 1fr 64px; gap:6px; align-items:center; margin:2px 0; }
+  .p label { font-size:12px; } .p output { font-size:12px; color:var(--mut); text-align:right; font-variant-numeric:tabular-nums; }
+  input[type=range] { width:100%; accent-color:var(--acc); }
+  .meter { font-size:12px; color:var(--mut); margin-top:4px; }
+  #log { color:var(--mut); font-size:12px; margin-top:8px; white-space:pre-wrap; }
+</style>
+</head>
+<body>
+<h1>Strudex DSP - WASM modules</h1>
+<p class="sub">Braids (or Buchla 259) plays a short sequence; tick "route into Clouds" to granulate it. Keys A-K play notes on the active synth.</p>
+<div class="row">
+  <button id="start">Start audio</button>
+  <select id="src">
+    <option value="braids">source: Braids sequence</option>
+    <option value="buchla259">source: Buchla 259 sequence</option>
+    <option value="mic">source: microphone</option>
+  </select>
+  <label><input type="checkbox" id="viaClouds" checked> route into Clouds</label>
+  <label><input type="checkbox" id="seq" checked> sequence on</label>
+  <label>tempo <input type="range" id="bpm" min="50" max="180" value="96" style="width:110px"> <span id="bpmv">96</span></label>
+</div>
+<div class="mods" id="mods"></div>
+<div id="log"></div>
+<script type="module">
+import { createModule, SCHEMA } from './dist/strudex-dsp.js';
+const $ = (s) => document.querySelector(s);
+const log = (m) => { $('#log').textContent = m; };
+let ctx, modules = {}, mic = null, timer = null;
+const NOTES = [57, 60, 64, 67, 64, 60, 62, 65, 69, 65, 62, 59];
+
+function buildUI(name, m) {
+  const def = SCHEMA[name];
+  const box = document.createElement('div'); box.className = 'mod';
+  box.innerHTML = `<h2>${def.title}</h2><div class="d">${def.description}</div>`;
+  const groups = {};
+  for (const p of def.params) (groups[p.group || 'Main'] ||= []).push(p);
+  for (const [g, ps] of Object.entries(groups)) {
+    const fs = document.createElement('fieldset'); fs.innerHTML = `<legend>${g}</legend>`;
+    for (const p of ps) {
+      const row = document.createElement('div'); row.className = 'p';
+      const lab = document.createElement('label'); lab.textContent = p.label; lab.title = p.hint || p.name;
+      const out = document.createElement('output');
+      let inp;
+      if (p.type === 'switch') {
+        inp = document.createElement('select');
+        p.options.forEach((o, i) => { const op = document.createElement('option'); op.value = i; op.textContent = o; inp.appendChild(op); });
+        inp.value = p.default; out.textContent = '';
+        inp.onchange = () => m.set(p.name, +inp.value);
+      } else if (p.type === 'cv') { continue; }
+      else {
+        inp = document.createElement('input'); inp.type = 'range'; inp.min = 0; inp.max = 1000; inp.step = 1;
+        const toPos = (v) => p.scale === 'log' ? Math.log(v / p.min) / Math.log(p.max / p.min) * 1000 : (v - p.min) / (p.max - p.min) * 1000;
+        const toVal = (x) => { const r = x / 1000; let v = p.scale === 'log' ? p.min * Math.pow(p.max / p.min, r) : p.min + r * (p.max - p.min); if (p.step && p.step >= 1) v = Math.round(v); return v; };
+        const show = (v) => { out.textContent = (Math.abs(v) >= 100 ? v.toFixed(0) : Math.abs(v) >= 10 ? v.toFixed(1) : v.toFixed(3)) + (p.unit ? ' ' + p.unit : ''); };
+        inp.value = toPos(p.default); show(p.default);
+        inp.oninput = () => { const v = toVal(+inp.value); m.set(p.name, v); show(v); };
+      }
+      row.append(lab, inp, out); fs.appendChild(row);
+    }
+    box.appendChild(fs);
+  }
+  if (name === 'clouds') { const b = document.createElement('button'); b.textContent = 'trigger grain'; b.onclick = () => m.trigger(); box.appendChild(b); }
+  const meter = document.createElement('div'); meter.className = 'meter'; box.appendChild(meter);
+  m.onmeter = (x) => { meter.textContent = Object.entries(x).filter(([k, v]) => v).map(([k, v]) => k + ' ' + (+v).toFixed(2)).join('   '); };
+  $('#mods').appendChild(box);
+}
+
+async function start() {
+  ctx = new AudioContext({ latencyHint: 'interactive' });
+  await ctx.resume();
+  for (const n of ['braids', 'buchla259', 'clouds']) { modules[n] = await createModule(ctx, n); buildUI(n, modules[n]); }
+  modules.braids.set('level', 0.6);
+  route();
+  $('#start').textContent = 'running'; $('#start').classList.add('on'); $('#start').disabled = true;
+  log('audio running at ' + ctx.sampleRate + ' Hz');
+  schedule();
+}
+
+function route() {
+  if (!ctx) return;
+  const src = $('#src').value, viaClouds = $('#viaClouds').checked;
+  for (const n of ['braids', 'buchla259', 'clouds']) modules[n].node.disconnect();
+  if (mic) { try { mic.disconnect(); } catch (e) {} }
+  let source = null;
+  if (src === 'mic') {
+    navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } }).then((st) => {
+      mic = ctx.createMediaStreamSource(st); mic.connect(modules.clouds.node); modules.clouds.node.connect(ctx.destination);
+    }).catch((e) => log('microphone: ' + e.message));
+    return;
+  }
+  source = modules[src];
+  if (viaClouds) { source.node.connect(modules.clouds.node); modules.clouds.node.connect(ctx.destination); }
+  else source.node.connect(ctx.destination);
+}
+
+let step = 0, nextT = 0;
+function schedule() {
+  clearInterval(timer);
+  nextT = ctx.currentTime + 0.1;
+  timer = setInterval(() => {
+    if (!$('#seq').checked || $('#src').value === 'mic') { nextT = Math.max(nextT, ctx.currentTime + 0.05); return; }
+    const spb = 60 / +$('#bpm').value / 2;
+    const m = modules[$('#src').value];
+    while (nextT < ctx.currentTime + 0.2) {
+      const note = NOTES[step % NOTES.length] + (step % 24 >= 12 ? 5 : 0);
+      m.noteOn(note, 0.9, nextT); m.noteOff(nextT + spb * 0.7);
+      nextT += spb; step++;
+    }
+  }, 40);
+}
+
+const keys = 'asdfghjk'; const scale = [0, 2, 4, 5, 7, 9, 11, 12];
+addEventListener('keydown', (e) => { if (e.repeat || !ctx) return; const i = keys.indexOf(e.key); if (i < 0) return; const m = modules[$('#src').value === 'buchla259' ? 'buchla259' : 'braids']; m.noteOn(57 + scale[i], 1); });
+addEventListener('keyup', (e) => { if (!ctx) return; const i = keys.indexOf(e.key); if (i < 0) return; modules[$('#src').value === 'buchla259' ? 'buchla259' : 'braids'].noteOff(); });
+$('#start').onclick = () => start().catch((e) => log('error: ' + e.message));
+$('#src').onchange = route; $('#viaClouds').onchange = route;
+$('#bpm').oninput = () => { $('#bpmv').textContent = $('#bpm').value; };
+</script>
+</body>
+</html>

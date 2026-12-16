@@ -1,0 +1,100 @@
+# Strudex DSP - Clouds / Braids / Buchla 259 as WASM
+
+Real-DSP versions of the three Strudel-only modules, meant to live in the Strudex
+panel next to (not inside) Strudel. Each module is a small self-contained `.wasm`
+(18-32 KB, no imports) driven by one shared AudioWorklet file.
+
+Not ports of the Mutable Instruments firmware or circuit models of the Buchla:
+they are own implementations of the same ideas. What WASM buys over the Strudel
+versions:
+
+| | Strudel version | WASM version |
+|---|---|---|
+| Clouds | grains of a stock sample, events per grain | records real audio input; grains / WSOLA / looping delay / STFT |
+| Braids | per-note recipe over stock synths | oscillators computed per sample, Timbre/Color/pitch modulated at audio rate |
+| Buchla 259 | tremolo stands in for AM, fold via `distort` | true linear FM, ring-mod AM, 4x oversampled cascaded folder, vactrol LPG |
+
+## Files
+
+    dist/clouds.wasm  braids.wasm  buchla259.wasm     the DSP
+    dist/strudex-dsp-worklet.js                       AudioWorklet (registers strudex-clouds / -braids / -buchla259)
+    dist/strudex-dsp.js                               main-thread loader: createModule(ctx, name)
+    dist/manifest.json                                parameter schema (build the panel sliders from this)
+    demo.html                                         Braids / Buchla 259 -> Clouds playground
+    src/*.c, js/*                                     sources;  build.sh builds wasm, js/build-js.mjs builds the js
+    test/                                             python + node test suites
+
+Serve the folder over http (ES modules + fetch do not work from file://):
+
+    python3 -m http.server 8000      # then open http://localhost:8000/demo.html
+
+## Using a module
+
+    import { createModule } from './dist/strudex-dsp.js';
+    const ctx = new AudioContext();
+    const braids = await createModule(ctx, 'braids');     // 'clouds' | 'braids' | 'buchla259'
+    const clouds = await createModule(ctx, 'clouds');
+    braids.connect(clouds.node);  clouds.connect(ctx.destination);
+
+    braids.set('model', 8);                    // every parameter is a real AudioParam
+    braids.set('timbre', 0.7, ctx.currentTime + 1);          // optional time -> setValueAtTime
+    lfo.connect(braids.param('cv_timbre'));    // audio-rate modulation: any node into a CV param
+    braids.noteOn(60, 1, ctx.currentTime + 0.1);   // (note, velocity, when)  - sample accurate
+    braids.noteOff(ctx.currentTime + 0.6);
+    clouds.trigger();                          // force a grain
+    clouds.load({ mode: 3, freeze: 1 });       // apply a preset object
+
+`clouds.node` takes any stereo/mono audio input. To put Clouds on the Strudel
+output, connect whatever node carries Strudel's audio to `clouds.node` instead of
+the destination (this needs a tap on Strudel's master bus in the panel).
+
+`SCHEMA` / `dist/manifest.json` describe each module: `params[]` with `name, label,
+group, min, max, default, step, unit, scale ('log' for time/frequency knobs),
+type ('knob' | 'switch' | 'cv'), options (switches), hint`. The panel can generate
+sliders, switches and groups from it; nothing is hard coded in the worklet.
+
+## Parameters
+
+### Clouds (effect)
+mode (granular / pitch-stretch / looping delay / spectral), quality (16/8 bit,
+stereo/mono, 1-8 s buffer), freeze, in_gain, position, size, pitch (+-24 st),
+density, texture, stretch, pitch_quant, dry/wet, spread, feedback, reverb, out_gain.
+Density: 0.5 = no grains, below = random firing, above = regular.
+Per mode: granular (position = how far back, size = grain length, texture = window
+shape then scatter), pitch/stretch (WSOLA: size = window, density = overlap,
+texture = alignment search, stretch = analysis speed, freeze + stretch scans the frozen
+buffer), looping delay (size = delay time, position = L/R offset, density = tape
+wobble, texture = damping in the loop, pitch = pitch-shifted repeats), spectral
+(pitch = phase-vocoder shift, size = temporal smear, position = spectral gate, density =
+phase randomisation, texture = bin dropout, freeze = spectral freeze).
+
+### Braids (mono synth)
+model (21): csaw, morph, saw+square, sine/tri fold, buzz, sync, triple saw, saw swarm,
+fm, feedback fm, vowel, wavetable, additive, pluck (Karplus-Strong), noise, kick, hat,
+snare, dust, bells, toy. timbre, color, coarse, fine, fm depth (for cv_pitch),
+vibrato + rate, glide, level, VCA (drone / envelope), ADSR, env>timbre, env>color,
+env>pitch, bits, rate reduce, drive. CV: cv_timbre, cv_color, cv_pitch.
+
+### Buchla 259 (mono synth)
+coarse, fine, glide, drift, mod range (free Hz / ratio), mod ratio, mod freq, mod wave
+(sine/triangle/square/saw), fm index, am (0..1, 1 = ring mod), mod out, external mod (audio
+input replaces the mod oscillator), timbre, order (1-4 cascaded folds), symmetry, fold
+shape (sine <-> triangle), LPG mode (off / vca / low pass / both), lpg decay, attack,
+bright, level, pitch cv depth. CV: cv_timbre, cv_fm, cv_pitch.
+
+## What was verified (and what was not)
+
+Run: `cd test && python3 test_clouds.py && python3 test_braids.py && python3 test_buchla.py && node test_worklet.mjs`
+(needs `pip install wasmtime numpy`). The suites render audio through the real `.wasm`
+and measure it: pitch accuracy by spectrum / autocorrelation (grains, WSOLA, spectral
+shift, all 14 pitched Braids models), FM sidebands against Bessel functions, ring-mod
+sum/difference tones, fold harmonics (odd only / even with symmetry), alias energy,
+echo timing, freeze behaviour, envelope timing, glide, bounded output at extreme
+settings, and the worklet glue (sample-accurate note events, a-rate CV, mono/stereo input) in
+Node with a mocked AudioWorkletGlobalScope.
+
+Not done: nothing was run in a real browser or listened to. CPU figures are from
+wasmtime (Clouds worst case ~28x realtime, Braids >=37x, Buchla ~25x, one instance each).
+Known limits: Braids oscillators are PolyBLEP, about -28 dB alias energy at C7 (naive
+saw is -13 dB); the FM / fold models are not oversampled in Braids; Clouds spectral mode adds
+about 21 ms of latency; AudioParams are control rate except the CV inputs.
