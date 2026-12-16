@@ -42,7 +42,7 @@ const instruments = {
     name: 'CS-80 Engine',
     voice: {
       name: 'CS-80',
-      vol: slider(0.5, 0, 1, 0.01),
+      vol: slider(0.09, 0, 1, 0.01),
       root: slider(0, -24, 24, 1),
       detune: slider(8, 0, 30, 0.1),
       pw: slider(0.42, 0.15, 0.85, 0.01),
@@ -87,6 +87,7 @@ const cs80Voice = (p) =>
       v.pwmRate, v.pwmDepth, v.vibRate, v.vibDepth,
       v.scoop, v.scoopAtt, v.chorus,
     )
+    .release(v.aRel)
     .room(v.room).delay(v.delay).gain(v.vol)
 
 const CHORDS = m('<[d3,f3,a3] [bb2,d3,f3] [g2,bb2,d3] [a2,c3,e3]>')
