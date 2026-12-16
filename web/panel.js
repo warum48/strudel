@@ -51,7 +51,7 @@ import { initWavExport } from '/web/wav-export.js';
 import { initSavedTracks } from '/web/saved-tracks.js';
 import { initShare, readSharedCode } from '/web/share.js';
 import { initWasmRack, bindWasmAudio } from '/web/wasm-rack.js';
-import { initWasmSfx, bindWasmSfxAudio, sfxOrbitFor, refreshSfxUi, syncTrackSfx, applySfxAutomationAt } from '/web/wasm-sfx.js';
+import { initWasmSfx, bindWasmSfxAudio, sfxOrbitFor, refreshSfxUi, syncTrackSfx, applySfxAutomationAt, syncSfxTempo } from '/web/wasm-sfx.js';
 import { introTrackOrder } from '/web/intro.js';
 import { parseArrangeTrack } from '/web/arrange-parse.js';
 import { scanPatternSources, scanInlinePatterns } from '/web/pattern-sources.js';
@@ -3939,6 +3939,7 @@ function timelineTick() {
   try {
     const autoPos = st === 1 ? now : inHold() ? holdBarValue() : null;
     applySfxAutomationAt(autoPos);
+    syncSfxTempo();
   } catch {}
   // Hidden tab: keep the transport state above (stop/advance at the end still
   // work) but skip playhead/AUTOMATION DOM work; the next visible tick repaints.

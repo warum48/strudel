@@ -1,5 +1,10 @@
 # Strudex DSP - Clouds / Braids / Buchla 259 as WASM
 
+> **AI agents adding a new `.wasm` effect or voice:** start with
+> [`docs/WASM-PLUGINS.en.md`](../../../docs/WASM-PLUGINS.en.md) — the playbook
+> covers the ABI, manifest, build, SFX/voice wiring, tempo sync, tests and
+> commit/push/deploy.
+
 Real-DSP versions of the three Strudel-only modules, meant to live in the Strudex
 panel next to (not inside) Strudel. Each module is a small self-contained `.wasm`
 (18-32 KB, no imports) driven by one shared AudioWorklet file.
@@ -28,10 +33,22 @@ pitch, density, texture, dry/wet, stereo spread, feedback, reverb, in/out gain.
 It is the "Parasites Monsoon" choice in the SFX menu; `clouds.wasm` above stays
 as the small in-house effect.
 
+## Glitch Master (AssemblyScript bus breaker)
+
+`dist/glitch.wasm` is copied from `tracks/synthesis/glitch-master/glitch.wasm`
+built from `tracks/synthesis/glitch-master/src-assembly/index.ts`. It records
+the live stereo input and layers beat repeat, reverse, tape stop / pitch, grain
+cloud, stutter gate, crush and chaos at once, with optional synthetic broken
+kick / snare mixed in. Controls: amount, bpm (1/32 clock), repeat, reverse,
+grain, stutter, tape, crush, chaos, dry/wet, kick/tone/decay/drive,
+snare/tone/decay, drum glitch/level, out gain. It is "Glitch Master" in the SFX
+menu; the worklet's legacy branch handles its static buffers, `setParam` and
+`process(n, sampleRate)` ABI.
+
 ## Files
 
-    dist/clouds.wasm  monsoon.wasm  braids.wasm  buchla259.wasm     the DSP
-    dist/strudex-dsp-worklet.js                       AudioWorklet (registers strudex-clouds / -braids / -buchla259)
+    dist/clouds.wasm  monsoon.wasm  glitch.wasm  braids.wasm  buchla259.wasm  the DSP
+    dist/strudex-dsp-worklet.js                       AudioWorklet (registers strudex-clouds / -monsoon / -glitch / -braids / -buchla259)
     dist/strudex-dsp.js                               main-thread loader: createModule(ctx, name)
     dist/manifest.json                                parameter schema (build the panel sliders from this)
     demo.html                                         Braids / Buchla 259 -> Clouds playground
@@ -46,7 +63,7 @@ Serve the folder over http (ES modules + fetch do not work from file://):
 
     import { createModule } from './dist/strudex-dsp.js';
     const ctx = new AudioContext();
-    const braids = await createModule(ctx, 'braids');     // 'clouds' | 'braids' | 'buchla259'
+    const braids = await createModule(ctx, 'braids');     // 'clouds' | 'monsoon' | 'glitch' | 'braids' | 'buchla259'
     const clouds = await createModule(ctx, 'clouds');
     braids.connect(clouds.node);  clouds.connect(ctx.destination);
 

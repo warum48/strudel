@@ -142,7 +142,7 @@ try {
   await send('Input.dispatchMouseEvent', { type: 'mousePressed', x: 700, y: 400, button: 'left', clickCount: 1 });
   await send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: 700, y: 400, button: 'left', clickCount: 1 });
   await sleep(300);
-  await send('Runtime.evaluate', { expression: `window.strudelMirror.evaluate()`, awaitPromise: false, userGesture: true });
+  await send('Runtime.evaluate', { expression: `window.strudelMirror.evaluate(false)`, awaitPromise: false, userGesture: true });
   await sleep(2500);
 
   const st = JSON.parse(await evaluate(`(() => {
@@ -155,6 +155,9 @@ try {
   if (st.err) throw new Error('eval: ' + st.err);
   if (!st.hasPattern) throw new Error('паттерн не собрался');
 
+  // evaluate(false): build the pattern without starting live playback. A live
+  // scheduler still firing into the OfflineAudioContext raced the render and
+  // dropped the first note (and threw cross-context connect errors).
   const name = 'render-' + begin;
   await evaluate(`(async () => {
     const { renderPatternAudio } = await import('/web/wav-render.js');

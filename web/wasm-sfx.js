@@ -1,16 +1,16 @@
 // Per-instrument and master SFX with WASM effects from tracks/synthesis/strudex-wasm.
-// Clouds records its input and processes it live (grains / WSOLA / loop / spectral).
+// Clouds / Parasites Monsoon / Glitch Master record and process their input live.
 //
 // Routing:
-//   master  : panel masterChain maps sources into preEq; SFX inserts Clouds
+//   master  : panel masterChain maps sources into preEq; SFX inserts the effect
 //             between preEq and eqIn (EAX chain), so every source is affected.
 //   instrument: haps of that instrument get their `.orbit` rewritten (in
 //             panel.js -> meteredOutput) to a private orbit; the orbit's output
-//             node is tapped into this Clouds instance before the master bus.
+//             node is tapped into this effect instance before the master bus.
 import { $ } from '/web/dom.js';
 
 const LOADER_URL = '/tracks/synthesis/strudex-wasm/dist/strudex-dsp.js';
-const EFFECTS = ['clouds', 'monsoon'];
+const EFFECTS = ['clouds', 'monsoon', 'glitch'];
 
 let waRef = null;
 let coreRef = null;
@@ -115,8 +115,14 @@ function setParam(key, pname, value) {
   const ass = assignments.get(key);
   if (!ass) return;
   ass.values[pname] = value;
+  const def = schema?.[ass.effect];
   const inst = instances.get(key);
-  if (inst?.api) safe(() => inst.api.set(pname, value));
+  const tempo = def?.tempo;
+  if (inst?.api && !(tempo && pname === tempo.bpm)) safe(() => inst.api.set(pname, value));
+  if (tempo && (pname === tempo.switch || pname === tempo.bpm)) {
+    syncSfxTempo();
+    if (pname === tempo.switch) safe(() => setTimeout(() => rerenderControls(key), 0));
+  }
 }
 
 function applyValues(ass, api) {
@@ -126,11 +132,62 @@ function applyValues(ass, api) {
     if (p.type === 'cv') continue;
     safe(() => api.set(p.name, paramClamp(p, ass.values[p.name] ?? p.default)));
   }
+  const t = tempoTarget(ass, def);
+  if (t) {
+    ass._tempoApplied = t.value;
+    ass._tempoSource = t.source;
+    safe(() => api.set(t.param.name, t.value));
+  }
 }
 
 function modCps() {
   const c = globalThis.strudelMirror?.repl?.scheduler?.cps;
   return Number.isFinite(c) && c > 0 ? c : 0.5;
+}
+
+function trackCps() {
+  const c = globalThis.strudelMirror?.repl?.scheduler?.cps;
+  return Number.isFinite(c) && c > 0 ? c : null;
+}
+
+// Effects can declare `tempo: { switch, bpm, beatsPerCycle }`: the bpm knob is
+// the live / manual value; in track mode the BPM follows the evaluated track's
+// cps, falling back to that live knob when no track tempo is available.
+function tempoTarget(ass, def) {
+  const spec = def?.tempo;
+  if (!spec) return null;
+  const bpmP = def.params.find((p) => p.name === spec.bpm && p.type !== 'cv');
+  const modeP = def.params.find((p) => p.name === spec.switch && p.type !== 'cv');
+  if (!bpmP || !modeP) return null;
+  const live = paramClamp(bpmP, ass.values[spec.bpm] ?? bpmP.default);
+  const mode = Math.round(paramClamp(modeP, ass.values[spec.switch] ?? modeP.default));
+  if (mode === 1) return { param: bpmP, value: live, source: 'live' };
+  const cps = trackCps();
+  if (cps) {
+    const bpm = Math.round(cps * 60 * (spec.beatsPerCycle || 4) * 100) / 100;
+    return { param: bpmP, value: paramClamp(bpmP, bpm), source: 'track' };
+  }
+  return { param: bpmP, value: live, source: 'live' };
+}
+
+export function syncSfxTempo() {
+  if (!schema) return;
+  const automation = getAutomationFn ? getAutomationFn() : null;
+  for (const ass of assignments.values()) {
+    const def = schema[ass.effect];
+    const spec = def?.tempo;
+    if (!spec) continue;
+    const inst = instances.get(ass.key);
+    if (!inst?.api) continue;
+    if (Array.isArray(automation) && automation.some((a) => a && a.path === `sfx.${ass.key}.${spec.bpm}` && !a.off)) continue;
+    const t = tempoTarget(ass, def);
+    if (!t) continue;
+    if (ass._tempoApplied === t.value && ass._tempoSource === t.source) continue;
+    ass._tempoApplied = t.value;
+    ass._tempoSource = t.source;
+    safe(() => inst.api.set(t.param.name, t.value));
+    safe(() => rerenderControls(ass.key));
+  }
 }
 
 function clearMods(ass) {
@@ -603,7 +660,8 @@ function buildControls(key, host) {
       const lab = document.createElement('label');
       lab.textContent = p.label || p.name;
       lab.title = p.hint ? `${p.name} — ${p.hint}` : p.name;
-      const cur = paramClamp(p, ass.values[p.name] ?? p.default);
+      const tempoBpm = isKnob && def.tempo && def.tempo.bpm === p.name ? tempoTarget(ass, def) : null;
+      const cur = paramClamp(p, tempoBpm && tempoBpm.source === 'track' ? tempoBpm.value : (ass.values[p.name] ?? p.default));
       const out = document.createElement('output');
       let input;
       if (p.type === 'switch') {
@@ -628,6 +686,10 @@ function buildControls(key, host) {
           out.textContent = fmt(p, v);
           setParam(key, p.name, v);
         });
+        if (tempoBpm && tempoBpm.source === 'track') {
+          input.disabled = true;
+          input.title = 'follows the track tempo';
+        }
       }
       if (isKnob) {
         const mod = ass.mods?.[p.name];

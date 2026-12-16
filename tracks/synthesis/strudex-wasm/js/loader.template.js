@@ -48,9 +48,19 @@ export async function createModule(ctx, name, opts = {}) {
     processorOptions: { module },
   });
   const meter = { grains: 0, env: 0, lpg: 0 };
+  let readyResolve;
+  const ready = new Promise((res) => { readyResolve = res; });
+  let ackId = 0;
+  const acks = new Map();
   node.port.onmessage = (e) => {
-    if (e.data && e.data.type === 'meter') { Object.assign(meter, e.data); if (api.onmeter) api.onmeter(meter); }
+    const d = e.data;
+    if (d && d.type === 'ready') { readyResolve(); return; }
+    if (d && d.type === 'ack') { acks.get(d.id)?.(); acks.delete(d.id); return; }
+    if (d && d.type === 'meter') { Object.assign(meter, d); if (api.onmeter) api.onmeter(meter); }
   };
+  // Wait for the processor to exist / its message port to be live: an
+  // OfflineAudioContext renders before late port messages otherwise.
+  // (The meter handler references `api`, so define it before awaiting.)
   const api = {
     name, schema: def, node, meter, onmeter: null,
     param: (p) => node.parameters.get(p),
@@ -66,10 +76,18 @@ export async function createModule(ctx, name, opts = {}) {
     noteOn(note, vel = 1, time) { node.port.postMessage({ type: 'noteOn', note, vel, time }); },
     noteOff(time) { node.port.postMessage({ type: 'noteOff', time }); },
     trigger(time) { node.port.postMessage({ type: 'trigger', time }); },
+    flush() {
+      const id = ++ackId;
+      return new Promise((res) => {
+        acks.set(id, res);
+        node.port.postMessage({ type: 'ping', id });
+      });
+    },
     reset() { node.port.postMessage({ type: 'reset' }); },
     connect(dest, ...a) { return node.connect(dest, ...a); },
     disconnect(...a) { return node.disconnect(...a); },
     dispose() { node.port.postMessage({ type: 'dispose' }); node.disconnect(); },
   };
+  await ready;
   return api;
 }

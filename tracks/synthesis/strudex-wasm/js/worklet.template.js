@@ -1,5 +1,5 @@
 // Strudex DSP - AudioWorklet glue (generated file: edit js/worklet.template.js).
-// One processor per module: strudex-clouds, strudex-braids, strudex-buchla259.
+// One processor per module: strudex-clouds, -monsoon, -glitch, -braids, -buchla259.
 // The compiled WebAssembly.Module arrives in processorOptions (the worklet scope has no fetch).
 const MANIFEST = /*__MANIFEST__*/ {};
 const WASM_BLOCK = 512;
@@ -9,10 +9,16 @@ class StrudexProcessor extends AudioWorkletProcessor {
     super();
     const po = (options && options.processorOptions) || {};
     this.def = MANIFEST[name];
-    this.instance = new WebAssembly.Instance(po.module, {});
+    this.instance = new WebAssembly.Instance(po.module, { env: { abort() {} } });
     this.ex = this.instance.exports;
     if (this.ex._initialize) this.ex._initialize();
     this.ex.init(sampleRate);
+    // AssemblyScript modules (glitch) use static inL/outL arrays, setParam and
+    // process(n, sampleRate); C modules use in_ptr/out_ptr, set_param, process(n).
+    this.legacy = !this.ex.in_ptr && typeof this.ex.inLPtr === 'function';
+    this.setWasmParam = this.ex.set_param
+      ? (id, v) => this.ex.set_param(id, v)
+      : (id, v) => this.ex.setParam(id, v);
     this.params = this.def.params;
     this.last = new Float32Array(this.params.length).fill(NaN);
     this.events = [];
@@ -20,6 +26,10 @@ class StrudexProcessor extends AudioWorkletProcessor {
     this.viewBuf = null;
     this.blocks = 0;
     this.port.onmessage = (e) => this.onMessage(e.data);
+    // Lets the loader wait until this processor and its WASM instance exist
+    // before posting note events; otherwise an offline render can start early
+    // and drop messages still in the port queue.
+    this.port.postMessage({ type: 'ready' });
   }
 
   views() {
@@ -27,17 +37,24 @@ class StrudexProcessor extends AudioWorkletProcessor {
     if (buf !== this.viewBuf) {
       const f = (p) => new Float32Array(buf, p, WASM_BLOCK);
       this.viewBuf = buf;
-      this.v = {
-        in: [f(this.ex.in_ptr(0)), f(this.ex.in_ptr(1))],
-        out: [f(this.ex.out_ptr(0)), f(this.ex.out_ptr(1))],
-        mod: [0, 1, 2, 3].map((k) => f(this.ex.mod_ptr(k))),
-      };
+      this.v = this.legacy
+        ? {
+            in: [f(this.ex.inLPtr()), f(this.ex.inRPtr())],
+            out: [f(this.ex.outLPtr()), f(this.ex.outRPtr())],
+            mod: [],
+          }
+        : {
+            in: [f(this.ex.in_ptr(0)), f(this.ex.in_ptr(1))],
+            out: [f(this.ex.out_ptr(0)), f(this.ex.out_ptr(1))],
+            mod: [0, 1, 2, 3].map((k) => f(this.ex.mod_ptr(k))),
+          };
     }
     return this.v;
   }
 
   onMessage(msg) {
     if (!msg) return;
+    if (msg.type === 'ping') { this.port.postMessage({ type: 'ack', id: msg.id }); return; }
     if (msg.type === 'noteOn' || msg.type === 'noteOff' || msg.type === 'trigger') {
       const frame = msg.time == null ? 0 : Math.round(msg.time * sampleRate);
       this.events.push({ frame, type: msg.type, note: msg.note, vel: msg.vel == null ? 1 : msg.vel });
@@ -69,7 +86,7 @@ class StrudexProcessor extends AudioWorkletProcessor {
       if (p.rate !== 'k') continue;
       const arr = parameters[p.name];
       const val = arr[0];
-      if (val !== this.last[i]) { ex.set_param(p.id, val); this.last[i] = val; }
+      if (val !== this.last[i]) { this.setWasmParam(p.id, val); this.last[i] = val; }
     }
 
     const inp = inputs[0] || [];
@@ -96,7 +113,7 @@ class StrudexProcessor extends AudioWorkletProcessor {
         if (arr.length > 1) for (let j = 0; j < len; j++) dst[j] = arr[start + j];
         else dst.fill(arr[0], 0, len);
       }
-      ex.process(len);
+      if (this.legacy) ex.process(len, sampleRate); else ex.process(len);
       out[0].set(v.out[0].subarray(0, len), start);
       if (out[1]) out[1].set(v.out[1].subarray(0, len), start);
       start = end;

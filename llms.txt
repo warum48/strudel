@@ -15,6 +15,9 @@ automation). It is designed to be driven by an AI agent as well as a human.
 2. Read only what this task needs — docs are on demand, not a checklist:
    - When writing code: `/docs/prompt-track.en.md` (track standard) and
      `/docs/pitfalls.en.md` (mandatory).
+   - **WASM plugin (effect / SFX or synth voice): `/docs/WASM-PLUGINS.en.md`** —
+     ABI, manifest, build, `EFFECTS` / `VOICES` wiring, tempo sync, tests,
+     commit/push/deploy.
    - Only if the user named a style: that style's playbook under `/docs/<style>/`.
      Do not read other styles. Big beat is the deepest worked example
      (`/docs/bigbeat/README.en.md` → `06-practice` → `07-variants`).

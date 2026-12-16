@@ -1,0 +1,19 @@
+<!doctype html><meta charset="utf-8"><title>Glitch Master demo</title>
+<body style="background:#000;color:#ccc;font:14px system-ui;padding:16px">
+<button id="go">▶ start test loop (serve over http, not file://)</button>
+<div id="p" style="margin-top:12px"></div>
+<script type="module">
+import { GlitchMaster } from './glitch-master.js';
+document.getElementById('go').onclick = async () => {
+  const ctx = new AudioContext();
+  const g = await GlitchMaster.create(ctx, { base: './' });
+  const master = ctx.createGain(); master.gain.value = .6;
+  g.insertAfter(master); g.mountPanel(document.getElementById('p'));
+  const bpm = 120, step = 60 / bpm / 4; let n = 0, t0 = ctx.currentTime + .1;
+  const hit = (t, f, d, type = 'sine', gain = .5) => { const o = ctx.createOscillator(), a = ctx.createGain(); o.type = type; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f / 3, t + d); a.gain.setValueAtTime(gain, t); a.gain.exponentialRampToValueAtTime(.001, t + d); o.connect(a).connect(master); o.start(t); o.stop(t + d); };
+  const noise = ctx.createBuffer(1, ctx.sampleRate * .2, ctx.sampleRate); noise.getChannelData(0).forEach((_, i, a) => a[i] = Math.random() * 2 - 1);
+  const hat = t => { const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), a = ctx.createGain(); s.buffer = noise; f.type = 'highpass'; f.frequency.value = 7000; a.gain.setValueAtTime(.12, t); a.gain.exponentialRampToValueAtTime(.001, t + .05); s.connect(f).connect(a).connect(master); s.start(t); s.stop(t + .06); };
+  const bass = [55, 55, 82.4, 55, 73.4, 55, 98, 55];
+  setInterval(() => { while (t0 < ctx.currentTime + .3) { const s = n % 16; if (s % 4 == 0) hit(t0, 140, .25, 'sine', .7); if (s == 4 || s == 12) hit(t0, 220, .12, 'triangle', .35); hat(t0); if (s % 2 == 0) hit(t0, bass[(n >> 1) % 8], .18, 'sawtooth', .18); t0 += step; n++; } }, 50);
+};
+</script>

@@ -1,5 +1,5 @@
 // Strudex DSP - AudioWorklet glue (generated file: edit js/worklet.template.js).
-// One processor per module: strudex-clouds, strudex-braids, strudex-buchla259.
+// One processor per module: strudex-clouds, -monsoon, -glitch, -braids, -buchla259.
 // The compiled WebAssembly.Module arrives in processorOptions (the worklet scope has no fetch).
 const MANIFEST = {
  "clouds": {
@@ -430,6 +430,277 @@ const MANIFEST = {
     "rate": "k",
     "step": 0.01,
     "group": "Main"
+   }
+  ]
+ },
+ "glitch": {
+  "title": "Glitch Master",
+  "kind": "effect",
+  "description": "IDM bus breaker: records the live stereo input and layers beat-repeat, reverse, tape stop / pitch, grain cloud, stutter gate, crush and chaos all at once, plus optional synthetic broken kick / snare.",
+  "actions": [],
+  "tempo": {
+   "switch": "tempo",
+   "bpm": "bpm",
+   "beatsPerCycle": 4
+  },
+  "params": [
+   {
+    "id": 0,
+    "name": "amount",
+    "label": "Amount",
+    "min": 0,
+    "max": 1,
+    "default": 0.6,
+    "type": "knob",
+    "rate": "k",
+    "step": 0.01,
+    "group": "Glitch"
+   },
+   {
+    "id": 20,
+    "name": "tempo",
+    "label": "Tempo",
+    "min": 0,
+    "max": 1,
+    "default": 0,
+    "type": "switch",
+    "options": [
+     "track",
+     "live"
+    ],
+    "rate": "k",
+    "group": "Glitch",
+    "hint": "track = follow the track tempo; live = use the BPM knob (also the fallback)"
+   },
+   {
+    "id": 1,
+    "name": "bpm",
+    "label": "BPM",
+    "min": 40,
+    "max": 300,
+    "default": 120,
+    "type": "knob",
+    "rate": "k",
+    "step": 1,
+    "unit": "BPM",
+    "group": "Glitch",
+    "hint": "live / fallback BPM; 1/32 grid (follows the track tempo in track mode)"
+   },
+   {
+    "id": 2,
+    "name": "repeat",
+    "label": "Beat repeat",
+    "min": 0,
+    "max": 1,
+    "default": 0.5,
+    "type": "knob",
+    "rate": "k",
+    "step": 0.01,
+    "group": "Glitch"
+   },
+   {
+    "id": 3,
+    "name": "reverse",
+    "label": "Reverse",
+    "min": 0,
+    "max": 1,
+    "default": 0.4,
+    "type": "knob",
+    "rate": "k",
+    "step": 0.01,
+    "group": "Glitch"
+   },
+   {
+    "id": 4,
+    "name": "grain",
+    "label": "Grain cloud",
+    "min": 0,
+    "max": 1,
+    "default": 0.45,
+    "type": "knob",
+    "rate": "k",
+    "step": 0.01,
+    "group": "Glitch"
+   },
+   {
+    "id": 5,
+    "name": "stutter",
+    "label": "Stutter gate",
+    "min": 0,
+    "max": 1,
+    "default": 0.35,
+    "type": "knob",
+    "rate": "k",
+    "step": 0.01,
+    "group": "Glitch"
+   },
+   {
+    "id": 6,
+    "name": "tape",
+    "label": "Tape stop / pitch",
+    "min": 0,
+    "max": 1,
+    "default": 0.3,
+    "type": "knob",
+    "rate": "k",
+    "step": 0.01,
+    "group": "Glitch"
+   },
+   {
+    "id": 7,
+    "name": "crush",
+    "label": "Crush",
+    "min": 0,
+    "max": 1,
+    "default": 0.3,
+    "type": "knob",
+    "rate": "k",
+    "step": 0.01,
+    "group": "Glitch"
+   },
+   {
+    "id": 8,
+    "name": "chaos",
+    "label": "Chaos",
+    "min": 0,
+    "max": 1,
+    "default": 0.5,
+    "type": "knob",
+    "rate": "k",
+    "step": 0.01,
+    "group": "Glitch"
+   },
+   {
+    "id": 9,
+    "name": "mix",
+    "label": "Dry / wet",
+    "min": 0,
+    "max": 1,
+    "default": 1,
+    "type": "knob",
+    "rate": "k",
+    "step": 0.01,
+    "group": "Glitch"
+   },
+   {
+    "id": 10,
+    "name": "kick",
+    "label": "Kick density",
+    "min": 0,
+    "max": 1,
+    "default": 0,
+    "type": "knob",
+    "rate": "k",
+    "step": 0.01,
+    "group": "Kick"
+   },
+   {
+    "id": 11,
+    "name": "kick_tone",
+    "label": "Kick pitch",
+    "min": 0,
+    "max": 1,
+    "default": 0.3,
+    "type": "knob",
+    "rate": "k",
+    "step": 0.01,
+    "group": "Kick"
+   },
+   {
+    "id": 12,
+    "name": "kick_decay",
+    "label": "Kick decay",
+    "min": 0,
+    "max": 1,
+    "default": 0.5,
+    "type": "knob",
+    "rate": "k",
+    "step": 0.01,
+    "group": "Kick"
+   },
+   {
+    "id": 13,
+    "name": "kick_drive",
+    "label": "Kick drive",
+    "min": 0,
+    "max": 1,
+    "default": 0.35,
+    "type": "knob",
+    "rate": "k",
+    "step": 0.01,
+    "group": "Kick"
+   },
+   {
+    "id": 14,
+    "name": "snare",
+    "label": "Snare density",
+    "min": 0,
+    "max": 1,
+    "default": 0,
+    "type": "knob",
+    "rate": "k",
+    "step": 0.01,
+    "group": "Snare"
+   },
+   {
+    "id": 15,
+    "name": "snare_tone",
+    "label": "Snare tone",
+    "min": 0,
+    "max": 1,
+    "default": 0.4,
+    "type": "knob",
+    "rate": "k",
+    "step": 0.01,
+    "group": "Snare"
+   },
+   {
+    "id": 16,
+    "name": "snare_decay",
+    "label": "Snare decay",
+    "min": 0,
+    "max": 1,
+    "default": 0.45,
+    "type": "knob",
+    "rate": "k",
+    "step": 0.01,
+    "group": "Snare"
+   },
+   {
+    "id": 17,
+    "name": "drum_glitch",
+    "label": "Glitch the drums too",
+    "min": 0,
+    "max": 1,
+    "default": 0.5,
+    "type": "knob",
+    "rate": "k",
+    "step": 0.01,
+    "group": "Drums"
+   },
+   {
+    "id": 18,
+    "name": "drum_level",
+    "label": "Drum level",
+    "min": 0,
+    "max": 1,
+    "default": 0.7,
+    "type": "knob",
+    "rate": "k",
+    "step": 0.01,
+    "group": "Drums"
+   },
+   {
+    "id": 19,
+    "name": "out_gain",
+    "label": "Out gain",
+    "min": 0,
+    "max": 1.5,
+    "default": 1,
+    "type": "knob",
+    "rate": "k",
+    "step": 0.01,
+    "group": "Master"
    }
   ]
  },
@@ -1117,10 +1388,16 @@ class StrudexProcessor extends AudioWorkletProcessor {
     super();
     const po = (options && options.processorOptions) || {};
     this.def = MANIFEST[name];
-    this.instance = new WebAssembly.Instance(po.module, {});
+    this.instance = new WebAssembly.Instance(po.module, { env: { abort() {} } });
     this.ex = this.instance.exports;
     if (this.ex._initialize) this.ex._initialize();
     this.ex.init(sampleRate);
+    // AssemblyScript modules (glitch) use static inL/outL arrays, setParam and
+    // process(n, sampleRate); C modules use in_ptr/out_ptr, set_param, process(n).
+    this.legacy = !this.ex.in_ptr && typeof this.ex.inLPtr === 'function';
+    this.setWasmParam = this.ex.set_param
+      ? (id, v) => this.ex.set_param(id, v)
+      : (id, v) => this.ex.setParam(id, v);
     this.params = this.def.params;
     this.last = new Float32Array(this.params.length).fill(NaN);
     this.events = [];
@@ -1128,6 +1405,10 @@ class StrudexProcessor extends AudioWorkletProcessor {
     this.viewBuf = null;
     this.blocks = 0;
     this.port.onmessage = (e) => this.onMessage(e.data);
+    // Lets the loader wait until this processor and its WASM instance exist
+    // before posting note events; otherwise an offline render can start early
+    // and drop messages still in the port queue.
+    this.port.postMessage({ type: 'ready' });
   }
 
   views() {
@@ -1135,17 +1416,24 @@ class StrudexProcessor extends AudioWorkletProcessor {
     if (buf !== this.viewBuf) {
       const f = (p) => new Float32Array(buf, p, WASM_BLOCK);
       this.viewBuf = buf;
-      this.v = {
-        in: [f(this.ex.in_ptr(0)), f(this.ex.in_ptr(1))],
-        out: [f(this.ex.out_ptr(0)), f(this.ex.out_ptr(1))],
-        mod: [0, 1, 2, 3].map((k) => f(this.ex.mod_ptr(k))),
-      };
+      this.v = this.legacy
+        ? {
+            in: [f(this.ex.inLPtr()), f(this.ex.inRPtr())],
+            out: [f(this.ex.outLPtr()), f(this.ex.outRPtr())],
+            mod: [],
+          }
+        : {
+            in: [f(this.ex.in_ptr(0)), f(this.ex.in_ptr(1))],
+            out: [f(this.ex.out_ptr(0)), f(this.ex.out_ptr(1))],
+            mod: [0, 1, 2, 3].map((k) => f(this.ex.mod_ptr(k))),
+          };
     }
     return this.v;
   }
 
   onMessage(msg) {
     if (!msg) return;
+    if (msg.type === 'ping') { this.port.postMessage({ type: 'ack', id: msg.id }); return; }
     if (msg.type === 'noteOn' || msg.type === 'noteOff' || msg.type === 'trigger') {
       const frame = msg.time == null ? 0 : Math.round(msg.time * sampleRate);
       this.events.push({ frame, type: msg.type, note: msg.note, vel: msg.vel == null ? 1 : msg.vel });
@@ -1177,7 +1465,7 @@ class StrudexProcessor extends AudioWorkletProcessor {
       if (p.rate !== 'k') continue;
       const arr = parameters[p.name];
       const val = arr[0];
-      if (val !== this.last[i]) { ex.set_param(p.id, val); this.last[i] = val; }
+      if (val !== this.last[i]) { this.setWasmParam(p.id, val); this.last[i] = val; }
     }
 
     const inp = inputs[0] || [];
@@ -1204,7 +1492,7 @@ class StrudexProcessor extends AudioWorkletProcessor {
         if (arr.length > 1) for (let j = 0; j < len; j++) dst[j] = arr[start + j];
         else dst.fill(arr[0], 0, len);
       }
-      ex.process(len);
+      if (this.legacy) ex.process(len, sampleRate); else ex.process(len);
       out[0].set(v.out[0].subarray(0, len), start);
       if (out[1]) out[1].set(v.out[1].subarray(0, len), start);
       start = end;

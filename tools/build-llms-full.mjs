@@ -17,6 +17,8 @@ more docs. The same rules live at the public URLs below; this is their concatena
 - Track standard: https://strudex.runyourbiz.dpdns.org/docs/prompt-track.en.md
 - Rules: https://strudex.runyourbiz.dpdns.org/docs/rules.en.md
 - Pitfalls: https://strudex.runyourbiz.dpdns.org/docs/pitfalls.en.md
+- WASM DSP plugins & voices (effects + synths):
+  https://strudex.runyourbiz.dpdns.org/docs/WASM-PLUGINS.en.md
 
 Canonical ready tracks (copy the shape, then change the style):
 - **Latest native arrange:** https://strudex.runyourbiz.dpdns.org/tracks/bigbeat/04-acid-breaks-v5.js
@@ -44,6 +46,8 @@ const parts = [
   read('docs/prompt-track.en.md'),
   '\n\n# ===== docs/pitfalls.en.md =====\n\n',
   read('docs/pitfalls.en.md'),
+  '\n\n# ===== docs/WASM-PLUGINS.en.md =====\n\n',
+  read('docs/WASM-PLUGINS.en.md'),
   '\n\n# ===== end =====\n',
 ];
 

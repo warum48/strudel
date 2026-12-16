@@ -25,10 +25,10 @@ for (const n of Object.keys(manifest)) mods[n] = await WebAssembly.compile(fs.re
 
 // manifest <-> wasm consistency
 for (const [n, def] of Object.entries(manifest)) {
-  const inst = new WebAssembly.Instance(mods[n], {});
+  const inst = new WebAssembly.Instance(mods[n], { env: { abort() {} } });
   if (inst.exports._initialize) inst.exports._initialize();
-  const pc = inst.exports.param_count();
   const ids = def.params.filter((p) => p.rate === 'k').map((p) => p.id);
+  const pc = typeof inst.exports.param_count === 'function' ? inst.exports.param_count() : ids.length;
   const uniq = new Set(ids).size === ids.length && ids.every((i) => i >= 0 && i < pc);
   const names = def.params.map((p) => p.name);
   const defsOk = def.params.every((p) => p.default >= p.min && p.default <= p.max);
@@ -134,6 +134,17 @@ const rms = (a, s = 0, e = a.length) => { let t = 0; for (let i = s; i < e; i++)
   const modsrc = Float32Array.from({ length: 48000 }, (_, i) => Math.sin(2 * Math.PI * 100 * i / 48000));
   const oe = e.run(48000 / 128, { input: [modsrc, modsrc] });
   check('buchla: audio input reaches the external modulation path', rms(oe[0], 20000, 30000) > 0.1);
+}
+// glitch: AssemblyScript effect (setParam / static buffers)
+{
+  const g = make('glitch');
+  g.state.kick = 1; g.state.mix = 1; g.state.amount = 0; g.state.out_gain = 1;
+  const o = g.run(140);
+  check('glitch: setParam path + synthetic kick renders', o && o[0].every(Number.isFinite) && rms(o[0], 3000, 12000) > 0.01, `rms ${rms(o[0], 3000, 12000).toFixed(3)}`);
+  const h = make('glitch'); h.state.mix = 0; h.state.out_gain = 1;
+  const x = Float32Array.from({ length: 128 * 10 }, (_, i) => 0.3 * Math.sin(2 * Math.PI * 220 * i / 48000));
+  const oh = h.run(10, { input: [x, x] });
+  check('glitch: stereo input passes, finite', oh && oh[0].every(Number.isFinite) && rms(oh[0], 200, 1000) > 0.02);
 }
 // dispose
 { const b = make('braids'); b.msg({ type: 'dispose' }); check('dispose stops the processor', b.run(1) === null); }

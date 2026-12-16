@@ -439,6 +439,277 @@ export const SCHEMA = {
    }
   ]
  },
+ "glitch": {
+  "title": "Glitch Master",
+  "kind": "effect",
+  "description": "IDM bus breaker: records the live stereo input and layers beat-repeat, reverse, tape stop / pitch, grain cloud, stutter gate, crush and chaos all at once, plus optional synthetic broken kick / snare.",
+  "actions": [],
+  "tempo": {
+   "switch": "tempo",
+   "bpm": "bpm",
+   "beatsPerCycle": 4
+  },
+  "params": [
+   {
+    "id": 0,
+    "name": "amount",
+    "label": "Amount",
+    "min": 0,
+    "max": 1,
+    "default": 0.6,
+    "type": "knob",
+    "rate": "k",
+    "step": 0.01,
+    "group": "Glitch"
+   },
+   {
+    "id": 20,
+    "name": "tempo",
+    "label": "Tempo",
+    "min": 0,
+    "max": 1,
+    "default": 0,
+    "type": "switch",
+    "options": [
+     "track",
+     "live"
+    ],
+    "rate": "k",
+    "group": "Glitch",
+    "hint": "track = follow the track tempo; live = use the BPM knob (also the fallback)"
+   },
+   {
+    "id": 1,
+    "name": "bpm",
+    "label": "BPM",
+    "min": 40,
+    "max": 300,
+    "default": 120,
+    "type": "knob",
+    "rate": "k",
+    "step": 1,
+    "unit": "BPM",
+    "group": "Glitch",
+    "hint": "live / fallback BPM; 1/32 grid (follows the track tempo in track mode)"
+   },
+   {
+    "id": 2,
+    "name": "repeat",
+    "label": "Beat repeat",
+    "min": 0,
+    "max": 1,
+    "default": 0.5,
+    "type": "knob",
+    "rate": "k",
+    "step": 0.01,
+    "group": "Glitch"
+   },
+   {
+    "id": 3,
+    "name": "reverse",
+    "label": "Reverse",
+    "min": 0,
+    "max": 1,
+    "default": 0.4,
+    "type": "knob",
+    "rate": "k",
+    "step": 0.01,
+    "group": "Glitch"
+   },
+   {
+    "id": 4,
+    "name": "grain",
+    "label": "Grain cloud",
+    "min": 0,
+    "max": 1,
+    "default": 0.45,
+    "type": "knob",
+    "rate": "k",
+    "step": 0.01,
+    "group": "Glitch"
+   },
+   {
+    "id": 5,
+    "name": "stutter",
+    "label": "Stutter gate",
+    "min": 0,
+    "max": 1,
+    "default": 0.35,
+    "type": "knob",
+    "rate": "k",
+    "step": 0.01,
+    "group": "Glitch"
+   },
+   {
+    "id": 6,
+    "name": "tape",
+    "label": "Tape stop / pitch",
+    "min": 0,
+    "max": 1,
+    "default": 0.3,
+    "type": "knob",
+    "rate": "k",
+    "step": 0.01,
+    "group": "Glitch"
+   },
+   {
+    "id": 7,
+    "name": "crush",
+    "label": "Crush",
+    "min": 0,
+    "max": 1,
+    "default": 0.3,
+    "type": "knob",
+    "rate": "k",
+    "step": 0.01,
+    "group": "Glitch"
+   },
+   {
+    "id": 8,
+    "name": "chaos",
+    "label": "Chaos",
+    "min": 0,
+    "max": 1,
+    "default": 0.5,
+    "type": "knob",
+    "rate": "k",
+    "step": 0.01,
+    "group": "Glitch"
+   },
+   {
+    "id": 9,
+    "name": "mix",
+    "label": "Dry / wet",
+    "min": 0,
+    "max": 1,
+    "default": 1,
+    "type": "knob",
+    "rate": "k",
+    "step": 0.01,
+    "group": "Glitch"
+   },
+   {
+    "id": 10,
+    "name": "kick",
+    "label": "Kick density",
+    "min": 0,
+    "max": 1,
+    "default": 0,
+    "type": "knob",
+    "rate": "k",
+    "step": 0.01,
+    "group": "Kick"
+   },
+   {
+    "id": 11,
+    "name": "kick_tone",
+    "label": "Kick pitch",
+    "min": 0,
+    "max": 1,
+    "default": 0.3,
+    "type": "knob",
+    "rate": "k",
+    "step": 0.01,
+    "group": "Kick"
+   },
+   {
+    "id": 12,
+    "name": "kick_decay",
+    "label": "Kick decay",
+    "min": 0,
+    "max": 1,
+    "default": 0.5,
+    "type": "knob",
+    "rate": "k",
+    "step": 0.01,
+    "group": "Kick"
+   },
+   {
+    "id": 13,
+    "name": "kick_drive",
+    "label": "Kick drive",
+    "min": 0,
+    "max": 1,
+    "default": 0.35,
+    "type": "knob",
+    "rate": "k",
+    "step": 0.01,
+    "group": "Kick"
+   },
+   {
+    "id": 14,
+    "name": "snare",
+    "label": "Snare density",
+    "min": 0,
+    "max": 1,
+    "default": 0,
+    "type": "knob",
+    "rate": "k",
+    "step": 0.01,
+    "group": "Snare"
+   },
+   {
+    "id": 15,
+    "name": "snare_tone",
+    "label": "Snare tone",
+    "min": 0,
+    "max": 1,
+    "default": 0.4,
+    "type": "knob",
+    "rate": "k",
+    "step": 0.01,
+    "group": "Snare"
+   },
+   {
+    "id": 16,
+    "name": "snare_decay",
+    "label": "Snare decay",
+    "min": 0,
+    "max": 1,
+    "default": 0.45,
+    "type": "knob",
+    "rate": "k",
+    "step": 0.01,
+    "group": "Snare"
+   },
+   {
+    "id": 17,
+    "name": "drum_glitch",
+    "label": "Glitch the drums too",
+    "min": 0,
+    "max": 1,
+    "default": 0.5,
+    "type": "knob",
+    "rate": "k",
+    "step": 0.01,
+    "group": "Drums"
+   },
+   {
+    "id": 18,
+    "name": "drum_level",
+    "label": "Drum level",
+    "min": 0,
+    "max": 1,
+    "default": 0.7,
+    "type": "knob",
+    "rate": "k",
+    "step": 0.01,
+    "group": "Drums"
+   },
+   {
+    "id": 19,
+    "name": "out_gain",
+    "label": "Out gain",
+    "min": 0,
+    "max": 1.5,
+    "default": 1,
+    "type": "knob",
+    "rate": "k",
+    "step": 0.01,
+    "group": "Master"
+   }
+  ]
+ },
  "braids": {
   "title": "Braids",
   "kind": "synth",
@@ -1156,9 +1427,19 @@ export async function createModule(ctx, name, opts = {}) {
     processorOptions: { module },
   });
   const meter = { grains: 0, env: 0, lpg: 0 };
+  let readyResolve;
+  const ready = new Promise((res) => { readyResolve = res; });
+  let ackId = 0;
+  const acks = new Map();
   node.port.onmessage = (e) => {
-    if (e.data && e.data.type === 'meter') { Object.assign(meter, e.data); if (api.onmeter) api.onmeter(meter); }
+    const d = e.data;
+    if (d && d.type === 'ready') { readyResolve(); return; }
+    if (d && d.type === 'ack') { acks.get(d.id)?.(); acks.delete(d.id); return; }
+    if (d && d.type === 'meter') { Object.assign(meter, d); if (api.onmeter) api.onmeter(meter); }
   };
+  // Wait for the processor to exist / its message port to be live: an
+  // OfflineAudioContext renders before late port messages otherwise.
+  // (The meter handler references `api`, so define it before awaiting.)
   const api = {
     name, schema: def, node, meter, onmeter: null,
     param: (p) => node.parameters.get(p),
@@ -1174,10 +1455,18 @@ export async function createModule(ctx, name, opts = {}) {
     noteOn(note, vel = 1, time) { node.port.postMessage({ type: 'noteOn', note, vel, time }); },
     noteOff(time) { node.port.postMessage({ type: 'noteOff', time }); },
     trigger(time) { node.port.postMessage({ type: 'trigger', time }); },
+    flush() {
+      const id = ++ackId;
+      return new Promise((res) => {
+        acks.set(id, res);
+        node.port.postMessage({ type: 'ping', id });
+      });
+    },
     reset() { node.port.postMessage({ type: 'reset' }); },
     connect(dest, ...a) { return node.connect(dest, ...a); },
     disconnect(...a) { return node.disconnect(...a); },
     dispose() { node.port.postMessage({ type: 'dispose' }); node.disconnect(); },
   };
+  await ready;
   return api;
 }
