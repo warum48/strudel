@@ -593,6 +593,14 @@
   .sfx-row input[type="range"] { width: 100%; min-width: 0; accent-color: var(--warn); }
   .sfx-row select { width: 100%; background: #11140f; color: var(--text); border: 1px solid var(--line); border-radius: 3px; font-size: 10px; padding: 1px 3px; }
   .sfx-row output { font-size: 9px; color: var(--dim); text-align: right; font-variant-numeric: tabular-nums; }
+  .sfx-row.has-mod { grid-template-columns: 76px minmax(0,1fr) 40px 20px; }
+  .sfx-mod-btn { font-size: 10px; padding: 0 4px; border-radius: 3px; color: var(--dim); line-height: 1.4; }
+  .sfx-mod-btn.on { background: var(--warn); border-color: var(--warn); color: #0d0f0c; font-weight: 700; }
+  .sfx-mod-row { display: flex; align-items: center; gap: 3px; flex-wrap: wrap; margin: 1px 0 3px 4px; font-size: 9px; color: var(--dim); }
+  .sfx-mod-row select, .sfx-mod-num { background: #11140f; color: var(--text); border: 1px solid var(--line); border-radius: 3px; font-size: 9px; padding: 1px 2px; width: auto; max-width: 64px; }
+  .sfx-mod-num { width: 44px; }
+  .sfx-mod-lbl { text-transform: uppercase; letter-spacing: 0.06em; }
+  .sfx-mod-off { font-size: 11px; padding: 0 4px; color: var(--bad); }
   .sfx-menu { position: fixed; z-index: 5000; min-width: 160px; background: #151814; border: 1px solid var(--line); border-radius: 5px; box-shadow: 0 8px 26px rgba(0,0,0,.6); padding: 4px; }
   .sfx-menu[hidden] { display: none; }
   .sfx-menu-head { font-size: 9px; text-transform: uppercase; letter-spacing: 0.1em; color: var(--dim); padding: 2px 6px 4px; }

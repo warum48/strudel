@@ -51,7 +51,7 @@ import { initWavExport } from '/web/wav-export.js';
 import { initSavedTracks } from '/web/saved-tracks.js';
 import { initShare, readSharedCode } from '/web/share.js';
 import { initWasmRack, bindWasmAudio } from '/web/wasm-rack.js';
-import { initWasmSfx, bindWasmSfxAudio, sfxOrbitFor, refreshSfxUi } from '/web/wasm-sfx.js';
+import { initWasmSfx, bindWasmSfxAudio, sfxOrbitFor, refreshSfxUi, syncTrackSfx, applySfxAutomationAt } from '/web/wasm-sfx.js';
 import { introTrackOrder } from '/web/intro.js';
 import { parseArrangeTrack } from '/web/arrange-parse.js';
 import { scanPatternSources, scanInlinePatterns } from '/web/pattern-sources.js';
@@ -2458,6 +2458,7 @@ function buildKnobs() {
   timelineReadOnly = !explicitTimeline.length && !!importedArrange;
   rebuildPhraseMap(src);
   automation = scanAutomation(src);
+  syncTrackSfx(ui);
   timelineLines = scanTimelineLines(src);
   automationLines = scanAutomationLines(src, automation);
   renderAutomation();
@@ -3935,6 +3936,10 @@ function timelineTick() {
         ? Math.floor(now) % total
         : Math.min(total, Math.floor(now));
   timelineBar = bar;
+  try {
+    const autoPos = st === 1 ? now : inHold() ? holdBarValue() : null;
+    applySfxAutomationAt(autoPos);
+  } catch {}
   // Hidden tab: keep the transport state above (stop/advance at the end still
   // work) but skip playhead/AUTOMATION DOM work; the next visible tick repaints.
   if (document.hidden) return;
@@ -6128,6 +6133,7 @@ function stop() {
   stopTimeline();
   stopActivity();
   stopVizDraws();
+  try { applySfxAutomationAt(null); } catch {}
   mirror.stop();
   playing = false;
   $('play').classList.remove('on');
@@ -6436,7 +6442,7 @@ initPatternLibrary();
 initWavExport(studioBridge);
 initSavedTracks(studioBridge);
 initWasmRack(studioBridge);
-initWasmSfx({ wa, core, bridge: studioBridge });
+initWasmSfx({ wa, core, bridge: studioBridge, getAutomation: () => automation });
 initShare(studioBridge);
 bindPadKeys();
 bindVizToggle();

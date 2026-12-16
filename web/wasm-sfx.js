@@ -29,6 +29,8 @@ let menuFor = null;
 let popupKey = null;
 let listDirty = true;
 let sfxUiBuilt = false;
+let getAutomationFn = null;
+let trackSfxRaw = {};
 const patchedControllers = new WeakSet();
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const safe = (fn) => { try { fn(); } catch {} };
@@ -37,6 +39,8 @@ async function ensureLoader() {
   if (loader) return loader;
   loader = await import(LOADER_URL);
   schema = loader.SCHEMA;
+  applyRawToAllTrackAssignments();
+  if (chain?.ctx) applyTrackSpecs();
   listDirty = true;
   refreshSfxUi();
   return loader;
@@ -55,6 +59,30 @@ function paramClamp(p, v) {
   if (!Number.isFinite(n)) n = Number(p.default) || 0;
   if (p.type === 'switch') return Math.min(p.max, Math.max(p.min, Math.round(n)));
   return Math.min(p.max, Math.max(p.min, n));
+}
+
+function paramFromRaw(p, v) {
+  if (p.type === 'switch') {
+    if (typeof v === 'string') {
+      const i = (p.options || []).indexOf(v);
+      if (i >= 0) return i;
+      const n = Number(v);
+      return paramClamp(p, Number.isFinite(n) ? n : 0);
+    }
+    if (typeof v === 'boolean') return v ? 1 : 0;
+  }
+  return paramClamp(p, v);
+}
+
+function normalizeMod(m) {
+  const wave = ['sine', 'tri', 'saw', 'square', 'random'].includes(m?.wave) ? m.wave : 'sine';
+  const mode = m?.mode === 'hz' ? 'hz' : 'bars';
+  let rate = Number(m?.rate);
+  if (!Number.isFinite(rate) || rate <= 0) rate = mode === 'hz' ? 0.2 : 4;
+  let depth = Number(m?.depth);
+  if (!Number.isFinite(depth)) depth = 0.25;
+  depth = Math.max(0, Math.min(1, depth));
+  return { wave, mode, rate, depth };
 }
 
 function valueToMap(p, v) {
@@ -97,6 +125,67 @@ function applyValues(ass, api) {
   for (const p of def.params) {
     if (p.type === 'cv') continue;
     safe(() => api.set(p.name, paramClamp(p, ass.values[p.name] ?? p.default)));
+  }
+}
+
+function modCps() {
+  const c = globalThis.strudelMirror?.repl?.scheduler?.cps;
+  return Number.isFinite(c) && c > 0 ? c : 0.5;
+}
+
+function clearMods(ass) {
+  if (!ass?._modAudio) { if (ass) ass._modAudio = new Map(); return; }
+  for (const m of ass._modAudio.values()) {
+    safe(() => m.src.stop());
+    safe(() => m.src.disconnect());
+    safe(() => m.gain.disconnect());
+  }
+  ass._modAudio.clear();
+}
+
+function applyMods(ass) {
+  if (!ass) return;
+  clearMods(ass);
+  const inst = instances.get(ass.key);
+  const def = schema?.[ass.effect];
+  if (!inst?.api || inst.ctx !== chain?.ctx || !def) return;
+  const ctx = inst.ctx;
+  for (const [pname, rawSpec] of Object.entries(ass.mods || {})) {
+    const p = def.params.find((x) => x.name === pname && x.type !== 'cv' && x.type !== 'switch');
+    if (!p) continue;
+    const param = inst.api.param(pname);
+    if (!param) continue;
+    const spec = normalizeMod(rawSpec);
+    const gain = ctx.createGain();
+    gain.gain.value = spec.depth * (p.max - p.min) * 0.5;
+    let src = null;
+    try {
+      if (spec.wave === 'random') {
+        const rateHz = spec.mode === 'hz' ? spec.rate : Math.max(0.02, modCps() / Math.max(0.05, spec.rate));
+        const dur = 16;
+        const n = Math.max(64, Math.floor(ctx.sampleRate * dur));
+        const buf = ctx.createBuffer(1, n, ctx.sampleRate);
+        const d = buf.getChannelData(0);
+        const hold = Math.max(1, Math.floor(ctx.sampleRate / Math.max(0.05, rateHz)));
+        let v = 0;
+        for (let i = 0; i < n; i++) { if (i % hold === 0) v = Math.random() * 2 - 1; d[i] = v; }
+        const bs = ctx.createBufferSource();
+        bs.buffer = buf; bs.loop = true; src = bs;
+      } else {
+        const osc = ctx.createOscillator();
+        osc.type = spec.wave === 'tri' ? 'triangle' : spec.wave === 'saw' ? 'sawtooth' : spec.wave === 'square' ? 'square' : 'sine';
+        const hz = spec.mode === 'hz' ? spec.rate : modCps() / Math.max(0.05, spec.rate);
+        osc.frequency.value = Math.min(100, Math.max(0.01, hz));
+        src = osc;
+      }
+      src.connect(gain);
+      gain.connect(param);
+      src.start();
+      ass._modAudio.set(pname, { src, gain });
+    } catch {
+      safe(() => src?.disconnect());
+      safe(() => gain.disconnect());
+    }
   }
 }
 
@@ -162,7 +251,7 @@ async function ensureModuleFor(key) {
   if (!chain?.ctx) return;
   const ctx = chain.ctx;
   const existing = instances.get(key);
-  if (existing && existing.ctx === ctx) { applyValues(ass, existing.api); return existing; }
+  if (existing && existing.ctx === ctx) { applyValues(ass, existing.api); applyMods(ass); return existing; }
   if (existing) safe(() => existing.api.dispose());
   try {
     const api = await ensureLoader().then((l) => l.createModule(ctx, ass.effect));
@@ -170,6 +259,7 @@ async function ensureModuleFor(key) {
     const inst = { api, ctx };
     instances.set(key, inst);
     applyValues(ass, api);
+    applyMods(ass);
     if (key === 'master') routeMaster(); else routeOrbit(ass.orbit);
     return inst;
   } catch (e) {
@@ -185,6 +275,7 @@ export function bindWasmSfxAudio(chainArg) {
   if (controller) patchController(controller);
   if (ctxSeen !== chain.ctx) {
     ctxSeen = chain.ctx;
+    for (const ass of assignments.values()) clearMods(ass);
     for (const inst of instances.values()) safe(() => inst.api.dispose());
     instances.clear();
   }
@@ -209,6 +300,163 @@ export function sfxOrbitFor(ids) {
     }
   }
   return null;
+}
+
+function applyRawToAss(ass, raw) {
+  const def = schema?.[ass.effect];
+  if (!def) return;
+  const rawChanged = ass._appliedRaw !== raw;
+  if (rawChanged) {
+    const vals = defaultsFor(ass.effect);
+    const applyObj = (obj) => {
+      if (!obj || typeof obj !== 'object') return;
+      for (const [k, v] of Object.entries(obj)) {
+        if (k === 'effect' || k === 'mods' || k === 'bypass' || k === 'params') continue;
+        const p = def.params.find((x) => x.name === k && x.type !== 'cv');
+        if (!p) continue;
+        vals[k] = paramFromRaw(p, v);
+      }
+    };
+    applyObj(raw);
+    if (raw.params && typeof raw.params === 'object') applyObj(raw.params);
+    ass.values = vals;
+    ass.mods = {};
+    ass._modsRaw = undefined;
+    ass._appliedRaw = raw;
+  }
+  if (rawChanged || ass._modsRaw !== raw.mods) {
+    const mods = {};
+    if (raw.mods && typeof raw.mods === 'object') {
+      for (const [k, m] of Object.entries(raw.mods)) {
+        if (!m || typeof m !== 'object') continue;
+        if (!def.params.find((x) => x.name === k && x.type !== 'cv' && x.type !== 'switch')) continue;
+        mods[k] = normalizeMod(m);
+        (ass._modOpen ||= new Set()).add(k);
+      }
+    }
+    ass.mods = mods;
+    ass._modsRaw = raw.mods;
+  }
+}
+
+function applyRawToAllTrackAssignments() {
+  if (!schema) return;
+  for (const ass of assignments.values()) {
+    if (ass.source === 'track' && ass.trackRaw) applyRawToAss(ass, ass.trackRaw);
+  }
+}
+
+function applyTrackSpecs() {
+  const specs = trackSfxRaw || {};
+  const wanted = new Set(Object.keys(specs));
+  for (const [key, ass] of [...assignments]) {
+    if (ass.source === 'track' && !wanted.has(key)) {
+      clearMods(ass);
+      removeSfx(key);
+    }
+  }
+  for (const [key, raw] of Object.entries(specs)) {
+    if (!raw || typeof raw !== 'object') continue;
+    const effect = typeof raw.effect === 'string' ? raw.effect : 'clouds';
+    if (!EFFECTS.includes(effect)) continue;
+    let ass = assignments.get(key);
+    if (!ass) {
+      ass = {
+        key, effect,
+        orbit: key === 'master' ? null : allocOrbit(key),
+        bypass: false, values: {}, label: targetLabel(key), source: 'track', mods: {},
+      };
+      assignments.set(key, ass);
+    } else {
+      if (ass.effect !== effect) {
+        clearMods(ass);
+        const inst = instances.get(key);
+        if (inst) {
+          safe(() => inst.api.node.disconnect());
+          safe(() => inst.api.dispose());
+          instances.delete(key);
+        }
+        ass.effect = effect;
+        ass.values = {};
+        ass._appliedRaw = null;
+        ass.mods = {};
+        ass._modsRaw = undefined;
+      }
+      ass.source = 'track';
+      if (key !== 'master' && ass.orbit == null) ass.orbit = allocOrbit(key);
+      if (key === 'master' && ass.orbit != null) { orbitOwners.delete(ass.orbit); ass.orbit = null; }
+    }
+    ass.bypass = !!raw.bypass;
+    ass.trackRaw = raw;
+    applyRawToAss(ass, raw);
+    const inst = instances.get(key);
+    if (inst?.api && inst.ctx === chain?.ctx) {
+      applyValues(ass, inst.api);
+      applyMods(ass);
+      if (key === 'master') routeMaster(); else routeOrbit(ass.orbit);
+    } else if (chain?.ctx) {
+      void ensureModuleFor(key);
+    }
+  }
+}
+
+// Track declares: const UI = { sfx: { master: { effect:'monsoon', mode:0, ... }, 'keys.voice': {...} } }
+export function syncTrackSfx(ui) {
+  trackSfxRaw = (ui && typeof ui.sfx === 'object' && ui.sfx) || {};
+  applyTrackSpecs();
+  listDirty = true;
+  refreshSfxUi();
+}
+
+function autoValueLocal(points, pos, step = false) {
+  let prev = null;
+  for (const [at, v] of points) {
+    if (pos < at) {
+      if (!prev) return null;
+      if (step) return prev[1];
+      const [pa, pv] = prev;
+      const t = at === pa ? 0 : (pos - pa) / (at - pa);
+      return pv + (v - pv) * t;
+    }
+    if (pos === at) return v;
+    prev = [at, v];
+  }
+  return prev ? prev[1] : null;
+}
+
+// AUTOMATION paths `sfx.<target>.<param>` (target may contain dots). pos = cycles/bar; null = restore base.
+export function applySfxAutomationAt(pos) {
+  const entries = getAutomationFn ? getAutomationFn() : null;
+  if (!Array.isArray(entries) || !entries.length) return;
+  for (const a of entries) {
+    if (!a || typeof a.path !== 'string' || !a.path.startsWith('sfx.')) continue;
+    const rest = a.path.slice(4);
+    const dot = rest.lastIndexOf('.');
+    if (dot <= 0) continue;
+    const key = rest.slice(0, dot);
+    const pname = rest.slice(dot + 1);
+    const ass = assignments.get(key);
+    if (!ass) continue;
+    const def = schema?.[ass.effect];
+    if (!def) continue;
+    const p = def.params.find((x) => x.name === pname && x.type !== 'cv');
+    if (!p) continue;
+    let v = pos != null && !a.off ? autoValueLocal(a.points, pos, a.step) : null;
+    if (v == null) v = ass.values[pname] ?? p.default;
+    v = paramClamp(p, v);
+    const inst = instances.get(key);
+    if (!inst?.api || inst.ctx !== chain?.ctx) continue;
+    const ap = inst.api.param(pname);
+    if (!ap) continue;
+    const t = inst.ctx.currentTime;
+    try {
+      ap.cancelScheduledValues(t);
+      ap.setValueAtTime(ap.value, t);
+      ap.linearRampToValueAtTime(v, t + 0.16);
+    } catch {
+      safe(() => inst.api.set(pname, v));
+    }
+  }
 }
 
 function sysBanner(text) {
@@ -252,6 +500,7 @@ async function activate(key, effect) {
 function removeSfx(key) {
   const ass = assignments.get(key);
   if (!ass) return;
+  clearMods(ass);
   assignments.delete(key);
   if (key === 'master') {
     routeMaster();
@@ -270,10 +519,69 @@ function removeSfx(key) {
   refreshSfxUi();
 }
 
+function rerenderControls(key) {
+  const inline = document.querySelector(`.sfx-ctl[data-key="${CSS.escape(key)}"]`);
+  if (inline) buildControls(key, inline);
+  if (popupKey === key) {
+    const body = $('sfxPopupBody');
+    if (body) buildControls(key, body);
+  }
+}
+
+function buildModRow(key, ass, p, spec) {
+  const wrap = document.createElement('div');
+  wrap.className = 'sfx-mod-row';
+  const lbl = document.createElement('span');
+  lbl.className = 'sfx-mod-lbl';
+  lbl.textContent = 'mod';
+  const wave = document.createElement('select');
+  for (const [val, text] of [['sine', 'sine'], ['tri', 'tri'], ['saw', 'saw'], ['square', 'sq'], ['random', 'rnd']]) {
+    const o = document.createElement('option');
+    o.value = val; o.textContent = text; wave.append(o);
+  }
+  wave.value = spec.wave;
+  const mode = document.createElement('select');
+  for (const [val, text] of [['bars', 'bars'], ['hz', 'Hz']]) {
+    const o = document.createElement('option');
+    o.value = val; o.textContent = text; mode.append(o);
+  }
+  mode.value = spec.mode;
+  const rate = document.createElement('input');
+  rate.type = 'number'; rate.step = '0.1'; rate.min = '0.05'; rate.value = String(spec.rate);
+  rate.className = 'sfx-mod-num'; rate.title = 'mod rate (bars or Hz)';
+  const depth = document.createElement('input');
+  depth.type = 'number'; depth.step = '0.05'; depth.min = '0'; depth.max = '1'; depth.value = String(spec.depth);
+  depth.className = 'sfx-mod-num'; depth.title = 'mod depth (fraction of parameter range)';
+  const rm = document.createElement('button');
+  rm.type = 'button'; rm.textContent = '×'; rm.className = 'sfx-mod-off'; rm.title = 'remove modulation';
+  const upd = (patch) => {
+    const cur = ass.mods?.[p.name] || spec;
+    ass.mods ||= {};
+    ass.mods[p.name] = normalizeMod({ ...cur, ...patch });
+    applyMods(ass);
+    const btn = wrap.previousElementSibling?.querySelector?.('.sfx-mod-btn');
+    if (btn) btn.classList.add('on');
+  };
+  wave.addEventListener('change', () => upd({ wave: wave.value }));
+  mode.addEventListener('change', () => upd({ mode: mode.value }));
+  rate.addEventListener('change', () => upd({ rate: Number(rate.value) }));
+  depth.addEventListener('change', () => upd({ depth: Number(depth.value) }));
+  rm.addEventListener('click', (e) => {
+    e.preventDefault(); e.stopPropagation();
+    if (ass.mods) delete ass.mods[p.name];
+    (ass._modOpen ||= new Set()).delete(p.name);
+    applyMods(ass);
+    rerenderControls(key);
+  });
+  wrap.append(lbl, wave, mode, rate, depth, rm);
+  return wrap;
+}
+
 function buildControls(key, host) {
   const ass = assignments.get(key);
   const def = schema?.[ass?.effect];
   host.innerHTML = '';
+  host.dataset.key = key;
   if (!ass || !def) { host.textContent = 'loading…'; return; }
   const groups = new Map();
   for (const p of def.params) {
@@ -289,8 +597,9 @@ function buildControls(key, host) {
     leg.textContent = gname;
     fs.append(leg);
     for (const p of ps) {
+      const isKnob = p.type !== 'switch';
       const row = document.createElement('div');
-      row.className = 'sfx-row';
+      row.className = 'sfx-row' + (isKnob ? ' has-mod' : '');
       const lab = document.createElement('label');
       lab.textContent = p.label || p.name;
       lab.title = p.hint ? `${p.name} — ${p.hint}` : p.name;
@@ -320,8 +629,37 @@ function buildControls(key, host) {
           setParam(key, p.name, v);
         });
       }
-      row.append(lab, input, out);
+      if (isKnob) {
+        const mod = ass.mods?.[p.name];
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'sfx-mod-btn' + (mod ? ' on' : '');
+        btn.textContent = mod ? '∿' : 'M';
+        btn.title = mod
+          ? `mod: ${mod.wave}, ${mod.mode === 'hz' ? mod.rate + ' Hz' : mod.rate + ' bars'}, depth ${mod.depth}`
+          : 'add LFO modulation';
+        btn.addEventListener('click', (e) => {
+          e.preventDefault(); e.stopPropagation();
+          ass.mods ||= {};
+          ass._modOpen ||= new Set();
+          if (ass.mods[p.name]) {
+            delete ass.mods[p.name];
+            ass._modOpen.delete(p.name);
+          } else {
+            ass.mods[p.name] = normalizeMod({ wave: 'sine', mode: 'bars', rate: 4, depth: 0.25 });
+            ass._modOpen.add(p.name);
+          }
+          applyMods(ass);
+          rerenderControls(key);
+        });
+        row.append(lab, input, out, btn);
+      } else {
+        row.append(lab, input, out);
+      }
       fs.append(row);
+      if (isKnob && ass.mods?.[p.name] && ass._modOpen?.has(p.name)) {
+        fs.append(buildModRow(key, ass, p, normalizeMod(ass.mods[p.name])));
+      }
     }
     host.append(fs);
   }
@@ -547,10 +885,11 @@ function ensureShell() {
   });
 }
 
-export function initWasmSfx({ wa, core, bridge }) {
+export function initWasmSfx({ wa, core, bridge, getAutomation }) {
   waRef = wa;
   coreRef = core;
   bridgeRef = bridge;
+  getAutomationFn = typeof getAutomation === 'function' ? getAutomation : null;
   ensureShell();
   refreshSfxUi();
   ensureLoader().then(() => refreshSfxUi()).catch((e) => {
