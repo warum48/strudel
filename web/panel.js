@@ -66,6 +66,14 @@ const core = V.core;
 const mini = V.mini;
 const tonal = V.tonal;
 const wa = V.wa;
+// Encapsulated complex instruments available to every track in eval scope.
+let windchimes = null;
+try {
+  const { makeWindchimes } = await import('/web/windchimes.js');
+  windchimes = makeWindchimes({ core, mini });
+} catch (err) {
+  console.warn('[windchimes] setup failed', err);
+}
 
 // Faithful Plaits: custom s('plaits') source + controls in this exact instance.
 try {
@@ -866,15 +874,29 @@ function drawSpectrum(ts = 0) {
 // последняя ручная связка «код ↔ панель»: добавил инструмент в трек — пошёл
 // дописывать словарь. Теперь имя живёт рядом с инструментом, а панель только
 // читает. Нет имени — подпись делается из ключа (`bodyLevel` → `body level`).
+// Helper calls that take their options as one object literal (`windchimes({...})`)
+// are instruments too: the call name maps to [group, instrument] in the panel.
+const HELPER_INSTRUMENTS = { windchimes: ['windchimes', 'bells'] };
+const HELPER_CALL_RE = /\b([A-Za-z_$][\w$]*)\s*\(\s*$/;
+
 function scanSliders(src) {
   const sites = [];
   const names = {}; // 'drums.kick' → 'Kick'
   const keys = []; // keys[depth] — последний ключ на этом уровне вложенности
+  const helpers = []; // helpers[depth] — [group, instrument] для helper-вызова
   let depth = 0;
   let i = 0;
   const n = src.length;
   const isWord = (c) => /[A-Za-z0-9_$]/.test(c);
-  const pathAt = (d) => keys.slice(1, d + 1).filter(Boolean).join('.');
+  const pathSegs = (d) => {
+    const out = [];
+    for (let k = 1; k <= d; k++) {
+      if (helpers[k]) out.push(...helpers[k]);
+      if (keys[k]) out.push(keys[k]);
+    }
+    return out;
+  };
+  const pathAt = (d) => pathSegs(d).join('.');
 
   while (i < n) {
     const c = src[i];
@@ -900,11 +922,15 @@ function scanSliders(src) {
     if (c === '{') {
       depth++;
       keys[depth] = null;
+      helpers[depth] = null;
+      const call = HELPER_CALL_RE.exec(src.slice(Math.max(0, i - 64), i));
+      if (call && HELPER_INSTRUMENTS[call[1]]) helpers[depth] = HELPER_INSTRUMENTS[call[1]];
       i++;
       continue;
     }
     if (c === '}') {
       keys[depth] = null;
+      helpers[depth] = null;
       depth = Math.max(0, depth - 1);
       i++;
       continue;
@@ -945,7 +971,7 @@ function scanSliders(src) {
         continue;
       }
       if (word === 'slider' && src[j] === '(') {
-        sites.push({ pos: i, path: keys.slice(1, depth + 1).filter(Boolean) });
+        sites.push({ pos: i, path: pathSegs(depth) });
       }
       i = j;
       continue;
@@ -1080,6 +1106,12 @@ function scanLanes(src, sites) {
     if (s.path.length >= 2) instruments.add(`${s.path[0]}.${s.path[1]}`);
   }
   const known = [...instruments];
+  const helperInsts = (text, insts) => {
+    for (const [call, segs] of Object.entries(HELPER_INSTRUMENTS)) {
+      if (new RegExp(`\\b${call}\\s*\\(`).test(text)) insts.add(segs.join('.'));
+    }
+    return insts;
+  };
   const lines = src.split('\n');
   const lanes = [];
   let searchPos = 0;
@@ -1099,6 +1131,7 @@ function scanLanes(src, sites) {
       const [g, name] = inst.split('.');
       if (new RegExp(`\\b${g}\\.${name}\\b`).test(text)) insts.add(inst);
     }
+    helperInsts(text, insts);
     const samples = laneSamples(text);
     if (!samples.length) {
       const calls = [...text.matchAll(/\b([A-Za-z_$][\w$]*)\s*\(/g)].map((m) => m[1]);
@@ -1126,6 +1159,7 @@ function scanLanes(src, sites) {
         const [g, name] = inst.split('.');
         if (new RegExp(`\\b${g}\\.${name}\\b`).test(arg)) insts.add(inst);
       }
+      helperInsts(arg, insts);
       const label = /\.label\(\s*['"]([^'"]+)['"]\s*\)/.exec(arg)?.[1] || null;
       if (label && known.includes(label)) insts.add(label);
       if (!insts.size) continue;
@@ -5997,7 +6031,7 @@ async function boot() {
   showTrackInfo(track, code);
 
   // like loadModules() in strudel.cc: everything that must be visible in eval
-  await core.evalScope(core, mini, tonal, wa, cm, { sliderWithID, slider });
+  await core.evalScope(core, mini, tonal, wa, cm, { sliderWithID, slider, windchimes });
   registerInlineViz(); // _pianoroll / _spiral / ... на нашем Pattern.prototype
 
   const CDN = 'https://strudel.b-cdn.net';
@@ -6412,6 +6446,53 @@ function bindNewTrack() {
   });
 }
 
+function windchimesBlock() {
+  const params = windchimes?.params || [];
+  const lines = ['$: windchimes({', "  name: 'Windchimes',", "  label: 'windchimes.bells',"];
+  for (const p of params) lines.push(`  ${p.key}: slider(${p.def}, ${p.min}, ${p.max}, ${p.step}),`);
+  lines.push('})');
+  return lines.join('\n');
+}
+
+async function addComplexInstrument() {
+  if (!mirror?.editor) return;
+  const src = mirror.editor.state.doc.toString();
+  const wc = /\bwindchimes\s*\(/.exec(src);
+  if (wc) {
+    const body = src.slice(wc.index, wc.index + 6000);
+    setStatus(body.includes('slider(')
+      ? 'windchimes is already in this track'
+      : 'windchimes already present — wrap its options in slider(...) for TONE knobs');
+    return;
+  }
+  if (!windchimes?.params?.length) {
+    setStatus('windchimes helper is not loaded', true);
+    return;
+  }
+  const sep = src.length ? (src.endsWith('\n') ? '\n' : '\n\n') : '';
+  mirror.editor.dispatch({ changes: { from: src.length, to: src.length, insert: sep + windchimesBlock() + '\n' } });
+  await new Promise((r) => setTimeout(r, 0));
+  try {
+    await play();
+  } catch (err) {
+    setStatus(err.message, true);
+  }
+}
+
+function bindAddComplex() {
+  const btn = $('addComplex');
+  if (!btn) return;
+  if (!windchimes?.params?.length) {
+    btn.disabled = true;
+    btn.title = 'windchimes helper failed to load';
+    return;
+  }
+  btn.addEventListener('click', (e) => {
+    e.preventDefault();
+    void addComplexInstrument();
+  });
+}
+
 // Bridge for the overlay modules: they drive the editor and audio through
 // this object instead of reaching into panel.js internals.
 const studioBridge = {
@@ -6463,6 +6544,7 @@ bindFlyoutBar();
 bindHeaderMenu();
 bindCopyCode();
 bindNewTrack();
+bindAddComplex();
 // Which phrase constant is playing for an instrument in a section.
 // Detects `const pickVar = tlOr('key', …)` and `const LANE = pickVar.pick([PHRASE_A, …])`,
 // then maps the LANE name to the section value key (`ACID` → `acid`, `MEL` → `ghost`).

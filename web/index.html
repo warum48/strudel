@@ -908,6 +908,13 @@
   }
   .colhead .n { color: var(--dim); letter-spacing: 0; text-transform: none; font-weight: 400; }
   #mixlist, #tonelist { overflow-y: auto; min-height: 0; flex: 1; padding: 8px 12px 24px; }
+  .add-complex {
+    flex: none; margin: 8px 12px 0; padding: 6px 8px; border: 1px dashed var(--line);
+    background: transparent; color: var(--accent); font: inherit; font-size: 10px;
+    letter-spacing: 0.1em; text-transform: uppercase; cursor: pointer; border-radius: 4px;
+  }
+  .add-complex:hover { border-color: var(--accent); background: #11140f; }
+  .add-complex:disabled { opacity: 0.45; cursor: not-allowed; }
   .flyout-globalbar {
     flex: none; display: flex; align-items: center; gap: 6px;
     padding: 6px 12px; border-top: 1px solid var(--line); background: #11140f;
@@ -1843,6 +1850,7 @@
         </label>
       </span>
     </div>
+    <button id="addComplex" class="add-complex" type="button" title="insert a complex instrument block into the track">ADD COMPLEX INSTRUMENT</button>
     <div id="tonelist"></div>
     <div id="sfxPanel" class="sfx-panel" hidden>
       <div class="sfx-head">SFX <span id="sfxStatus" class="sfx-status"></span></div>
