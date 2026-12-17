@@ -1,0 +1,154 @@
+# Strudex DSP - WASM effects and voices (Clouds, Monsoon, Glitch Master, Superverb, Shimmer, Braids, Buchla 259)
+
+> **AI agents adding a new `.wasm` effect or voice:** start with
+> [`docs/WASM-PLUGINS.en.md`](../../../docs/WASM-PLUGINS.en.md) — the playbook
+> covers the ABI, manifest, build, SFX/voice wiring, tempo sync, tests and
+> commit/push/deploy.
+
+Real-DSP versions of the three Strudel-only modules, meant to live in the Strudex
+panel next to (not inside) Strudel. Each module is a small self-contained `.wasm`
+(18-32 KB, no imports) driven by one shared AudioWorklet file.
+
+Not ports of the Mutable Instruments firmware or circuit models of the Buchla:
+they are own implementations of the same ideas. What WASM buys over the Strudel
+versions:
+
+| | Strudel version | WASM version |
+|---|---|---|
+| Clouds | grains of a stock sample, events per grain | records real audio input; grains / WSOLA / looping delay / STFT |
+| Braids | per-note recipe over stock synths | oscillators computed per sample, Timbre/Color/pitch modulated at audio rate |
+| Buchla 259 | tremolo stands in for AM, fold via `distort` | true linear FM, ring-mod AM, 4x oversampled cascaded folder, vactrol LPG |
+
+## Monsoon (Parasites Clouds, faithful original DSP)
+
+`dist/monsoon.wasm` (116 KB) is the original MIT C++ DSP of Mutable
+Instruments Clouds **as patched by Parasites** (Olivier Gillet's Clouds +
+Matthias Puech's OLIVERB / RESONESTOR), compiled to WASI. Sources are vendored
+unchanged under `src/monsoon/clouds` and `src/monsoon/stmlib` (see
+`src/monsoon/NOTICE.md`); `src/monsoon/monsoon_wrap.cc` adds the float ABI,
+the 15 controls and a 48 kHz host ↔ 32 kHz core resampler. Modes: granular,
+stretch, looping delay, spectral, oliverb, resonestor. Controls: mode, quality
+(16/8-bit, stereo/mono + 1/2/4/8 s buffers), freeze, reverse, position, size,
+pitch, density, texture, dry/wet, stereo spread, feedback, reverb, in/out gain.
+It is the "Parasites Monsoon" choice in the SFX menu; `clouds.wasm` above stays
+as the small in-house effect.
+
+## Glitch Master (AssemblyScript bus breaker)
+
+`dist/glitch.wasm` is copied from `instruments/wasm/glitch-master/glitch.wasm`
+built from `instruments/wasm/glitch-master/src-assembly/index.ts`. It records
+the live stereo input and layers beat repeat, reverse, tape stop / pitch, grain
+cloud, stutter gate, crush and chaos at once, with optional synthetic broken
+kick / snare mixed in. Controls: amount, bpm (1/32 clock), repeat, reverse,
+grain, stutter, tape, crush, chaos, dry/wet, kick/tone/decay/drive,
+snare/tone/decay, drum glitch/level, out gain. It is "Glitch Master" in the SFX
+menu; the worklet's legacy branch handles its static buffers, `setParam` and
+`process(n, sampleRate)` ABI.
+
+## Superverb and Shimmer (reverbs)
+
+`src/reverb_core.h` is the shared FDN / allpass / early-reflection / dual-tap
+pitch-shifter core used by both reverbs (from `instruments/wasm/strudex-reverbs/`).
+
+- **Superverb** (effect): 8 models - hall, room, chamber, cathedral, plate
+  (Dattorro), spring (dispersive allpass lines), gated, swell. Controls: mode,
+  decay (T60 0.1..60 s), size, predelay, diffusion, damping, bass x, mod
+  depth/rate, early, character (gated hold / swell ramp / spring drive),
+  freeze, duck, low/high cut, width, dry/wet, out gain.
+- **Shimmer** (effect): 6 models - classic (octave cascade in the loop), dual
+  voices, pre-shift, post-shift, granular cloud, swell. Controls: mode, decay,
+  size, predelay, diffusion, damping, mod depth, shimmer amount, pitch, pitch 2,
+  detune, window, spread, loop tone, loop low cut, freeze, duck, width,
+  dry/wet, out gain.
+- Limits: the shifter is a dual-tap delay-line type (grainy on sustained single
+  tones, fine in a tail), not a phase vocoder; spring is a dispersive-allpass
+  model, not a physical one; wet level is calibrated on noise (~0.6-0.7 x input
+  at mix 1), not loudness-matched to the dry signal.
+
+Both are in the SFX menu (`EFFECTS` in `web/wasm-sfx.js`); tests are
+`test/test_superverb.py` and `test/test_shimmer.py`.
+
+## Files
+
+    dist/clouds.wasm  monsoon.wasm  glitch.wasm  superverb.wasm  shimmer.wasm  braids.wasm  buchla259.wasm  the DSP
+    dist/strudex-dsp-worklet.js                       AudioWorklet (registers strudex-clouds / -monsoon / -glitch / -superverb / -shimmer / -braids / -buchla259)
+    dist/strudex-dsp.js                               main-thread loader: createModule(ctx, name)
+    dist/manifest.json                                parameter schema (build the panel sliders from this)
+    demo.html                                         Braids / Buchla 259 -> Clouds playground
+    src/*.c, src/monsoon/*, js/*                      sources;  build.sh builds wasm (monsoon = C++), js/build-js.mjs builds the js
+    test/                                             python + node test suites
+
+Serve the folder over http (ES modules + fetch do not work from file://):
+
+    python3 -m http.server 8000      # then open http://localhost:8000/demo.html
+
+## Using a module
+
+    import { createModule } from './dist/strudex-dsp.js';
+    const ctx = new AudioContext();
+    const braids = await createModule(ctx, 'braids');     // 'clouds' | 'monsoon' | 'glitch' | 'superverb' | 'shimmer' | 'braids' | 'buchla259'
+    const clouds = await createModule(ctx, 'clouds');
+    braids.connect(clouds.node);  clouds.connect(ctx.destination);
+
+    braids.set('model', 8);                    // every parameter is a real AudioParam
+    braids.set('timbre', 0.7, ctx.currentTime + 1);          // optional time -> setValueAtTime
+    lfo.connect(braids.param('cv_timbre'));    // audio-rate modulation: any node into a CV param
+    braids.noteOn(60, 1, ctx.currentTime + 0.1);   // (note, velocity, when)  - sample accurate
+    braids.noteOff(ctx.currentTime + 0.6);
+    clouds.trigger();                          // force a grain
+    clouds.load({ mode: 3, freeze: 1 });       // apply a preset object
+
+`clouds.node` takes any stereo/mono audio input. To put Clouds on the Strudel
+output, connect whatever node carries Strudel's audio to `clouds.node` instead of
+the destination (this needs a tap on Strudel's master bus in the panel).
+
+`SCHEMA` / `dist/manifest.json` describe each module: `params[]` with `name, label,
+group, min, max, default, step, unit, scale ('log' for time/frequency knobs),
+type ('knob' | 'switch' | 'cv'), options (switches), hint`. The panel can generate
+sliders, switches and groups from it; nothing is hard coded in the worklet.
+
+## Parameters
+
+### Clouds (effect)
+mode (granular / pitch-stretch / looping delay / spectral), quality (16/8 bit,
+stereo/mono, 1-8 s buffer), freeze, in_gain, position, size, pitch (+-24 st),
+density, texture, stretch, pitch_quant, dry/wet, spread, feedback, reverb, out_gain.
+Density: 0.5 = no grains, below = random firing, above = regular.
+Per mode: granular (position = how far back, size = grain length, texture = window
+shape then scatter), pitch/stretch (WSOLA: size = window, density = overlap,
+texture = alignment search, stretch = analysis speed, freeze + stretch scans the frozen
+buffer), looping delay (size = delay time, position = L/R offset, density = tape
+wobble, texture = damping in the loop, pitch = pitch-shifted repeats), spectral
+(pitch = phase-vocoder shift, size = temporal smear, position = spectral gate, density =
+phase randomisation, texture = bin dropout, freeze = spectral freeze).
+
+### Braids (mono synth)
+model (21): csaw, morph, saw+square, sine/tri fold, buzz, sync, triple saw, saw swarm,
+fm, feedback fm, vowel, wavetable, additive, pluck (Karplus-Strong), noise, kick, hat,
+snare, dust, bells, toy. timbre, color, coarse, fine, fm depth (for cv_pitch),
+vibrato + rate, glide, level, VCA (drone / envelope), ADSR, env>timbre, env>color,
+env>pitch, bits, rate reduce, drive. CV: cv_timbre, cv_color, cv_pitch.
+
+### Buchla 259 (mono synth)
+coarse, fine, glide, drift, mod range (free Hz / ratio), mod ratio, mod freq, mod wave
+(sine/triangle/square/saw), fm index, am (0..1, 1 = ring mod), mod out, external mod (audio
+input replaces the mod oscillator), timbre, order (1-4 cascaded folds), symmetry, fold
+shape (sine <-> triangle), LPG mode (off / vca / low pass / both), lpg decay, attack,
+bright, level, pitch cv depth. CV: cv_timbre, cv_fm, cv_pitch.
+
+## What was verified (and what was not)
+
+Run: `cd test && sh run_all.sh` (clouds, monsoon, braids, buchla, superverb, shimmer, worklet glue)
+(needs `pip install wasmtime numpy`). The suites render audio through the real `.wasm`
+and measure it: pitch accuracy by spectrum / autocorrelation (grains, WSOLA, spectral
+shift, all 14 pitched Braids models), FM sidebands against Bessel functions, ring-mod
+sum/difference tones, fold harmonics (odd only / even with symmetry), alias energy,
+echo timing, freeze behaviour, envelope timing, glide, bounded output at extreme
+settings, and the worklet glue (sample-accurate note events, a-rate CV, mono/stereo input) in
+Node with a mocked AudioWorkletGlobalScope.
+
+Not done: nothing was run in a real browser or listened to. CPU figures are from
+wasmtime (Clouds worst case ~28x realtime, Braids >=37x, Buchla ~25x, one instance each).
+Known limits: Braids oscillators are PolyBLEP, about -28 dB alias energy at C7 (naive
+saw is -13 dB); the FM / fold models are not oversampled in Braids; Clouds spectral mode adds
+about 21 ms of latency; AudioParams are control rate except the CV inputs.

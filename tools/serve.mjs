@@ -31,7 +31,7 @@ function introTracks() {
         .replace(/\/\*[\s\S]*?\*\//g, '') // block comments
         .replace(/(^|[^:])\/\/[^\n]*/g, '$1'); // line comments (keep https://)
       const set = new Set();
-      for (const m of src.matchAll(/path\s*:\s*["'](\/tracks\/[^"']+)["']/g)) {
+      for (const m of src.matchAll(/path\s*:\s*["'](\/(?:tracks|instruments)\/[^"']+)["']/g)) {
         const p = m[1].split('?')[0].split('#')[0];
         if (p.endsWith('.js')) set.add(p);
       }
@@ -57,7 +57,7 @@ function hiddenTracks() {
         .replace(/\/\*[\s\S]*?\*\//g, '')
         .replace(/(^|[^:])\/\/[^\n]*/g, '$1');
       const set = new Set();
-      for (const m of src.matchAll(/path\s*:\s*["'](\/tracks\/[^"']+)["']/g)) {
+      for (const m of src.matchAll(/path\s*:\s*["'](\/(?:tracks|instruments)\/[^"']+)["']/g)) {
         const p = m[1].split('?')[0].split('#')[0];
         if (p.endsWith('.js')) set.add(p);
       }
@@ -174,24 +174,27 @@ const server = http.createServer(async (req, res) => {
     }
   }
 
-  // Список треков для выпадающего меню в шапке панели. Панель не хранит
-  // имён файлов: положил новый .js в tracks/ — он появился в меню.
+  // Список треков и инструментов для выпадающего меню в шапке панели. Панель
+  // не хранит имён файлов: положил новый .js в tracks/ или instruments/ — он
+  // появился в меню.
   if (url === '/api/tracks') {
     const out = [];
-    const walk = (dir, prefix) => {
+    const walk = (dir, prefix, base = '/tracks/') => {
       for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
         if (e.name.startsWith('.')) continue;
         // Video-derived study material is not part of the curated menu.
         // It stays loadable directly via #/tracks/refs/... on localhost.
         if (e.isDirectory() && prefix === '' && e.name === 'refs') continue;
         const p = path.join(dir, e.name);
-        if (e.isDirectory()) walk(p, `${prefix}${e.name}/`);
-        else if (e.name.endsWith('.js')) out.push(`/tracks/${prefix}${e.name}`);
+        if (e.isDirectory()) walk(p, `${prefix}${e.name}/`, base);
+        else if (e.name.endsWith('.js')) out.push(`${base}${prefix}${e.name}`);
       }
     };
-    if (isLocal) walk(path.join(root, 'tracks'), '');
-    else {
-      walk(path.join(root, 'tracks', '_selected'), '_selected/');
+    if (isLocal) {
+      walk(path.join(root, 'tracks'), '', '/tracks/');
+      walk(path.join(root, 'instruments'), '', '/instruments/');
+    } else {
+      walk(path.join(root, 'tracks', '_selected'), '_selected/', '/tracks/');
       // Everything the intro lists is public too (the intro is the menu).
       for (const p of introTracks()) {
         const abs = path.join(root, p.replace(/^\/+/, ''));

@@ -1,6 +1,6 @@
 # Plaits (Mutable Instruments) — long-running import plan
 
-Status: **engine v1 (24 branches); Kabel macros aligned with the original; faithful wasm tier in the panel.** The engine is `tracks/synthesis/plaits/strudel/plaits-engine.js`: one embedded Kabel worklet, a model switch, shared macros/ADSR/fold; branches so far: all 24 models (VA, Additive, Noise, FM, Chord, Swarm, Chiptune, VCF, String, Waveshaping, Kick, Snare, Hat, Wavetable, Grain, Speech, Particle, Modal, Wave Terrain, Phase, Six-Op A/B/C, String Machine). Source: `pichenettes/eurorack`,
+Status: **engine v1 (24 branches); Kabel macros aligned with the original; faithful wasm tier in the panel.** The engine is `instruments/strudel/plaits/plaits-engine.js`: one embedded Kabel worklet, a model switch, shared macros/ADSR/fold; branches so far: all 24 models (VA, Additive, Noise, FM, Chord, Swarm, Chiptune, VCF, String, Waveshaping, Kick, Snare, Hat, Wavetable, Grain, Speech, Particle, Modal, Wave Terrain, Phase, Six-Op A/B/C, String Machine). Source: `pichenettes/eurorack`,
 `plaits/dsp/engine/*`, MIT (STM32F projects). Keep the copyright notice in any
 ported DSP.
 
@@ -66,7 +66,7 @@ Reference clone used for research: `/tmp/eurorack` (not committed).
 
 - `web/voices.js` gets `PLAITS_MODELS` (id, name, number, colour, params,
   status) plus one `plaits_*` voice entry per implemented model.
-- `tracks/synthesis/plaits/strudel/plaits-lab.js` is the working switchboard: one instrument
+- `instruments/strudel/plaits/plaits-lab.js` is the working switchboard: one instrument
   `plaits.voice`, a top-level `model` switch, one masked lane per implemented
   model. The panel's `UI.voice` hides irrelevant model params if any.
 - Each lane uses the same common melody/rhythm; model-specific lanes use
@@ -89,7 +89,7 @@ DSP, not an imitation:
   `s('plaits')` superdough source.
 - `web/panel.js` calls `setupPlaits({ core, wa })` with the vendored Strudel
   instance (so the registration lands in the editor's core/superdough).
-- `tracks/synthesis/plaits/wasm/plaits-faithful.js` — the demo; hidden from the intro.
+- `instruments/wasm/plaits/plaits-faithful.js` — the demo; hidden from the intro.
 
 Track usage:
 
@@ -145,7 +145,7 @@ polyphony needs a voice pool, not one worklet per note.
 
 ### Inserting the engine (contract)
 
-Copy the block from `tracks/synthesis/plaits/strudel/plaits-engine.js`; `plaits-template.js` is
+Copy the block from `instruments/strudel/plaits/plaits-engine.js`; `plaits-template.js` is
 the minimal starter, `plaits-demo.js` puts the same voice in a short piece. The
 track stays self-contained: the Kabel source is a single-quoted string array
 compiled by Strudel's native `.worklet()` control (no imports).
@@ -241,7 +241,7 @@ Every branch must answer all three macros; add a branch only when it does.
 2. Add a lane to `plaits-lab.js` + label to `UI.switches.model` + `UI.voice`
    lists.
 3. Add/update the `PLAITS_MODELS` and `plaits_*` entry in `web/voices.js`.
-4. `npm run verify -- tracks/synthesis/plaits/strudel/plaits-lab.js` and `node --check`.
+4. `npm run verify -- instruments/strudel/plaits/plaits-lab.js` and `node --check`.
 5. Browser check: model switch, macros, sound, no eval error.
 6. `npm run cpu` if the lane is heavy; note the result here.
 7. `npm run rms -- <track>` — per-branch loudness; recalibrate the gain LUT if a

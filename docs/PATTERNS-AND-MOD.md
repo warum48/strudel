@@ -120,7 +120,7 @@ byte-identical (verified: `verify/arc/gains/cpu/macros` green; offline sweep
 renders all 24 models at depth 0.8; windowed RMS shows the sweep).
 
 True `harmonics` LFO — experimental, separate file (reference kept):
-`tracks/synthesis/plaits/strudel/plaits-engine-lfo.js` copies the engine and, instead of
+`instruments/strudel/plaits/plaits-engine-lfo.js` copies the engine and, instead of
 rewriting 24 branches to node arithmetic, computes **two harmonics snapshots**
 (h ± depth/2) with the unchanged numeric branches and crossfades them with a
 `sine` node:

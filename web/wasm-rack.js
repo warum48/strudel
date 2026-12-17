@@ -1,10 +1,10 @@
 // Panel-only WASM DSP rack: Clouds (live master effect), Braids and Buchla 259
-// (monophonic synths) loaded from /tracks/synthesis/strudex-wasm/dist/.
+// (monophonic synths) loaded from /instruments/wasm/strudex-wasm/dist/.
 // The UI is generated from dist/manifest.json; this file only wires audio
 // routing, parameter controls and note keys.
 import { $ } from '/web/dom.js';
 
-const LOADER_URL = '/tracks/synthesis/strudex-wasm/dist/strudex-dsp.js';
+const LOADER_URL = '/instruments/wasm/strudex-wasm/dist/strudex-dsp.js';
 const NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
 const KEYS = Array.from({ length: 13 }, (_, i) => 48 + i); // C3..C4
 const SYNTHS = ['braids', 'buchla259'];

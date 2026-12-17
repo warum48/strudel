@@ -184,7 +184,7 @@ const UI = {
   `target` instrument card in TONE (not the global switch bar), and an inactive
   voice's switches stay hidden. `target` is the instrument path, e.g.
   `lead.voice`. The author-time catalogue is `web/voices.js`; a ready example is
-  `tracks/synthesis/studies/voice-switch.js`.
+  `instruments/strudel/studies/voice-switch.js`.
 
 **Deprecated:** the comment markers `// @switches`, `// @scenes`, `// @mutes`,
 `// @pads`, `// @defaultMutes` are legacy fallbacks for old tracks. Do not use

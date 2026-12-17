@@ -7,9 +7,9 @@ Monsoon / Glitch Master) or a **synth voice** (`s('<name>')`, like Braids /
 Buchla 259) — read **`docs/WASM-PLUGINS.en.md`** before editing. It is the
 agent playbook: native C ABI, manifest, build, SFX (`web/wasm-sfx.js`
 `EFFECTS`) / voices (`web/strudex-voices.js` `VOICES`), tempo sync, tests and
-delivery. Reference implementations: `tracks/synthesis/strudex-wasm/`,
-`tracks/synthesis/glitch-master/`, `tracks/synthesis/braids/braids-wasm-100.js`,
-`tracks/synthesis/buchla-259-wasm-100.js`. Voices get one WASM instance per
+delivery. Reference implementations: `instruments/wasm/strudex-wasm/`,
+`instruments/wasm/glitch-master/`, `instruments/wasm/braids/braids-wasm-100.js`,
+`instruments/wasm/buchla/buchla-259-wasm-100.js`. Voices get one WASM instance per
 note (like Kabel `.worklet()`), never a shared instance + gain-tap stealing.
 When shipping a plugin: run its tests/gates, then commit, push and run
 `bash tools/deploy-vps.sh` if the user asked to ship.

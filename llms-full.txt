@@ -830,9 +830,15 @@ writing a track. Every item is a real breakage, not theory.
 # Writing WASM DSP plugins (effects and voices)
 
 For AI agents adding a new `.wasm` DSP module to STRUDEX: a stereo **effect**
-(SFX, like Clouds / Parasites Monsoon / Glitch Master) or a **synth voice**
-(`s('<name>')`, like Braids / Buchla 259). Read this page before touching
-`tracks/synthesis/strudex-wasm/`.
+(SFX, like Clouds / Parasites Monsoon / Glitch Master / Superverb / Shimmer) or
+a **synth voice** (`s('<name>')`, like Braids / Buchla 259). Read this page
+before touching `instruments/wasm/strudex-wasm/`.
+
+Repository layout: `instruments/strudel/` holds stock-Strudel / Kabel
+instruments (plaits, braids, clouds, cs80, acid, ...); `instruments/wasm/` holds
+the shared WASM system `strudex-wasm/`, effect/voice drops (`strudex-reverbs/`,
+`glitch-master/`), and the WASM voice templates (`braids/`, `buchla/`,
+`plaits/`).
 
 The system has one shared AudioWorklet, one manifest as the schema source of
 truth, and the panel wires effects into the SFX menu and voices into `s(...)`.
@@ -840,20 +846,20 @@ Do not build a second parallel loader or worklet.
 
 ## TL;DR — new effect
 
-1. Implement the DSP in C: `tracks/synthesis/strudex-wasm/src/<name>.c` (or a
+1. Implement the DSP in C: `instruments/wasm/strudex-wasm/src/<name>.c` (or a
    C++ wrapper folder like `src/monsoon/`), using the native C ABI below.
-2. Add the entry to `tracks/synthesis/strudex-wasm/js/manifest.mjs`:
+2. Add the entry to `instruments/wasm/strudex-wasm/js/manifest.mjs`:
    `kind: 'effect'`, unique param ids, UI groups/labels/defaults/ranges/hints.
-3. Build: `cd tracks/synthesis/strudex-wasm && ./build.sh <name>` →
+3. Build: `cd instruments/wasm/strudex-wasm && ./build.sh <name>` →
    `dist/<name>.wasm`, then `node js/build-js.mjs` → generated worklet, loader
    and `dist/manifest.json`.
 4. Add `<name>` to `EFFECTS` in `web/wasm-sfx.js`. Without this the effect never
    appears in the SFX menu (manifest alone is not enough).
-5. Test `node tracks/synthesis/strudex-wasm/test/test_worklet.mjs` (`ALL PASS`),
+5. Test `node instruments/wasm/strudex-wasm/test/test_worklet.mjs` (`ALL PASS`),
    plus DSP checks (add `test/test_<name>.py` or extend the glue test), then a
    panel probe / live listen. Effects are live SFX; `npm run render` renders dry
    pattern audio and does **not** include the panel SFX chain.
-6. Update `tracks/synthesis/strudex-wasm/README.md` (files list, params, limits).
+6. Update `instruments/wasm/strudex-wasm/README.md` (files list, params, limits).
 7. Commit, push and deploy (`bash tools/deploy-vps.sh`) when the user asked to
    ship.
 
@@ -864,8 +870,8 @@ Do not build a second parallel loader or worklet.
 2. Implement `note_on(float note, float velocity)` / `note_off()` in C; sound
    is generated in `process(n)`.
 3. Add the name to `VOICES` in `web/strudex-voices.js`.
-4. Copy the instrument template: `tracks/synthesis/braids/braids-wasm-100.js`
-   or `tracks/synthesis/buchla-259-wasm-100.js`; expose all manifest params as
+4. Copy the instrument template: `instruments/wasm/braids/braids-wasm-100.js`
+   or `instruments/wasm/buchla/buchla-259-wasm-100.js`; expose all manifest params as
    `w_<param>` sliders, scenes, automation, labels, and calibrate levels.
 5. Run all gates for the track (`verify`, `arc`, `gains`, `cpu`) and `render`
    with peak ≤ -1 dBFS and 0 clipped samples.
@@ -874,20 +880,21 @@ Do not build a second parallel loader or worklet.
 
 | File | Role |
 |---|---|
-| `tracks/synthesis/strudex-wasm/js/manifest.mjs` | Single source of truth: module key/title/kind/actions/params/`tempo`. Edits here are embedded into worklet/loader; `node js/build-js.mjs` regenerates `dist/`. |
-| `tracks/synthesis/strudex-wasm/src/common.h` | Shared C helpers and ABI macro (`STD_EXPORTS`), `MAXB=512`, buffers, `limiter`/`softclip`, RNG. |
-| `tracks/synthesis/strudex-wasm/src/<name>.c` | Native C DSP module (clouds, braids, buchla259). |
-| `tracks/synthesis/strudex-wasm/src/monsoon/` | C++ original-DSP wrapper example; see `monsoon_wrap.cc`. |
-| `tracks/synthesis/strudex-wasm/build.sh` | Advances C modules to `dist/<name>.wasm` with `python3 -m ziglang cc`; C++ monsoon is a special case. |
-| `tracks/synthesis/strudex-wasm/dist/` | Built artifacts: `<name>.wasm`, `manifest.json`, `strudex-dsp.js`, `strudex-dsp-worklet.js`. Generated JS/manifest come from `js/*.template.js`; do not hand-edit them. |
-| `tracks/synthesis/strudex-wasm/js/worklet.template.js` | AudioWorklet glue for both ABIs, parameter descriptors, event queue, `ready`/`ping`/`ack`. |
-| `tracks/synthesis/strudex-wasm/js/loader.template.js` | Main-thread `createModule(ctx, name)` loader, AudioParam helpers, `noteOn/noteOff/trigger/flush`. |
-| `tracks/synthesis/strudex-wasm/test/test_worklet.mjs` | Manifest ↔ wasm consistency plus mocked-worklet glue/audio tests. |
-| `tracks/synthesis/strudex-wasm/test/test_*.py` | wasmtime DSP suites (clouds/monsoon/braids/buchla); optional for new effects but recommended. |
-| `tracks/synthesis/glitch-master/` | External AssemblyScript example; `dist/glitch.wasm` is copied from it. |
+| `instruments/wasm/strudex-wasm/js/manifest.mjs` | Single source of truth: module key/title/kind/actions/params/`tempo`. Edits here are embedded into worklet/loader; `node js/build-js.mjs` regenerates `dist/`. |
+| `instruments/wasm/strudex-wasm/src/common.h` | Shared C helpers and ABI macro (`STD_EXPORTS`), `MAXB=512`, buffers, `limiter`/`softclip`, RNG. |
+| `instruments/wasm/strudex-wasm/src/<name>.c` | Native C DSP module (clouds, braids, buchla259). |
+| `instruments/wasm/strudex-wasm/src/monsoon/` | C++ original-DSP wrapper example; see `monsoon_wrap.cc`. |
+| `instruments/wasm/strudex-wasm/build.sh` | Advances C modules to `dist/<name>.wasm` with `python3 -m ziglang cc`; C++ monsoon is a special case. |
+| `instruments/wasm/strudex-wasm/dist/` | Built artifacts: `<name>.wasm`, `manifest.json`, `strudex-dsp.js`, `strudex-dsp-worklet.js`. Generated JS/manifest come from `js/*.template.js`; do not hand-edit them. |
+| `instruments/wasm/strudex-wasm/js/worklet.template.js` | AudioWorklet glue for both ABIs, parameter descriptors, event queue, `ready`/`ping`/`ack`. |
+| `instruments/wasm/strudex-wasm/js/loader.template.js` | Main-thread `createModule(ctx, name)` loader, AudioParam helpers, `noteOn/noteOff/trigger/flush`. |
+| `instruments/wasm/strudex-wasm/test/test_worklet.mjs` | Manifest ↔ wasm consistency plus mocked-worklet glue/audio tests. |
+| `instruments/wasm/strudex-wasm/test/test_*.py` | wasmtime DSP suites (clouds/monsoon/braids/buchla); optional for new effects but recommended. |
+| `instruments/wasm/glitch-master/` | External AssemblyScript example; `dist/glitch.wasm` is copied from it. |
+| `instruments/wasm/strudex-reverbs/` | Source drop for Superverb + Shimmer (reverb_core.h, C, wasmtime tests, audition renders); integrated copies live in `strudex-wasm/`. |
 | `web/wasm-sfx.js` | SFX registry (`EFFECTS`), routing (master preEq / per-instrument orbit tap), track `UI.sfx`, `AUTOMATION`, MOD LFO, **tempo sync** (`tempoTarget`/`syncSfxTempo`), SFX UI. |
 | `web/strudex-voices.js` | Voice registry (`VOICES`), per-note module instance, `s('<name>')` trigger, `w_<param>` controls, note/velocity/noteOff/tail handling. |
-| `tracks/synthesis/braids/braids-wasm-100.js`, `tracks/synthesis/buchla-259-wasm-100.js` | Voice instrument templates (sliders, scenes, FORM/arrange, automation, level calibration). |
+| `instruments/wasm/braids/braids-wasm-100.js`, `instruments/wasm/buchla/buchla-259-wasm-100.js` | Voice instrument templates (sliders, scenes, FORM/arrange, automation, level calibration). |
 
 ## Native C ABI (preferred)
 
@@ -956,7 +963,7 @@ your own envelope in `process`; each note gets its own module instance.
 ### Legacy AssemblyScript ABI (only if you must)
 
 `dist/glitch.wasm` uses a different ABI (from
-`tracks/synthesis/glitch-master/src-assembly/index.ts`): exports
+`instruments/wasm/glitch-master/src-assembly/index.ts`): exports
 `inLPtr/inRPtr/outLPtr/outRPtr`, `blockSize()`, `setParam(int,val)`, `init(sr)`,
 `process(n, sampleRate)` and imports `env.abort`. The worklet detects
 `!ex.in_ptr && ex.inLPtr` and instantiates every module with
@@ -1010,7 +1017,7 @@ Rules:
 ## Build and test
 
 ```bash
-cd tracks/synthesis/strudex-wasm
+cd instruments/wasm/strudex-wasm
 
 # new C module: creates dist/<name>.wasm via ziglang cc (requires pip install ziglang)
 ./build.sh superreverb
@@ -1082,7 +1089,7 @@ on `test_clouds.py` or `test_braids.py` and add it to `test/run_all.sh`.
   from `hap.note` for named notes; `hap.release ?? hap.w_release` sets the tail
   after `noteOff`. `isDrone()` has a Braids/Buchla special case; a new voice
   with a gate/envelope needs no special case.
-- Track template (`tracks/synthesis/<name>/<name>-wasm-100.js`): `setcpm(BPM/4)`,
+- Track template (`instruments/wasm/<name>/<name>-wasm-100.js`): `setcpm(BPM/4)`,
   `UI` (switches/scenes), `instruments` with `slider(...)` for every manifest
   param, lane chain:
 
@@ -1113,14 +1120,14 @@ on `test_clouds.py` or `test_braids.py` and add it to `test/run_all.sh`.
 
 Before saying a plugin is done:
 
-1. `node tracks/synthesis/strudex-wasm/test/test_worklet.mjs` → `ALL PASS` (and
+1. `node instruments/wasm/strudex-wasm/test/test_worklet.mjs` → `ALL PASS` (and
    any Python DSP test).
 2. New voice track: `npm run verify -- <file>` and `npm run arc -- <file>` exit
    0; `gains`, `cpu` run; render peak ≤ -1 dBFS, 0 clips. Effect: panel probe /
    live listen, no console errors, SFX menu shows the effect, master/instrument
    routing works.
 3. Regenerate `dist` via `build.sh` + `node js/build-js.mjs`; update
-   `tracks/synthesis/strudex-wasm/README.md`.
+   `instruments/wasm/strudex-wasm/README.md`.
 4. When asked to ship: commit and push the plugin, tests, docs, and built
    artifacts, then run `bash tools/deploy-vps.sh` (deploy only through that
    script). Do not commit secrets.
@@ -1130,11 +1137,15 @@ Before saying a plugin is done:
 - Native C effect: `src/clouds.c` + `test/test_clouds.py` (manifest `clouds`).
 - Vendored C++ effect with resampling: `src/monsoon/monsoon_wrap.cc` +
   `src/monsoon/` (manifest `monsoon`).
-- AssemblyScript effect: `tracks/synthesis/glitch-master/` → `dist/glitch.wasm`;
+- Reverberation examples: `src/superverb.c`, `src/shimmer.c` + `src/reverb_core.h`
+  (`instruments/wasm/strudex-reverbs/` source drop); 18/20 params, 8/6 models,
+  tests `test/test_superverb.py` / `test/test_shimmer.py`, `EFFECTS` includes
+  both, no `tempo` block.
+- AssemblyScript effect: `instruments/wasm/glitch-master/` → `dist/glitch.wasm`;
   manifest `glitch`; worklet legacy branch; tempo sync + `UI.sfx` example.
 - Native C voices: `src/braids.c`, `src/buchla259.c`; templates
-  `tracks/synthesis/braids/braids-wasm-100.js`,
-  `tracks/synthesis/buchla-259-wasm-100.js`; registration `web/strudex-voices.js`.
+  `instruments/wasm/braids/braids-wasm-100.js`,
+  `instruments/wasm/buchla/buchla-259-wasm-100.js`; registration `web/strudex-voices.js`.
 - Tempo-synced effect metadata: `glitch` entry in `js/manifest.mjs` and
   `tempoTarget` / `syncSfxTempo` in `web/wasm-sfx.js`.
 

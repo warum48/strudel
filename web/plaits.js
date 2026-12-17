@@ -7,7 +7,7 @@
 // web/plaits.wasm) through an AudioWorklet.
 //
 // Panel-only: stock strudel.cc does not load this module, so the Kabel engine
-// in tracks/synthesis/plaits/strudel/plaits-engine.js stays the stock-compatible voice.
+// in instruments/strudel/plaits/plaits-engine.js stays the stock-compatible voice.
 //
 // Track usage:
 //   note('c3').s('plaits').engine(0).harmonics(.5).timbre(.5).morph(.5)

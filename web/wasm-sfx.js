@@ -1,4 +1,4 @@
-// Per-instrument and master SFX with WASM effects from tracks/synthesis/strudex-wasm.
+// Per-instrument and master SFX with WASM effects from instruments/wasm/strudex-wasm.
 // Clouds / Parasites Monsoon / Glitch Master record and process their input live.
 //
 // Routing:
@@ -9,8 +9,8 @@
 //             node is tapped into this effect instance before the master bus.
 import { $ } from '/web/dom.js';
 
-const LOADER_URL = '/tracks/synthesis/strudex-wasm/dist/strudex-dsp.js';
-const EFFECTS = ['clouds', 'monsoon', 'glitch'];
+const LOADER_URL = '/instruments/wasm/strudex-wasm/dist/strudex-dsp.js';
+const EFFECTS = ['clouds', 'monsoon', 'glitch', 'superverb', 'shimmer'];
 
 let waRef = null;
 let coreRef = null;

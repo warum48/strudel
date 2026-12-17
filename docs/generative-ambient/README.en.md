@@ -403,5 +403,5 @@ see this; only the rendered audio can.
   (`signal.mjs`: `perlin`, `berlin`, `brand`, `rand`) rather than from docs.
 - Local repo: `docs/rules.en.md`, `docs/pitfalls.en.md`, `docs/GRANULAR.md`,
   and the sibling tracks `tracks/ambient/04-phasing-glass-v2.js` (phasing) and
-  `tracks/synthesis/studies/01-fm-sine.js` / `02-saw-partials.js` (FM and additive
+  `instruments/strudel/studies/01-fm-sine.js` / `02-saw-partials.js` (FM and additive
   basics).

@@ -97,7 +97,7 @@ if (cm.themes && cm.themes.sublime && !cm.themes[ROOMV]) {
 }
 
 // Трек не зашит: меню в шапке собирается из /api/tracks (tools/serve.mjs
-// читает папку tracks/), поэтому новый файл появляется в списке сам.
+// читает папки tracks/ и instruments/), поэтому новый файл появляется в списке сам.
 // Хэш в адресе (#/tracks/techno/13-gabber-v3.js) — чтобы ссылку можно было
 // дать другому и открыть тот же трек.
 const DEFAULT_TRACK = '/tracks/techno/12-slowtrap-v3.js';
@@ -112,7 +112,7 @@ let baseCode = '';
 let lastAutosaveCode = '';
 let autosaveTimer = null;
 
-const trackName = (p) => p.replace(/^\/tracks\//, '').replace(/\.js$/, '');
+const trackName = (p) => p.replace(/^\/(?:tracks|instruments)\//, '').replace(/\.js$/, '');
 const trackTitle = (p) => {
   const base = trackName(p).split('/').pop() ?? p;
   return base.replace(/^\d+-/, '').replace(/-/g, ' ');
@@ -5551,7 +5551,16 @@ async function fillTrackSelect() {
   // На публичном хосте /api/tracks отдаёт только curated `_selected/`, и
   // DEFAULT_TRACK там нет — 404 при старте валил всю инициализацию. Берём
   // первый доступный трек, DEFAULT_TRACK остаётся последним фолбэком.
-  const want = all.includes(fromHash) ? fromHash : (list[0] ?? DEFAULT_TRACK);
+  let want = all.includes(fromHash) ? fromHash : (list[0] ?? DEFAULT_TRACK);
+  // Instruments live outside tracks/ (instruments/strudel|wasm); allow direct
+  // `#/instruments/...` links without adding them to the track dropdown.
+  if (!all.includes(fromHash) && /^\/instruments\//.test(fromHash)) {
+    const o = document.createElement('option');
+    o.value = fromHash;
+    o.textContent = trackName(fromHash);
+    sel.appendChild(o);
+    want = fromHash;
+  }
   sel.value = want;
   return want;
 }

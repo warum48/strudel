@@ -224,20 +224,20 @@ const TRACK_GROUPS = {
     {
       label: "Experimental Synth",
       tracks: [
-        { path: "/tracks/synthesis/bia/bia-lite-animated.js" },
-        //{ path: "/tracks/synthesis/studies/voice-switch.js" },
-        //{ path: "/tracks/synthesis/plaits/strudel/plaits-engine.js" },
-        //{ path: "/tracks/synthesis/plaits/strudel/plaits-lab.js" },
-        //{ path: "/tracks/synthesis/plaits/strudel/plaits-drums.js" },
-        //{ path: "/tracks/synthesis/plaits/strudel/plaits-new.js" },
-        //{ path: "/tracks/synthesis/plaits/strudel/plaits-template.js" },
-        //{ path: "/tracks/synthesis/plaits/strudel/plaits-demo.js" },
-        //{ path: "/tracks/synthesis/vox/vox.js" },
-        //{ path: "/tracks/synthesis/vox/vox2.js" },
-        //{ path: "/tracks/synthesis/plaits/wasm/plaits-faithful.js" },
-        { path: "/tracks/synthesis/granular/granular-trio-animated.js" },
+        { path: "/instruments/strudel/bia/bia-lite-animated.js" },
+        //{ path: "/instruments/strudel/studies/voice-switch.js" },
+        //{ path: "/instruments/strudel/plaits/plaits-engine.js" },
+        //{ path: "/instruments/strudel/plaits/plaits-lab.js" },
+        //{ path: "/instruments/strudel/plaits/plaits-drums.js" },
+        //{ path: "/instruments/strudel/plaits/plaits-new.js" },
+        //{ path: "/instruments/strudel/plaits/plaits-template.js" },
+        //{ path: "/instruments/strudel/plaits/plaits-demo.js" },
+        //{ path: "/instruments/strudel/vox/vox.js" },
+        //{ path: "/instruments/strudel/vox/vox2.js" },
+        //{ path: "/instruments/wasm/plaits/plaits-faithful.js" },
+        { path: "/instruments/strudel/granular/granular-trio-animated.js" },
         { path: "/tracks/experimental/02-complex-bass-showcase.js" },
-        { path: "/tracks/synthesis/studies/01-fm-sine.js" },
+        { path: "/instruments/strudel/studies/01-fm-sine.js" },
         { path: "/tracks/techno/24-saw-partials-ramp.js" },
         //{ path: "/tracks/hip-hop/04-black-ice-v4.js" },
       ],
@@ -679,7 +679,7 @@ function fallbackTitle(path) {
 }
 
 function fallbackGenre(path) {
-  const parts = path.replace(/^\/tracks\//, "").split("/");
+  const parts = path.replace(/^\/(?:tracks|instruments)\//, "").split("/");
   if (parts.length > 1) return parts[0];
   return parts[0].replace(/^\d+-/, "").split("-")[0] || "track";
 }
@@ -883,7 +883,7 @@ function renderTrackGroups(trackList, groups) {
 function mount() {
   // Deep links go straight to the panel; the welcome overlay would cover the
   // track the user explicitly asked for. Press PLAY to start (no autoplay).
-  if (location.hash.startsWith("#/tracks/")) return;
+  if (location.hash.startsWith("#/tracks/") || location.hash.startsWith("#/instruments/")) return;
 
   const style = document.createElement("style");
   style.textContent = STYLE;

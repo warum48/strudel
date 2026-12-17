@@ -1,12 +1,12 @@
 // Strudex WASM voices as normal panel sounds: s('braids') and s('buchla259').
-// AudioWorklet + wasm come from tracks/synthesis/strudex-wasm/dist; controls
+// AudioWorklet + wasm come from instruments/wasm/strudex-wasm/dist; controls
 // are registered from its manifest so tracks use ordinary sliders/patterns.
 //
 // One WASM module instance per note, like the Kabel .worklet() instruments:
 // the gate is sample-accurate in the worklet event queue and the note's node
 // has its own release. Overlapping notes therefore never steal or cut a shared
 // voice (the old shared-tap trigger clicked whenever notes overlapped).
-const LOADER_URL = '/tracks/synthesis/strudex-wasm/dist/strudex-dsp.js';
+const LOADER_URL = '/instruments/wasm/strudex-wasm/dist/strudex-dsp.js';
 const VOICES = ['braids', 'buchla259'];
 const FADE = 0.006;
 

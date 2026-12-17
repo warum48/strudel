@@ -26,13 +26,13 @@ directory and appear below a “REFS” delimiter in the dropdown.
 **Agent playbook: [`docs/WASM-PLUGINS.en.md`](/docs/WASM-PLUGINS.en.md).**
 Read it before adding a `.wasm` DSP module: native C ABI (`init`, `set_param`,
 `in_ptr/out_ptr/mod_ptr`, `process`, optional `trigger`/`note_on`/`note_off`),
-manifest in `tracks/synthesis/strudex-wasm/js/manifest.mjs`, build via
+manifest in `instruments/wasm/strudex-wasm/js/manifest.mjs`, build via
 `./build.sh <name>` and `node js/build-js.mjs`, SFX menu via `EFFECTS` in
 `web/wasm-sfx.js`, voices via `VOICES` in `web/strudex-voices.js` plus a track
-template (`tracks/synthesis/braids/braids-wasm-100.js`,
-`tracks/synthesis/buchla-259-wasm-100.js`), tempo sync metadata, tests and the
-commit/push/deploy gate. Reference implementations: `tracks/synthesis/strudex-wasm/`
-and `tracks/synthesis/glitch-master/`.
+template (`instruments/wasm/braids/braids-wasm-100.js`,
+`instruments/wasm/buchla/buchla-259-wasm-100.js`), tempo sync metadata, tests and the
+commit/push/deploy gate. Reference implementations: `instruments/wasm/strudex-wasm/`
+and `instruments/wasm/glitch-master/`.
 
 ## Track contract
 

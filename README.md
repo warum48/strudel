@@ -36,7 +36,10 @@ URL instructions in `docs/DEPLOY.md`.
 ## Repository layout
 
 ```text
-tracks/                 tracks grouped by style
+tracks/                 compositions grouped by style
+instruments/            reusable instruments and DSP plugins
+  strudel/              stock-Strudel / Kabel instruments (plaits, braids, clouds, cs80, ...)
+  wasm/                 WASM DSP system/effects/voices (strudex-wasm, strudex-reverbs, glitch-master, ...)
   01-dnb-live.js …      root drum & bass series
   ambient/              ambient: phasing studies and generative fields
   breakcore/            breakcore and hardcore
