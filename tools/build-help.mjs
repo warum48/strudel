@@ -1,16 +1,13 @@
-// Build the two help pages from Markdown.
+// Build the help pages from Markdown.
 //
-//   docs/help/official.en.md  -> web/help.html          (public, browser-only)
+//   docs/help/official.en.md  -> web/help.html          (public, browser-only, Intro)
+//   docs/help/pages/**        -> web/help/<slug>.html   (public module guides)
 //   docs/help/internal.en.md  -> web/help-internal.html (source users, unlinked)
 //
 // Markdown is the single source of truth; shared sections live in
-// docs/help/_shared/ and are pulled in with:
-//
-//   <!-- include: _shared/transport.md -->
-//
-// No dependencies: the converter covers the subset used by the help pages
-// (headings, paragraphs, lists, tables, fenced code, inline code, bold, links,
-// blockquotes and ::: class blocks).
+// docs/help/_shared/ and are pulled in with <!-- include: _shared/... -->.
+// No dependencies: headings, paragraphs, lists, tables, fenced code, inline
+// code, bold, links, blockquotes and ::: class blocks.
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -18,14 +15,51 @@ const root = process.cwd();
 const helpDir = path.join(root, 'docs', 'help');
 const shell = fs.readFileSync(path.join(helpDir, 'shell.html'), 'utf8');
 
-const sources = [
-  ['official.en.md', 'web/help.html', '', '<!-- Generated file. Do not edit. -->\n'],
-  [
-    'internal.en.md',
-    'web/help-internal.html',
-    '<meta name="robots" content="noindex" />\n',
-    '<!-- Generated from docs/help/internal.en.md; run npm run build:help after editing. -->\n',
-  ],
+const PUBLIC_NAV = [
+  { slug: 'intro', label: 'Intro', href: '/web/help.html', src: 'official.en.md', dest: 'web/help.html' },
+  {
+    section: 'COMPLEX INSTRUMENTS',
+    items: [
+      { slug: 'bia-strudel', label: 'BIA · Strudel', src: 'pages/instruments/bia-strudel.md' },
+      { slug: 'bia-wasm', label: 'BIA · WASM', src: 'pages/instruments/bia-wasm.md' },
+      { slug: 'plaits-strudel', label: 'Plaits · Strudel', src: 'pages/instruments/plaits-strudel.md' },
+      { slug: 'plaits-wasm', label: 'Plaits · WASM', src: 'pages/instruments/plaits-wasm.md' },
+      { slug: 'braids-strudel', label: 'Braids · Strudel', src: 'pages/instruments/braids-strudel.md' },
+      { slug: 'braids-wasm', label: 'Braids · WASM', src: 'pages/instruments/braids-wasm.md' },
+      { slug: 'buchla-strudel', label: 'Buchla 259 · Strudel', src: 'pages/instruments/buchla-strudel.md' },
+      { slug: 'buchla-wasm', label: 'Buchla 259 · WASM', src: 'pages/instruments/buchla-wasm.md' },
+      { slug: 'cs80-strudel', label: 'CS-80 · Strudel', src: 'pages/instruments/cs80-strudel.md' },
+      { slug: 'windchimes', label: 'Windchimes', src: 'pages/instruments/windchimes.md' },
+      { slug: 'elements-strudel', label: 'Elements · Strudel', src: 'pages/instruments/elements-strudel.md' },
+      { slug: 'idm-drummer', label: 'IDM Drummer', src: 'pages/instruments/idm-drummer.md' },
+    ],
+  },
+  {
+    section: 'COMPLEX EFFECTS',
+    items: [
+      { slug: 'clouds-strudel', label: 'Clouds · Strudel', src: 'pages/effects/clouds-strudel.md' },
+      { slug: 'clouds-wasm', label: 'Clouds · WASM (SFX)', src: 'pages/effects/clouds-wasm.md' },
+      { slug: 'monsoon-strudel', label: 'Monsoon · Strudel', src: 'pages/effects/monsoon-strudel.md' },
+      { slug: 'monsoon-wasm', label: 'Parasites Monsoon · WASM (SFX)', src: 'pages/effects/monsoon-wasm.md' },
+      { slug: 'glitch-master', label: 'Glitch Master (SFX)', src: 'pages/effects/glitch-master.md' },
+      { slug: 'superverb', label: 'Superverb (SFX)', src: 'pages/effects/superverb.md' },
+      { slug: 'shimmer', label: 'Shimmer (SFX)', src: 'pages/effects/shimmer.md' },
+    ],
+  },
+];
+
+const INTERNAL_NAV = [
+  { slug: 'internal', label: 'Internal help', href: '/web/help-internal.html' },
+  { slug: 'public', label: 'Official help', href: '/web/help.html' },
+  {
+    section: 'DOCS',
+    items: [
+      { label: 'WASM plugins & voices', href: '/docs/WASM-PLUGINS.en.md' },
+      { label: 'Track rules', href: '/docs/rules.en.md' },
+      { label: 'Pitfalls', href: '/docs/pitfalls.en.md' },
+      { label: 'AI index', href: '/llms.txt' },
+    ],
+  },
 ];
 
 function esc(s) {
@@ -46,19 +80,11 @@ function inline(s) {
 }
 
 function splitRow(line) {
-  return line
-    .trim()
-    .replace(/^\|/, '')
-    .replace(/\|$/, '')
-    .split('|')
-    .map((cell) => cell.trim());
+  return line.trim().replace(/^\|/, '').replace(/\|$/, '').split('|').map((cell) => cell.trim());
 }
 
 function isTableStart(lines, i) {
-  return (
-    /^\s*\|/.test(lines[i] || '') &&
-    /^\s*\|?[\s:|-]+\|[\s:|-]*$/.test(lines[i + 1] || '')
-  );
+  return /^\s*\|/.test(lines[i] || '') && /^\s*\|?[\s:|-]+\|[\s:|-]*$/.test(lines[i + 1] || '');
 }
 
 function isList(line) {
@@ -85,10 +111,7 @@ function mdToHtml(md) {
   while (i < lines.length) {
     const line = lines[i];
 
-    if (!line.trim()) {
-      i++;
-      continue;
-    }
+    if (!line.trim()) { i++; continue; }
 
     if (/^\s*```/.test(line)) {
       const code = [];
@@ -123,9 +146,7 @@ function mdToHtml(md) {
       const rows = [];
       while (i < lines.length && /^\s*\|/.test(lines[i])) rows.push(splitRow(lines[i++]));
       const th = head.map((c) => `<th>${inline(c)}</th>`).join('');
-      const tr = rows
-        .map((r) => '<tr>' + r.map((c) => `<td>${inline(c)}</td>`).join('') + '</tr>')
-        .join('');
+      const tr = rows.map((r) => '<tr>' + r.map((c) => `<td>${inline(c)}</td>`).join('') + '</tr>').join('');
       out.push(`<table><tr>${th}</tr>${tr}</table>`);
       continue;
     }
@@ -135,15 +156,12 @@ function mdToHtml(md) {
       const items = [];
       while (i < lines.length) {
         if (isList(lines[i])) {
-          const text = lines[i].replace(/^\s*(?:[-*]|\d+\.)\s+/, '');
-          items.push(inline(text));
+          items.push(inline(lines[i].replace(/^\s*(?:[-*]|\d+\.)\s+/, '')));
           i++;
         } else if (items.length && /^\s+\S/.test(lines[i])) {
           items[items.length - 1] += ' ' + inline(lines[i].trim());
           i++;
-        } else {
-          break;
-        }
+        } else break;
       }
       out.push(ordered ? `<ol>${items.map((t) => `<li>${t}</li>`).join('')}</ol>` : `<ul>${items.map((t) => `<li>${t}</li>`).join('')}</ul>`);
       continue;
@@ -151,10 +169,7 @@ function mdToHtml(md) {
 
     if (/^\s*>/.test(line)) {
       const quote = [];
-      while (i < lines.length && /^\s*>/.test(lines[i])) {
-        quote.push(lines[i].replace(/^\s*>\s?/, ''));
-        i++;
-      }
+      while (i < lines.length && /^\s*>/.test(lines[i])) quote.push(lines[i++].replace(/^\s*>\s?/, ''));
       out.push('<div class="note">' + mdToHtml(quote.join('\n')) + '</div>');
       continue;
     }
@@ -183,14 +198,77 @@ function frontMatter(text) {
   return { title: title.trim(), body: text.slice(m[0].length) };
 }
 
-for (const [src, dest, meta, gen] of sources) {
+function linkFor(item) {
+  return item.href || `/web/help/${item.slug}.html`;
+}
+
+function buildSidebar(nav, activeSlug) {
+  const out = ['    <a class="side-brand" href="/web/help.html">STRUDEX · Help</a>'];
+  for (const entry of nav) {
+    if (entry.section) {
+      out.push(`    <div class="nav-section">${esc(entry.section)}</div>`);
+      out.push('    <div class="nav-sub">');
+      for (const item of entry.items) {
+        const active = item.slug === activeSlug ? ' active' : '';
+        out.push(`      <a class="nav-link${active}" href="${linkFor(item)}">${esc(item.label)}</a>`);
+      }
+      out.push('    </div>');
+    } else {
+      const active = entry.slug === activeSlug ? ' active' : '';
+      out.push(`    <a class="nav-link${active}" href="${linkFor(entry)}">${esc(entry.label)}</a>`);
+    }
+  }
+  return out.join('\n');
+}
+
+function writePage({ src, dest, title, nav, activeSlug, meta = '', gen = '' }) {
   const raw = expandIncludes(fs.readFileSync(path.join(helpDir, src), 'utf8'));
-  const { title, body } = frontMatter(raw);
+  const fm = frontMatter(raw);
+  const pageTitle = title || fm.title;
+  const body = mdToHtml(fm.body);
   const html = shell
-    .replaceAll('{{TITLE}}', () => title)
-    .replace('{{META}}', () => meta).replace('{{GEN}}', () => gen)
-    .replace('{{BODY}}', () => mdToHtml(body));
+    .replaceAll('{{TITLE}}', () => pageTitle)
+    .replace('{{META}}', () => meta)
+    .replace('{{GEN}}', () => gen)
+    .replace('{{SIDEBAR}}', () => buildSidebar(nav, activeSlug))
+    .replace('{{BODY}}', () => body);
   const out = path.join(root, dest);
+  fs.mkdirSync(path.dirname(out), { recursive: true });
   fs.writeFileSync(out, html);
   console.log('help:', dest, '<-', path.relative(root, path.join(helpDir, src)));
 }
+
+// Intro keeps its original URL /web/help.html.
+writePage({
+  src: 'official.en.md',
+  dest: 'web/help.html',
+  nav: PUBLIC_NAV,
+  activeSlug: 'intro',
+  meta: '',
+  gen: '<!-- Generated file. Do not edit. -->\n',
+});
+
+// Module guides under /web/help/<slug>.html
+for (const entry of PUBLIC_NAV) {
+  if (!entry.section) continue;
+  for (const item of entry.items) {
+    writePage({
+      src: item.src,
+      dest: `web/help/${item.slug}.html`,
+      nav: PUBLIC_NAV,
+      activeSlug: item.slug,
+      meta: '',
+      gen: '<!-- Generated from docs/help/pages; run npm run build:help after editing. -->\n',
+    });
+  }
+}
+
+// Internal help (unlinked source users / AI page).
+writePage({
+  src: 'internal.en.md',
+  dest: 'web/help-internal.html',
+  nav: INTERNAL_NAV,
+  activeSlug: 'internal',
+  meta: '<meta name="robots" content="noindex" />\n',
+  gen: '<!-- Generated from docs/help/internal.en.md; run npm run build:help after editing. -->\n',
+});

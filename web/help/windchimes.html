@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<!-- Generated from docs/help/pages; run npm run build:help after editing. -->
+
+<link rel="icon" type="image/svg+xml" href="/web/favicon.svg" />
+<title>STRUDEX · Windchimes</title>
+<style>
+  :root {
+    --bg: #0d0f0c; --panel: #151814; --side: #0a0c09; --line: #262b22; --text: #e8e8e8;
+    --dim: #7d8776; --accent: #b3d80d; --warn: #e3f07a;
+    --code: #11140f;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--text); }
+  body { font: 14px/1.6 ui-monospace, SFMono-Regular, Menlo, monospace; }
+  .layout { display: flex; align-items: flex-start; min-height: 100vh; }
+  .sidebar {
+    width: 252px; flex: none; position: sticky; top: 0; height: 100vh; max-height: 100vh;
+    overflow-y: auto; padding: 24px 14px 40px 18px; background: var(--side);
+    border-right: 1px solid var(--line);
+  }
+  .side-brand {
+    display: block; color: var(--text); text-decoration: none; font-size: 13px;
+    letter-spacing: 0.14em; text-transform: uppercase; margin: 0 6px 18px;
+  }
+  .side-brand:hover { color: var(--accent); }
+  .nav-section {
+    margin: 20px 6px 6px; color: var(--dim); font-size: 10px; letter-spacing: 0.12em;
+    text-transform: uppercase;
+  }
+  .nav-link {
+    display: block; padding: 4px 8px; margin: 1px 0; border-radius: 3px; color: #b9c2b3;
+    text-decoration: none; font-size: 12px; line-height: 1.35;
+  }
+  .nav-link:hover { background: #161b12; color: var(--text); }
+  .nav-link.active { background: #1c2412; color: var(--accent); }
+  .nav-sub { padding-left: 10px; border-left: 1px solid var(--line); margin-left: 6px; }
+  .wrap { max-width: 920px; margin: 0 auto; padding: 28px 24px 80px; min-width: 0; flex: 1; }
+  header {
+    display: flex; align-items: center; gap: 14px;
+    padding-bottom: 18px; border-bottom: 1px solid var(--line); margin-bottom: 26px;
+  }
+  h1 { margin: 0; font-size: 15px; letter-spacing: 0.14em; text-transform: uppercase; }
+  h2 { font-size: 14px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); margin: 34px 0 10px; }
+  h3 { font-size: 13px; margin: 22px 0 8px; color: var(--text); }
+  p, li { color: #cfd4c8; }
+  a { color: var(--accent); }
+  code { background: var(--code); border: 1px solid var(--line); border-radius: 3px; padding: 1px 5px; }
+  pre { background: var(--code); border: 1px solid var(--line); border-radius: 4px; padding: 12px 14px; overflow: auto; }
+  pre code { border: 0; padding: 0; background: none; }
+  .btn {
+    display: inline-block; color: var(--text); background: #1d211a; border: 1px solid var(--line);
+    border-radius: 3px; padding: 7px 14px; text-decoration: none; white-space: nowrap;
+  }
+  .btn:hover { border-color: #3a4234; }
+  .spacer { flex: 1; }
+  .lead { font-size: 15px; color: #e2e7da; }
+  .note { border-left: 2px solid var(--accent); padding: 6px 12px; background: #121610; margin: 14px 0; }
+  .warn { border-left: 2px solid var(--warn); padding: 6px 12px; background: #151408; margin: 14px 0; }
+  table { border-collapse: collapse; width: 100%; margin: 10px 0; }
+  th, td { text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); padding: 7px 10px; }
+  th { color: var(--dim); font-weight: 600; font-size: 12px; letter-spacing: 0.06em; text-transform: uppercase; }
+  .footer { margin-top: 50px; padding-top: 18px; border-top: 1px solid var(--line); display: flex; }
+  .dim { color: var(--dim); }
+  @media (max-width: 820px) {
+    .layout { display: block; }
+    .sidebar {
+      width: auto; height: auto; position: static; max-height: none; overflow: visible; border-right: 0;
+      border-bottom: 1px solid var(--line); padding: 16px 16px 12px;
+    }
+    .nav-link { display: inline-block; margin-right: 4px; }
+    .nav-sub { border-left: 0; margin-left: 0; padding-left: 0; }
+    .wrap { padding: 20px 16px 60px; }
+  }
+</style>
+</head>
+<body>
+<div class="layout">
+  <aside class="sidebar">
+    <a class="side-brand" href="/web/help.html">STRUDEX · Help</a>
+    <a class="nav-link" href="/web/help.html">Intro</a>
+    <div class="nav-section">COMPLEX INSTRUMENTS</div>
+    <div class="nav-sub">
+      <a class="nav-link" href="/web/help/bia-strudel.html">BIA · Strudel</a>
+      <a class="nav-link" href="/web/help/bia-wasm.html">BIA · WASM</a>
+      <a class="nav-link" href="/web/help/plaits-strudel.html">Plaits · Strudel</a>
+      <a class="nav-link" href="/web/help/plaits-wasm.html">Plaits · WASM</a>
+      <a class="nav-link" href="/web/help/braids-strudel.html">Braids · Strudel</a>
+      <a class="nav-link" href="/web/help/braids-wasm.html">Braids · WASM</a>
+      <a class="nav-link" href="/web/help/buchla-strudel.html">Buchla 259 · Strudel</a>
+      <a class="nav-link" href="/web/help/buchla-wasm.html">Buchla 259 · WASM</a>
+      <a class="nav-link" href="/web/help/cs80-strudel.html">CS-80 · Strudel</a>
+      <a class="nav-link active" href="/web/help/windchimes.html">Windchimes</a>
+      <a class="nav-link" href="/web/help/elements-strudel.html">Elements · Strudel</a>
+      <a class="nav-link" href="/web/help/idm-drummer.html">IDM Drummer</a>
+    </div>
+    <div class="nav-section">COMPLEX EFFECTS</div>
+    <div class="nav-sub">
+      <a class="nav-link" href="/web/help/clouds-strudel.html">Clouds · Strudel</a>
+      <a class="nav-link" href="/web/help/clouds-wasm.html">Clouds · WASM (SFX)</a>
+      <a class="nav-link" href="/web/help/monsoon-strudel.html">Monsoon · Strudel</a>
+      <a class="nav-link" href="/web/help/monsoon-wasm.html">Parasites Monsoon · WASM (SFX)</a>
+      <a class="nav-link" href="/web/help/glitch-master.html">Glitch Master (SFX)</a>
+      <a class="nav-link" href="/web/help/superverb.html">Superverb (SFX)</a>
+      <a class="nav-link" href="/web/help/shimmer.html">Shimmer (SFX)</a>
+    </div>
+  </aside>
+  <div class="wrap">
+
+<header>
+  <h1>STRUDEX · Windchimes</h1>
+  <span class="spacer"></span>
+  <a class="btn" href="/">← Back to home</a>
+</header>
+
+<div class="lead"><p>A generative windchime and bell instrument: 5 lower bells, 6 mid bells and 8 high bells, all synthesized in code — no samples. It uses the IDM drummer's priority-layer brain to place hits, but every note is chosen inside the detected key so the chimes can sit alone over pads.</p></div>
+<h2>How it works</h2>
+<p>Three bell families share one 32-slot grid per bar:</p>
+<ul><li><strong>Lower bells</strong> (deep bowl, temple bowl, tubular, gong, wood bell) act as the anchor: beat 1 carries the tonic every bar, with DnB/garage/syncopated layers above it. The lower bell strikes the tonic and sometimes the fifth (<code>fifth</code> slider), so the key is always readable.</li><li><strong>Mid bells</strong> (glass bell, celesta, music box, metal bar, handbell, vibraphone) play thirds, fifths, sixths and the octave above the tonic.</li><li><strong>High bells</strong> (sparkle, chime, ping, tinkle, crystal, glass shard, air bell, starlight) play thirds, sixths, ninths, elevenths and thirteenths; <code>rich</code> opens up more 9/11/13 extensions.</li></ul>
+<p>Each family has priority layers: a layer appears when density crosses its threshold, is re-rolled on its own block length (4 / 2 / 1 bars), and gets fresh drop-outs/extras from <code>chaos</code>. L0 anchors are never dropped. Fills bloom at phrase ends, ratchets add grace notes, swing and micro-timing move the late layers.</p>
+<h2>In a track (panel helper)</h2>
+<p>The panel exposes a <code>windchimes({...})</code> helper that plays on top of the track's own lanes. Press <strong>ADD COMPLEX INSTRUMENT</strong> in the TONE column to insert a ready block with every option wrapped in <code>slider(...)</code>; the controls then appear under <strong>TONE → Windchimes</strong>, and the <code>vol</code> row joins the MIXER with mute/solo and a level meter.</p>
+<pre><code>$: windchimes({
+  name: 'Windchimes',
+  vol: slider(0.85, 0, 1.5, 0.01),
+  dens: slider(0.55, 0, 1, 0.005),
+  low: slider(0.8, 0, 1.5, 0.01),
+  // ...any other brain/space option from Controls
+})</code></pre>
+<p>Every option accepts a number or a <code>slider(...)</code> pattern. <code>key</code> can override detection (<code>key: 'D aeolian'</code> or <code>{ root: 'd', mode: 'aeolian' }</code>), and <code>bpm</code> defaults to the panel tempo. Options without <code>slider(...)</code> are fixed numbers and do not get panel knobs.</p>
+<h2>Key detection</h2>
+<p>The key is resolved in this order:</p>
+<ol><li><code>KEY_OVERRIDE</code> at the top of the file (manual lock, e.g. <code>{ root: 'd', mode: 'aeolian' }</code>).</li><li><strong>Actual notes in the track source</strong> — pads/chords are parsed and scored against Krumhansl-Schmuckler major/minor profiles plus modal scale fit. Chord roots and bass notes are weighted, so a D-minor pad progression reads as D aeolian rather than its relative F major.</li><li>A <code>KEY: &lt;tonic&gt; &lt;mode&gt;</code> comment in the source (used when the track has no note-name material, e.g. this standalone instrument).</li><li><code>KEY_FALLBACK</code> (<code>D aeolian</code>).</li></ol>
+<p>The lower bell anchors the tonic and fifth; mid/high bells pick weighted scale degrees, so the result stays diatonic in every mode.</p>
+<h2>Controls</h2>
+<p><strong>Brain · Pattern</strong></p>
+<ul><li><code>dens</code> — master density; <code>low</code>, <code>mid</code>, <code>high</code> — per-family density.</li><li><code>chaos</code> — unpredictable extra hits/drop-outs on lower layers.</li><li><code>feel</code> — 0 = DnB priority (L1 at step 10), 1 = garage priority (7/8/14).</li><li><code>anchor</code> — beat-1 lower bell on bars 2–4 of a phrase; <code>ghost</code> — quiet layer presence; <code>fill</code> — phrase-end fill boost; <code>ratchet</code>, <code>swing</code>, <code>micro</code> — grace notes and timing.</li><li><code>seed</code> — random seed; <code>low_var</code>, <code>mid_var</code>, <code>high_var</code> — timbre variety.</li><li><code>fifth</code> — lower bell: chance of the fifth instead of the tonic.</li><li><code>rich</code> — higher bells: more 9/11/13 extensions.</li><li><code>bright</code> — FM index / partial brightness; <code>length</code> — decay multiplier; <code>soft</code> — softer attacks; <code>cut</code> — master low-pass; <code>width</code> — stereo spread.</li><li><code>rev_low</code>, <code>rev_mid</code>, <code>rev_high</code>, <code>echo</code>, <code>dlytime</code>, <code>dlyfb</code> — space.</li><li><code>low_oct</code>, <code>mid_oct</code>, <code>high_oct</code> — register offsets.</li></ul>
+<p><strong>Voices</strong> — in the standalone demo every bell has its own <code>vol</code>, <code>tune</code> (±12 semitones) and <code>dec</code>; the panel helper exposes the shared brain controls above (its <code>vol</code> is the instrument gain).</p>
+<h2>Scenes and things to try</h2>
+<ul><li><strong>chimes</strong> — balanced default: mid/high shimmer over the low anchor.</li><li><strong>temple</strong> — lower octal register, long decay, dark cut, mostly low bells.</li><li><strong>glass</strong> — bright FM high bells, high register, open filter.</li><li><strong>storm</strong> — dense, chaotic, more ratchets and micro-timing.</li><li><strong>sparse</strong> — a few long, soft bells for intros/outros.</li></ul>
+<p>To use it over pads: paste the windchime brain/lane above your pad lane(s) in a track; key detection will read the pad notes first, so you do not need to touch the <code>KEY:</code> line. Lower <code>high</code>/<code>mid</code> densities for sparse bell accents, or raise <code>rich</code> for more upper-partial sparkle.</p>
+
+<div class="footer">
+  <a class="btn" href="/">← Back to home</a>
+  <span class="spacer"></span>
+  <a class="btn" href="https://strudel.cc/" target="_blank" rel="noreferrer">Strudel ↗</a>
+</div>
+
+  </div>
+</div>
+</body>
+</html>
