@@ -78,6 +78,12 @@ Both example tracks bake form into the pattern (`TIMELINE` + `AUTOMATION` →
 produces the arranged performance** — no panel emulation needed. Automation
 lands in the haps as `cutoff`, gains etc.
 
+Sections come from `parseTimeline` in `tools/arc-lib.mjs`: declarative
+`TIMELINE` (`{ bars, name }`), native-arrange `FORM` (`{ name, bars, values }`),
+and the old `{ at, len, name }` form. If no section table is found the analyzer
+falls back to a 64-bar window (`--bars N` overrides) — a 128-bar track then
+reads as if the track ended in its middle.
+
 Known properties to handle:
 
 - `loudVolumes()` raises every `*vol*` slider to `0.8` so lanes are audible and

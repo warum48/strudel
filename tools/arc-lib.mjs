@@ -15,14 +15,15 @@ export function midiOf(note) {
   return (Number(m[3] ?? 4) + 1) * 12 + pc;
 }
 
-// TIMELINE in either the current `{ bars, name }` form or the old
-// `{ at, len, name }` form. Returns sections in play order and the total bars.
+// TIMELINE in either the current `{ bars, name }` form, the native-arrange
+// `{ name, bars, values }` FORM form, or the old `{ at, len, name }` form.
+// Returns sections in play order and the total bars.
 export function parseTimeline(src) {
-  const barsRe = /\{\s*bars:\s*(\d+),\s+name:\s*['"]([^'"]+)['"]/g;
+  const barsRe = /\{\s*(?:bars:\s*(\d+)\s*,\s*name:\s*['"]([^'"]+)['"]|name:\s*['"]([^'"]+)['"]\s*,\s*bars:\s*(\d+))/g;
   const atRe = /\{\s*at:\s*(\d+),\s*len:\s*(\d+),\s*name:\s*['"]([^'"]+)['"]/g;
   let sections = [...src.matchAll(barsRe)].map((m) => ({
-    bars: Number(m[1]),
-    name: m[2],
+    bars: Number(m[1] ?? m[4]),
+    name: m[2] ?? m[3],
   }));
   if (sections.length) {
     let at = 0;

@@ -82,6 +82,21 @@ test('parseTimeline reads { bars, name } and builds starts/total', () => {
   );
 });
 
+test('parseTimeline reads native-arrange FORM { name, bars, values }', () => {
+  const src = `
+    const FORM = [
+      { name: 'INTRO', bars: 8, values: { drone: 1 } },
+      { name: 'OUTRO2', bars: 8, values: { drone: 1 } },
+    ];
+    $: arrange(...FORM.map((s) => [s.bars, SCENES[s.name]]));`;
+  const { sections, total } = parseTimeline(src);
+  assert.equal(total, 16);
+  assert.deepEqual(
+    sections.map((s) => [s.name, s.at, s.len]),
+    [['INTRO', 0, 8], ['OUTRO2', 8, 8]],
+  );
+});
+
 test('parseTimeline reads the old { at, len, name } form', () => {
   const src = `
     const TIMELINE = [
