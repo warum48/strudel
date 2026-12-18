@@ -105,11 +105,11 @@
   button.ghost { background: transparent; }
   /* переключатели режимов: те же кнопки, только мелкие */
   /* свитчи — ровная сетка: подпись слева, кнопки равной ширины справа */
-  .sw { display: grid; grid-template-columns: 52px minmax(0, 1fr); align-items: center; gap: 8px; }
+  .sw { display: grid; grid-template-columns: minmax(40px, 24%) minmax(0, 1fr); align-items: center; gap: 8px; }
   .sw .cap { color: var(--dim); font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase; margin: 0;
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .sw .btns { display: flex; flex-wrap: wrap; gap: 3px; }
-  .sw .btns button { flex: 0 0 auto; min-width: 72px; }
+  .sw .btns button { flex: 1 1 72px; min-width: 0; }
   /* voice-owned switches live inside the instrument's TONE card */
   .voice-switches { display: grid; gap: 5px; padding: 5px 0 7px; margin: 2px 0 4px; border-bottom: 1px solid var(--line); }
   .sw .btns button {
@@ -574,26 +574,37 @@
   .sfx-badge { font-size: 9px; color: var(--warn); margin-left: 5px; letter-spacing: 0.04em; text-transform: none; font-weight: 500; }
   .gl .sfx-badge { margin-left: 4px; }
   .gl .sfx-btn { float: right; }
-  .sfx-panel { flex: none; border-top: 1px solid var(--line); padding: 6px 10px 10px; max-height: 38vh; overflow: auto; }
+  .sfx-panel { flex: none; border-top: 1px solid var(--line); padding: 6px 10px 10px; max-height: 34vh; min-height: 64px; overflow: auto; box-shadow: 0 -8px 18px rgba(0, 0, 0, 0.45); }
   .sfx-panel[hidden] { display: none; }
+  .sfx-resize {
+    position: sticky; top: -6px; z-index: 2;
+    height: 9px; margin: -6px -10px 3px;
+    cursor: ns-resize; touch-action: none;
+    background: linear-gradient(#11140f, #11140f 60%, transparent);
+  }
+  .sfx-resize::before {
+    content: ''; position: absolute; left: 50%; top: 3px; width: 38px; height: 3px;
+    margin-left: -19px; border-radius: 2px; background: #2c3426;
+  }
+  .sfx-resize:hover::before, .sfx-resize.dragging::before { background: var(--accent); }
   .sfx-head { font-size: 10px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--accent); margin-bottom: 4px; }
   .sfx-status { color: var(--dim); letter-spacing: 0; text-transform: none; font-size: 10px; margin-left: 6px; }
-  .sfx-item { border: 1px solid var(--line); border-radius: 4px; background: #11140f; margin-bottom: 5px; }
+  .sfx-item { border: 1px solid var(--line); border-radius: 4px; background: #11140f; margin-bottom: 5px; min-width: 0; }
   .sfx-item > summary { display: flex; align-items: center; gap: 5px; padding: 3px 6px; font-size: 11px; cursor: pointer; }
   .sfx-nm { color: var(--warn); font-weight: 600; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .sfx-bypass { display: flex; align-items: center; gap: 3px; color: var(--dim); font-size: 9px; text-transform: uppercase; letter-spacing: 0.04em; }
   .sfx-bypass input { accent-color: var(--warn); }
   .sfx-pop, .sfx-del { font-size: 12px; line-height: 1; padding: 1px 5px; border-radius: 3px; }
   .sfx-del { color: var(--bad); }
-  .sfx-ctl { padding: 4px 7px 6px; border-top: 1px solid var(--line); }
+  .sfx-ctl { padding: 4px 7px 6px; border-top: 1px solid var(--line); min-width: 0; }
   .sfx-group { border: 1px solid var(--line); border-radius: 3px; margin: 4px 0 0; padding: 3px 5px; }
   .sfx-group legend { font-size: 8px; color: var(--dim); text-transform: uppercase; letter-spacing: 0.08em; padding: 0 3px; }
-  .sfx-row { display: grid; grid-template-columns: 88px minmax(0, 1fr) 46px; gap: 5px; align-items: center; margin: 2px 0; }
+  .sfx-row { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 5fr) auto; gap: 5px; align-items: center; margin: 2px 0; }
   .sfx-row label { font-size: 10px; color: var(--text); letter-spacing: 0; text-transform: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .sfx-row input[type="range"] { width: 100%; min-width: 0; accent-color: var(--warn); }
   .sfx-row select { width: 100%; background: #11140f; color: var(--text); border: 1px solid var(--line); border-radius: 3px; font-size: 10px; padding: 1px 3px; }
   .sfx-row output { font-size: 9px; color: var(--dim); text-align: right; font-variant-numeric: tabular-nums; }
-  .sfx-row.has-mod { grid-template-columns: 76px minmax(0,1fr) 40px 20px; }
+  .sfx-row.has-mod { grid-template-columns: minmax(0, 2fr) minmax(0, 4fr) auto 20px; }
   .sfx-mod-btn { font-size: 10px; padding: 0 4px; border-radius: 3px; color: var(--dim); line-height: 1.4; }
   .sfx-mod-btn.on { background: var(--warn); border-color: var(--warn); color: #0d0f0c; font-weight: 700; }
   .sfx-mod-row { display: flex; align-items: center; gap: 3px; flex-wrap: wrap; margin: 1px 0 3px 4px; font-size: 9px; color: var(--dim); }
@@ -635,8 +646,7 @@
   #appMenu .am-track small { color: var(--dim); font-size: 10px; white-space: nowrap; }
   #appMenu .am-empty { color: var(--dim); padding: 14px 4px; font-size: 11px; }
 
-  /* свитчи/сцены — панелька внизу микшера, как кнопки внизу TONE;
-     разворачивается поверх ничего не перекрывая, микшер скроллится выше */
+  /* свитчи/сцены — панелька внизу TONE; SFX живёт внизу микшера */
   #switchPanel {
     flex: none;
     border-top: 1px solid var(--line);
@@ -1228,6 +1238,37 @@
   }
   .iv-canvas { display: block; width: 100%; height: 152px; }
   .iv-foot {
+    color: #63705a;
+    font-size: 8px;
+    line-height: 1.25;
+    margin-top: 2px;
+    white-space: normal;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  /* ── glitch master tick matrix in SFX ── */
+  .glitch-viz {
+    margin: 2px 0 8px;
+    padding: 5px 5px 4px;
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    background: #0f120d;
+    min-width: 0;
+    max-width: 100%;
+    overflow: hidden;
+  }
+  .gv2-head {
+    color: var(--dim);
+    font-size: 9px;
+    letter-spacing: 0.03em;
+    line-height: 1.2;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    margin-bottom: 3px;
+  }
+  .gv2-canvas { display: block; width: 100%; max-width: 100%; height: 128px; }
+  .gv2-foot {
     color: #63705a;
     font-size: 8px;
     line-height: 1.25;
@@ -2003,14 +2044,11 @@
     </div>
     <div id="pads"></div>
     <div id="mixlist"></div>
-    <details id="switchPanel">
-      <summary>
-        <span class="scap">Switches</span>
-        <span class="n" id="switchCount"></span>
-      </summary>
-      <div id="switches"></div>
-      <div id="scenes" hidden></div>
-    </details>
+    <div id="sfxPanel" class="sfx-panel" hidden>
+      <div id="sfxResize" class="sfx-resize" title="drag to resize the SFX panel"></div>
+      <div class="sfx-head">SFX <span id="sfxStatus" class="sfx-status"></span></div>
+      <div id="sfxList"></div>
+    </div>
   </aside>
 
   <!-- ── столбец 2: ТОНКИЕ НАСТРОЙКИ. Группы и инструменты сворачиваются ── -->
@@ -2028,10 +2066,14 @@
     </div>
     <button id="addComplex" class="add-complex" type="button" title="insert a complex instrument block into the track">ADD COMPLEX INSTRUMENT</button>
     <div id="tonelist"></div>
-    <div id="sfxPanel" class="sfx-panel" hidden>
-      <div class="sfx-head">SFX <span id="sfxStatus" class="sfx-status"></span></div>
-      <div id="sfxList"></div>
-    </div>
+    <details id="switchPanel">
+      <summary>
+        <span class="scap">Switches</span>
+        <span class="n" id="switchCount"></span>
+      </summary>
+      <div id="switches"></div>
+      <div id="scenes" hidden></div>
+    </details>
     <div id="flyoutBar" class="flyout-globalbar">
       <button id="flyoutCollapseAll" type="button" title="collapse all floating instrument windows">collapse all</button>
       <button id="flyoutExpandAll" type="button" title="expand all collapsed floating windows">expand all</button>

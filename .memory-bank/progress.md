@@ -460,3 +460,30 @@
   voice-id pills. Panel wiring + CSS + `idm` auto-open; 8 unit tests added
   (59 total); help page updated; headless probe green (100 knobs, MIXER row,
   canvas, labelled haps, ADD + duplicate guard, knob drag, no console errors).
+- 2026-12-19: Glitch Master SFX got a TONE-style display. `web/glitch-viz.js`
+  mirrors the 1/32-tick scheduling of the AssemblyScript DSP (burst lengths,
+  probability factors, KW/SW kick/snare accent tables) with a deterministic
+  display RNG, drawing six glitch lanes, kick/snare marks, a tempo playhead and
+  header/footer. Mounted above the SFX controls via a WeakMap-owned instance in
+  `web/wasm-sfx.js`; detached hosts are dropped by the viz loop. No audio-path
+  change. 7 unit tests; help page updated; headless SFX probe shows the canvas
+  and header with no console errors.
+- 2026-12-19: UI swap + fluid widths. Switch/scene panel moved from the MIXER
+  column to the bottom of TONE, and the SFX panel moved from TONE to the bottom
+  of the MIXER (the master SFX button was already in the mixer globals).
+  Hard pixel tracks were relaxed: `.sw` label column is a percentage, switch
+  buttons use `flex: 1 1 72px; min-width: 0`, SFX rows use fractional columns,
+  and the SFX/viz containers get `min-width: 0; max-width: 100%` so a canvas
+  can never push its panel wider. The Glitch viz no longer writes inline pixel
+  widths on the canvas. Headless layout probe on the BIA track (switches) and an
+  SFX track (Warps + Beads + Glitch): correct parents, no horizontal overflow,
+  no control outside its panel, at default and 980 px viewport widths.
+- 2026-12-19: SFX panel is now height-resizable from its top edge. A sticky
+  grip in `#sfxPanel` drags the panel height with pointer events; because the
+  mixer column is a flex column and `#mixlist` is `flex: 1`, the list shrinks
+  and grows in step. Height is clamped (64 px min, max leaves 80 px for the
+  list, computed from the column minus the other children), persisted in
+  `localStorage` (`strudex:sfxHeight`), re-clamped on window resize, and the
+  panel content scrolls. Headless layout probe at 1440x900 and 980 px: grip
+  exists, drag down shrinks the panel and grows the list, min/max clamps hold,
+  height persists, no overflow and no console errors.

@@ -42,7 +42,8 @@ always `STRUDEL EXTENSION`.
   Lanes with `.slice(...)` / `breaks.*` labels use a slice-sequencer ribbon
   (played indices, repeats, gaps) instead of grain rain. Full reference:
   `docs/GRANULAR.md`;
-- switches and scenes in a collapsible panel above the mixer, plus mutes and
+- switches and scenes in a collapsible panel at the bottom of TONE (SFX sits at
+  the bottom of the mixer, its top edge draggable), plus mutes and
   pads when the track declares them;
 - a horizontal timeline with sections, automation and LOOP / SONG / HOLD,
   plus a tension-arc strip under it;

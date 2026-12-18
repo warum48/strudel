@@ -7,9 +7,11 @@
 //   instrument: haps of that instrument get their `.orbit` rewritten (in
 //             panel.js -> meteredOutput) to a private orbit; the orbit's output
 //             node is tapped into this effect instance before the master bus.
-import { $ } from '/web/dom.js';
+import { $, clamp } from '/web/dom.js';
 
 const LOADER_URL = '/instruments/wasm/strudex-wasm/dist/strudex-dsp.js';
+import { createGlitchViz } from '/web/glitch-viz.js';
+
 const EFFECTS = ['clouds', 'monsoon', 'glitch', 'superverb', 'shimmer', 'warps', 'beads'];
 
 let waRef = null;
@@ -26,6 +28,7 @@ let ctxSeen = null;
 // of the same target are wired in `order` (glitch -> shimmer -> ...).
 const assignments = new Map(); // slotId -> { key, target, order, effect, orbit, bypass, values, label, source, mods }
 const instances = new Map(); // slotId -> { api, ctx }
+const sfxVizByHost = new WeakMap(); // controls host element -> mounted SFX viz
 const orbitOwners = new Map(); // orbit -> target ('group.inst')
 const orbitByTarget = new Map(); // target ('group.inst') -> orbit
 let nextOrbit = 40;
@@ -705,9 +708,20 @@ function buildModRow(key, ass, p, spec) {
 function buildControls(key, host) {
   const ass = assignments.get(key);
   const def = schema?.[ass?.effect];
+  const prevViz = sfxVizByHost.get(host);
+  if (prevViz) { prevViz.destroy(); sfxVizByHost.delete(host); }
   host.innerHTML = '';
   host.dataset.key = key;
   if (!ass || !def) { host.textContent = 'loading…'; return; }
+  if (ass.effect === 'glitch') {
+    const viz = createGlitchViz({
+      controls: () => ass.values,
+      getNow: () => globalThis.strudelMirror?.repl?.scheduler?.now?.() ?? 0,
+      isPlaying: () => true,
+    });
+    host.appendChild(viz.el);
+    sfxVizByHost.set(host, viz);
+  }
   const groups = new Map();
   for (const p of def.params) {
     if (p.type === 'cv') continue;
@@ -1023,6 +1037,57 @@ function ensureShell() {
     e.preventDefault(); e.stopPropagation();
     openSfxMenu(masterBtn, 'master');
   });
+
+  // Draggable SFX height: the mixer column is a flex column, so #mixlist
+  // (flex: 1) shrinks and grows in step with this panel.
+  const sfxPanel = $('sfxPanel');
+  const grip = $('sfxResize');
+  if (sfxPanel && grip) {
+    const KEY = 'strudex:sfxHeight';
+    const bounds = () => {
+      const col = sfxPanel.parentElement;
+      const colH = col?.clientHeight || window.innerHeight;
+      const mix = document.getElementById('mixlist');
+      let others = 0;
+      if (col) {
+        for (const c of col.children) {
+          if (c === sfxPanel || c === mix) continue;
+          others += c.getBoundingClientRect().height;
+        }
+      }
+      return { min: 64, max: Math.max(96, colH - others - 80) };
+    };
+    const setH = (h) => {
+      const { min, max } = bounds();
+      const v = clamp(h, min, max);
+      sfxPanel.style.maxHeight = 'none';
+      sfxPanel.style.height = v + 'px';
+      return v;
+    };
+    const saved = Number(localStorage.getItem(KEY));
+    if (saved > 0) setH(saved);
+    window.addEventListener('resize', () => {
+      if (sfxPanel.style.height) setH(parseFloat(sfxPanel.style.height));
+    });
+    grip.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      const startY = e.clientY;
+      const startH = sfxPanel.getBoundingClientRect().height;
+      grip.classList.add('dragging');
+      try { grip.setPointerCapture?.(e.pointerId); } catch {}
+      const move = (ev) => setH(startH - (ev.clientY - startY));
+      const up = () => {
+        grip.classList.remove('dragging');
+        grip.removeEventListener('pointermove', move);
+        grip.removeEventListener('pointerup', up);
+        grip.removeEventListener('pointercancel', up);
+        try { localStorage.setItem(KEY, String(Math.round(sfxPanel.getBoundingClientRect().height))); } catch {}
+      };
+      grip.addEventListener('pointermove', move);
+      grip.addEventListener('pointerup', up);
+      grip.addEventListener('pointercancel', up);
+    });
+  }
   let menu = $('sfxMenu');
   if (!menu) {
     menu = document.createElement('div');
