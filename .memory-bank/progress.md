@@ -487,3 +487,13 @@
   panel content scrolls. Headless layout probe at 1440x900 and 980 px: grip
   exists, drag down shrinks the panel and grows the list, min/max clamps hold,
   height persists, no overflow and no console errors.
+- 2026-12-19: Warps and Clouds SFX visualizers. `web/warps-viz.js` mirrors the
+  Warps cross-modulation formulas (MIT DSP) in an animated scope, a transfer
+  curve with the operating point and a phase wheel for the frequency shifter;
+  `web/clouds-viz.js` draws the buffer ring (write head, read window, grain
+  arcs), a grain-cloud strip (pan/length/pitch colour/texture) and a buffer
+  position bar, and serves Monsoon too with its six mode names. Both mount
+  through the shared SFX viz map and are parameter-driven (WASM internals are
+  not exposed). 14 new tests (80 total); SFX probe confirms both canvases and
+  headers; the layout probe at 1440x900 and 980 px still shows no overflow and
+  no console errors.

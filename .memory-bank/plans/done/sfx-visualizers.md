@@ -1,6 +1,6 @@
 # SFX visualizers (Glitch Master, Warps, Clouds)
 
-Status: in progress (2026-12-19) - Glitch Master done, Warps and Clouds next.
+Status: done (2026-12-19).
 
 ## Goal
 Give the WASM SFX in the panel a live display above their controls, without
@@ -19,7 +19,15 @@ touching the audio path.
   tempo playhead, header/footer. `planGlitch()` exported and unit-tested
   (7 tests). Mounted in the SFX panel; help page updated; headless SFX probe
   shows the canvas and header with no console errors.
-- [ ] Warps: transfer-curve / scope display for the seven algorithms.
+- [x] Warps: `web/warps-viz.js` - animated scope (sine input vs processed output),
+  static transfer curve with the operating point, phase wheel for the frequency
+  shifter, header/footer. `warpsSample()` / `warpsWave()` exported and tested
+  (6 tests). Mounted in the SFX panel; probe checks the canvas and header.
+- [x] Clouds: `web/clouds-viz.js` - buffer ring with write head and read window,
+  grain arcs, grain-cloud strip (pan / length / pitch colour / texture), buffer
+  position bar, header/footer. Also used for Monsoon with its six mode names.
+  `planClouds()` exported and tested (8 tests). Probe checks the canvas and
+  header; layout probe still shows no overflow.
 - [ ] Clouds: grain-cloud display from the granular parameters.
 
 ## Notes

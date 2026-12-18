@@ -1,6 +1,8 @@
 # Checklist
 
 ## Done (recent)
+- ✅ SFX visualizers: Glitch Master matrix, Warps scope/transfer curve, Clouds
+  buffer/grain cloud (Monsoon too) — plan: `plans/done/sfx-visualizers.md`
 - ✅ IDM Drummer visualization (shared `planBar`, sound parity exact, TONE
   step/layer view) — plan: `plans/done/idm-drummer-viz.md`
 - ✅ CV bus routing (`marblesCv` -> `rings({ cvBus })` + MOD **Bus** tab) —
@@ -17,10 +19,6 @@
   plan: `plans/done/grids-instrument.md`
 
 ## Active
-- 🔄 SFX visualizers — plan: `plans/sfx-visualizers.md`
-  - ✅ Glitch Master tick matrix (`web/glitch-viz.js`, SFX panel, 7 tests)
-  - ⬜ Warps transfer-curve / scope display
-  - ⬜ Clouds grain-cloud display
 - 🔄 Arrange migration — plan: `plans/arrange-migration.md` (backlog I-005)
   - ✅ merge feature/tension-arc → main, branch `arrange-migration`
   - ✅ decisions: pure `arrange`, per-control AUTOMATION lanes, lane `off`,

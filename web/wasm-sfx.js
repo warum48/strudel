@@ -11,6 +11,8 @@ import { $, clamp } from '/web/dom.js';
 
 const LOADER_URL = '/instruments/wasm/strudex-wasm/dist/strudex-dsp.js';
 import { createGlitchViz } from '/web/glitch-viz.js';
+import { createWarpsViz } from '/web/warps-viz.js';
+import { createCloudsViz, CLOUDS_MODES, MONSOON_MODES } from '/web/clouds-viz.js';
 
 const EFFECTS = ['clouds', 'monsoon', 'glitch', 'superverb', 'shimmer', 'warps', 'beads'];
 
@@ -29,6 +31,12 @@ let ctxSeen = null;
 const assignments = new Map(); // slotId -> { key, target, order, effect, orbit, bypass, values, label, source, mods }
 const instances = new Map(); // slotId -> { api, ctx }
 const sfxVizByHost = new WeakMap(); // controls host element -> mounted SFX viz
+const SFX_VIZ = {
+  glitch: (opts) => createGlitchViz(opts),
+  warps: (opts) => createWarpsViz(opts),
+  clouds: (opts) => createCloudsViz({ ...opts, modes: CLOUDS_MODES }),
+  monsoon: (opts) => createCloudsViz({ ...opts, modes: MONSOON_MODES }),
+};
 const orbitOwners = new Map(); // orbit -> target ('group.inst')
 const orbitByTarget = new Map(); // target ('group.inst') -> orbit
 let nextOrbit = 40;
@@ -713,8 +721,9 @@ function buildControls(key, host) {
   host.innerHTML = '';
   host.dataset.key = key;
   if (!ass || !def) { host.textContent = 'loading…'; return; }
-  if (ass.effect === 'glitch') {
-    const viz = createGlitchViz({
+  const makeViz = SFX_VIZ[ass.effect];
+  if (makeViz) {
+    const viz = makeViz({
       controls: () => ass.values,
       getNow: () => globalThis.strudelMirror?.repl?.scheduler?.now?.() ?? 0,
       isPlaying: () => true,

@@ -16,6 +16,8 @@ architecture. Do not rewrite dnb/02, breakcore/01, or idm/01 — new work = new 
 
 ## Roadmap
 ### ✅ Done
+- SFX visualizers: Glitch Master tick matrix, Warps scope/transfer curve, Clouds
+  buffer/grain cloud (also Monsoon) — `plans/done/sfx-visualizers.md`.
 - IDM Drummer TONE visualization (shared pure `planBar`, exact sound parity) —
   `plans/done/idm-drummer-viz.md`.
 - CV bus routing: `marblesCv` publishes named CV buses, `rings({ cvBus })`

@@ -1277,6 +1277,37 @@
     overflow: hidden;
     text-overflow: ellipsis;
   }
+  /* ── warps transfer scope in SFX ── */
+  .warps-viz, .clouds-viz {
+    margin: 2px 0 8px;
+    padding: 5px 5px 4px;
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    background: #0f120d;
+    min-width: 0;
+    max-width: 100%;
+    overflow: hidden;
+  }
+  .wp-head, .cl-head {
+    color: var(--dim);
+    font-size: 9px;
+    letter-spacing: 0.03em;
+    line-height: 1.2;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    margin-bottom: 3px;
+  }
+  .wp-canvas, .cl-canvas { display: block; width: 100%; max-width: 100%; height: 128px; }
+  .wp-foot, .cl-foot {
+    color: #63705a;
+    font-size: 8px;
+    line-height: 1.25;
+    margin-top: 2px;
+    white-space: normal;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
   .act-dot {
     display: inline-block; width: 7px; height: 7px; border-radius: 1px;
     background: #20261a; border: 1px solid #35401f;
