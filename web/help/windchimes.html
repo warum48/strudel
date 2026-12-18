@@ -96,6 +96,7 @@
       <a class="nav-link active" href="/web/help/windchimes.html">Windchimes</a>
       <a class="nav-link" href="/web/help/elements-strudel.html">Elements · Strudel</a>
       <a class="nav-link" href="/web/help/idm-drummer.html">IDM Drummer</a>
+      <a class="nav-link" href="/web/help/techno-riff.html">Techno Riff</a>
     </div>
     <div class="nav-section">COMPLEX EFFECTS</div>
     <div class="nav-sub">
@@ -122,7 +123,7 @@
 <ul><li><strong>Lower bells</strong> (deep bowl, temple bowl, tubular, gong, wood bell) act as the anchor: beat 1 carries the tonic every bar, with DnB/garage/syncopated layers above it. The lower bell strikes the tonic and sometimes the fifth (<code>fifth</code> slider), so the key is always readable.</li><li><strong>Mid bells</strong> (glass bell, celesta, music box, metal bar, handbell, vibraphone) play thirds, fifths, sixths and the octave above the tonic.</li><li><strong>High bells</strong> (sparkle, chime, ping, tinkle, crystal, glass shard, air bell, starlight) play thirds, sixths, ninths, elevenths and thirteenths; <code>rich</code> opens up more 9/11/13 extensions.</li></ul>
 <p>Each family has priority layers: a layer appears when density crosses its threshold, is re-rolled on its own block length (4 / 2 / 1 bars), and gets fresh drop-outs/extras from <code>chaos</code>. L0 anchors are never dropped. Fills bloom at phrase ends, ratchets add grace notes, swing and micro-timing move the late layers.</p>
 <h2>In a track (panel helper)</h2>
-<p>The panel exposes a <code>windchimes({...})</code> helper that plays on top of the track's own lanes. Press <strong>ADD COMPLEX INSTRUMENT</strong> in the TONE column to insert a ready block with every option wrapped in <code>slider(...)</code>; the controls then appear under <strong>TONE → Windchimes</strong>, and the <code>vol</code> row joins the MIXER with mute/solo and a level meter.</p>
+<p>The panel exposes a <code>windchimes({...})</code> helper that plays on top of the track's own lanes. Press <strong>ADD COMPLEX INSTRUMENT</strong> in the TONE column and choose <strong>Windchimes</strong> to insert a ready block with every option wrapped in <code>slider(...)</code>; the controls then appear under <strong>TONE → Windchimes</strong>, and the <code>vol</code> row joins the MIXER with mute/solo and a level meter.</p>
 <pre><code>$: windchimes({
   name: 'Windchimes',
   vol: slider(0.85, 0, 1.5, 0.01),

@@ -21,9 +21,13 @@ let chain = null;
 let controller = null;
 let ctxSeen = null;
 
-const assignments = new Map(); // key ('master' | 'group.inst') -> { key, effect, orbit, bypass, values, label }
-const instances = new Map(); // key -> { api, ctx }
-const orbitOwners = new Map(); // orbit -> key
+// Slot id is `target` for the first effect and `target.2`, `target.3` ... for
+// the rest of that target's chain. Each slot keeps its own params/bypass; slots
+// of the same target are wired in `order` (glitch -> shimmer -> ...).
+const assignments = new Map(); // slotId -> { key, target, order, effect, orbit, bypass, values, label, source, mods }
+const instances = new Map(); // slotId -> { api, ctx }
+const orbitOwners = new Map(); // orbit -> target ('group.inst')
+const orbitByTarget = new Map(); // target ('group.inst') -> orbit
 let nextOrbit = 40;
 let menuFor = null;
 let popupKey = null;
@@ -246,47 +250,88 @@ function applyMods(ass) {
   }
 }
 
-function allocOrbit(key) {
-  const o = nextOrbit++;
-  orbitOwners.set(o, key);
-  return o;
+const isMaster = (target) => target === 'master';
+const slotIdFor = (target, order) => (order === 0 ? target : `${target}.${order + 1}`);
+
+function slotsOfTarget(target) {
+  return [...assignments.values()]
+    .filter((a) => a.target === target)
+    .sort((a, b) => a.order - b.order);
 }
 
-function routeMaster() {
-  if (!chain) return;
-  const ass = assignments.get('master');
-  const inst = instances.get('master');
-  const active = !!(ass && !ass.bypass && inst?.api && inst.ctx === chain.ctx);
-  safe(() => chain.preEq.disconnect());
-  safe(() => inst?.api.node.disconnect());
-  if (active) {
-    chain.preEq.connect(inst.api.node);
-    inst.api.node.connect(chain.eqIn);
-  } else {
-    chain.preEq.connect(chain.eqIn);
+function orbitForTarget(target) {
+  if (isMaster(target)) return null;
+  let orbit = orbitByTarget.get(target);
+  if (orbit == null) {
+    orbit = nextOrbit++;
+    orbitByTarget.set(target, orbit);
+    orbitOwners.set(orbit, target);
+  }
+  return orbit;
+}
+
+function activeNodes(target) {
+  const out = [];
+  for (const ass of slotsOfTarget(target)) {
+    if (ass.bypass || !EFFECTS.includes(ass.effect)) continue;
+    const inst = instances.get(ass.key);
+    if (inst?.api?.node && inst.ctx === chain?.ctx) out.push(inst.api.node);
+  }
+  return out;
+}
+
+function disconnectInstances(target) {
+  for (const ass of slotsOfTarget(target)) {
+    const inst = instances.get(ass.key);
+    if (inst?.api?.node) safe(() => inst.api.node.disconnect());
   }
 }
 
-function routeOrbit(orbit) {
+function routeTarget(target) {
+  if (!chain) return;
+  if (isMaster(target)) {
+    safe(() => chain.preEq.disconnect());
+    disconnectInstances('master');
+    const nodes = activeNodes('master');
+    if (!nodes.length) {
+      safe(() => chain.preEq.connect(chain.eqIn));
+      return;
+    }
+    safe(() => chain.preEq.connect(nodes[0]));
+    for (let i = 0; i < nodes.length - 1; i++) safe(() => nodes[i].connect(nodes[i + 1]));
+    safe(() => nodes[nodes.length - 1].connect(chain.eqIn));
+    return;
+  }
+  const orbit = orbitByTarget.get(target);
   if (orbit == null) return;
   const ctrl = controller || chain?.controller;
   if (!ctrl) return;
   const node = ctrl.nodes?.[orbit];
   const dest = ctrl.output?.destinationGain;
   if (!node || !dest) return;
-  const key = orbitOwners.get(orbit);
-  const ass = key ? assignments.get(key) : null;
-  const inst = key ? instances.get(key) : null;
-  const active = !!(ass && !ass.bypass && inst?.api && inst.ctx === chain?.ctx);
   safe(() => node.output.disconnect());
-  if (active) {
-    safe(() => inst.api.node.disconnect());
-    node.output.connect(inst.api.node);
-    inst.api.node.connect(dest);
-  } else {
-    if (inst?.api) safe(() => inst.api.node.disconnect());
-    node.output.connect(dest);
+  disconnectInstances(target);
+  const nodes = activeNodes(target);
+  if (!nodes.length) {
+    safe(() => node.output.connect(dest));
+    return;
   }
+  safe(() => node.output.connect(nodes[0]));
+  for (let i = 0; i < nodes.length - 1; i++) safe(() => nodes[i].connect(nodes[i + 1]));
+  safe(() => nodes[nodes.length - 1].connect(dest));
+}
+
+function routeOrbit(orbit) {
+  if (orbit == null) return;
+  const target = orbitOwners.get(orbit);
+  if (target) return routeTarget(target);
+  const ctrl = controller || chain?.controller;
+  if (!ctrl) return;
+  const node = ctrl.nodes?.[orbit];
+  const dest = ctrl.output?.destinationGain;
+  if (!node || !dest) return;
+  safe(() => node.output.disconnect());
+  safe(() => node.output.connect(dest));
 }
 
 function patchController(ctrl) {
@@ -307,17 +352,19 @@ async function ensureModuleFor(key) {
   await ensureLoader();
   if (!chain?.ctx) return;
   const ctx = chain.ctx;
+  const effect = ass.effect;
   const existing = instances.get(key);
   if (existing && existing.ctx === ctx) { applyValues(ass, existing.api); applyMods(ass); return existing; }
   if (existing) safe(() => existing.api.dispose());
   try {
-    const api = await ensureLoader().then((l) => l.createModule(ctx, ass.effect));
-    if (chain?.ctx !== ctx || !assignments.has(key)) { safe(() => api.dispose()); return null; }
+    const api = await ensureLoader().then((l) => l.createModule(ctx, effect));
+    const cur = assignments.get(key);
+    if (chain?.ctx !== ctx || !cur || cur.effect !== effect) { safe(() => api.dispose()); return null; }
     const inst = { api, ctx };
     instances.set(key, inst);
-    applyValues(ass, api);
-    applyMods(ass);
-    if (key === 'master') routeMaster(); else routeOrbit(ass.orbit);
+    applyValues(cur, api);
+    applyMods(cur);
+    routeTarget(cur.target);
     return inst;
   } catch (e) {
     console.warn('[sfx] init failed', e);
@@ -336,25 +383,18 @@ export function bindWasmSfxAudio(chainArg) {
     for (const inst of instances.values()) safe(() => inst.api.dispose());
     instances.clear();
   }
-  // keep the master route consistent with the new chain (bypass when no SFX)
-  routeMaster();
-  for (const ass of assignments.values()) {
-    if (ass.key === 'master') void ensureModuleFor('master');
-    else {
-      routeOrbit(ass.orbit);
-      void ensureModuleFor(ass.key);
-    }
-  }
+  // keep every target chain consistent with the new audio chain (bypass when empty)
+  const targets = new Set(['master', ...[...assignments.values()].map((a) => a.target)]);
+  for (const target of targets) routeTarget(target);
+  for (const ass of assignments.values()) void ensureModuleFor(ass.key);
 }
 
 export function sfxOrbitFor(ids) {
   if (!ids?.length) return null;
   for (const id of ids) {
-    const ass = assignments.get(id);
-    if (ass && EFFECTS.includes(ass.effect) && !ass.bypass) {
-      if (ass.orbit == null) ass.orbit = allocOrbit(id);
-      return ass.orbit;
-    }
+    const slots = slotsOfTarget(id);
+    if (!slots.length) continue;
+    if (slots.some((a) => !a.bypass && EFFECTS.includes(a.effect))) return orbitForTarget(id);
   }
   return null;
 }
@@ -403,25 +443,44 @@ function applyRawToAllTrackAssignments() {
   }
 }
 
+// Track SFX spec: one effect object per target, or an array for a chain:
+//   sfx: {
+//     master: [{ effect: 'glitch', ... }, { effect: 'shimmer', ... }],
+//     'keys.voice': { effect: 'monsoon', mode: 0, ... },
+//   }
+function flattenTrackSpecs(specs) {
+  const out = [];
+  for (const [target, val] of Object.entries(specs || {})) {
+    if (!val) continue;
+    const list = Array.isArray(val) ? val : [val];
+    list.forEach((raw, order) => {
+      if (!raw || typeof raw !== 'object') return;
+      const effect = typeof raw.effect === 'string' ? raw.effect : 'clouds';
+      if (!EFFECTS.includes(effect)) return;
+      out.push({ target, order, raw, effect, key: slotIdFor(target, order) });
+    });
+  }
+  return out;
+}
+
 function applyTrackSpecs() {
-  const specs = trackSfxRaw || {};
-  const wanted = new Set(Object.keys(specs));
+  const specs = flattenTrackSpecs(trackSfxRaw);
+  const wanted = new Set(specs.map((s) => s.key));
+  const affected = new Set(specs.map((s) => s.target));
   for (const [key, ass] of [...assignments]) {
     if (ass.source === 'track' && !wanted.has(key)) {
+      affected.add(ass.target);
       clearMods(ass);
       removeSfx(key);
     }
   }
-  for (const [key, raw] of Object.entries(specs)) {
-    if (!raw || typeof raw !== 'object') continue;
-    const effect = typeof raw.effect === 'string' ? raw.effect : 'clouds';
-    if (!EFFECTS.includes(effect)) continue;
+  for (const { target, order, raw, effect, key } of specs) {
     let ass = assignments.get(key);
     if (!ass) {
       ass = {
-        key, effect,
-        orbit: key === 'master' ? null : allocOrbit(key),
-        bypass: false, values: {}, label: targetLabel(key), source: 'track', mods: {},
+        key, target, order, effect,
+        orbit: orbitForTarget(target),
+        bypass: false, values: {}, label: targetLabel(target), source: 'track', mods: {},
       };
       assignments.set(key, ass);
     } else {
@@ -440,8 +499,9 @@ function applyTrackSpecs() {
         ass._modsRaw = undefined;
       }
       ass.source = 'track';
-      if (key !== 'master' && ass.orbit == null) ass.orbit = allocOrbit(key);
-      if (key === 'master' && ass.orbit != null) { orbitOwners.delete(ass.orbit); ass.orbit = null; }
+      ass.target = target;
+      ass.order = order;
+      ass.orbit = orbitForTarget(target);
     }
     ass.bypass = !!raw.bypass;
     ass.trackRaw = raw;
@@ -450,14 +510,15 @@ function applyTrackSpecs() {
     if (inst?.api && inst.ctx === chain?.ctx) {
       applyValues(ass, inst.api);
       applyMods(ass);
-      if (key === 'master') routeMaster(); else routeOrbit(ass.orbit);
+      routeTarget(target);
     } else if (chain?.ctx) {
       void ensureModuleFor(key);
     }
   }
+  for (const target of affected) routeTarget(target);
 }
 
-// Track declares: const UI = { sfx: { master: { effect:'monsoon', mode:0, ... }, 'keys.voice': {...} } }
+// Track declares: const UI = { sfx: { master: { effect:'monsoon', ... } or [effect1, effect2], 'keys.voice': {...} } }
 export function syncTrackSfx(ui) {
   trackSfxRaw = (ui && typeof ui.sfx === 'object' && ui.sfx) || {};
   applyTrackSpecs();
@@ -521,16 +582,23 @@ function sysBanner(text) {
   if (el) el.textContent = text || '';
 }
 
-async function activate(key, effect) {
-  if (assignments.has(key)) return;
-  const label = targetLabel(key);
+async function activate(target, effect) {
+  if (!EFFECTS.includes(effect)) return;
+  const slots = slotsOfTarget(target);
+  if (slots.some((a) => a.effect === effect)) return;
+  const order = slots.length ? Math.max(...slots.map((a) => a.order)) + 1 : 0;
+  let key = slotIdFor(target, order);
+  for (let n = order + 2; assignments.has(key); n++) key = `${target}.${n}`;
   const ass = {
     key,
+    target,
+    order,
     effect,
-    orbit: key === 'master' ? null : allocOrbit(key),
+    orbit: orbitForTarget(target),
     bypass: false,
     values: defaultsFor(effect),
-    label,
+    label: targetLabel(target),
+    source: 'manual',
   };
   assignments.set(key, ass);
   listDirty = true;
@@ -545,8 +613,7 @@ async function activate(key, effect) {
       patchController(controller);
     }
     await ensureModuleFor(key);
-    routeMaster();
-    for (const a of assignments.values()) if (a.key !== 'master') routeOrbit(a.orbit);
+    routeTarget(target);
     sysBanner('');
   } catch (e) {
     sysBanner('audio error: ' + e.message);
@@ -557,14 +624,9 @@ async function activate(key, effect) {
 function removeSfx(key) {
   const ass = assignments.get(key);
   if (!ass) return;
+  const target = ass.target || (key === 'master' ? 'master' : key);
   clearMods(ass);
   assignments.delete(key);
-  if (key === 'master') {
-    routeMaster();
-  } else if (ass.orbit != null) {
-    orbitOwners.delete(ass.orbit);
-    routeOrbit(ass.orbit);
-  }
   const inst = instances.get(key);
   if (inst) {
     safe(() => inst.api.node.disconnect());
@@ -572,6 +634,12 @@ function removeSfx(key) {
     instances.delete(key);
   }
   if (popupKey === key) closeSfxPopup();
+  const remain = slotsOfTarget(target).length > 0;
+  routeTarget(target);
+  if (!remain && !isMaster(target)) {
+    const orbit = orbitByTarget.get(target);
+    if (orbit != null) { orbitByTarget.delete(target); orbitOwners.delete(orbit); }
+  }
   listDirty = true;
   refreshSfxUi();
 }
@@ -727,32 +795,37 @@ function buildControls(key, host) {
   }
 }
 
+function chainTitle(target) {
+  return slotsOfTarget(target).map((a) => {
+    const t = schema?.[a.effect]?.title || a.effect;
+    return a.bypass ? `${t} (bypass)` : t;
+  }).join(' + ');
+}
+
 function syncBadges() {
   for (const btn of document.querySelectorAll('.sfx-btn[data-sfx-key]')) {
     const key = btn.dataset.sfxKey;
-    const ass = assignments.get(key);
-    const active = !!ass && !ass.bypass;
-    btn.classList.toggle('on', active);
-    btn.title = ass ? `SFX: ${schema?.[ass.effect]?.title || ass.effect}${ass.bypass ? ' (bypass)' : ''}` : 'add a WASM SFX';
+    const slots = slotsOfTarget(key);
+    btn.classList.toggle('on', slots.some((a) => !a.bypass));
+    btn.title = slots.length ? `SFX: ${chainTitle(key)}` : 'add a WASM SFX';
   }
   const mb = $('sfxMasterBtn');
   if (mb) {
-    const ass = assignments.get('master');
-    const active = !!ass && !ass.bypass;
-    mb.classList.toggle('on', active);
-    mb.title = ass ? `Master SFX: ${schema?.[ass.effect]?.title || ass.effect}${ass.bypass ? ' (bypass)' : ''}` : 'add a WASM SFX to the master';
+    const slots = slotsOfTarget('master');
+    mb.classList.toggle('on', slots.some((a) => !a.bypass));
+    mb.title = slots.length ? `Master SFX: ${chainTitle('master')}` : 'add a WASM SFX to the master';
   }
   for (const b of document.querySelectorAll('.sfx-badge[data-sfx-key]')) {
-    const ass = assignments.get(b.dataset.sfxKey);
-    const on = !!ass;
-    b.hidden = !on;
-    b.textContent = on ? `FX: ${schema?.[ass.effect]?.title || ass.effect}${ass.bypass ? ' (bypass)' : ''}` : '';
+    const key = b.dataset.sfxKey;
+    const slots = slotsOfTarget(key);
+    b.hidden = !slots.length;
+    b.textContent = slots.length ? `FX: ${chainTitle(key)}` : '';
   }
   const mbBadge = $('sfxMasterBadge');
   if (mbBadge) {
-    const ass = assignments.get('master');
-    mbBadge.hidden = !ass;
-    mbBadge.textContent = ass ? `FX: ${schema?.[ass.effect]?.title || ass.effect}${ass.bypass ? ' (bypass)' : ''}` : '';
+    const slots = slotsOfTarget('master');
+    mbBadge.hidden = !slots.length;
+    mbBadge.textContent = slots.length ? `FX: ${chainTitle('master')}` : '';
   }
 }
 
@@ -778,6 +851,21 @@ function decorateInstrumentButtons() {
   }
 }
 
+function moveSlot(key, dir) {
+  const ass = assignments.get(key);
+  if (!ass) return;
+  const slots = slotsOfTarget(ass.target);
+  const i = slots.indexOf(ass);
+  const j = i + dir;
+  if (i < 0 || j < 0 || j >= slots.length) return;
+  const tmp = slots[i].order;
+  slots[i].order = slots[j].order;
+  slots[j].order = tmp;
+  routeTarget(ass.target);
+  listDirty = true;
+  refreshSfxUi();
+}
+
 function renderSfxList() {
   const panel = $('sfxPanel');
   const list = $('sfxList');
@@ -786,47 +874,67 @@ function renderSfxList() {
   panel.hidden = !any;
   if (!any) { list.innerHTML = ''; return; }
   list.innerHTML = '';
-  for (const ass of assignments.values()) {
-    const key = ass.key;
-    const item = document.createElement('details');
-    item.className = 'sfx-item';
-    item.dataset.sfxKey = key;
-    item.open = true;
-    const sum = document.createElement('summary');
-    const nm = document.createElement('span');
-    nm.className = 'sfx-nm';
-    nm.textContent = `${schema?.[ass.effect]?.title || ass.effect} → ${targetLabel(key)}`;
-    const bypassLab = document.createElement('label');
-    bypassLab.className = 'sfx-bypass';
-    const cb = document.createElement('input');
-    cb.type = 'checkbox';
-    cb.checked = !!ass.bypass;
-    cb.addEventListener('change', (e) => {
-      e.stopPropagation();
-      ass.bypass = cb.checked;
-      if (key === 'master') routeMaster(); else routeOrbit(ass.orbit);
-      syncBadges();
+  const targets = [];
+  for (const a of assignments.values()) if (!targets.includes(a.target)) targets.push(a.target);
+  for (const target of targets) {
+    const slots = slotsOfTarget(target);
+    slots.forEach((ass, idx) => {
+      const key = ass.key;
+      const item = document.createElement('details');
+      item.className = 'sfx-item';
+      item.dataset.sfxKey = key;
+      item.open = true;
+      const sum = document.createElement('summary');
+      const nm = document.createElement('span');
+      nm.className = 'sfx-nm';
+      const prefix = slots.length > 1 ? `${idx + 1}. ` : '';
+      nm.textContent = `${prefix}${schema?.[ass.effect]?.title || ass.effect} → ${targetLabel(target)}`;
+      const bypassLab = document.createElement('label');
+      bypassLab.className = 'sfx-bypass';
+      const cb = document.createElement('input');
+      cb.type = 'checkbox';
+      cb.checked = !!ass.bypass;
+      cb.addEventListener('change', (e) => {
+        e.stopPropagation();
+        ass.bypass = cb.checked;
+        routeTarget(target);
+        syncBadges();
+      });
+      cb.addEventListener('click', (e) => e.stopPropagation());
+      bypassLab.append(cb, document.createTextNode('bypass'));
+      const move = (text, dir, title) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'sfx-pop sfx-move';
+        b.textContent = text;
+        b.title = title;
+        b.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); moveSlot(key, dir); });
+        return b;
+      };
+      const pop = document.createElement('button');
+      pop.type = 'button';
+      pop.className = 'sfx-pop';
+      pop.textContent = '↗';
+      pop.title = 'open in a popup';
+      pop.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); openSfxPopup(key); });
+      const del = document.createElement('button');
+      del.type = 'button';
+      del.className = 'sfx-del';
+      del.textContent = '×';
+      del.title = 'remove SFX';
+      del.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); removeSfx(key); });
+      sum.append(nm, bypassLab);
+      if (slots.length > 1) {
+        if (idx > 0) sum.append(move('↑', -1, 'move earlier in chain'));
+        if (idx < slots.length - 1) sum.append(move('↓', 1, 'move later in chain'));
+      }
+      sum.append(pop, del);
+      const ctl = document.createElement('div');
+      ctl.className = 'sfx-ctl';
+      buildControls(key, ctl);
+      item.append(sum, ctl);
+      list.append(item);
     });
-    cb.addEventListener('click', (e) => e.stopPropagation());
-    bypassLab.append(cb, document.createTextNode('bypass'));
-    const pop = document.createElement('button');
-    pop.type = 'button';
-    pop.className = 'sfx-pop';
-    pop.textContent = '↗';
-    pop.title = 'open in a popup';
-    pop.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); openSfxPopup(key); });
-    const del = document.createElement('button');
-    del.type = 'button';
-    del.className = 'sfx-del';
-    del.textContent = '×';
-    del.title = 'remove SFX';
-    del.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); removeSfx(key); });
-    sum.append(nm, bypassLab, pop, del);
-    const ctl = document.createElement('div');
-    ctl.className = 'sfx-ctl';
-    buildControls(key, ctl);
-    item.append(sum, ctl);
-    list.append(item);
   }
 }
 
@@ -859,18 +967,19 @@ function openSfxMenu(anchor, key) {
     head.className = 'sfx-menu-head';
     head.textContent = 'WASM effects';
     menu.append(head);
+    const used = new Set(slotsOfTarget(key).map((a) => a.effect));
     for (const name of EFFECTS) {
       const def = schema?.[name];
       if (!def) continue;
       const b = document.createElement('button');
       b.type = 'button';
       b.className = 'sfx-menu-item';
-      const active = assignments.get(key)?.effect === name;
-      b.textContent = `${active ? '✓ ' : ''}${def.title || name}`;
-      b.title = def.description || '';
+      const present = used.has(name);
+      b.textContent = `${present ? '✓ ' : '+ '}${def.title || name}`;
+      b.title = present ? 'already in this chain' : (def.description || '');
       b.addEventListener('click', () => {
         closeMenu();
-        if (!active) activate(key, name);
+        if (!present) activate(key, name);
       });
       menu.append(b);
     }
@@ -901,7 +1010,7 @@ function openSfxPopup(key) {
   const ass = assignments.get(key);
   if (!ass) return;
   popupKey = key;
-  title.textContent = `${schema?.[ass.effect]?.title || ass.effect} → ${targetLabel(key)}`;
+  title.textContent = `${schema?.[ass.effect]?.title || ass.effect} → ${targetLabel(ass.target)}`;
   buildControls(key, body);
   ov.hidden = false;
 }

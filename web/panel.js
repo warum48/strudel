@@ -57,6 +57,7 @@ import { parseArrangeTrack } from '/web/arrange-parse.js';
 import { scanPatternSources, scanInlinePatterns } from '/web/pattern-sources.js';
 import { attachRoundKnob } from '/web/round-knob.js';
 import { createGrainViz } from '/web/grain-viz.js';
+import { createRiffViz } from '/web/riff-viz.js';
 import { attachFlyoutControl, beginFlyoutRender, collapseAllFlyouts, endFlyoutRender, expandAllFlyouts, getFlyoutPrefs, resetFlyouts, setFlyoutScope } from '/web/flyout.js';
 import { $, cap, clamp, clamp01, EPS } from '/web/dom.js';
 
@@ -73,6 +74,20 @@ try {
   windchimes = makeWindchimes({ core, mini });
 } catch (err) {
   console.warn('[windchimes] setup failed', err);
+}
+let idmDrummer = null;
+try {
+  const { makeIdmDrummer } = await import('/web/idm-drummer.js');
+  idmDrummer = makeIdmDrummer({ core, mini });
+} catch (err) {
+  console.warn('[idmDrummer] setup failed', err);
+}
+let technoRiff = null;
+try {
+  const { makeTechnoRiff } = await import('/web/techno-riff.js');
+  technoRiff = makeTechnoRiff({ core, mini });
+} catch (err) {
+  console.warn('[technoRiff] setup failed', err);
 }
 
 // Faithful Plaits: custom s('plaits') source + controls in this exact instance.
@@ -686,7 +701,7 @@ function resetOutMeter() {
     const bar = el.firstElementChild;
     if (bar) bar.style.setProperty('--lv', '0%');
     const num = el.lastElementChild;
-    if (num) num.textContent = '';
+    if (num) { num.textContent = ''; num._txt = ''; }
     el.classList.remove('over');
   }
 }
@@ -757,7 +772,10 @@ function drawInstMeters() {
       bar.style.setProperty('--mc', db > 0 ? '#e06c5b' : db > -6 ? '#d8a03a' : '#5fa34a');
     }
     const num = el.lastElementChild;
-    if (num) num.textContent = max > 0 ? `+${max.toFixed(1)}` : '';
+    if (num) {
+      const txt = db <= INST_METER_MIN ? '-∞' : `${db > 0 ? '+' : ''}${db.toFixed(2)}`;
+      if (num._txt !== txt) { num._txt = txt; num.textContent = txt; }
+    }
     el.classList.toggle('over', max > 0);
   }
   for (const inst of [...instHold.keys()]) {
@@ -874,24 +892,69 @@ function drawSpectrum(ts = 0) {
 // последняя ручная связка «код ↔ панель»: добавил инструмент в трек — пошёл
 // дописывать словарь. Теперь имя живёт рядом с инструментом, а панель только
 // читает. Нет имени — подпись делается из ключа (`bodyLevel` → `body level`).
-// Helper calls that take their options as one object literal (`windchimes({...})`)
-// are instruments too: the call name maps to [group, instrument] in the panel.
-const HELPER_INSTRUMENTS = { windchimes: ['windchimes', 'bells'] };
+// Helper calls that take their options as one object literal (`windchimes({...})`,
+// `idmDrummer({...})`) are instruments too. A call maps to [group, instrument]
+// (or a per-option instrument via instFor) plus panel labels.
+const HELPER_INSTRUMENTS = {
+  windchimes: {
+    group: 'windchimes',
+    inst: 'bells',
+    labels: { windchimes: 'Windchimes', 'windchimes.bells': 'Windchimes' },
+  },
+  idmDrummer: {
+    group: 'idm',
+    inst: 'drums',
+    instFor: (key) => {
+      if (/^k\d+_(vol|tune|dec)$/.test(key)) return 'kicks';
+      if (/^s\d+_(vol|tune|dec)$/.test(key)) return 'snares';
+      if (/^c\d+_(vol|tune|dec)$/.test(key)) return 'clicks';
+      if (key === 'vol') return 'drums';
+      return 'brain';
+    },
+    labels: {
+      idm: 'IDM Drummer',
+      'idm.drums': 'IDM Drummer',
+      'idm.brain': 'Brain',
+      'idm.kicks': 'Kicks',
+      'idm.snares': 'Snares',
+      'idm.clicks': 'Clicks',
+    },
+  },
+  technoRiff: {
+    group: 'riff',
+    inst: 'riff',
+    instFor: (key) => {
+      if (key === 'vol') return 'riff';
+      if (/^(cut|res|env|fdec|dec|wave)$/.test(key)) return 'synth';
+      return 'brain';
+    },
+    labels: {
+      riff: 'Techno Riff',
+      'riff.riff': 'Techno Riff',
+      'riff.brain': 'Riff Brain',
+      'riff.synth': 'Stock Synth',
+    },
+  },
+};
 const HELPER_CALL_RE = /\b([A-Za-z_$][\w$]*)\s*\(\s*$/;
 
 function scanSliders(src) {
   const sites = [];
   const names = {}; // 'drums.kick' → 'Kick'
   const keys = []; // keys[depth] — последний ключ на этом уровне вложенности
-  const helpers = []; // helpers[depth] — [group, instrument] для helper-вызова
+  const helpers = []; // helpers[depth] — описание helper-вызова
   let depth = 0;
   let i = 0;
   const n = src.length;
   const isWord = (c) => /[A-Za-z0-9_$]/.test(c);
+  const helperSegs = (spec, key) => {
+    const inst = typeof spec.instFor === 'function' ? spec.instFor(key || '') : spec.inst;
+    return [spec.group, inst];
+  };
   const pathSegs = (d) => {
     const out = [];
     for (let k = 1; k <= d; k++) {
-      if (helpers[k]) out.push(...helpers[k]);
+      if (helpers[k]) out.push(...helperSegs(helpers[k], keys[k]));
       if (keys[k]) out.push(keys[k]);
     }
     return out;
@@ -924,7 +987,11 @@ function scanSliders(src) {
       keys[depth] = null;
       helpers[depth] = null;
       const call = HELPER_CALL_RE.exec(src.slice(Math.max(0, i - 64), i));
-      if (call && HELPER_INSTRUMENTS[call[1]]) helpers[depth] = HELPER_INSTRUMENTS[call[1]];
+      const spec = call && HELPER_INSTRUMENTS[call[1]];
+      if (spec) {
+        helpers[depth] = spec;
+        for (const [p, label] of Object.entries(spec.labels || {})) names[p] = label;
+      }
       i++;
       continue;
     }
@@ -1107,8 +1174,8 @@ function scanLanes(src, sites) {
   }
   const known = [...instruments];
   const helperInsts = (text, insts) => {
-    for (const [call, segs] of Object.entries(HELPER_INSTRUMENTS)) {
-      if (new RegExp(`\\b${call}\\s*\\(`).test(text)) insts.add(segs.join('.'));
+    for (const [call, spec] of Object.entries(HELPER_INSTRUMENTS)) {
+      if (new RegExp(`\\b${call}\\s*\\(`).test(text)) insts.add(`${spec.group}.${spec.inst}`);
     }
     return insts;
   };
@@ -2155,6 +2222,7 @@ let muteNames = new Set();
 let roundKnobs = false; // TONE panel: render parameters as round knobs
 let grainVizOn = true; // TONE panel: sample waveform / grain canvas
 let grainVizInstances = [];
+let riffVizInstances = [];
 
 // Трек может связать инструмент с групповым mute-слайдером:
 //   skorHighA: { ..., mute: 'muteSkor' }
@@ -2439,7 +2507,7 @@ function lockDetailsToggle(id) {
 }
 const openState = new Map(); // 'group' / 'group.inst' → свёрнуто ли
 // Groups/instruments that open by default in the Tone column.
-const AUTO_OPEN_GROUPS = new Set(['keys', 'moog', 'arp', 'arp2', 'voices'])
+const AUTO_OPEN_GROUPS = new Set(['keys', 'moog', 'arp', 'arp2', 'voices', 'riff'])
 const AUTO_OPEN_INSTS = new Set(['keys', 'moog', 'arp', 'arp2', 'voices'])
 
 function buildKnobs() {
@@ -4247,6 +4315,8 @@ function renderTone(groups, internalSwitches = new Map()) {
   const root = $('tonelist');
   for (const viz of grainVizInstances) viz.destroy();
   grainVizInstances = [];
+  for (const viz of riffVizInstances) viz.destroy();
+  riffVizInstances = [];
   root.innerHTML = '';
   for (const [g, insts] of groups) {
     const hasParams = [...insts.values()].some((p) => p.some((x) => x.path[2] !== 'vol'));
@@ -4266,6 +4336,22 @@ function renderTone(groups, internalSwitches = new Map()) {
     gd.appendChild(gs);
     const gbody = document.createElement('div');
     gbody.className = 'body';
+
+    if (g === 'riff') {
+      const controls = () => {
+        const out = {};
+        for (const params of insts.values()) for (const p of params) out[p.name] = p.value;
+        return out;
+      };
+      const viz = createRiffViz({
+        getNow: () => mirror?.repl?.scheduler?.now?.() ?? 0,
+        getCps: () => mirror?.repl?.scheduler?.cps ?? 1,
+        isPlaying: () => playing,
+        controls,
+      });
+      gbody.appendChild(viz.el);
+      riffVizInstances.push(viz);
+    }
 
     for (const [inst, params] of insts) {
       let own = params.filter((p) => p.path[2] !== 'vol');
@@ -6031,7 +6117,7 @@ async function boot() {
   showTrackInfo(track, code);
 
   // like loadModules() in strudel.cc: everything that must be visible in eval
-  await core.evalScope(core, mini, tonal, wa, cm, { sliderWithID, slider, windchimes });
+  await core.evalScope(core, mini, tonal, wa, cm, { sliderWithID, slider, windchimes, idmDrummer, technoRiff });
   registerInlineViz(); // _pianoroll / _spiral / ... на нашем Pattern.prototype
 
   const CDN = 'https://strudel.b-cdn.net';
@@ -6454,23 +6540,61 @@ function windchimesBlock() {
   return lines.join('\n');
 }
 
-async function addComplexInstrument() {
-  if (!mirror?.editor) return;
-  const src = mirror.editor.state.doc.toString();
-  const wc = /\bwindchimes\s*\(/.exec(src);
-  if (wc) {
-    const body = src.slice(wc.index, wc.index + 6000);
-    setStatus(body.includes('slider(')
-      ? 'windchimes is already in this track'
-      : 'windchimes already present — wrap its options in slider(...) for TONE knobs');
+function idmDrummerBlock() {
+  const params = idmDrummer?.params || [];
+  const lines = ['$: idmDrummer({', "  label: 'idm.drums',"];
+  for (const p of params) lines.push(`  ${p.key}: slider(${p.def}, ${p.min}, ${p.max}, ${p.step}),`);
+  lines.push('})');
+  return lines.join('\n');
+}
+
+function technoRiffBlock() {
+  const params = technoRiff?.params || [];
+  const lines = ['$: technoRiff({', "  label: 'riff.riff',"];
+  for (const p of params) lines.push(`  ${p.key}: slider(${p.def}, ${p.min}, ${p.max}, ${p.step}),`);
+  lines.push('})');
+  return lines.join('\n');
+}
+
+const COMPLEX_INSTRUMENTS = {
+  windchimes: {
+    title: 'Windchimes',
+    call: 'windchimes',
+    available: () => !!windchimes?.params?.length,
+    block: () => windchimesBlock(),
+  },
+  idmdrummer: {
+    title: 'IDM Drummer',
+    call: 'idmDrummer',
+    available: () => !!idmDrummer?.params?.length,
+    block: () => idmDrummerBlock(),
+  },
+  technoriff: {
+    title: 'Techno Riff',
+    call: 'technoRiff',
+    available: () => !!technoRiff?.params?.length,
+    block: () => technoRiffBlock(),
+  },
+};
+
+async function addComplexInstrument(kind) {
+  const spec = COMPLEX_INSTRUMENTS[kind];
+  if (!spec || !mirror?.editor) return;
+  if (!spec.available()) {
+    setStatus(`${spec.title} helper is not loaded`, true);
     return;
   }
-  if (!windchimes?.params?.length) {
-    setStatus('windchimes helper is not loaded', true);
+  const src = mirror.editor.state.doc.toString();
+  const hit = new RegExp(`\\b${spec.call}\\s*\\(`).exec(src);
+  if (hit) {
+    const body = src.slice(hit.index, hit.index + 12000);
+    setStatus(body.includes('slider(')
+      ? `${spec.title} is already in this track`
+      : `${spec.title} already present — wrap its options in slider(...) for TONE knobs`);
     return;
   }
   const sep = src.length ? (src.endsWith('\n') ? '\n' : '\n\n') : '';
-  mirror.editor.dispatch({ changes: { from: src.length, to: src.length, insert: sep + windchimesBlock() + '\n' } });
+  mirror.editor.dispatch({ changes: { from: src.length, to: src.length, insert: sep + spec.block() + '\n' } });
   await new Promise((r) => setTimeout(r, 0));
   try {
     await play();
@@ -6479,17 +6603,67 @@ async function addComplexInstrument() {
   }
 }
 
+let complexMenu = null;
+function closeComplexMenu() {
+  if (complexMenu) complexMenu.hidden = true;
+}
+
+function openComplexMenu(anchor) {
+  if (!complexMenu) {
+    complexMenu = document.createElement('div');
+    complexMenu.id = 'addComplexMenu';
+    complexMenu.className = 'sfx-menu';
+    complexMenu.hidden = true;
+    document.body.appendChild(complexMenu);
+    document.addEventListener('click', (e) => {
+      if (!complexMenu || complexMenu.hidden) return;
+      if (complexMenu.contains(e.target) || e.target === $('addComplex')) return;
+      complexMenu.hidden = true;
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') closeComplexMenu();
+    });
+  }
+  complexMenu.innerHTML = '';
+  const head = document.createElement('div');
+  head.className = 'sfx-menu-head';
+  head.textContent = 'Add complex instrument';
+  complexMenu.append(head);
+  for (const [kind, spec] of Object.entries(COMPLEX_INSTRUMENTS)) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'sfx-menu-item';
+    b.dataset.complex = kind;
+    b.textContent = `+ ${spec.title}`;
+    b.title = spec.available() ? `insert ${spec.title} into the track` : `${spec.title} helper failed to load`;
+    b.disabled = !spec.available();
+    b.addEventListener('click', () => {
+      closeComplexMenu();
+      void addComplexInstrument(kind);
+    });
+    complexMenu.append(b);
+  }
+  complexMenu.hidden = false;
+  complexMenu.style.left = '0px';
+  complexMenu.style.top = '0px';
+  const rect = anchor.getBoundingClientRect();
+  const w = complexMenu.offsetWidth || 200;
+  const left = Math.min(window.innerWidth - w - 8, Math.max(8, rect.left));
+  const top = Math.min(window.innerHeight - (complexMenu.offsetHeight || 100) - 8, rect.bottom + 4);
+  complexMenu.style.left = `${left}px`;
+  complexMenu.style.top = `${top}px`;
+}
+
 function bindAddComplex() {
   const btn = $('addComplex');
   if (!btn) return;
-  if (!windchimes?.params?.length) {
-    btn.disabled = true;
-    btn.title = 'windchimes helper failed to load';
-    return;
-  }
   btn.addEventListener('click', (e) => {
     e.preventDefault();
-    void addComplexInstrument();
+    if (complexMenu && !complexMenu.hidden) {
+      closeComplexMenu();
+      return;
+    }
+    openComplexMenu(btn);
   });
 }
 

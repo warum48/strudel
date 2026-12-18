@@ -16,6 +16,7 @@ import os from 'node:os';
 import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
 import { wrapLabeled } from './strudel-env.mjs';
+import { panelHelpers } from './panel-helpers.mjs';
 import { loudVolumes } from './loud.mjs';
 import {
   midiOf,
@@ -77,6 +78,7 @@ async function loadSource(original, filename, rawVols) {
     console.error = saved.error;
   }
   mini.miniAllStrings();
+  const helpers = panelHelpers(core, mini);
   const src = rawVols ? original : loudVolumes(original);
   const { code, labels } = wrapLabeled(src);
   const pats = [];
@@ -84,6 +86,7 @@ async function loadSource(original, filename, rawVols) {
     ...core,
     ...mini,
     ...tonal,
+    ...helpers,
     P: (p) => {
       pats.push(p);
       return p;

@@ -18,6 +18,7 @@ import * as core from '@strudel/core';
 import * as mini from '@strudel/mini';
 import * as tonal from '@strudel/tonal';
 import './viz-stub.mjs';
+import { panelHelpers } from './panel-helpers.mjs';
 import { wrapLabels } from './strudel-env.mjs';
 
 mini.miniAllStrings();
@@ -85,6 +86,7 @@ function load(file, zeroVolumes) {
     ...core,
     ...mini,
     ...tonal,
+    ...panelHelpers(core, mini),
     P: (p) => { pats.push(p); return p; },
     slider: (v) => core.signal(() => v),
     setcpm: () => {},

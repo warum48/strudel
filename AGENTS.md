@@ -14,6 +14,15 @@ note (like Kabel `.worklet()`), never a shared instance + gain-tap stealing.
 When shipping a plugin: run its tests/gates, then commit, push and run
 `bash tools/deploy-vps.sh` if the user asked to ship.
 
+## Complex instruments (pattern helpers) — read this first
+
+When the task is a new **complex instrument**: a generative lane like
+Windchimes / IDM Drummer (auto-drummer, auto-pads, ...) that any track can
+insert with **ADD COMPLEX INSTRUMENT**, read
+**`docs/COMPLEX-INSTRUMENTS.en.md`** before editing. It covers `web/<name>.js`,
+the panel scanner/`HELPER_INSTRUMENTS`, the add-menu block, Node checker wiring
+(`tools/panel-helpers.mjs`), help pages and the headless probe.
+
 ## Docs & style loading — on demand only
 
 **Never preload the docs tree.** Read a doc only when the current task needs it.

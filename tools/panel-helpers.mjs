@@ -1,0 +1,14 @@
+// Complex-instrument helpers that web/panel.js registers in the Strudel eval
+// scope. Node checkers spread these into their vm context so tracks calling
+// windchimes(...) / idmDrummer(...) / technoRiff(...) run outside the browser too.
+import { makeWindchimes } from '../web/windchimes.js';
+import { makeIdmDrummer } from '../web/idm-drummer.js';
+import { makeTechnoRiff } from '../web/techno-riff.js';
+
+export function panelHelpers(core, mini) {
+  return {
+    windchimes: makeWindchimes({ core, mini }),
+    idmDrummer: makeIdmDrummer({ core, mini }),
+    technoRiff: makeTechnoRiff({ core, mini }),
+  };
+}

@@ -210,24 +210,33 @@ on `test_clouds.py` or `test_braids.py` and add it to `test/run_all.sh`.
 ## Effects (SFX) wiring
 
 - Add the key to `const EFFECTS = [...]` in `web/wasm-sfx.js`. Current:
-  `['clouds', 'monsoon', 'glitch']`.
-- Panel routing is shared: master inserts between `preEq` and `eqIn`; an
-  instrument assignment rewrites its haps to a private orbit and taps that
-  orbit's output through the effect before the master bus.
-- Track assignment syntax (params are manifest names):
+  `['clouds', 'monsoon', 'glitch', 'superverb', 'shimmer']`.
+- Panel routing is shared: master inserts a chain between `preEq` and `eqIn`;
+  an instrument assignment rewrites its haps to a private orbit and taps that
+  orbit's output through the instrument's chain before the master bus (so
+  instrument SFX run before master SFX). A target can have one effect or a
+  serial chain (e.g. `glitch` → `shimmer`).
+- Track assignment syntax (params are manifest names). One effect per target,
+  or an array for an ordered chain:
 
   ```js
   const UI = {
     sfx: {
-      master: { effect: 'superreverb', mode: 2, decay: 6, mix: 0.4, out_gain: 0.9 },
-      'pad.pad': { effect: 'superreverb', bypass: false, mix: 0.5 },
+      master: [
+        { effect: 'glitch', drywet: 0.5 },
+        { effect: 'shimmer', decay: 3, drywet: 0.4 },
+      ],
+      'pad.pad': { effect: 'clouds', bypass: false, drywet: 0.5 },
     },
   };
   ```
 
-  `AUTOMATION` paths are `sfx.<target>.<param>`; MOD LFOs are available per
-  non-switch param from the SFX UI. `bypass` routes dry without destroying the
-  assignment.
+  The first effect of a target has slot id `<target>` (`master`, `pad.pad`),
+  later effects are `<target>.2`, `<target>.3`, ... in array order.
+  `AUTOMATION` paths are `sfx.<slot>.<param>` (e.g. `sfx.master.drywet`,
+  `sfx.master.2.drywet`); MOD LFOs are available per non-switch param from the
+  SFX UI. `bypass` routes that slot dry without destroying it; the SFX panel
+  lists the chain in order with ↑/↓ to reorder slots.
 - **Tempo sync metadata**: if an effect has a BPM-sensitive clock, add
   `tempo: { switch: 'tempo', bpm: 'bpm', beatsPerCycle: 4 }` to its manifest
   entry and expose:

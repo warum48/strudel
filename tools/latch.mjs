@@ -15,6 +15,7 @@ import * as mini from '@strudel/mini';
 import * as tonal from '@strudel/tonal';
 import './viz-stub.mjs';
 import { loudVolumes } from './loud.mjs';
+import { panelHelpers } from './panel-helpers.mjs';
 import { wrapLabels } from './strudel-env.mjs';
 
 mini.miniAllStrings();
@@ -67,6 +68,7 @@ const code = loud.replace(
 const pats = [];
 const ctx = {
   ...core, ...mini, ...tonal,
+  ...panelHelpers(core, mini),
   P: (p) => { pats.push(p); return p; },
   slider: (v) => core.signal(() => v),
   setcpm: () => {}, setcps: () => {}, console,

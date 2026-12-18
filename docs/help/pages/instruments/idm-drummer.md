@@ -26,6 +26,16 @@ put inside its block (4 or 2 bars) and changes between blocks. `chaos` adds
 unexpected hits and drop-outs in the lower layers. Beat-1 kick never drops, and
 leading hits (L0) are never shifted by swing or micro-timing.
 
+## In a track (panel helper)
+
+Press **ADD COMPLEX INSTRUMENT** in the TONE column and choose **IDM Drummer**
+to insert a ready `$: idmDrummer({...})` lane with every option wrapped in
+`slider(...)`. The controls appear under **TONE → IDM Drummer** (Brain, Kicks,
+Snares, Clicks), and the `vol` row joins the MIXER with mute/solo and a level
+meter. The helper follows the panel tempo and plays on top of the track's own
+lanes. The standalone track `idm-drummer-140.js` additionally runs the 96-bar
+form and scenes described above; the helper is one continuous lane.
+
 ## Voices
 
 **Kicks** — Deep, Punch, Sub blip, FM thump, Knock, Hollow. Muffled by default,

@@ -32,10 +32,10 @@ layers.
 ## In a track (panel helper)
 
 The panel exposes a `windchimes({...})` helper that plays on top of the track's
-own lanes. Press **ADD COMPLEX INSTRUMENT** in the TONE column to insert a ready
-block with every option wrapped in `slider(...)`; the controls then appear under
-**TONE → Windchimes**, and the `vol` row joins the MIXER with mute/solo and a
-level meter.
+own lanes. Press **ADD COMPLEX INSTRUMENT** in the TONE column and choose
+**Windchimes** to insert a ready block with every option wrapped in
+`slider(...)`; the controls then appear under **TONE → Windchimes**, and the
+`vol` row joins the MIXER with mute/solo and a level meter.
 
 ```js
 $: windchimes({

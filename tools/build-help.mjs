@@ -32,6 +32,7 @@ const PUBLIC_NAV = [
       { slug: 'windchimes', label: 'Windchimes', src: 'pages/instruments/windchimes.md' },
       { slug: 'elements-strudel', label: 'Elements · Strudel', src: 'pages/instruments/elements-strudel.md' },
       { slug: 'idm-drummer', label: 'IDM Drummer', src: 'pages/instruments/idm-drummer.md' },
+      { slug: 'techno-riff', label: 'Techno Riff', src: 'pages/instruments/techno-riff.md' },
     ],
   },
   {

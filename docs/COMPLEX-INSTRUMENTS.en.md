@@ -1,0 +1,387 @@
+# Building a complex instrument (pattern helper)
+
+For AI agents adding a panel-native **complex instrument**: a generated lane
+like Windchimes or IDM Drummer that any track can insert with
+**ADD COMPLEX INSTRUMENT** (for example an auto-drummer for another style or
+auto-pads that generate four-chord beds). For `.wasm` DSP effects and synth
+voices read [`WASM-PLUGINS.en.md`](WASM-PLUGINS.en.md) instead.
+
+A complex instrument here is a **pure JavaScript factory** that returns a
+Strudel `Pattern`. It runs in the browser inside the Strudel eval scope, creates
+its notes/hits in code, and exposes its options as literal `slider(...)` calls
+inside one inline object. The panel scans those sliders into TONE/MIXER and the
+ADD COMPLEX INSTRUMENT menu inserts a ready block into the host track.
+
+## TL;DR — new complex instrument
+
+1. Create `web/<name>.js`: export `<NAME>_PARAMS` (defaults + ranges) and
+   `make<Name>({ core, mini })` returning the helper function.
+2. Use `asPat` for numeric or `slider(...)` options; return a `Pattern` with
+   `.label('<group>.<inst>')`.
+3. Register it in `web/panel.js`: dynamic import + `evalScope` +
+   `HELPER_INSTRUMENTS` + token block builder + `COMPLEX_INSTRUMENTS`.
+4. Export the helper from `tools/panel-helpers.mjs` so Node checkers
+   (`verify`, `arc`, `gains`, `cpu`, ...) can evaluate tracks that use it.
+5. Optionally ship a standalone demo track in
+   `instruments/strudel/<name>/<name>-100.js` (UI/scenes/FORM/arrange).
+6. Write the musician help page in `docs/help/pages/instruments/<slug>.md`,
+   add it to `PUBLIC_NAV`, run `npm run build:help`.
+7. Run the gates: `node --check`, `verify`, `arc`, `gains`, `cpu`, `render`
+   (peak ≤ -1 dBFS, 0 clips), and a headless panel probe (menu + knobs +
+   MIXER + eval error + haps).
+
+## What the panel expects (the contract)
+
+- **Inline call object.** The panel scanner only sees sliders inside an object
+  literal passed directly to the helper call:
+
+  ```js
+  $: autopads({
+    label: 'autopads.pads',
+    vol: slider(0.8, 0, 1.5, 0.01),
+    dens: slider(0.5, 0, 1, 0.005),
+  })
+  ```
+
+  Do not pass a variable (`const opts = {...}; autopads(opts)`) and do not nest
+  objects for slider options — flat keys only. Keep the call as
+  `helperName({ ... })` (whitespace/newline before `{` is fine).
+
+- **Paths.** `HELPER_INSTRUMENTS[callName]` in `web/panel.js` maps the call to
+  `group` + instrument name(s). By default every option becomes
+  `group.inst.<key>`. With `instFor(key)` different option keys can fall into
+  different TONE sub-instruments under the same group.
+
+- **`vol` is the MIXER row.** The MIXER shows an instrument only when it has a
+  slider whose last path segment is `vol`. Make `instFor('vol')` (or the only
+  `inst`) the main instrument; then the row gets mute/solo and the always-on dB
+  readout. In the helper multiply the final voice gains by the `vol` option so
+  mute/unmute and `gains` work.
+
+- **`label` is activity/meter.** Return `.label('<group>.<inst>')` (for the
+  instrument that owns `vol`). `scanLanes` also adds `${group}.${inst}` to a
+  lane whose text contains `helperName(`, and the meter matches haps by that
+  label. Panels ignore custom labels for this; keep the default unless the user
+  overrides it deliberately.
+
+- **Options accept sliders.** The Strudel transpiler rewrites `slider(...)` into
+  a live ref pattern. Every option must go through `asPat` (or an equivalent
+  check) so both numbers and refs work:
+
+  ```js
+  const asPat = (o, name, def) => {
+    const v = o[name]
+    if (v == null) return pure(def)
+    if (v && typeof v.fmap === 'function') return v
+    return pure(Number(v))
+  }
+  ```
+
+  Never call `Number(v)` on a slider ref.
+
+- **No global side effects.** A helper must not call `setcpm()`/`setcps()`,
+  define `UI`, `AUTOMATION`, `FORM`, `instruments`, or top-level variables in
+  the host track. Follow the host track's tempo
+  (`globalThis.strudelMirror?.repl?.scheduler?.cps` × 240, fallback ~100–140 BPM)
+  and allow `opts.bpm` as an override. No DOM access, no `fetch`, no imports
+  from browser-only modules.
+
+## File 1: `web/<name>.js`
+
+Follow the shape of `web/windchimes.js` and `web/idm-drummer.js`.
+
+```js
+// One-line usage example + a short comment about what the lane generates.
+
+export const AUTOPADS_PARAMS = [
+  { key: 'vol', def: 0.8, min: 0, max: 1.5, step: 0.01 },
+  { key: 'dens', def: 0.55, min: 0, max: 1, step: 0.005 },
+  { key: 'cut', def: 1600, min: 50, max: 8000, step: 10 },
+  // every other option exposed as a slider: { key, def, min, max, step }
+]
+const DEFAULTS = Object.fromEntries(AUTOPADS_PARAMS.map((p) => [p.key, p.def]))
+
+export function makeAutopads({ core, mini }) {
+  const { pure, stack, fastcat, silence, signal } = core
+  const m = mini.m || mini.mini
+
+  // ... deterministic helpers (hash, scale, voice tables) ...
+
+  const slotPattern = (info, P, stepS) => {
+    // returns stack(...) / silence using P.<key> values and pure({...})
+    // each event: { s: 'sawtooth', note, gain, attack, release, ... }
+  }
+
+  const asPat = (o, name, def) => {
+    const v = o[name]
+    if (v == null) return pure(def)
+    if (v && typeof v.fmap === 'function') return v
+    return pure(Number(v))
+  }
+
+  const autopads = (opts = {}) => {
+    const o = opts.vol === undefined && opts.master !== undefined ? { ...opts, vol: opts.master } : opts
+    const cps = globalThis.strudelMirror?.repl?.scheduler?.cps
+    const bpm = Number(o.bpm) || (cps > 0 ? cps * 240 : 100)
+    const stepS = 240 / bpm / 32
+    const keys = {}
+    for (const k of Object.keys(DEFAULTS)) keys[k] = asPat(o, k, DEFAULTS[k])
+    let acc = signal(() => ({}))
+    for (const k of Object.keys(keys)) acc = acc.fmap((x) => (y) => ({ ...x, [k]: y })).appLeft(keys[k])
+    const grid = m('1*32').withHap((h) => {
+      const b = h.whole.begin.valueOf()
+      const bar = Math.floor(b + 1e-9)
+      return h.withValue(() => ({ bar, i: Math.round((b - bar) * 32) }))
+    })
+    return grid.fmap((info) => (P) => slotPattern(info, P, stepS)).appLeft(acc).squeezeJoin()
+      .label(String(o.label || 'autopads.pads'))
+  }
+  autopads.defaults = DEFAULTS
+  autopads.params = AUTOPADS_PARAMS
+  return autopads
+}
+```
+
+Notes:
+
+- `m('...')` always uses **single quotes**; the helper JS file itself is a
+  normal module (regex etc. are fine there), but any code shown in help/track
+  examples must follow the track rules (`m('...')`, no bare mini strings, no
+  `m("...")`).
+- Use code synthesis (`s: 'sine' | 'triangle' | 'sawtooth' | 'square' | 'white'`
+  etc. with `note`, `cutoff`, envelopes) or existing stock samples; new
+  instruments should not require user-supplied samples. Avoid heavy worklets
+  (`crush`, `distort`, `shape`) unless needed; `cpu` gate will tell you.
+- Keep randomness deterministic with a small hash seeded by `seed`, block/bar
+  and step (see `web/idm-drummer.js`), not `Math.random()`, so grooves/chords
+  stay stable inside a phrase and change on `seed`/`chaos`.
+- Slider ranges: cutoff-type parameters must have `min: 50` (hard project
+  rule); keep `vol` conservative so the default mix does not clip.
+- Optional non-slider options (`label`, `bpm`, `key`, `salt`) can be passed as
+  plain values; do not put them in `PARAMS`.
+
+## File 2: panel registration (`web/panel.js`)
+
+1. **Import + factory** next to `windchimes` / `idmDrummer`:
+
+   ```js
+   let autopads = null;
+   try {
+     const { makeAutopads } = await import('/web/autopads.js');
+     autopads = makeAutopads({ core, mini });
+   } catch (err) {
+     console.warn('[autopads] setup failed', err);
+   }
+   ```
+
+2. **Eval scope** in `boot()`:
+
+   ```js
+   await core.evalScope(core, mini, tonal, wa, cm, { sliderWithID, slider, windchimes, idmDrummer, autopads });
+   ```
+
+3. **Scanner mapping** in `HELPER_INSTRUMENTS`:
+
+   ```js
+   autopads: {
+     group: 'autopads',
+     inst: 'pads',
+     labels: { autopads: 'Autopads', 'autopads.pads': 'Autopads' },
+   },
+   ```
+
+   For multiple TONE sub-instruments under one group, add
+   `instFor: (key) => ...` and label every instrument:
+
+   ```js
+   idmDrummer: {
+     group: 'idm',
+     inst: 'drums',
+     instFor: (key) => {
+       if (/^k\d+_(vol|tune|dec)$/.test(key)) return 'kicks';
+       if (/^s\d+_(vol|tune|dec)$/.test(key)) return 'snares';
+       if (/^c\d+_(vol|tune|dec)$/.test(key)) return 'clicks';
+       if (key === 'vol') return 'drums';
+       return 'brain';
+     },
+     labels: { idm: 'IDM Drummer', 'idm.drums': 'IDM Drummer', 'idm.brain': 'Brain', 'idm.kicks': 'Kicks', 'idm.snares': 'Snares', 'idm.clicks': 'Clicks' },
+   },
+   ```
+
+   `helperInsts` in `scanLanes` uses `spec.group` and `spec.inst`
+   automatically — no extra edit there. The key rule: `vol`'s instrument is
+   `spec.inst`, so its path is `group.inst.vol` and it appears in MIXER.
+
+4. **Insert block** next to `windchimesBlock` / `idmDrummerBlock`:
+
+   ```js
+   function autopadsBlock() {
+     const params = autopads?.params || [];
+     const lines = ['$: autopads({', "  label: 'autopads.pads',"];
+     for (const p of params) lines.push(`  ${p.key}: slider(${p.def}, ${p.min}, ${p.max}, ${p.step}),`);
+     lines.push('})');
+     return lines.join('\n');
+   }
+   ```
+
+   and add the menu entry to `COMPLEX_INSTRUMENTS`:
+
+   ```js
+   autopads: {
+     title: 'Autopads',
+     call: 'autopads',
+     available: () => !!autopads?.params?.length,
+     block: () => autopadsBlock(),
+   },
+   ```
+
+   `openComplexMenu` / `bindAddComplex` / duplicate guard / re-eval are driven
+   by `COMPLEX_INSTRUMENTS`; no other menu edits are needed. The button is
+   **ADD COMPLEX INSTRUMENT** in the TONE column.
+
+## File 3: Node checkers (`tools/panel-helpers.mjs`)
+
+`tools/panel-helpers.mjs` exports the panel helpers into the `vm` context of
+`verify`, `arc`, `gains`, `cpu`, `doubles`, `latch`, `levels` and `modes`.
+Register the new factory there too, otherwise `npm run verify` (and the other
+tools) fail with `autopads is not defined`:
+
+```js
+import { makeAutopads } from '../web/autopads.js';
+// inside panelHelpers(core, mini):
+autopads: makeAutopads({ core, mini }),
+```
+
+## Using it from a track (and scenes / automation)
+
+After the panel registration the helper works in any track:
+
+```js
+const UI = {
+  scenes: {
+    warm: { 'autopads.pads.dens': 0.7, 'autopads.pads.cut': 2000 },
+    dark: { 'autopads.pads.dens': 0.35, 'autopads.pads.cut': 700 },
+  },
+};
+const AUTOMATION = [
+  { path: 'autopads.pads.cut', points: [[0, 500], [32, 2200]] },
+];
+setcpm(BPM / 4)
+$: autopads({
+  label: 'autopads.pads',
+  vol: slider(0.8, 0, 1.5, 0.01),
+  dens: slider(0.55, 0, 1, 0.005),
+  cut: slider(1600, 50, 8000, 10),
+})
+```
+
+Scene and automation paths use the same TONE knob paths the scanner derives:
+`group.inst.param` (or `group.<instFor(key)>.param` when `instFor` splits
+options). If the helper is used with the generated block, every slider is
+literal and editable/live.
+
+## Standalone demo (optional but recommended)
+
+Keeping a full demo track helps musicians and the gates:
+
+- File: `instruments/strudel/<name>/<name>-100.js` (new versions as separate
+  files; never overwrite old versions).
+- Put the engine in the track's own `instruments` tree, `UI` manifest
+  (`scenes`, optional switches), `AUTOMATION`, `FORM` + native
+  `arrange(...FORM.map(...))`; the top comment describes the instrument, BPM and
+  form.
+- It must be self-contained (no helper call) and pass the usual track gates.
+- Follow the project rules from `AGENTS.md` and `docs/rules.en.md`: `m('...')`
+  only, slider `cut` min 50, level calibration, no acoustic imitation.
+- For a palette of helpers inside a standalone (like Windchimes / IDM Drummer),
+  scene/filter/voice defaults belong to the helper factory; the standalone can
+  expose its own sliders and arrangement.
+
+## Help page
+
+- Source: `docs/help/pages/instruments/<slug>.md`; generated to
+  `web/help/<slug>.html` by `npm run build:help`.
+- Add the link to `PUBLIC_NAV` in `tools/build-help.mjs`; never hand-edit the
+  generated HTML.
+- Write for musicians, in English: what it is → how the pattern is generated
+  → voices/timbres → controls → scenes → form → "In a track (panel helper)" →
+  things to try. Keep technical internals out. The existing
+  `windchimes.md` and `idm-drummer.md` are the style reference.
+
+## Checks (before saying it is done)
+
+Static and Node gates:
+
+```bash
+node --check web/<name>.js
+node --check web/panel.js
+node --check tools/panel-helpers.mjs
+rg -n 'm\("' <track-or-standalone-file>     # must be empty
+npm run verify -- <track-file>
+npm run arc    -- <track-file>
+npm run gains  -- <track-file>
+npm run cpu    -- <track-file>
+npm run render -- <track-file> 0 <cycles> /tmp/x.wav   # peak <= -1 dBFS, 0 clipped samples
+```
+
+`verify` catches bare mini strings, non-literal slider defaults, unused flat
+sliders, broken lanes. `gains` checks that zeroing `vol` silences the helper
+(make sure all gains are multiplied by `vol`); `cpu` reports worklet load per
+bar (keep it well below ~150/s); `render` must stay at peak ≤ -1 dBFS with no
+clipped samples (compensate drive/levels, never remove an effect to hide a
+peak).
+
+Headless panel probe (no audio listening needed):
+
+1. Start `tools/serve.mjs` on a free local port, launch Chrome headless with
+   CDP (see `docs/agent-browser.en.md`), open the panel.
+2. `window.strudex.closeIntro?.(); await window.strudex.ready();`
+   `await window.strudex.setCode(code)` with a temporary track.
+3. Assert:
+   - `window.strudelMirror.repl.state.evalError === null`;
+   - `window.__panel.knobs.filter(k => k.path[0] === '<group>').length === PARAMS.length`;
+   - TONE summaries show the group/instruments and MIXER shows the `vol` row
+     (`#mixlist` contains the label);
+   - querying the evaluated pattern for a cycle returns haps with
+     `value.label === '<group>.<inst>'`;
+   - clicking `#addComplex` shows the menu item (`data-complex="<key>"`),
+     clicking it appends `$: <call>({ ... })` and re-evaluates with
+     `evalError === null`; a second click does not duplicate;
+   - dragging one TONE range input updates its value and the slider number in
+     the editor code;
+   - no console errors/warnings.
+4. Kill Chrome and the test server, remove the temp profile.
+
+## Reference implementations
+
+- `web/windchimes.js` — key detection from the host track, 19 synthesized bells,
+  priority brain; single TONE instrument `windchimes.bells`.
+- `web/idm-drummer.js` — 26 synthesized drum voices, layer/block hash brain,
+  `instFor` split into `idm.brain`, `idm.kicks`, `idm.snares`, `idm.clicks`,
+  `vol` row `idm.drums`; generated block has 100 sliders.
+- `web/techno-riff.js` + `web/riff-viz.js` — pure rule-based riff planner
+  (`planBar`) shared by the helper and a TONE step-grid visualizer; `instFor`
+  split into `riff.brain` / `riff.synth`, `vol` row `riff.riff`; stock
+  saw/square voice for now.
+- `instruments/strudel/windchimes/windchimes-100.js`,
+  `instruments/strudel/idm-drummer/idm-drummer-140.js` — full standalone tracks.
+
+## Pitfalls
+
+- **Do not** put the helper logic in the host track source; keep it in
+  `web/<name>.js` so tracks stay small and the ADD menu can insert a call.
+- **Do not** forget `tools/panel-helpers.mjs`: a helper that works in the
+  browser but is missing there fails every Node gate with
+  `ReferenceError: <name> is not defined`.
+- **Do not** make `slider(...)` options nested, computed, or passed through a
+  variable — the scanner needs literal `slider(number, min, max, step)` keys in
+  the object argument.
+- **Do not** use `setcpm`/`setcps` in the helper; read the panel tempo instead.
+- **Do not** add `UI`/`FORM`/`AUTOMATION` inside the helper module; those live
+  in the host track or standalone demo.
+- **Do not** use double quotes inside `m("...")` or leave mini-notation in bare
+  strings; `verify` and `rg` must be clean.
+- **Do not** let a helper produce unbounded per-slot worklets or huge stacks;
+  check `cpu` and `render`.
+- **Do not** skip the headless probe: a helper can evaluate in Node and still
+  fail to appear in TONE if the scanner path/labels or import path are wrong.

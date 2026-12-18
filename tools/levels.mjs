@@ -7,6 +7,7 @@ import * as core from '@strudel/core';
 import * as mini from '@strudel/mini';
 import * as tonal from '@strudel/tonal';
 import './viz-stub.mjs';
+import { panelHelpers } from './panel-helpers.mjs';
 import { wrapLabeled as wrapLabels } from './strudel-env.mjs';
 mini.miniAllStrings();
 
@@ -19,6 +20,7 @@ const { code, labels } = wrapLabels(fs.readFileSync(file, 'utf8'));
 const pats = [];
 const ctx = {
   ...core, ...mini, ...tonal,
+  ...panelHelpers(core, mini),
   P: (p) => { pats.push(p); return p; },
   slider: (v) => core.signal(() => v),
   setcpm: () => {}, setcps: () => {}, console,

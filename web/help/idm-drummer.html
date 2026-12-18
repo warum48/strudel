@@ -96,6 +96,7 @@
       <a class="nav-link" href="/web/help/windchimes.html">Windchimes</a>
       <a class="nav-link" href="/web/help/elements-strudel.html">Elements · Strudel</a>
       <a class="nav-link active" href="/web/help/idm-drummer.html">IDM Drummer</a>
+      <a class="nav-link" href="/web/help/techno-riff.html">Techno Riff</a>
     </div>
     <div class="nav-section">COMPLEX EFFECTS</div>
     <div class="nav-sub">
@@ -121,6 +122,8 @@
 <p>One bar is 16 steps with a second 32nd-note slot after each step (32 grid slots total). Every slot is tested through priority layers: the higher the layer, the more reliable the hit and the less often it is re-rolled.</p>
 <table><tr><th></th><th>L0</th><th>L1</th><th>L2</th><th>L3</th></tr><tr><td><strong>Kick</strong></td><td>beat 1, every bar</td><td>DnB point (step 10), stable 4 bars</td><td>garage (7, 8, 14), stable 2 bars</td><td>scattered, re-rolled every bar</td></tr><tr><td><strong>Snare</strong></td><td>beats 2 and 4</td><td>near ghosts (7, 9, 14, 15), 4 bars</td><td>further ghosts (2, 6, 11, 13…), 2 bars</td><td>anywhere + 32nd drags</td></tr><tr><td><strong>Click</strong></td><td>off-beat 8ths (6, 14)</td><td>2, 10, 8</td><td>odd 16ths</td><td>32nd micro-clicks</td></tr></table>
 <p>A layer switches on once density passes its threshold. Each layer's random decision is hashed from <code>(seed, section, layer, block, step)</code>, so a groove stays put inside its block (4 or 2 bars) and changes between blocks. <code>chaos</code> adds unexpected hits and drop-outs in the lower layers. Beat-1 kick never drops, and leading hits (L0) are never shifted by swing or micro-timing.</p>
+<h2>In a track (panel helper)</h2>
+<p>Press <strong>ADD COMPLEX INSTRUMENT</strong> in the TONE column and choose <strong>IDM Drummer</strong> to insert a ready <code>$: idmDrummer({...})</code> lane with every option wrapped in <code>slider(...)</code>. The controls appear under <strong>TONE → IDM Drummer</strong> (Brain, Kicks, Snares, Clicks), and the <code>vol</code> row joins the MIXER with mute/solo and a level meter. The helper follows the panel tempo and plays on top of the track's own lanes. The standalone track <code>idm-drummer-140.js</code> additionally runs the 96-bar form and scenes described above; the helper is one continuous lane.</p>
 <h2>Voices</h2>
 <p><strong>Kicks</strong> — Deep, Punch, Sub blip, FM thump, Knock, Hollow. Muffled by default, with low-pass shaping.</p>
 <p><strong>Snares</strong> — Body, Rim knock, Thump, Snap, Clank, Hiss, Tom knock, Ping. Electronic rather than 909-style.</p>

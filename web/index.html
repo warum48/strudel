@@ -750,7 +750,7 @@
   .sw.toggle .tgl span.on { color: #0d0f0c; font-weight: 700; }
   .sw.toggle .tgl i { position: absolute; z-index: 0; top: 2px; left: 2px; width: calc(50% - 2px); height: 16px; border-radius: 9px; background: var(--accent); transition: transform .18s ease; }
   .sw.toggle .tgl.on i { transform: translateX(100%); }
-  .row.is-vol { grid-template-columns: 74px 1fr 42px 66px 38px; }
+  .row.is-vol { grid-template-columns: 74px 1fr 42px 66px 46px; }
   .mx-tools { display: flex; gap: 2px; justify-content: flex-start; }
   .mx-meter { display: flex; align-items: center; gap: 3px; height: 14px; }
   .mx-meter i {
@@ -762,9 +762,10 @@
     height: var(--lv, 0%); background: var(--mc, #5fa34a);
   }
   .mx-meter b {
-    min-width: 28px; font-size: 8px; font-weight: 600; color: var(--bad);
+    min-width: 36px; font-size: 8px; font-weight: 600; color: var(--dim);
     font-variant-numeric: tabular-nums; white-space: nowrap;
   }
+  .mx-meter.over b { color: var(--bad); }
   .mx-meter.over i { box-shadow: 0 0 5px var(--bad); }
   .row.is-vol:has(.mx-meter.over) label { color: var(--bad); }
   .mx-tools button { padding: 1px 4px; font-size: 9px; line-height: 1.2; min-width: 18px; }
@@ -915,6 +916,7 @@
   }
   .add-complex:hover { border-color: var(--accent); background: #11140f; }
   .add-complex:disabled { opacity: 0.45; cursor: not-allowed; }
+  .sfx-menu-item:disabled { opacity: 0.45; cursor: not-allowed; }
   .flyout-globalbar {
     flex: none; display: flex; align-items: center; gap: 6px;
     padding: 6px 12px; border-top: 1px solid var(--line); background: #11140f;
@@ -1057,6 +1059,34 @@
     line-height: 1.2;
     margin-top: 2px;
     white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  /* ── techno riff step grid in TONE ── */
+  .riff-viz {
+    margin: 6px 0 8px 2px;
+    padding: 5px 5px 4px;
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    background: #0f120d;
+  }
+  .rv-head {
+    color: var(--dim);
+    font-size: 9px;
+    letter-spacing: 0.03em;
+    line-height: 1.2;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    margin-bottom: 3px;
+  }
+  .rv-canvas { display: block; width: 100%; height: 128px; }
+  .rv-foot {
+    color: #63705a;
+    font-size: 8px;
+    line-height: 1.25;
+    margin-top: 2px;
+    white-space: normal;
     overflow: hidden;
     text-overflow: ellipsis;
   }
