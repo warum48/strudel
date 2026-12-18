@@ -27,7 +27,8 @@ export const TECHNO_RIFF_PARAMS = [
   { key: 'dens', def: 0.62, min: 0, max: 1, step: 0.005 },
   { key: 'euclid', def: 0.7, min: 0, max: 1, step: 0.005 },
   { key: 'len', def: 16, min: 4, max: 16, step: 1 },
-  { key: 'mode', def: 1, min: 0, max: 6, step: 1 },
+  { key: 'follow', def: 1, min: 0, max: 1, step: 1 },
+  { key: 'mode', def: 1, min: 0, max: 10, step: 1 },
   { key: 'root', def: 0, min: 0, max: 11, step: 1 },
   { key: 'oct', def: 0, min: -2, max: 2, step: 1 },
   { key: 'span', def: 9, min: 4, max: 16, step: 1 },
@@ -53,19 +54,239 @@ const DEFAULTS = Object.fromEntries(TECHNO_RIFF_PARAMS.map((p) => [p.key, p.def]
 export const SYNTH_KEYS = new Set(['cut', 'res', 'env', 'fdec', 'dec', 'wave'])
 
 export const SCALES = [
-  { id: 'aeolian', name: 'Aeolian', steps: [0, 2, 3, 5, 7, 8, 10] },
-  { id: 'phrygian', name: 'Phrygian', steps: [0, 1, 3, 5, 7, 8, 10] },
-  { id: 'dorian', name: 'Dorian', steps: [0, 2, 3, 5, 7, 9, 10] },
-  { id: 'pentatonic', name: 'Minor pentatonic', steps: [0, 3, 5, 7, 10] },
-  { id: 'blues', name: 'Blues', steps: [0, 3, 5, 6, 7, 10] },
-  { id: 'harmonic', name: 'Harmonic minor', steps: [0, 2, 3, 5, 7, 8, 11] },
-  { id: 'locrian', name: 'Locrian', steps: [0, 1, 3, 5, 6, 8, 10] },
+  { id: 'aeolian', name: 'Aeolian', short: 'min', steps: [0, 2, 3, 5, 7, 8, 10] },
+  { id: 'phrygian', name: 'Phrygian', short: 'phryg', steps: [0, 1, 3, 5, 7, 8, 10] },
+  { id: 'dorian', name: 'Dorian', short: 'dor', steps: [0, 2, 3, 5, 7, 9, 10] },
+  { id: 'pentatonic', name: 'Minor pentatonic', short: 'min-pent', steps: [0, 3, 5, 7, 10] },
+  { id: 'blues', name: 'Blues', short: 'blues', steps: [0, 3, 5, 6, 7, 10] },
+  { id: 'harmonic', name: 'Harmonic minor', short: 'harm-min', steps: [0, 2, 3, 5, 7, 8, 11] },
+  { id: 'locrian', name: 'Locrian', short: 'loc', steps: [0, 1, 3, 5, 6, 8, 10] },
+  { id: 'ionian', name: 'Ionian (major)', short: 'maj', steps: [0, 2, 4, 5, 7, 9, 11] },
+  { id: 'lydian', name: 'Lydian', short: 'lyd', steps: [0, 2, 4, 6, 7, 9, 11] },
+  { id: 'mixolydian', name: 'Mixolydian', short: 'mixo', steps: [0, 2, 4, 5, 7, 9, 10] },
+  { id: 'major-pentatonic', name: 'Major pentatonic', short: 'maj-pent', steps: [0, 2, 4, 7, 9] },
 ]
 
 const PC_NAMES = ['c', 'c#', 'd', 'd#', 'e', 'f', 'f#', 'g', 'g#', 'a', 'a#', 'b']
 
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x))
 const clampInt = (x, a, b) => Math.round(clamp(x, a, b))
+
+// -- host key detection ---------------------------------------------
+// The riff can follow the track's key (follow = 1): first the key named in
+// the track comments (KEY: / "A minor pentatonic" / "F# dorian"), otherwise a
+// Krumhansl-style note histogram of the track's note strings. Falls back to
+// the root/mode sliders when nothing is found or follow = 0.
+const NOTE_PC = { c: 0, d: 2, e: 4, f: 5, g: 7, a: 9, b: 11 }
+const KS_MAJOR = [6.35, 2.23, 3.48, 2.33, 4.38, 4.09, 2.52, 5.19, 2.39, 3.66, 2.29, 2.88]
+const KS_MINOR = [6.33, 2.68, 3.52, 5.38, 2.60, 3.53, 2.54, 4.75, 3.98, 2.69, 3.34, 3.17]
+const MODE_ALIAS = {
+  minor: 'aeolian',
+  major: 'ionian',
+  pentatonic: 'pentatonic',
+  'harmonic minor': 'harmonic',
+  'minor pentatonic': 'pentatonic',
+  'major pentatonic': 'major-pentatonic',
+}
+const KEY_RE = /([A-Ga-g][#b]?)\s+((?:minor|major)\s+pentatonic|harmonic\s+minor|minor|major|ionian|dorian|phrygian|lydian|mixolydian|aeolian|locrian|blues|pentatonic)\b/i
+
+const pcOf = (s) => {
+  const m = /^([A-Ga-g])([#b]?)$/.exec(String(s).trim())
+  if (!m) return null
+  let pc = NOTE_PC[m[1].toLowerCase()]
+  if (m[2] === '#') pc++
+  if (m[2] === 'b') pc--
+  return ((pc % 12) + 12) % 12
+}
+
+const modeIndexOf = (name) => {
+  const k = String(name || '').trim().toLowerCase().replace(/\s+/g, ' ')
+  const id = MODE_ALIAS[k] || k
+  return SCALES.findIndex((s) => s.id === id)
+}
+
+const normKey = (k) => {
+  if (!k) return null
+  if (typeof k === 'string') {
+    const m = KEY_RE.exec(k)
+    if (!m) return null
+    const root = pcOf(m[1])
+    const mode = modeIndexOf(m[2])
+    return root != null && mode >= 0 ? { root, mode } : null
+  }
+  if (typeof k !== 'object') return null
+  const root = typeof k.root === 'string' ? pcOf(k.root) : Number(k.root)
+  const mode = typeof k.mode === 'number'
+    ? clampInt(k.mode, 0, SCALES.length - 1)
+    : modeIndexOf(k.mode)
+  if (root == null || mode < 0) return null
+  return { root: ((Math.round(root) % 12) + 12) % 12, mode }
+}
+
+const readTrackSource = () => {
+  try {
+    const m = globalThis.strudelMirror
+    if (!m) return ''
+    if (typeof m.getCode === 'function') return m.getCode() || ''
+    const doc = m.editor && m.editor.state && m.editor.state.doc
+    if (doc && typeof doc.toString === 'function') return doc.toString()
+    if (typeof m.code === 'string') return m.code
+  } catch {}
+  return ''
+}
+
+const splitComments = (src) => {
+  let code = ''
+  let comments = ''
+  let i = 0
+  while (i < src.length) {
+    const c = src[i]
+    if (c === '/' && src[i + 1] === '/') {
+      let j = i + 2
+      while (j < src.length && src[j] !== '\n') j++
+      comments += src.slice(i + 2, j) + '\n'
+      code += src.slice(i, j).replace(/[^\n]/g, ' ')
+      i = j
+      continue
+    }
+    if (c === '/' && src[i + 1] === '*') {
+      let j = i + 2
+      while (j < src.length && !(src[j] === '*' && src[j + 1] === '/')) j++
+      const end = Math.min(src.length, j + 2)
+      comments += src.slice(i + 2, j) + '\n'
+      code += src.slice(i, end).replace(/[^\n]/g, ' ')
+      i = end
+      continue
+    }
+    if (c === "'" || c === '"' || c === '`') {
+      const q = c
+      let j = i + 1
+      while (j < src.length) {
+        if (src[j] === '\\') { j += 2; continue }
+        if (src[j] === q) { j++; break }
+        j++
+      }
+      code += src.slice(i, j)
+      i = j
+      continue
+    }
+    code += c
+    i++
+  }
+  return { code, comments }
+}
+
+const extractStrings = (code) => {
+  const out = []
+  let i = 0
+  while (i < code.length) {
+    const c = code[i]
+    if (c === "'" || c === '"' || c === '`') {
+      const q = c
+      let text = ''
+      i++
+      while (i < code.length) {
+        if (code[i] === '\\') { text += code[i + 1] ?? ''; i += 2; continue }
+        if (code[i] === q) { i++; break }
+        text += code[i++]
+      }
+      out.push(text)
+    } else i++
+  }
+  return out
+}
+
+const parseKeyFromComments = (src) => {
+  const comments = splitComments(src).comments
+  const explicit = /(?:KEY|TONALITY)\s*[:=]\s*([^\n]+)/i.exec(comments)
+  const m = explicit ? KEY_RE.exec(explicit[0]) : KEY_RE.exec(comments)
+  if (!m) return null
+  const root = pcOf(m[1])
+  const mode = modeIndexOf(m[2])
+  return root != null && mode >= 0 ? { root, mode } : null
+}
+
+const parseNotesFromSource = (src) => {
+  const code = splitComments(src).code
+  const notes = []
+  const noteRe = /(?:^|[^A-Za-z])([A-Ga-g])([#b]?)(-?\d)(?![A-Za-z])/g
+  let first = true
+  for (const text of extractStrings(code)) {
+    for (const n of text.matchAll(noteRe)) {
+      let pc = NOTE_PC[n[1].toLowerCase()]
+      if (n[2] === '#') pc++
+      if (n[2] === 'b') pc--
+      let j = (n.index ?? 0) - 1
+      while (j >= 0 && /\s/.test(text[j])) j--
+      const before = j >= 0 ? text[j] : ''
+      let weight = 1
+      if (before === '[') weight += 3
+      if (first) { weight += 3; first = false }
+      if (Number(n[3]) <= 3) weight += 1
+      notes.push({ pc: ((pc % 12) + 12) % 12, weight })
+    }
+  }
+  return notes
+}
+
+const corr = (a, b) => {
+  const n = a.length
+  const ma = a.reduce((x, y) => x + y, 0) / n
+  const mb = b.reduce((x, y) => x + y, 0) / n
+  let num = 0, da = 0, db = 0
+  for (let i = 0; i < n; i++) {
+    const x = a[i] - ma, y = b[i] - mb
+    num += x * y; da += x * x; db += y * y
+  }
+  return da > 0 && db > 0 ? num / Math.sqrt(da * db) : 0
+}
+
+const analyzeTrackSource = (src) => {
+  const notes = parseNotesFromSource(src)
+  if (notes.length < 6) return null
+  const hist = new Array(12).fill(0)
+  let total = 0
+  for (const n of notes) { hist[n.pc] += n.weight; total += n.weight }
+  let best = { score: -2, root: 0, kind: 'major' }
+  for (let r = 0; r < 12; r++) {
+    const maj = Array.from({ length: 12 }, (_, i) => KS_MAJOR[((i - r) % 12 + 12) % 12])
+    const min = Array.from({ length: 12 }, (_, i) => KS_MINOR[((i - r) % 12 + 12) % 12])
+    const sm = corr(hist, maj), sn = corr(hist, min)
+    if (sm > best.score) best = { score: sm, root: r, kind: 'major' }
+    if (sn > best.score) best = { score: sn, root: r, kind: 'minor' }
+  }
+  const candidates = best.kind === 'major' ? ['ionian', 'lydian', 'mixolydian'] : ['aeolian', 'dorian', 'phrygian', 'locrian']
+  let mode = SCALES.findIndex((s) => s.id === candidates[0])
+  let bestModeScore = -Infinity
+  for (const id of candidates) {
+    const idx = SCALES.findIndex((s) => s.id === id)
+    const scale = new Set(SCALES[idx].steps)
+    let score = 0
+    for (let rel = 0; rel < 12; rel++) {
+      const h = hist[(best.root + rel) % 12] / (total || 1)
+      if (scale.has(rel)) score += h * (rel === 0 ? 1.6 : rel === 7 ? 1.25 : (rel === 2 || rel === 3 || rel === 4) ? 1.12 : 1)
+      else score -= h * 0.8
+    }
+    if (score > bestModeScore) { bestModeScore = score; mode = idx }
+  }
+  return { root: best.root, mode }
+}
+
+let keyCacheSrc = null
+let keyCacheVal = null
+
+export function detectKey(src) {
+  if (!src) return null
+  if (src === keyCacheSrc) return keyCacheVal
+  const found = parseKeyFromComments(src) || analyzeTrackSource(src)
+  keyCacheSrc = src
+  keyCacheVal = found
+  return found
+}
+
+export const hostKey = (opts = {}) => normKey(opts.key) || detectKey(readTrackSource())
+
+export { readTrackSource, normKey }
 
 const mix32 = (x) => {
   x = Math.imul(x ^ (x >>> 16), 0x7feb352d)
@@ -171,12 +392,16 @@ const buildBaseMotif = (seed, len, dens, euclidMix, leap, anchor, span, scale, f
   return { gate, deg, mask, pulses, chord }
 }
 
-// Pure plan for one bar. Helper and visualizer both call it.
-export function planBar(P, bar) {
+// Pure plan for one bar. Helper and visualizer both call it. A `key` argument
+// ({ root, mode }) overrides the root/mode sliders (track key detection).
+export function planBar(P, bar, key = null) {
   const p = { ...DEFAULTS, ...(P || {}) }
   const seed = Math.round(Number(p.seed) || 0)
   const len = clampInt(Number(p.len) || STEPS, 4, STEPS)
-  const mode = clampInt(Number(p.mode) || 0, 0, SCALES.length - 1)
+  const givenKey = key && Number.isFinite(Number(key.root)) && Number.isFinite(Number(key.mode))
+    ? { root: clampInt(Number(key.root), 0, 11), mode: clampInt(Number(key.mode), 0, SCALES.length - 1) }
+    : null
+  const mode = givenKey ? givenKey.mode : clampInt(Number(p.mode) || 0, 0, SCALES.length - 1)
   const scale = SCALES[mode]
   const span = clampInt(Number(p.span) || 9, 4, 16)
   const dens = clamp(Number(p.dens) || 0, 0, 1)
@@ -186,7 +411,7 @@ export function planBar(P, bar) {
   const vary = clamp(Number(p.vary) || 0, 0, 1)
   const turn = clamp(Number(p.turn) || 0, 0, 1)
   const accP = clamp(Number(p.acc) || 0, 0, 1)
-  const root = clampInt(Number(p.root) || 0, 0, 11)
+  const root = givenKey ? givenKey.root : clampInt(Number(p.root) || 0, 0, 11)
   const oct = clampInt(Number(p.oct) || 0, -2, 2)
   const barN = Math.floor(Number(bar) || 0)
   const epoch = Math.floor(barN / PHRASE)
@@ -273,8 +498,10 @@ export function planBar(P, bar) {
     seed,
     mode,
     modeName: scale.name,
+    modeShort: scale.short,
     root,
     rootName: PC_NAMES[root],
+    keyAuto: !!givenKey,
     oct,
     span,
     dens,
@@ -298,8 +525,10 @@ export function makeTechnoRiff({ core, mini }) {
     return pure(Number(v))
   }
 
-  const slotPattern = (info, P, stepS) => {
-    const plan = planBar(P, info.bar)
+  const slotPattern = (info, P, stepS, detected) => {
+    const follow = P.follow == null ? DEFAULTS.follow : Number(P.follow)
+    const key = follow >= 0.5 ? detected : null
+    const plan = planBar(P, info.bar, key)
     const note = plan.notes[info.i]
     if (!note || !note.on) return silence
     const acc = note.acc
@@ -334,6 +563,7 @@ export function makeTechnoRiff({ core, mini }) {
     const cps = globalThis.strudelMirror?.repl?.scheduler?.cps
     const bpm = Number(o.bpm) || (cps > 0 ? cps * 240 : 130)
     const stepS = 240 / bpm / GRID
+    const detected = hostKey(o)
     const keys = {}
     for (const k of Object.keys(DEFAULTS)) keys[k] = asPat(o, k, DEFAULTS[k])
     let acc = signal(() => ({}))
@@ -343,7 +573,7 @@ export function makeTechnoRiff({ core, mini }) {
       const bar = Math.floor(b + 1e-9)
       return h.withValue(() => ({ bar, i: Math.round((b - bar) * GRID) }))
     })
-    return grid.fmap((info) => (P) => slotPattern(info, P, stepS)).appLeft(acc).squeezeJoin()
+    return grid.fmap((info) => (P) => slotPattern(info, P, stepS, detected)).appLeft(acc).squeezeJoin()
       .label(String(o.label || 'riff.riff'))
   }
   technoRiff.defaults = DEFAULTS

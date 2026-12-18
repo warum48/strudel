@@ -12,6 +12,12 @@ swapped for the custom acid voice later.
 
 ## How it works
 
+**0. Track key.** With `follow = 1` (the default) the riff follows the host
+track's key: first the key named in its comments (`A minor pentatonic`,
+`KEY: F# dorian`), otherwise a note-histogram analysis of the track's note
+strings. If nothing is found (or `follow = 0`), the `root` and `mode` sliders
+are used. The header shows `· auto` when the track key is active.
+
 **1. The loop.** The riff works on a 16-step (16th-note) grid and a loop of
 `len` steps (4–16). Shorter loops cross the bar line, so the pattern can
 polymeter against the 4/4 bar.
@@ -76,7 +82,8 @@ and plays on top of the track's own lanes.
 
 Opening the Techno Riff group shows a live riff display:
 
-- **Header** — key and mode, loop length, seed.
+- **Header** — key and mode (with `· auto` when detected from the track), loop
+  length, seed.
 - **Step grid** — 16 columns (steps), one row per scale degree with note names.
   Green blocks are notes, orange blocks are accents, the bright outline is the
   step being played. Dashed vertical lines mark loop boundaries when `len` is
@@ -97,8 +104,11 @@ every knob move immediately.
 - `dens` — note density / number of Euclidean pulses.
 - `euclid` — mix between Euclidean mask (1) and seeded random gate (0).
 - `len` — loop length in steps (4–16); shorter loops cross the bar.
-- `mode` — 0 Aeolian, 1 Phrygian, 2 Dorian, 3 minor pentatonic, 4 blues,
-  5 harmonic minor, 6 Locrian.
+- `follow` — 1 = follow the host track's key (comments or note analysis);
+  0 = use the `root` / `mode` sliders below.
+- `mode` — manual key/mode when `follow = 0` (or as fallback): 0 Aeolian,
+  1 Phrygian, 2 Dorian, 3 minor pentatonic, 4 blues, 5 harmonic minor,
+  6 Locrian, 7 Ionian (major), 8 Lydian, 9 Mixolydian, 10 major pentatonic.
 - `root` — root pitch class (0 = C, 1 = C#, … 11 = B); `oct` — octave offset
   (−2…+2); `span` — pitch range in scale steps (4–16).
 - `leap` — chance of a 3–5-step leap instead of a step.
@@ -128,3 +138,5 @@ every knob move immediately.
 - Switch `mode` through Phrygian / harmonic minor / blues to move from dark
   techno to a rawer acid character.
 - Change `seed` to roll a new riff; `root`/`oct` to place it in the track's key.
+- Leave `follow = 1` for an in-key riff; set `follow = 0` to override the
+  detected key and use `root`/`mode` manually.

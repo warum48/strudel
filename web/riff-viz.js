@@ -9,7 +9,7 @@
 //
 // All instances share one rAF loop; hidden groups are skipped.
 
-import { planBar, noteName, degreeToMidi, STEPS, PHRASE } from '/web/techno-riff.js';
+import { planBar, noteName, degreeToMidi, detectKey, readTrackSource, STEPS, PHRASE } from '/web/techno-riff.js';
 import { clamp, clamp01 } from '/web/dom.js';
 
 const instances = new Set();
@@ -36,8 +36,8 @@ const COLORS = {
   loop: '#4b5a3b',
 };
 
-function drawRiff(ctx, w, h, controls, now, playing) {
-  const plan = planBar(controls, Math.floor(now + 1e-9));
+function drawRiff(ctx, w, h, controls, now, playing, key) {
+  const plan = planBar(controls, Math.floor(now + 1e-9), key);
   const phrase = plan.epoch;
   const barInPhrase = ((plan.bar % PHRASE) + PHRASE) % PHRASE;
   const frac = clamp01(now - plan.bar);
@@ -162,7 +162,7 @@ function drawRiff(ctx, w, h, controls, now, playing) {
   ctx.font = '7px ui-monospace, SFMono-Regular, Menlo, monospace';
   for (let b = 0; b < PHRASE; b++) {
     const x = left + b * cellW;
-    const bp = b === barInPhrase ? plan : planBar(controls, phraseStart + b);
+    const bp = b === barInPhrase ? plan : planBar(controls, phraseStart + b, key);
     const isNow = b === barInPhrase;
     ctx.fillStyle = isNow ? '#1f2a16' : '#11150e';
     ctx.fillRect(x + 1, stripY, cellW - 2, stripH);
@@ -262,10 +262,12 @@ export function createRiffViz(opts) {
 
     const controls = readControls();
     const playing = !!opts.isPlaying?.();
-    const plan = drawRiff(ctx, width, height, controls, now, playing);
+    const follow = controls.follow == null ? 1 : Number(controls.follow)
+    const key = follow >= 0.5 ? detectKey(readTrackSource()) : null
+    const plan = drawRiff(ctx, width, height, controls, now, playing, key);
 
-    const headText = `Techno Riff · ${plan.rootName.toUpperCase()} ${plan.modeName.toLowerCase()}`
-      + ` · ${plan.len}-step loop · seed ${plan.seed}`;
+    const headText = `Techno Riff · ${plan.rootName.toUpperCase()} ${plan.modeShort || plan.modeName.toLowerCase()}`
+      + ` · ${plan.len}-step loop · seed ${plan.seed}${plan.keyAuto ? ' · auto' : ''}`;
     if (headText !== lastHead) {
       head.textContent = headText;
       lastHead = headText;
