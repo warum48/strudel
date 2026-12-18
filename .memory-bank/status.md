@@ -16,6 +16,8 @@ architecture. Do not rewrite dnb/02, breakcore/01, or idm/01 — new work = new 
 
 ## Roadmap
 ### ✅ Done
+- IDM Drummer TONE visualization (shared pure `planBar`, exact sound parity) —
+  `plans/done/idm-drummer-viz.md`.
 - CV bus routing: `marblesCv` publishes named CV buses, `rings({ cvBus })`
   subscribes per step, TONE knobs can subscribe through the MOD **Bus** tab —
   `plans/done/cv-bus-routing.md`.

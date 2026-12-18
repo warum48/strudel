@@ -450,3 +450,13 @@
   Headless probe: 19 Rings knobs + 13 Marbles knobs, three A buttons lit
   automatically, popover on Marbles.x, knob follows the live bus, no console
   errors.
+- 2026-12-19: IDM Drummer got a TONE visualization without touching its sound.
+  `web/idm-drummer.js` was refactored to expose a pure `planBar()` (voice tables
+  and `mk`/`pe` moved to module level; `slotPattern` now only wraps the plan in
+  patterns). Exact parity was proven by dumping haps for 3 parameter variants x
+  4 bars before/after: byte-identical JSON (114/275/42 events). New
+  `web/idm-drummer-viz.js` draws the 32-step family rows (layer colour,
+  velocity height, ratchets, micro slots), four layer rows and the current
+  voice-id pills. Panel wiring + CSS + `idm` auto-open; 8 unit tests added
+  (59 total); help page updated; headless probe green (100 knobs, MIXER row,
+  canvas, labelled haps, ADD + duplicate guard, knob drag, no console errors).

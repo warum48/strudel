@@ -62,6 +62,7 @@ import { createGridsViz } from '/web/grids-viz.js';
 import { createBenjolinViz } from '/web/benjolin-viz.js';
 import { createRingsViz } from '/web/rings-viz.js';
 import { createMarblesViz } from '/web/marbles-viz.js';
+import { createIdmDrummerViz } from '/web/idm-drummer-viz.js';
 import { attachFlyoutControl, beginFlyoutRender, collapseAllFlyouts, endFlyoutRender, expandAllFlyouts, getFlyoutPrefs, resetFlyouts, setFlyoutScope } from '/web/flyout.js';
 import { $, cap, clamp, clamp01, EPS } from '/web/dom.js';
 import { clearBuses, listBuses, readBus } from '/web/cv-bus.js';
@@ -2540,6 +2541,7 @@ let gridsVizInstances = [];
 let benjolinVizInstances = [];
 let ringsVizInstances = [];
 let marblesVizInstances = [];
+let idmVizInstances = [];
 
 // Трек может связать инструмент с групповым mute-слайдером:
 //   skorHighA: { ..., mute: 'muteSkor' }
@@ -2822,7 +2824,7 @@ function lockDetailsToggle(id) {
 }
 const openState = new Map(); // 'group' / 'group.inst' → свёрнуто ли
 // Groups/instruments that open by default in the Tone column.
-const AUTO_OPEN_GROUPS = new Set(['keys', 'moog', 'arp', 'arp2', 'voices', 'riff', 'grids', 'benjolin', 'rings', 'marbles'])
+const AUTO_OPEN_GROUPS = new Set(['keys', 'moog', 'arp', 'arp2', 'voices', 'riff', 'grids', 'benjolin', 'rings', 'marbles', 'idm'])
 const AUTO_OPEN_INSTS = new Set(['keys', 'moog', 'arp', 'arp2', 'voices'])
 
 // Stopgap CV visibility: when a Marbles bus exists next to a Rings lane,
@@ -4651,6 +4653,8 @@ function renderTone(groups, internalSwitches = new Map()) {
   ringsVizInstances = [];
   for (const viz of marblesVizInstances) viz.destroy();
   marblesVizInstances = [];
+  for (const viz of idmVizInstances) viz.destroy();
+  idmVizInstances = [];
   root.innerHTML = '';
   for (const [g, insts] of groups) {
     const hasParams = [...insts.values()].some((p) => p.some((x) => x.path[2] !== 'vol'));
@@ -4753,6 +4757,22 @@ function renderTone(groups, internalSwitches = new Map()) {
       });
       gbody.appendChild(viz.el);
       marblesVizInstances.push(viz);
+    }
+
+    if (g === 'idm') {
+      const controls = () => {
+        const out = {};
+        for (const params of insts.values()) for (const p of params) out[p.name] = p.value;
+        return out;
+      };
+      const viz = createIdmDrummerViz({
+        getNow: () => mirror?.repl?.scheduler?.now?.() ?? 0,
+        getCps: () => mirror?.repl?.scheduler?.cps ?? 1,
+        isPlaying: () => playing,
+        controls,
+      });
+      gbody.appendChild(viz.el);
+      idmVizInstances.push(viz);
     }
 
     for (const [inst, params] of insts) {

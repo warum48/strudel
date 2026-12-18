@@ -36,6 +36,23 @@ meter. The helper follows the panel tempo and plays on top of the track's own
 lanes. The standalone track `idm-drummer-140.js` additionally runs the 96-bar
 form and scenes described above; the helper is one continuous lane.
 
+## The visualization
+
+Opening the IDM Drummer group shows a live 32nd-note display:
+
+- **Family rows (KICK / SNR / CLK)** — one cell per step. A hit is drawn in the
+  family colour with height by velocity; ratchets split the cell into their
+  sub-hits, and micro-timing hits sit in their quarter of the cell.
+- **LAY** — the same priority layers L0–L3 as in *How it works*: four rows, one
+  per layer, showing which layer fired at each step (a cell can hold several
+  families).
+- **Voice ids** — the voices chosen for the current step (`k2`, `s4`, `c7` ...).
+- **Header** — density, chaos and seed.
+- **Footer** — bar, step and the voices of the current step.
+
+The picture is computed from the same planner the audio uses, so it follows
+every knob move.
+
 ## Voices
 
 **Kicks** — Deep, Punch, Sub blip, FM thump, Knock, Hollow. Muffled by default,

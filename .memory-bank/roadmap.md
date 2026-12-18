@@ -6,6 +6,9 @@
 - Paused: phrase editor v2 — P0–P2 except playhead/zoom + P3a done; P3b I-004.
 
 ## Done
+- IDM Drummer visualization: `web/idm-drummer-viz.js` + pure `planBar` in
+  `web/idm-drummer.js` (exact hap parity), panel wiring, help;
+  `plans/done/idm-drummer-viz.md`.
 - CV bus routing: `web/cv-bus.js` + `marblesCv` + `rings({ cvBus })` + MOD
   **Bus** tab; `plans/done/cv-bus-routing.md`.
 - Warps + Beads WASM SFX: `src/warps.c` + `src/beads.c` in the shared Strudex

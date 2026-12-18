@@ -128,70 +128,77 @@ const KICK_ORDER = ['k1', 'k2', 'k3', 'k4', 'k5', 'k6']
 const SNARE_MAIN = ['s1', 's3', 's5', 's7']
 const SNARE_GHOST = ['s2', 's4', 's8', 's6', 's3']
 
-export function makeIdmDrummer({ core, mini }) {
-  const { pure, stack, fastcat, silence, signal } = core
-  const m = mini.m || mini.mini
-  const GRID = 32
+const mk = (c, o) => {
+  const len = o.len * c.dec
+  const out = { ...o }
+  delete out.len; delete out.g
+  out.attack = o.attack ?? 0.0008
+  out.decay = len
+  out.sustain = 0
+  out.release = Math.min(0.02, len * 0.3)
+  out.clip = Math.max(1, (len + out.release + 0.005) / c.dur)
+  out.gain = o.g * c.vol * c.vel * c.master
+  if (o.note !== undefined) out.note = o.note + c.tune
+  out.pan = o.pan ?? c.pan
+  return out
+}
+const pe = (semis, dec) => ({ penv: semis, pattack: 0.0008, pdecay: dec, psustain: 0, panchor: 0 })
 
-  const mk = (c, o) => {
-    const len = o.len * c.dec
-    const out = { ...o }
-    delete out.len; delete out.g
-    out.attack = o.attack ?? 0.0008
-    out.decay = len
-    out.sustain = 0
-    out.release = Math.min(0.02, len * 0.3)
-    out.clip = Math.max(1, (len + out.release + 0.005) / c.dur)
-    out.gain = o.g * c.vol * c.vel * c.master
-    if (o.note !== undefined) out.note = o.note + c.tune
-    out.pan = o.pan ?? c.pan
-    return out
-  }
-  const pe = (semis, dec) => ({ penv: semis, pattack: 0.0008, pdecay: dec, psustain: 0, panchor: 0 })
-
-  const KICKS = {
-    k1: (c) => [mk(c, { s: 'sine', note: 33, len: 0.42, g: 0.85, cutoff: 520, ...pe(14, 0.05) })],
-    k2: (c) => [mk(c, { s: 'sine', note: 36, len: 0.22, g: 0.8, cutoff: 900, ...pe(22, 0.03) }), mk(c, { s: 'white', len: 0.006, g: 0.22, hcutoff: 3200, note: 0, pan: 0.5 })],
-    k3: (c) => [mk(c, { s: 'sine', note: 31, len: 0.16, g: 0.9, cutoff: 400, ...pe(4, 0.02) })],
-    k4: (c) => [mk(c, { s: 'sine', note: 34, len: 0.2, g: 0.7, cutoff: 800, fmi: 2.5, fmh: 1.5, fmattack: 0.001, fmdecay: 0.06, fmsustain: 0, ...pe(10, 0.04) })],
-    k5: (c) => [mk(c, { s: 'triangle', note: 47, len: 0.09, g: 0.75, ...pe(26, 0.025) }), mk(c, { s: 'white', len: 0.01, g: 0.2, bandf: 1800, bandq: 5, note: 0, pan: 0.5 })],
-    k6: (c) => [mk(c, { s: 'sine', note: 40, len: 0.3, g: 0.8, cutoff: 280, ...pe(12, 0.06) })],
-  }
-  const SNARES = {
-    s1: (c) => [mk(c, { s: 'sine', note: 54, len: 0.13, g: 0.42, ...pe(7, 0.04) }), mk(c, { s: 'white', len: 0.17, g: 0.34, bandf: 2800, bandq: 1.3, note: 0 })],
-    s2: (c) => [mk(c, { s: 'triangle', note: hz2n(1150), len: 0.045, g: 0.4, ...pe(5, 0.01) }), mk(c, { s: 'triangle', note: hz2n(1730), len: 0.03, g: 0.22 }), mk(c, { s: 'white', len: 0.004, g: 0.3, hcutoff: 5000, note: 0 })],
-    s3: (c) => [mk(c, { s: 'sine', note: 51, len: 0.1, g: 0.6, ...pe(20, 0.03) }), mk(c, { s: 'white', len: 0.05, g: 0.15, bandf: 900, bandq: 2, note: 0 })],
-    s4: (c) => [mk(c, { s: 'white', len: 0.07, g: 0.5, bandf: 3200, bandq: 5, hcutoff: 800, note: 0 })],
-    s5: (c) => [mk(c, { s: 'sine', note: 58, len: 0.11, g: 0.4, fmi: 4.2, fmh: 2.76, fmattack: 0.001, fmdecay: 0.05, fmsustain: 0 }), mk(c, { s: 'white', len: 0.05, g: 0.2, hcutoff: 6000, note: 0 })],
-    s6: (c) => [mk(c, { s: 'white', len: 0.14, g: 0.4, cutoff: 9000, hcutoff: 1200, note: 0 })],
-    s7: (c) => [mk(c, { s: 'triangle', note: 57, len: 0.15, g: 0.5, ...pe(12, 0.06) }), mk(c, { s: 'white', len: 0.004, g: 0.18, hcutoff: 4000, note: 0 })],
-    s8: (c) => [mk(c, { s: 'sine', note: hz2n(2400), len: 0.05, g: 0.3, fmi: 1.5, fmh: 2, fmattack: 0.001, fmdecay: 0.03, fmsustain: 0 }), mk(c, { s: 'white', len: 0.003, g: 0.2, hcutoff: 7000, note: 0 })],
-  }
-  const CLICKS = {
-    c1: (c) => [mk(c, { s: 'white', len: 0.004, g: 0.35, hcutoff: 9000, note: 0 })],
-    c2: (c) => [mk(c, { s: 'sine', note: hz2n(6500 + c.r1 * 3000), len: 0.006, g: 0.3 })],
-    c3: (c) => [mk(c, { s: 'square', note: hz2n(900 + c.r1 * 900), len: 0.012, g: 0.18, cutoff: 4500 })],
-    c4: (c) => [mk(c, { s: 'white', len: 0.012, g: 0.5, bandf: 1500 + c.r1 * 2000, bandq: 9, note: 0 })],
-    c5: (c) => [mk(c, { s: 'sine', note: 84 + Math.floor(c.r1 * 12), len: 0.02, g: 0.25, fmi: 8, fmh: 3.7, fmattack: 0.001, fmdecay: 0.012, fmsustain: 0 })],
-    c6: (c) => [mk(c, { s: 'sine', note: 50, len: 0.03, g: 0.25, ...pe(40, 0.015) })],
-    c7: (c) => [mk(c, { s: 'crackle', density: 0.5, len: 0.012, g: 0.4, hcutoff: 3000, note: 0 })],
-    c8: (c) => [mk(c, { s: 'pink', len: 0.01, g: 0.6, cutoff: 1400, note: 0 })],
-    c9: (c) => [mk(c, { s: 'triangle', note: 76 + PENTA[Math.floor(c.r1 * 5)] + 12 * Math.floor(c.r2 * 2), len: 0.05, g: 0.25 })],
-    c10: (c) => [mk(c, { s: 'sine', note: 88 + Math.floor(c.r1 * 6), len: 0.025, g: 0.22, fmi: 5, fmh: 5.43, fmattack: 0.001, fmdecay: 0.02, fmsustain: 0 })],
-    c11: (c) => [mk(c, { s: 'brown', len: 0.02, g: 0.4, hcutoff: 250, note: 0 })],
-    c12: (c) => [mk(c, { s: 'pulse', pw: 0.1, note: 80 + Math.floor(c.r1 * 7), len: 0.02, g: 0.2, cutoff: 6000 })],
-  }
-
-  const slotPattern = (info, P, v, salt, stepS) => {
-    const { bar, i } = info
+const KICKS = {
+  k1: (c) => [mk(c, { s: 'sine', note: 33, len: 0.42, g: 0.85, cutoff: 520, ...pe(14, 0.05) })],
+  k2: (c) => [mk(c, { s: 'sine', note: 36, len: 0.22, g: 0.8, cutoff: 900, ...pe(22, 0.03) }), mk(c, { s: 'white', len: 0.006, g: 0.22, hcutoff: 3200, note: 0, pan: 0.5 })],
+  k3: (c) => [mk(c, { s: 'sine', note: 31, len: 0.16, g: 0.9, cutoff: 400, ...pe(4, 0.02) })],
+  k4: (c) => [mk(c, { s: 'sine', note: 34, len: 0.2, g: 0.7, cutoff: 800, fmi: 2.5, fmh: 1.5, fmattack: 0.001, fmdecay: 0.06, fmsustain: 0, ...pe(10, 0.04) })],
+  k5: (c) => [mk(c, { s: 'triangle', note: 47, len: 0.09, g: 0.75, ...pe(26, 0.025) }), mk(c, { s: 'white', len: 0.01, g: 0.2, bandf: 1800, bandq: 5, note: 0, pan: 0.5 })],
+  k6: (c) => [mk(c, { s: 'sine', note: 40, len: 0.3, g: 0.8, cutoff: 280, ...pe(12, 0.06) })],
+}
+const SNARES = {
+  s1: (c) => [mk(c, { s: 'sine', note: 54, len: 0.13, g: 0.42, ...pe(7, 0.04) }), mk(c, { s: 'white', len: 0.17, g: 0.34, bandf: 2800, bandq: 1.3, note: 0 })],
+  s2: (c) => [mk(c, { s: 'triangle', note: hz2n(1150), len: 0.045, g: 0.4, ...pe(5, 0.01) }), mk(c, { s: 'triangle', note: hz2n(1730), len: 0.03, g: 0.22 }), mk(c, { s: 'white', len: 0.004, g: 0.3, hcutoff: 5000, note: 0 })],
+  s3: (c) => [mk(c, { s: 'sine', note: 51, len: 0.1, g: 0.6, ...pe(20, 0.03) }), mk(c, { s: 'white', len: 0.05, g: 0.15, bandf: 900, bandq: 2, note: 0 })],
+  s4: (c) => [mk(c, { s: 'white', len: 0.07, g: 0.5, bandf: 3200, bandq: 5, hcutoff: 800, note: 0 })],
+  s5: (c) => [mk(c, { s: 'sine', note: 58, len: 0.11, g: 0.4, fmi: 4.2, fmh: 2.76, fmattack: 0.001, fmdecay: 0.05, fmsustain: 0 }), mk(c, { s: 'white', len: 0.05, g: 0.2, hcutoff: 6000, note: 0 })],
+  s6: (c) => [mk(c, { s: 'white', len: 0.14, g: 0.4, cutoff: 9000, hcutoff: 1200, note: 0 })],
+  s7: (c) => [mk(c, { s: 'triangle', note: 57, len: 0.15, g: 0.5, ...pe(12, 0.06) }), mk(c, { s: 'white', len: 0.004, g: 0.18, hcutoff: 4000, note: 0 })],
+  s8: (c) => [mk(c, { s: 'sine', note: hz2n(2400), len: 0.05, g: 0.3, fmi: 1.5, fmh: 2, fmattack: 0.001, fmdecay: 0.03, fmsustain: 0 }), mk(c, { s: 'white', len: 0.003, g: 0.2, hcutoff: 7000, note: 0 })],
+}
+const CLICKS = {
+  c1: (c) => [mk(c, { s: 'white', len: 0.004, g: 0.35, hcutoff: 9000, note: 0 })],
+  c2: (c) => [mk(c, { s: 'sine', note: hz2n(6500 + c.r1 * 3000), len: 0.006, g: 0.3 })],
+  c3: (c) => [mk(c, { s: 'square', note: hz2n(900 + c.r1 * 900), len: 0.012, g: 0.18, cutoff: 4500 })],
+  c4: (c) => [mk(c, { s: 'white', len: 0.012, g: 0.5, bandf: 1500 + c.r1 * 2000, bandq: 9, note: 0 })],
+  c5: (c) => [mk(c, { s: 'sine', note: 84 + Math.floor(c.r1 * 12), len: 0.02, g: 0.25, fmi: 8, fmh: 3.7, fmattack: 0.001, fmdecay: 0.012, fmsustain: 0 })],
+  c6: (c) => [mk(c, { s: 'sine', note: 50, len: 0.03, g: 0.25, ...pe(40, 0.015) })],
+  c7: (c) => [mk(c, { s: 'crackle', density: 0.5, len: 0.012, g: 0.4, hcutoff: 3000, note: 0 })],
+  c8: (c) => [mk(c, { s: 'pink', len: 0.01, g: 0.6, cutoff: 1400, note: 0 })],
+  c9: (c) => [mk(c, { s: 'triangle', note: 76 + PENTA[Math.floor(c.r1 * 5)] + 12 * Math.floor(c.r2 * 2), len: 0.05, g: 0.25 })],
+  c10: (c) => [mk(c, { s: 'sine', note: 88 + Math.floor(c.r1 * 6), len: 0.025, g: 0.22, fmi: 5, fmh: 5.43, fmattack: 0.001, fmdecay: 0.02, fmsustain: 0 })],
+  c11: (c) => [mk(c, { s: 'brown', len: 0.02, g: 0.4, hcutoff: 250, note: 0 })],
+  c12: (c) => [mk(c, { s: 'pulse', pw: 0.1, note: 80 + Math.floor(c.r1 * 7), len: 0.02, g: 0.2, cutoff: 6000 })],
+}
+// Pure per-bar plan shared by the helper and web/idm-drummer-viz.js.
+// One entry per 32nd-note step with the decisions the helper used to make
+// inline: which family fired, which layer, which voice, velocity, ratchets,
+// micro-timing slot and the plain event objects of each sub-hit.
+export function planBar(P, bar, v = {}, salt = 0, stepS = 240 / 140 / 32) {
+  const eff = clamp(P.dens, 0, 1)
+  const wide = P.width
+  const gates = [v.k ?? 1, v.s ?? 1, v.c ?? 1]
+  const dens = [P.kick, P.snare, P.click]
+  const tables = [KICK, SNARE, CLICK]
+  const ratMul = v.rat ?? 1
+  const steps = []
+  for (let i = 0; i < 32; i++) {
     const step16 = i >> 1, half = i & 1
-    const eff = clamp(P.dens, 0, 1)
-    const parts = []
-    const wide = P.width
-    const make = (kind, hit) => {
+    const hits = []
+    for (let kind = 0; kind < 3; kind++) {
+      if (gates[kind] <= 0.001 || dens[kind] <= 0.001) continue
+      const e = clamp(eff * dens[kind] * gates[kind], 0, 1)
+      const hit = decideHit(kind, tables[kind], i, bar, P, e, salt)
+      if (!hit) continue
       const L = hit.layer
       const rr = (k) => hash5(P.seed + k, salt, kind * 31 + L, bar, i)
-      const ratBase = P.ratchet * (kind === 2 ? 1 : kind === 1 ? (L === 0 ? 0.25 : 0.7) : 0.15) * v.rat
+      const ratBase = P.ratchet * (kind === 2 ? 1 : kind === 1 ? (L === 0 ? 0.25 : 0.7) : 0.15) * ratMul
       const rat = half === 0 && rr(1) < ratBase * (0.3 + 0.7 * P.chaos + (((bar % 4) === 3) ? P.fill * 0.5 : 0))
       const n = rat ? 2 + Math.floor(rr(2) * 3) : 1
       const swingSlot = (half === 0 && (step16 & 1)) ? Math.round(P.swing * 3) : 0
@@ -215,7 +222,7 @@ export function makeIdmDrummer({ core, mini }) {
         id = pick(ids, w, hash5(P.seed + 5, salt, L, bar, i))
       }
       const room = kind === 1 ? P.rev_snare : kind === 2 ? P.rev_click : 0
-      const hits = []
+      const events = []
       for (let s = 0; s < n; s++) {
         const velMul = rat ? (kind === 2 ? 1 - s * 0.18 : 0.75 + s * 0.12) : 1
         const c = {
@@ -231,22 +238,30 @@ export function makeIdmDrummer({ core, mini }) {
         const table = kind === 0 ? KICKS : kind === 1 ? SNARES : CLICKS
         let layers = table[id](c)
         if (room > 0.001) layers = layers.map((o) => ({ ...o, room }))
-        hits.push(stack(...layers.map((o) => pure(o))))
+        events.push(layers)
       }
-      let inner
-      if (rat) inner = fastcat(...hits)
-      else if (slot > 0) inner = fastcat(...[0, 1, 2, 3].map((k) => (k === slot ? hits[0] : silence)))
-      else inner = hits[0]
-      parts.push(inner)
+      hits.push({ kind, layer: L, id, vel: hit.vel, block: hit.block, ratchet: rat ? n : 1, slot, subs, dur, events })
     }
-    const gates = [v.k, v.s, v.c]
-    const dens = [P.kick, P.snare, P.click]
-    const tables = [KICK, SNARE, CLICK]
-    for (let kind = 0; kind < 3; kind++) {
-      if (gates[kind] <= 0.001 || dens[kind] <= 0.001) continue
-      const e = clamp(eff * dens[kind] * gates[kind], 0, 1)
-      const hit = decideHit(kind, tables[kind], i, bar, P, e, salt)
-      if (hit) make(kind, hit)
+    steps.push({ step: i, hits })
+  }
+  return { bar, steps }
+}
+
+export function makeIdmDrummer({ core, mini }) {
+  const { pure, stack, fastcat, silence, signal } = core
+  const m = mini.m || mini.mini
+  const GRID = 32
+
+  const slotPattern = (info, P, v, salt, stepS) => {
+    const { hits } = planBar(P, info.bar, v, salt, stepS).steps[info.i]
+    const parts = []
+    for (const hit of hits) {
+      const hs = hit.events.map((evs) => stack(...evs.map((o) => pure(o))))
+      let inner
+      if (hit.ratchet > 1) inner = fastcat(...hs)
+      else if (hit.slot > 0) inner = fastcat(...[0, 1, 2, 3].map((k) => (k === hit.slot ? hs[0] : silence)))
+      else inner = hs[0]
+      parts.push(inner)
     }
     return parts.length ? stack(...parts) : silence
   }

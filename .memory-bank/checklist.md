@@ -1,6 +1,8 @@
 # Checklist
 
 ## Done (recent)
+- ✅ IDM Drummer visualization (shared `planBar`, sound parity exact, TONE
+  step/layer view) — plan: `plans/done/idm-drummer-viz.md`
 - ✅ CV bus routing (`marblesCv` -> `rings({ cvBus })` + MOD **Bus** tab) —
   plan: `plans/done/cv-bus-routing.md`
 - ✅ Warps + Beads WASM SFX (DSP, manifest, build, panel wiring, tests) —
