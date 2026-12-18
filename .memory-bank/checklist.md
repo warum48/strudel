@@ -1,6 +1,10 @@
 # Checklist
 
 ## Done (recent)
+- ✅ Marbles complex instrument (random sampler helper + visualizer + panel
+  TONE/MIXER + help) — plan: `plans/done/marbles-instrument.md`
+- ✅ Rings complex instrument (resonator helper + visualizer + panel
+  TONE/MIXER + help) — plan: `plans/done/rings-instrument.md`
 - ✅ Benjolin complex instrument (rungler helper + visualizer + panel
   TONE/MIXER + help) — plan: `plans/done/benjolin-instrument.md`
 - ✅ Grids complex instrument (helper + visualizer + panel TONE/MIXER + help) —

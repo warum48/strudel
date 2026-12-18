@@ -383,3 +383,28 @@
   tests (31 helper tests total); help page + nav. Gates: verify/arc/gains/cpu
   on a check track, render peak -8.6 dBFS defaults / -2.0 dBFS max, headless
   CDP probe green.
+- 2026-12-18: Rings complex instrument shipped. `web/rings.js` is a
+  pattern-level resonator port: seeded scale walk with beat chord snapping,
+  density gates and accent hashes, and a stack of sine partials whose ratios
+  follow four models (Modal / Sympathetic / String / FM); structure stretches
+  the partials, brightness tilts them, damping shortens decays, position sets
+  the excitation spectrum, and a filtered white-noise click is the exciter.
+  `web/rings-viz.js` draws the pluck strip, the partial spectrum over the bar
+  with octave grid, and the decaying standing wave of the last pluck. Panel:
+  `rings.brain` / `rings.exciter` TONE groups, `rings.pluck` MIXER row, ADD
+  COMPLEX INSTRUMENT entry, auto-open. Registered in `tools/panel-helpers.mjs`;
+  8 unit tests (39 helper tests total); help page + nav. Gates: verify/arc/
+  gains/cpu on a check track, render peak -7.6 dBFS defaults / -2.2 dBFS max,
+  headless CDP probe green.
+- 2026-12-18: Marbles complex instrument shipped. `web/marbles.js` ports the
+  random-sampler idea to the 16th grid: T gates (rate = clock division, bias =
+  probability), X CV with power-skew bias and quantization, Y as a blend of X
+  and a fresh random (`yRel`), and a deterministic deja vu that repeats values
+  from a 32-entry history. State is rebuilt from `seed` + phrase every 8 bars.
+  Voices: stock hh, resonant saw lead (filter opens with X) and sine bass.
+  `web/marbles-viz.js` draws the T strip, X/Y curves with deja vu rings, the
+  quantized degree row and repeat distances. Panel: `marbles.t` / `marbles.x` /
+  `marbles.brain` TONE groups, `marbles.machine` MIXER row, ADD COMPLEX
+  INSTRUMENT entry, auto-open. Registered in `tools/panel-helpers.mjs`; 10
+  unit tests; help page + nav. Gates: verify/arc/gains/cpu on a check track,
+  render peak -13.8 dBFS defaults / -4.5 dBFS max, headless CDP probe green.

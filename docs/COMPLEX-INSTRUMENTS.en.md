@@ -374,6 +374,18 @@ Headless panel probe (no audio listening needed):
   `benjolin.brain` / `benjolin.voice`, `vol` row `benjolin.machine`; the
   visualizer draws the oscillator states, register bits, DAC curve and voice
   events from the same `planBar()`.
+- `web/rings.js` + `web/rings-viz.js` — resonator pluck machine inspired by
+  Rings (scale walk + gates, model partial ratios, structure / brightness /
+  damping / position, noise exciter) on stock sine + white noise; `instFor`
+  split into `rings.brain` / `rings.exciter`, `vol` row `rings.pluck`; the
+  visualizer draws the pluck strip, partial spectrum and decaying string from
+  the same `planBar()`.
+- `web/marbles.js` + `web/marbles-viz.js` — random sampler inspired by Marbles
+  (T gates, X CV, Y coupled CV, bias, quantization, deterministic deja vu
+  history, 8-bar seeded phrases) on stock hh / saw / sine; `instFor` split into
+  `marbles.brain` / `marbles.t` / `marbles.x`, `vol` row `marbles.machine`; the
+  visualizer draws the gate strip, X/Y curves, degrees and repeat distances
+  from the same `planBar()`.
 - `instruments/strudel/windchimes/windchimes-100.js`,
   `instruments/strudel/idm-drummer/idm-drummer-140.js` — full standalone tracks.
 

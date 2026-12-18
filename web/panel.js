@@ -60,6 +60,8 @@ import { createGrainViz } from '/web/grain-viz.js';
 import { createRiffViz } from '/web/riff-viz.js';
 import { createGridsViz } from '/web/grids-viz.js';
 import { createBenjolinViz } from '/web/benjolin-viz.js';
+import { createRingsViz } from '/web/rings-viz.js';
+import { createMarblesViz } from '/web/marbles-viz.js';
 import { attachFlyoutControl, beginFlyoutRender, collapseAllFlyouts, endFlyoutRender, expandAllFlyouts, getFlyoutPrefs, resetFlyouts, setFlyoutScope } from '/web/flyout.js';
 import { $, cap, clamp, clamp01, EPS } from '/web/dom.js';
 
@@ -104,6 +106,20 @@ try {
   benjolin = makeBenjolin({ core, mini });
 } catch (err) {
   console.warn('[benjolin] setup failed', err);
+}
+let rings = null;
+try {
+  const { makeRings } = await import('/web/rings.js');
+  rings = makeRings({ core, mini });
+} catch (err) {
+  console.warn('[rings] setup failed', err);
+}
+let marbles = null;
+try {
+  const { makeMarbles } = await import('/web/marbles.js');
+  marbles = makeMarbles({ core, mini });
+} catch (err) {
+  console.warn('[marbles] setup failed', err);
 }
 
 // Faithful Plaits: custom s('plaits') source + controls in this exact instance.
@@ -936,6 +952,38 @@ const HELPER_INSTRUMENTS = {
       'benjolin.machine': 'Benjolin',
       'benjolin.brain': 'Rungler',
       'benjolin.voice': 'Voice',
+    },
+  },
+  rings: {
+    group: 'rings',
+    inst: 'pluck',
+    instFor: (key) => {
+      if (key === 'vol') return 'pluck';
+      if (/^(cut|res)$/.test(key)) return 'exciter';
+      return 'brain';
+    },
+    labels: {
+      rings: 'Rings',
+      'rings.pluck': 'Rings',
+      'rings.brain': 'Resonator',
+      'rings.exciter': 'Exciter',
+    },
+  },
+  marbles: {
+    group: 'marbles',
+    inst: 'machine',
+    instFor: (key) => {
+      if (key === 'vol') return 'machine';
+      if (/^(rate|bias|gateLen)$/.test(key)) return 't';
+      if (/^(xSpread|xBias|xSteps|yRel)$/.test(key)) return 'x';
+      return 'brain';
+    },
+    labels: {
+      marbles: 'Marbles',
+      'marbles.machine': 'Marbles',
+      'marbles.brain': 'Marbles Brain',
+      'marbles.t': 'T Gates',
+      'marbles.x': 'X / Y',
     },
   },
 };
@@ -2228,6 +2276,8 @@ let grainVizInstances = [];
 let riffVizInstances = [];
 let gridsVizInstances = [];
 let benjolinVizInstances = [];
+let ringsVizInstances = [];
+let marblesVizInstances = [];
 
 // Трек может связать инструмент с групповым mute-слайдером:
 //   skorHighA: { ..., mute: 'muteSkor' }
@@ -2508,7 +2558,7 @@ function lockDetailsToggle(id) {
 }
 const openState = new Map(); // 'group' / 'group.inst' → свёрнуто ли
 // Groups/instruments that open by default in the Tone column.
-const AUTO_OPEN_GROUPS = new Set(['keys', 'moog', 'arp', 'arp2', 'voices', 'riff', 'grids', 'benjolin'])
+const AUTO_OPEN_GROUPS = new Set(['keys', 'moog', 'arp', 'arp2', 'voices', 'riff', 'grids', 'benjolin', 'rings', 'marbles'])
 const AUTO_OPEN_INSTS = new Set(['keys', 'moog', 'arp', 'arp2', 'voices'])
 
 function buildKnobs() {
@@ -4304,6 +4354,10 @@ function renderTone(groups, internalSwitches = new Map()) {
   gridsVizInstances = [];
   for (const viz of benjolinVizInstances) viz.destroy();
   benjolinVizInstances = [];
+  for (const viz of ringsVizInstances) viz.destroy();
+  ringsVizInstances = [];
+  for (const viz of marblesVizInstances) viz.destroy();
+  marblesVizInstances = [];
   root.innerHTML = '';
   for (const [g, insts] of groups) {
     const hasParams = [...insts.values()].some((p) => p.some((x) => x.path[2] !== 'vol'));
@@ -4370,6 +4424,38 @@ function renderTone(groups, internalSwitches = new Map()) {
       });
       gbody.appendChild(viz.el);
       benjolinVizInstances.push(viz);
+    }
+
+    if (g === 'rings') {
+      const controls = () => {
+        const out = {};
+        for (const params of insts.values()) for (const p of params) out[p.name] = p.value;
+        return out;
+      };
+      const viz = createRingsViz({
+        getNow: () => mirror?.repl?.scheduler?.now?.() ?? 0,
+        getCps: () => mirror?.repl?.scheduler?.cps ?? 1,
+        isPlaying: () => playing,
+        controls,
+      });
+      gbody.appendChild(viz.el);
+      ringsVizInstances.push(viz);
+    }
+
+    if (g === 'marbles') {
+      const controls = () => {
+        const out = {};
+        for (const params of insts.values()) for (const p of params) out[p.name] = p.value;
+        return out;
+      };
+      const viz = createMarblesViz({
+        getNow: () => mirror?.repl?.scheduler?.now?.() ?? 0,
+        getCps: () => mirror?.repl?.scheduler?.cps ?? 1,
+        isPlaying: () => playing,
+        controls,
+      });
+      gbody.appendChild(viz.el);
+      marblesVizInstances.push(viz);
     }
 
     for (const [inst, params] of insts) {
@@ -6086,7 +6172,7 @@ async function boot() {
   showTrackInfo(track, code);
 
   // like loadModules() in strudel.cc: everything that must be visible in eval
-  await core.evalScope(core, mini, tonal, wa, cm, { sliderWithID, slider, windchimes, idmDrummer, technoRiff, grids, benjolin });
+  await core.evalScope(core, mini, tonal, wa, cm, { sliderWithID, slider, windchimes, idmDrummer, technoRiff, grids, benjolin, rings, marbles });
   registerInlineViz(); // _pianoroll / _spiral / ... на нашем Pattern.prototype
 
   const CDN = 'https://strudel.b-cdn.net';
@@ -6540,6 +6626,22 @@ function benjolinBlock() {
   return lines.join('\n');
 }
 
+function ringsBlock() {
+  const params = rings?.params || [];
+  const lines = ['$: rings({', "  label: 'rings.pluck',"];
+  for (const p of params) lines.push(`  ${p.key}: slider(${p.def}, ${p.min}, ${p.max}, ${p.step}),`);
+  lines.push('})');
+  return lines.join('\n');
+}
+
+function marblesBlock() {
+  const params = marbles?.params || [];
+  const lines = ['$: marbles({', "  label: 'marbles.machine',"];
+  for (const p of params) lines.push(`  ${p.key}: slider(${p.def}, ${p.min}, ${p.max}, ${p.step}),`);
+  lines.push('})');
+  return lines.join('\n');
+}
+
 const COMPLEX_INSTRUMENTS = {
   windchimes: {
     title: 'Windchimes',
@@ -6570,6 +6672,18 @@ const COMPLEX_INSTRUMENTS = {
     call: 'benjolin',
     available: () => !!benjolin?.params?.length,
     block: () => benjolinBlock(),
+  },
+  rings: {
+    title: 'Rings',
+    call: 'rings',
+    available: () => !!rings?.params?.length,
+    block: () => ringsBlock(),
+  },
+  marbles: {
+    title: 'Marbles',
+    call: 'marbles',
+    available: () => !!marbles?.params?.length,
+    block: () => marblesBlock(),
   },
 };
 

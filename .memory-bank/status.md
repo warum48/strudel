@@ -16,6 +16,10 @@ architecture. Do not rewrite dnb/02, breakcore/01, or idm/01 — new work = new 
 
 ## Roadmap
 ### ✅ Done
+- Marbles complex instrument (random sampler port, stock voices, TONE
+  gate/CV visualizer) — `plans/done/marbles-instrument.md`.
+- Rings complex instrument (resonator pluck port, stock sine/noise voices,
+  TONE spectrum/string visualizer) — `plans/done/rings-instrument.md`.
 - Benjolin complex instrument (rungler port, stock synth voices, TONE
   register/DAC/event visualizer) — `plans/done/benjolin-instrument.md`.
 - Grids complex instrument (MI Grids port, stock bd/sd/hh, TONE map/step

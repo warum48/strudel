@@ -35,6 +35,8 @@ const PUBLIC_NAV = [
       { slug: 'techno-riff', label: 'Techno Riff', src: 'pages/instruments/techno-riff.md' },
       { slug: 'grids', label: 'Grids', src: 'pages/instruments/grids.md' },
       { slug: 'benjolin', label: 'Benjolin', src: 'pages/instruments/benjolin.md' },
+      { slug: 'rings', label: 'Rings', src: 'pages/instruments/rings.md' },
+      { slug: 'marbles', label: 'Marbles', src: 'pages/instruments/marbles.md' },
     ],
   },
   {

@@ -6,6 +6,12 @@
 - Paused: phrase editor v2 — P0–P2 except playhead/zoom + P3a done; P3b I-004.
 
 ## Done
+- Marbles complex instrument: `web/marbles.js` + `web/marbles-viz.js` (random
+  sampler port, stock voices), panel TONE/MIXER integration, help page;
+  `plans/done/marbles-instrument.md`.
+- Rings complex instrument: `web/rings.js` + `web/rings-viz.js` (resonator
+  pluck port, stock sine/noise voices), panel TONE/MIXER integration, help
+  page; `plans/done/rings-instrument.md`.
 - Benjolin complex instrument: `web/benjolin.js` + `web/benjolin-viz.js`
   (pattern-rate rungler, stock synth voices), panel TONE/MIXER integration,
   help page; `plans/done/benjolin-instrument.md`.
