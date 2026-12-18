@@ -2,14 +2,7 @@
 // energy ≈ Σ (gain × unison) по событиям; это не LUFS, но ловит «лид в 2 раза
 // тише пэда» и случайные перекосы. Запуск: node tools/levels.mjs <file> [bar]
 import fs from 'node:fs';
-import vm from 'node:vm';
-import * as core from '@strudel/core';
-import * as mini from '@strudel/mini';
-import * as tonal from '@strudel/tonal';
-import './viz-stub.mjs';
-import { panelHelpers } from './panel-helpers.mjs';
-import { wrapLabeled as wrapLabels } from './strudel-env.mjs';
-mini.miniAllStrings();
+import { execute, makeContext, wrapLabeled as wrapLabels } from './harness.mjs';
 
 const file = process.argv[2];
 const bar = Number(process.argv[3] ?? 34);
@@ -18,15 +11,8 @@ if (!file) { console.error('usage: node tools/levels.mjs <file> [bar]'); process
 
 const { code, labels } = wrapLabels(fs.readFileSync(file, 'utf8'));
 const pats = [];
-const ctx = {
-  ...core, ...mini, ...tonal,
-  ...panelHelpers(core, mini),
-  P: (p) => { pats.push(p); return p; },
-  slider: (v) => core.signal(() => v),
-  setcpm: () => {}, setcps: () => {}, console,
-};
-vm.createContext(ctx);
-vm.runInContext(code, ctx);
+const ctx = makeContext(pats);
+execute(ctx, code, file);
 
 const sample = (x, t) => {
   if (typeof x === 'number') return x;

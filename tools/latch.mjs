@@ -9,16 +9,7 @@
 // такта, на котором это случилось. Если у пэдов там 8, а не 4, защёлка жива.
 import fs from 'node:fs';
 import path from 'node:path';
-import vm from 'node:vm';
-import * as core from '@strudel/core';
-import * as mini from '@strudel/mini';
-import * as tonal from '@strudel/tonal';
-import './viz-stub.mjs';
-import { loudVolumes } from './loud.mjs';
-import { panelHelpers } from './panel-helpers.mjs';
-import { wrapLabels } from './strudel-env.mjs';
-
-mini.miniAllStrings();
+import { execute, makeContext, loudVolumes, wrapLabels } from './harness.mjs';
 
 const file = process.argv[2];
 if (!file) {
@@ -66,16 +57,9 @@ const code = loud.replace(
 );
 
 const pats = [];
-const ctx = {
-  ...core, ...mini, ...tonal,
-  ...panelHelpers(core, mini),
-  P: (p) => { pats.push(p); return p; },
-  slider: (v) => core.signal(() => v),
-  setcpm: () => {}, setcps: () => {}, console,
-};
-vm.createContext(ctx);
+const ctx = makeContext(pats);
 try {
-  vm.runInContext(wrapLabels(code), ctx, { filename: path.basename(file) });
+  execute(ctx, wrapLabels(code), file);
 } catch (e) {
   console.error('не запускается: ' + e.message);
   process.exit(1);

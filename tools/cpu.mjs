@@ -23,15 +23,7 @@
 // это не «на такт», а «в секунду»: 180 BPM и 136 BPM при одинаковом числе
 // worklet'ов на такт грузят машину по-разному.
 import fs from 'node:fs';
-import vm from 'node:vm';
-import * as core from '@strudel/core';
-import * as mini from '@strudel/mini';
-import * as tonal from '@strudel/tonal';
-import './viz-stub.mjs';
-import { loudVolumes } from './loud.mjs';
-import { panelHelpers } from './panel-helpers.mjs';
-import { wrapLabels } from './strudel-env.mjs';
-mini.miniAllStrings();
+import { execute, makeContext, loudVolumes, wrapLabels } from './harness.mjs';
 
 const file = process.argv[2];
 const raw = fs.readFileSync(file, 'utf8');
@@ -46,19 +38,12 @@ const loud = loudVolumes(raw);
 
 function run(modeValue) {
   const pats = [];
-  const ctx = {
-    ...core, ...mini, ...tonal,
-  ...panelHelpers(core, mini),
-    P: (p) => { pats.push(p); return p; },
-    slider: (v) => core.signal(() => v),
-    setcpm: () => {}, setcps: () => {}, console,
-  };
-  vm.createContext(ctx);
+  const ctx = makeContext(pats);
   const code = loud.replace(
     /const\s+mode\s*=\s*slider\([^)]*\)/,
     `const mode = signal(() => ${modeValue})`,
   );
-  vm.runInContext(wrapLabels(code), ctx, { filename: 'probe' });
+  execute(ctx, wrapLabels(code), 'probe');
   let total = 0;
   const per = [];
   pats.forEach((p, i) => {

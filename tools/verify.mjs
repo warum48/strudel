@@ -8,34 +8,13 @@
 // пустые дорожки, кривые вероятности. Не ловит: как это звучит.
 import fs from 'node:fs';
 import path from 'node:path';
-import vm from 'node:vm';
-import * as core from '@strudel/core';
-import * as mini from '@strudel/mini';
-import * as tonal from '@strudel/tonal';
-import './viz-stub.mjs';
 import { loudVolumes } from './loud.mjs';
-import { panelHelpers } from './panel-helpers.mjs';
-import { wrapLabels } from './strudel-env.mjs';
-
-mini.miniAllStrings(); // без этого строки не парсятся как мини-нотация
+import { execute, makeContext, walk, wrapLabels } from './harness.mjs';
 
 const root = process.cwd();
 const tracksDir = path.join(root, 'tracks');
 
 const args = process.argv.slice(2).filter((a) => !a.startsWith('-'));
-
-// треки лежат и в tracks/, и в подпапках (tracks/techno/…)
-function walk(dir) {
-  if (!fs.existsSync(dir)) return [];
-  return fs
-    .readdirSync(dir, { withFileTypes: true })
-    .sort((a, b) => a.name.localeCompare(b.name))
-    .flatMap((e) => {
-      const p = path.join(dir, e.name);
-      if (e.isDirectory()) return walk(p);
-      return e.name.endsWith('.js') ? [p] : [];
-    });
-}
 
 const files = args.length ? args : walk(tracksDir);
 
@@ -127,24 +106,10 @@ function run(file) {
   const code = fs.readFileSync(file, 'utf8');
   const lines = code.split('\n');
   const pats = [];
-  const ctx = {
-    ...core,
-    ...mini,
-    ...tonal,
-    ...panelHelpers(core, mini),
-    P: (p) => {
-      pats.push(p);
-      return p;
-    },
-    slider: (v) => core.signal(() => v), // как в REPL: живой непрерывный сигнал
-    setcpm: () => {},
-    setcps: () => {},
-    console,
-  };
-  vm.createContext(ctx);
+  const ctx = makeContext(pats);
   // подписи и линты считаем по ИСХОДНОМУ тексту, а играем с поднятыми
   // громкостями: иначе гейт `.filter(audible)` выкинет всё (см. tools/loud.mjs)
-  vm.runInContext(wrapLabels(loudVolumes(code)), ctx, { filename: path.basename(file) });
+  execute(ctx, wrapLabels(loudVolumes(code)), file);
   return { pats, lines, code };
 }
 

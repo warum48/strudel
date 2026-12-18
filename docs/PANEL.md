@@ -189,7 +189,6 @@ const UI = {
 **Deprecated:** the comment markers `// @switches`, `// @scenes`, `// @mutes`,
 `// @pads`, `// @defaultMutes` are legacy fallbacks for old tracks. Do not use
 them in new tracks; use `UI` plus native `arrange` / `const AUTOMATION`.
-`// @timeline` is legacy too (`TIMELINE` is soft-deprecated).
 
 ### Timeline and automation
 

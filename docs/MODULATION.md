@@ -264,8 +264,8 @@ Shipped in `web/panel.js` (search “MOD: an LFO”):
    replaces the `panel:mod` region or inserts before the first `$:`. `panelAnim`
    is written at the bottom by `writePanelAnim`. `evalMod` re-evaluates after an
    audio change.
-5. **Read-back** — `parsePanelObject` reads `panelMod` / `panelAnim` (and the
-   legacy `@modulation` / `@visual-modulation` comments) in `buildKnobs`.
+5. **Read-back** — `parsePanelObject` reads `panelMod` / `panelAnim` in
+   `buildKnobs`.
 
 Clamp every value to the slider `min`/`max`. Keep the cutoff floor rule: a
 cutoff slider’s `min` is 50, never higher.

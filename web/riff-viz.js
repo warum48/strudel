@@ -9,18 +9,10 @@
 //
 // All instances share one rAF loop; hidden groups are skipped.
 
-import { planBar, noteName, degreeToMidi, detectKey, readTrackSource, STEPS, PHRASE } from '/web/techno-riff.js';
-import { clamp, clamp01 } from '/web/dom.js';
-
-const instances = new Set();
-const canObserve = typeof IntersectionObserver === 'function';
-let raf = 0;
-let lastTick = 0;
-
-const num = (v, fallback = 0) => {
-  const n = Number(v);
-  return Number.isFinite(n) ? n : fallback;
-};
+import { planBar, noteName, degreeToMidi, STEPS, PHRASE } from '/web/techno-riff.js';
+import { detectKey, readTrackSource } from '/web/key-detect.js';
+import { clamp01, num } from '/web/pure.js';
+import { canObserve, createVizLoop } from '/web/viz-loop.js';
 
 const COLORS = {
   bg: '#0d100b',
@@ -183,34 +175,14 @@ function drawRiff(ctx, w, h, controls, now, playing, key) {
   return plan;
 }
 
-function tick(t) {
-  const visible = [...instances].filter((inst) => inst.visible());
-  if (!instances.size || (!visible.length && canObserve)) {
-    raf = 0;
-    return;
-  }
-  raf = requestAnimationFrame(tick);
-  if (!visible.length) return;
-  const live = visible.some((inst) => inst.playing());
-  if (t - lastTick < (live ? 33 : 120)) return;
-  lastTick = t;
+const vizLoop = createVizLoop((visible) => {
   const first = visible[0];
   const now = num(first.now(), 0);
   for (const inst of visible) inst.update(now);
-}
+});
+const { instances, ensureLoop } = vizLoop;
 
-function ensureLoop() {
-  if (!raf) raf = requestAnimationFrame(tick);
-}
-
-export function pokeRiffViz() {
-  for (const inst of instances) inst.poke();
-  ensureLoop();
-}
-
-if (typeof window !== 'undefined') {
-  window.addEventListener('strudex:flyout-moved', pokeRiffViz);
-}
+export const pokeRiffViz = vizLoop.poke;
 
 export function createRiffViz(opts) {
   const el = document.createElement('div');

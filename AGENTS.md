@@ -194,3 +194,19 @@ English is the default documentation language. New docs and updates go to the
 English files (`README.md`, `docs/TRACKS.md`, `docs/PANEL.md`, `docs/CHECKS.md`,
 `*.en.md`). Russian files (`README.ru.md`, the Russian `*.md` originals) are
 archives: keep them, but let them lag unless a correction is cheap and factual.
+
+## No legacy — simplify and refactor freely
+
+This is a single-user project with no external consumers. Everything is ours to
+change; there is no compatibility contract to keep.
+
+- Do not build guards, special cases or tests for exotic edge cases — e.g. the
+  natural-language word "minor" appearing in a comment. Keep parsing/simple
+  logic simple.
+- **No compatibility ifs for deprecated shapes.** When a track, helper or tool
+  is chaotic or grows `if` branches for old formats/old code, refactor or
+  rewrite it, update its callers and delete dead paths. Old files/formats do
+  not need to be preserved "just in case".
+- Prefer removing a legacy layer over adding another condition, alternate
+  branch or migration shim. The current code is the source of truth; migrate
+  existing files instead of living with both versions.

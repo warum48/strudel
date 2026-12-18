@@ -14,6 +14,8 @@
 // The standalone 96-bar track stays in
 // instruments/strudel/idm-drummer/idm-drummer-140.js.
 
+import { clamp, hash5, smooth } from './pure.js'
+
 export const IDM_DRUMMER_PARAMS = [
   { key: 'vol', def: 0.8, min: 0, max: 1.5, step: 0.01 },
   { key: 'dens', def: 0.55, min: 0, max: 1, step: 0.005 },
@@ -53,15 +55,6 @@ for (const id of VOICES) {
 }
 const DEFAULTS = Object.fromEntries(IDM_DRUMMER_PARAMS.map((p) => [p.key, p.def]))
 
-const clamp = (x, a, b) => Math.min(b, Math.max(a, x))
-const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t) }
-const hash5 = (a, b, c, d, e) => {
-  let x = Math.imul(a | 0, 374761393) ^ Math.imul(b | 0, 668265263) ^ Math.imul(c | 0, 1274126177) ^ Math.imul(d | 0, 2246822519) ^ Math.imul(e | 0, 3266489917)
-  x = Math.imul(x ^ (x >>> 15), 2246822519)
-  x = Math.imul(x ^ (x >>> 13), 3266489917)
-  x ^= x >>> 16
-  return (x >>> 0) / 4294967296
-}
 const hz2n = (f) => 12 * Math.log2(f / 440) + 69
 
 const KICK = [

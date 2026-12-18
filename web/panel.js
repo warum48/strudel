@@ -185,24 +185,6 @@ let sampleRun = 0;
 let sampleLoadedFor = '';
 let warmRun = 0;
 
-// Small Dirt-Samples compatibility layer for imported community tracks that
-// use convenient names (`clap`, `kick`, `snare`, ...) instead of the canonical
-// Dirt keys (`cp`, `bd`, `sd`, ...). Explicit track `samples(...)` still wins;
-// these are only fallback registrations.
-const SAMPLE_ALIASES = {
-  clap: 'cp',
-  kick: 'bd',
-  snare: 'sd',
-  hat: 'hh',
-  openhat: 'ho',
-  ohat: 'ho',
-  crash: 'cr',
-  cowbell: 'cb',
-  tom: 'mt',
-  lowtom: 'lt',
-  hightom: 'ht',
-};
-
 function currentTrackSource() {
   const raw = globalThis.strudelMirror?.editor?.state?.doc?.toString?.() ?? code ?? '';
   return raw.replace(/^\s*\/\/.*$/gm, '');
@@ -253,12 +235,7 @@ async function collectSampleUrls(src, isCurrent = () => true) {
     const [baseName, variant] = raw.split(':');
     const tail = src.slice(m.index + m[0].length, m.index + m[0].length + 300);
     const bank = /\.bank\(\s*['"]([^'"]+)['"]\s*\)/.exec(tail)?.[1];
-    let key = bank && maps.has(`${bank}_${baseName}`) ? `${bank}_${baseName}` : baseName;
-    if (!maps.has(key)) {
-      const alias = SAMPLE_ALIASES[baseName.toLowerCase()];
-      if (!alias) continue;
-      key = bank && maps.has(`${bank}_${alias}`) ? `${bank}_${alias}` : alias;
-    }
+    const key = bank && maps.has(`${bank}_${baseName}`) ? `${bank}_${baseName}` : baseName;
     if (!maps.has(key)) continue;
     const idxs = new Set();
     if (variant !== undefined && /^\d+$/.test(variant)) idxs.add(Number(variant));
@@ -277,21 +254,6 @@ async function collectSampleUrls(src, isCurrent = () => true) {
     }
   }
   return urls;
-}
-
-// Register the alias keys in Strudel's sample registry, reusing the Dirt-Samples
-// files. Only fallbacks: a track's own samples(...) call runs later and wins.
-async function registerSampleAliases() {
-  try {
-    const [dirt, base] = await wa.fetchSampleMap('github:tidalcycles/dirt-samples');
-    const map = {};
-    for (const [alias, key] of Object.entries(SAMPLE_ALIASES)) {
-      if (dirt?.[key]) map[alias] = dirt[key];
-    }
-    if (Object.keys(map).length) await wa.samples(map, base);
-  } catch (e) {
-    console.warn('sample aliases failed', e);
-  }
 }
 
 let sampleProgTimer = null;
@@ -2300,10 +2262,6 @@ let modAnchorRect = null; // where the popover was opened from
 const MOD_STEP_MIN = 2;
 const MOD_STEP_MAX = 16;
 const MOD_SHAPES = { sine: 'sine', tri: 'tri' };
-const MOD_BLOCK_RE = /\/\/\s*@modulation:start[^\n]*\n[\s\S]*?\/\/\s*@modulation:end/;
-const MOD_LINE_RE = /^\s*\/\/\s*@mod\s+(\S+)\s+from=(-?[\d.]+)\s+to=(-?[\d.]+)\s+cycle=(-?[\d.]+)s\s+shape=(\w+)\s*$/;
-const VMOD_BLOCK_RE = /\/\/\s*@visual-modulation:start[^\n]*\n[\s\S]*?\/\/\s*@visual-modulation:end/;
-const VMOD_LINE_RE = /^\s*\/\/\s*@vmod\s+(\S+)\s+from=(-?[\d.]+)\s+to=(-?[\d.]+)\s+cycle=(-?[\d.]+)s\s+shape=(\w+)\s*$/;
 let timeline = []; // sections: { at, length, name, values }
 let importedArrange = null; // read-only result of parseArrangeTrack(src)
 let timelineReadOnly = false; // true when the form comes from arrange(...)
@@ -2517,8 +2475,8 @@ function buildKnobs() {
   // MOD state: the tagged block in the document is the source of truth for
   // baked paths. A fresh track clears live previews; a baked path drops its
   // live entry so the code and the panel never modulate the same param twice.
-  modBaked = new Map([...scanModBlock(src).map, ...parsePanelObject(src, 'panelMod')]);
-  modVisual = new Map([...scanVisualBlock(src).map, ...parsePanelObject(src, 'panelAnim')]);
+  modBaked = parsePanelObject(src, 'panelMod');
+  modVisual = parsePanelObject(src, 'panelAnim');
   const modId = typeof track === 'string' ? track : 'untitled';
   if (modId !== modTrackId) {
     modLive.clear();
@@ -2936,12 +2894,6 @@ function scanTimelineLiteral(src) {
       try { arr = JSON.parse(lit.json); } catch { arr = null; }
     }
   }
-  if (!Array.isArray(arr)) {
-    const line = /^[ \t]*\/\/[ \t]*@timeline[ \t]+(.+)$/m.exec(src);
-    if (line) {
-      try { arr = JSON.parse(line[1].trim()); } catch { arr = null; }
-    }
-  }
   if (!Array.isArray(arr)) return [];
   let at = 0;
   return arr
@@ -3271,27 +3223,15 @@ function commitTimeline() {
 
 function writeTimeline() {
   if (!mirror || timelineReadOnly) return;
-  const data = timeline.map((s) => ({
-    bars: s.length,
-    name: s.name,
-    values: s.values,
-  }));
-  const json = JSON.stringify(data);
   const literal = formatTimelineLiteral();
   const src = mirror.editor.state.doc.toString();
   const lit = timelineLiteral(src);
   if (lit) {
     mirror.editor.dispatch({ changes: { from: lit.start, to: lit.end, insert: literal } });
   } else {
-    const m = /^([ \t]*\/\/[ \t]*@timeline[ \t]+)(.*)$/m.exec(src);
-    if (m) {
-      const from = m.index + m[1].length;
-      mirror.editor.dispatch({ changes: { from, to: m.index + m[0].length, insert: json } });
-    } else {
-      const c = /^.*setcpm\(.*\).*$/m.exec(src);
-      const pos = c ? c.index + c[0].length : 0;
-      mirror.editor.dispatch({ changes: { from: pos, to: pos, insert: `\nconst TIMELINE = ${literal}\n` } });
-    }
+    const c = /^.*setcpm\(.*\).*$/m.exec(src);
+    const pos = c ? c.index + c[0].length : 0;
+    mirror.editor.dispatch({ changes: { from: pos, to: pos, insert: `\nconst TIMELINE = ${literal}\n` } });
   }
   setStatus('timeline saved — Ctrl+Enter or APPLY');
 }
@@ -4432,42 +4372,6 @@ function renderTone(groups, internalSwitches = new Map()) {
 // document. "Bake in" writes a tagged, idempotent block of native Strudel
 // signals so the same file modulates in stock strudel.cc. For a baked path the
 // code owns the modulation; the live loop stays away from it.
-function scanModBlock(src) {
-  const m = MOD_BLOCK_RE.exec(src);
-  const map = new Map();
-  if (!m) return { map, start: -1, end: -1 };
-  for (const line of m[0].split('\n')) {
-    const mm = MOD_LINE_RE.exec(line);
-    if (!mm) continue;
-    map.set(mm[1], {
-      kind: 'lfo',
-      from: Number(mm[2]),
-      to: Number(mm[3]),
-      seconds: Number(mm[4]),
-      shape: MOD_SHAPES[mm[5]] ? mm[5] : 'sine',
-    });
-  }
-  return { map, start: m.index, end: m.index + m[0].length };
-}
-
-function scanVisualBlock(src) {
-  const m = VMOD_BLOCK_RE.exec(src);
-  const map = new Map();
-  if (!m) return { map, start: -1, end: -1 };
-  for (const line of m[0].split('\n')) {
-    const mm = VMOD_LINE_RE.exec(line);
-    if (!mm) continue;
-    map.set(mm[1], {
-      kind: 'lfo',
-      from: Number(mm[2]),
-      to: Number(mm[3]),
-      seconds: Number(mm[4]),
-      shape: MOD_SHAPES[mm[5]] ? mm[5] : 'sine',
-    });
-  }
-  return { map, start: m.index, end: m.index + m[0].length };
-}
-
 function modUnit(shape, phase) {
   const p = phase - Math.floor(phase);
   if (shape === 'tri') return 1 - Math.abs(2 * p - 1);
@@ -4758,14 +4662,7 @@ function removeRegion(src, re) {
 
 function writePanelMod(map) {
   if (!mirror?.editor) return false;
-  let src = mirror.editor.state.doc.toString();
-  let changed = false;
-  const legacy = removeRegion(src, MOD_BLOCK_RE);
-  if (legacy) {
-    mirror.editor.dispatch({ changes: { ...legacy, insert: '' } });
-    changed = true;
-  }
-  src = mirror.editor.state.doc.toString();
+  const src = mirror.editor.state.doc.toString();
   const hasInstruments = /(?:const|let|var)\s+instruments\s*=/.test(src);
   const region = panelModRegion(map, hasInstruments);
   const at = removeRegion(src, PANEL_MOD_RE);
@@ -4773,7 +4670,7 @@ function writePanelMod(map) {
     mirror.editor.dispatch({ changes: { ...at, insert: region ? region + '\n' : '' } });
     return true;
   }
-  if (!region) return changed;
+  if (!region) return false;
   const pos = modInsertPos(src);
   let ins = region + '\n';
   if (pos > 0 && src[pos - 1] !== '\n') ins = '\n' + ins;
@@ -4783,14 +4680,7 @@ function writePanelMod(map) {
 
 function writePanelAnim(map) {
   if (!mirror?.editor) return false;
-  let src = mirror.editor.state.doc.toString();
-  let changed = false;
-  const legacy = removeRegion(src, VMOD_BLOCK_RE);
-  if (legacy) {
-    mirror.editor.dispatch({ changes: { ...legacy, insert: '' } });
-    changed = true;
-  }
-  src = mirror.editor.state.doc.toString();
+  const src = mirror.editor.state.doc.toString();
   const region = panelAnimRegion(map);
   const at = removeRegion(src, PANEL_ANIM_RE);
   if (at) {
@@ -6149,7 +6039,6 @@ async function boot() {
           tag: 'drum-machines',
         }),
       ]);
-      await registerSampleAliases();
       await wa.aliasBank(`${CDN}/tidal-drum-machines-alias.json`);
     },
     // Ctrl+Enter / Ctrl+. are handled by @strudel/codemirror itself and never

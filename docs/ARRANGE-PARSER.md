@@ -51,25 +51,9 @@ The parser does not load samples. A community `arrange` track often assumes a
 sample bank that was present in the author's session; without it you get
 `sound <name> not found! Is it loaded?`.
 
-The panel preloads `uzu-drumkit`, `tidal-drum-machines` and Dirt-Samples, and
-registers a small fallback alias map (explicit track `samples(...)` still wins):
-
-| alias | Dirt key |
-|---|---|
-| `clap` | `cp` |
-| `kick` | `bd` |
-| `snare` | `sd` |
-| `hat` | `hh` |
-| `openhat`, `ohat` | `ho` |
-| `crash` | `cr` |
-| `cowbell` | `cb` |
-| `tom` | `mt` |
-| `lowtom` | `lt` |
-| `hightom` | `ht` |
-
-So `ambient_breaks-arranged.js` plays its `s("~ ~ ~ clap")` without edits.
-`white` is not a sample — it is Strudel's built-in noise source, so it needs no
-loading.
+The panel preloads `uzu-drumkit`, `tidal-drum-machines` and Dirt-Samples;
+explicit `samples(...)` calls in the track add their own maps. `white` is not a
+sample — it is Strudel's built-in noise source, so it needs no loading.
 
 ## UI behavior
 

@@ -13,30 +13,10 @@
 //   npm run gains -- tracks/techno/05-deep-dub.js
 import fs from 'node:fs';
 import path from 'node:path';
-import vm from 'node:vm';
-import * as core from '@strudel/core';
-import * as mini from '@strudel/mini';
-import * as tonal from '@strudel/tonal';
-import './viz-stub.mjs';
-import { panelHelpers } from './panel-helpers.mjs';
-import { wrapLabels } from './strudel-env.mjs';
-
-mini.miniAllStrings();
+import { execute, makeContext, walk, wrapLabels } from './harness.mjs';
 
 const root = process.cwd();
 const args = process.argv.slice(2).filter((a) => !a.startsWith('-'));
-
-function walk(dir) {
-  if (!fs.existsSync(dir)) return [];
-  return fs
-    .readdirSync(dir, { withFileTypes: true })
-    .sort((a, b) => a.name.localeCompare(b.name))
-    .flatMap((e) => {
-      const p = path.join(dir, e.name);
-      if (e.isDirectory()) return walk(p);
-      return e.name.endsWith('.js') ? [p] : [];
-    });
-}
 
 const files = args.length ? args : walk(path.join(root, 'tracks'));
 if (!files.length) {
@@ -82,19 +62,8 @@ function load(file, zeroVolumes) {
       .replace(/\bvol:\s*slider\(\s*[^,\n]+/g, (m) => m.replace(/slider\(\s*[^,\n]+/, 'slider(0'));
   }
   const pats = [];
-  const ctx = {
-    ...core,
-    ...mini,
-    ...tonal,
-    ...panelHelpers(core, mini),
-    P: (p) => { pats.push(p); return p; },
-    slider: (v) => core.signal(() => v),
-    setcpm: () => {},
-    setcps: () => {},
-    console,
-  };
-  vm.createContext(ctx);
-  vm.runInContext(wrapLabels(code), ctx, { filename: path.basename(file) });
+  const ctx = makeContext(pats);
+  execute(ctx, wrapLabels(code), file);
   return { pats, lines: code.split('\n') };
 }
 

@@ -19,7 +19,9 @@
 // standalone instrument demo stays in
 // instruments/strudel/windchimes/windchimes-100.js.
 
-const NOTE_PC = { c: 0, d: 2, e: 4, f: 5, g: 7, a: 9, b: 11 }
+import { analyzeTrackSource, canonicalMode, detectKey, pcOf, parseKeyText, readTrackSource } from './key-detect.js'
+import { clamp, hash5, smooth } from './pure.js'
+
 const MODE_STEPS = {
   ionian: [0, 2, 4, 5, 7, 9, 11],
   dorian: [0, 2, 3, 5, 7, 9, 10],
@@ -29,8 +31,6 @@ const MODE_STEPS = {
   aeolian: [0, 2, 3, 5, 7, 8, 10],
   locrian: [0, 1, 3, 5, 6, 8, 10],
 }
-const KS_MAJOR = [6.35, 2.23, 3.48, 2.33, 4.38, 4.09, 2.52, 5.19, 2.39, 3.66, 2.29, 2.88]
-const KS_MINOR = [6.33, 2.68, 3.52, 5.38, 2.60, 3.53, 2.54, 4.75, 3.98, 2.69, 3.34, 3.17]
 
 export const WINDCHIMES_PARAMS = [
   { key: 'vol', def: 0.85, min: 0, max: 1.5, step: 0.01 },
@@ -70,172 +70,34 @@ export const WINDCHIMES_PARAMS = [
 ]
 const DEFAULTS = Object.fromEntries(WINDCHIMES_PARAMS.map((p) => [p.key, p.def]))
 
-const pcOf = (s) => {
-  const m = /^([A-Ga-g])([#b]?)$/.exec(String(s).trim())
-  if (!m) return null
-  let pc = NOTE_PC[m[1].toLowerCase()]
-  if (m[2] === '#') pc++
-  if (m[2] === 'b') pc--
-  return ((pc % 12) + 12) % 12
-}
-const modeOf = (m) => {
-  const k = String(m || '').trim().toLowerCase()
-  if (k === 'minor') return 'aeolian'
-  if (k === 'major') return 'ionian'
-  return MODE_STEPS[k] ? k : null
+// Windchimes speaks the 7 standard modes; extended comment keys collapse to
+// the nearest standard mode (pentatonic -> aeolian/ionian).
+const WIND_ALIAS_MODES = { pentatonic: 'aeolian', 'major-pentatonic': 'ionian' }
+const windMode = (mode) => {
+  const id = canonicalMode(mode)
+  return MODE_STEPS[id] ? id : (WIND_ALIAS_MODES[id] || null)
 }
 const normKey = (k) => {
   if (!k) return null
   if (typeof k === 'string') {
-    const m = /([A-Ga-g][#b]?)\s+(major|minor|ionian|dorian|phrygian|lydian|mixolydian|aeolian|locrian)/i.exec(k)
-    if (!m) return null
-    const root = pcOf(m[1]); const mode = modeOf(m[2])
-    return root != null && mode ? { root, mode } : null
+    const parsed = parseKeyText(k)
+    const mode = parsed && windMode(parsed.mode)
+    return parsed && mode ? { root: parsed.root, mode } : null
   }
+  if (typeof k !== 'object') return null
   const root = typeof k.root === 'string' ? pcOf(k.root) : Number(k.root)
-  const mode = modeOf(k.mode)
+  const mode = windMode(k.mode)
   if (!Number.isFinite(root) || !mode) return null
   return { root: ((Math.round(root) % 12) + 12) % 12, mode }
 }
-const readTrackSource = () => {
-  try {
-    const m = globalThis.strudelMirror
-    if (!m) return ''
-    if (typeof m.getCode === 'function') return m.getCode() || ''
-    const doc = m.editor && m.editor.state && m.editor.state.doc
-    if (doc && typeof doc.toString === 'function') return doc.toString()
-    if (typeof m.code === 'string') return m.code
-  } catch {}
-  return ''
-}
-const splitComments = (src) => {
-  let code = ''
-  let comments = ''
-  let i = 0
-  while (i < src.length) {
-    const c = src[i]
-    if (c === '/' && src[i + 1] === '/') {
-      let j = i + 2
-      while (j < src.length && src[j] !== '\n') j++
-      comments += src.slice(i + 2, j) + '\n'
-      code += src.slice(i, j).replace(/[^\n]/g, ' ')
-      i = j
-      continue
-    }
-    if (c === '/' && src[i + 1] === '*') {
-      let j = i + 2
-      while (j < src.length && !(src[j] === '*' && src[j + 1] === '/')) j++
-      const end = Math.min(src.length, j + 2)
-      comments += src.slice(i + 2, j) + '\n'
-      code += src.slice(i, end).replace(/[^\n]/g, ' ')
-      i = end
-      continue
-    }
-    if (c === String.fromCharCode(39) || c === String.fromCharCode(34) || c === String.fromCharCode(96)) {
-      const q = c
-      let j = i + 1
-      while (j < src.length) {
-        if (src[j] === '\\') { j += 2; continue }
-        if (src[j] === q) { j++; break }
-        j++
-      }
-      code += src.slice(i, j)
-      i = j
-      continue
-    }
-    code += c
-    i++
-  }
-  return { code, comments }
-}
-const extractStrings = (code) => {
-  const out = []
-  let i = 0
-  while (i < code.length) {
-    const c = code[i]
-    if (c === String.fromCharCode(39) || c === String.fromCharCode(34) || c === String.fromCharCode(96)) {
-      const q = c
-      let text = ''
-      i++
-      while (i < code.length) {
-        if (code[i] === '\\') { text += code[i + 1] ?? ''; i += 2; continue }
-        if (code[i] === q) { i++; break }
-        text += code[i++]
-      }
-      out.push(text)
-    } else i++
-  }
-  return out
-}
-const parseKeyFromComments = (src) => {
-  const comments = splitComments(src).comments
-  const re = /(?:KEY|TONALITY)\s*[:=]\s*([A-G][#b]?)\s+([a-z]+)/i
-  const loose = /\b([A-G][#b]?)\s+(major|minor|ionian|dorian|phrygian|lydian|mixolydian|aeolian|locrian)\b/i
-  const m = re.exec(comments) || loose.exec(comments)
-  if (!m) return null
-  const root = pcOf(m[1]); const mode = modeOf(m[2])
-  return root != null && mode ? { root, mode } : null
-}
-const parseNotesFromSource = (src) => {
-  const code = splitComments(src).code
-  const notes = []
-  const noteRe = /(?:^|[^A-Za-z])([A-Ga-g])([#b]?)(-?\d)(?![A-Za-z])/g
-  let first = true
-  for (const text of extractStrings(code)) {
-    for (const n of text.matchAll(noteRe)) {
-      let pc = NOTE_PC[n[1].toLowerCase()]
-      if (n[2] === '#') pc++
-      if (n[2] === 'b') pc--
-      let j = (n.index ?? 0) - 1
-      while (j >= 0 && /\s/.test(text[j])) j--
-      const before = j >= 0 ? text[j] : ''
-      let weight = 1
-      if (before === '[') weight += 3
-      if (first) { weight += 3; first = false }
-      if (Number(n[3]) <= 3) weight += 1
-      notes.push({ pc: ((pc % 12) + 12) % 12, weight })
-    }
-  }
-  return notes
-}
-const corr = (a, b) => {
-  const n = a.length
-  const ma = a.reduce((x, y) => x + y, 0) / n
-  const mb = b.reduce((x, y) => x + y, 0) / n
-  let num = 0, da = 0, db = 0
-  for (let i = 0; i < n; i++) { const x = a[i] - ma, y = b[i] - mb; num += x * y; da += x * x; db += y * y }
-  return da > 0 && db > 0 ? num / Math.sqrt(da * db) : 0
-}
-const analyzeTrackSource = (src) => {
-  const notes = parseNotesFromSource(src)
-  if (notes.length < 6) return null
-  const hist = new Array(12).fill(0)
-  let total = 0
-  for (const n of notes) { hist[n.pc] += n.weight; total += n.weight }
-  let best = { score: -2, root: 0, kind: 'major' }
-  for (let r = 0; r < 12; r++) {
-    const maj = Array.from({ length: 12 }, (_, i) => KS_MAJOR[((i - r) % 12 + 12) % 12])
-    const min = Array.from({ length: 12 }, (_, i) => KS_MINOR[((i - r) % 12 + 12) % 12])
-    const sm = corr(hist, maj), sn = corr(hist, min)
-    if (sm > best.score) best = { score: sm, root: r, kind: 'major' }
-    if (sn > best.score) best = { score: sn, root: r, kind: 'minor' }
-  }
-  const candidates = best.kind === 'major' ? ['ionian', 'lydian', 'mixolydian'] : ['aeolian', 'dorian', 'phrygian', 'locrian']
-  let mode = candidates[0], bestModeScore = -Infinity
-  for (const cand of candidates) {
-    const scale = new Set(MODE_STEPS[cand])
-    let score = 0
-    for (let rel = 0; rel < 12; rel++) {
-      const h = hist[(best.root + rel) % 12] / (total || 1)
-      if (scale.has(rel)) score += h * (rel === 0 ? 1.6 : rel === 7 ? 1.25 : (rel === 2 || rel === 3 || rel === 4) ? 1.12 : 1)
-      else score -= h * 0.8
-    }
-    if (score > bestModeScore) { bestModeScore = score; mode = cand }
-  }
-  return { root: best.root, mode }
+const keyFromTrack = (src) => {
+  const analyzed = analyzeTrackSource(src)
+  if (analyzed) return analyzed
+  const detected = detectKey(src)
+  const mode = detected && windMode(detected.mode)
+  return mode ? { root: detected.root, mode } : { root: 2, mode: 'aeolian' }
 }
 
-const clamp = (x, a, b) => Math.min(b, Math.max(a, x))
 const pe = (semis, dec) => ({ penv: semis, pattack: 0.001, pdecay: dec, psustain: 0, panchor: 0 })
 const mk = (c, o) => {
   const len = Math.max(0.02, (o.len ?? 1) * c.dec * c.length)
@@ -308,14 +170,6 @@ export function makeWindchimes({ core, mini }) {
   const { pure, stack, fastcat, silence, signal } = core
   const m = mini.m || mini.mini
   const GRID = 32
-  const hash5 = (a, b, c, d, e) => {
-    let x = Math.imul(a | 0, 374761393) ^ Math.imul(b | 0, 668265263) ^ Math.imul(c | 0, 1274126177) ^ Math.imul(d | 0, 2246822519) ^ Math.imul(e | 0, 3266489917)
-    x = Math.imul(x ^ (x >>> 15), 2246822519)
-    x = Math.imul(x ^ (x >>> 13), 3266489917)
-    x ^= x >>> 16
-    return (x >>> 0) / 4294967296
-  }
-  const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t) }
   const decideHit = (kind, table, i, bar, P, eff, salt) => {
     const step16 = i >> 1, half = i & 1
     const seed = P.seed
@@ -446,7 +300,7 @@ export function makeWindchimes({ core, mini }) {
   const windchimes = (opts = {}) => {
     const o = opts.vol === undefined && opts.master !== undefined ? { ...opts, vol: opts.master } : opts
     const src = readTrackSource()
-    const key = normKey(o.key) || analyzeTrackSource(src) || parseKeyFromComments(src) || { root: 2, mode: 'aeolian' }
+    const key = normKey(o.key) || keyFromTrack(src)
     const srcBpm = globalThis.strudelMirror?.repl?.scheduler?.cps
     const bpm = Number(o.bpm) || (srcBpm > 0 ? srcBpm * 240 : 100)
     const keys = {}

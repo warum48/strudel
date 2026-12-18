@@ -8,23 +8,14 @@
 // All instances share one 30fps rAF loop and one pattern query per tick. Hidden
 // groups are skipped entirely, so a collapsed TONE column costs nothing.
 
-import { clamp, clamp01 } from '/web/dom.js';
+import { clamp, clamp01, num } from '/web/pure.js';
+import { canObserve, createVizLoop } from '/web/viz-loop.js';
 
 const PEAK_BUCKETS = 1024;
 const MAX_BUFFER_CACHE = 8;
 const MAX_TRAIL = 32;
 const MAX_CLOUD = 220;
 const BUFFER_CACHE = new Map();
-const instances = new Set();
-const canObserve = typeof IntersectionObserver === 'function';
-
-let raf = 0;
-let lastTick = 0;
-
-const num = (value, fallback = 0) => {
-  const n = Number(value);
-  return Number.isFinite(n) ? n : fallback;
-};
 
 function sampleBase(value) {
   if (typeof value !== 'string') return null;
@@ -367,17 +358,7 @@ function drawState(ctx, w, h, meta, haps, now, controls, opts, playing, colors) 
   return activeCount;
 }
 
-function tick(t) {
-  const visible = [...instances].filter((inst) => inst.visible());
-  if (!instances.size || (!visible.length && canObserve)) {
-    raf = 0;
-    return;
-  }
-  raf = requestAnimationFrame(tick);
-  if (!visible.length) return;
-  const live = visible.some((inst) => inst.playing());
-  if (t - lastTick < (live ? 33 : 120)) return;
-  lastTick = t;
+const vizLoop = createVizLoop((visible) => {
   const first = visible[0];
   const now = num(first.now(), 0);
   const pattern = first.pattern();
@@ -388,20 +369,10 @@ function tick(t) {
     } catch {}
   }
   for (const inst of visible) inst.update({ now, haps });
-}
+});
+const { instances, ensureLoop } = vizLoop;
 
-function ensureLoop() {
-  if (!raf) raf = requestAnimationFrame(tick);
-}
-
-export function pokeGrainViz() {
-  for (const inst of instances) inst.poke();
-  ensureLoop();
-}
-
-if (typeof window !== 'undefined') {
-  window.addEventListener('strudex:flyout-moved', pokeGrainViz);
-}
+export const pokeGrainViz = vizLoop.poke;
 
 export function createGrainViz(opts) {
   const el = document.createElement('div');
