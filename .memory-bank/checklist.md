@@ -1,5 +1,9 @@
 # Checklist
 
+## Done (recent)
+- ✅ Grids complex instrument (helper + visualizer + panel TONE/MIXER + help) —
+  plan: `plans/done/grids-instrument.md`
+
 ## Active
 - 🔄 Arrange migration — plan: `plans/arrange-migration.md` (backlog I-005)
   - ✅ merge feature/tension-arc → main, branch `arrange-migration`

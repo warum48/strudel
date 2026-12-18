@@ -58,6 +58,7 @@ import { scanPatternSources, scanInlinePatterns } from '/web/pattern-sources.js'
 import { attachRoundKnob } from '/web/round-knob.js';
 import { createGrainViz } from '/web/grain-viz.js';
 import { createRiffViz } from '/web/riff-viz.js';
+import { createGridsViz } from '/web/grids-viz.js';
 import { attachFlyoutControl, beginFlyoutRender, collapseAllFlyouts, endFlyoutRender, expandAllFlyouts, getFlyoutPrefs, resetFlyouts, setFlyoutScope } from '/web/flyout.js';
 import { $, cap, clamp, clamp01, EPS } from '/web/dom.js';
 
@@ -88,6 +89,13 @@ try {
   technoRiff = makeTechnoRiff({ core, mini });
 } catch (err) {
   console.warn('[technoRiff] setup failed', err);
+}
+let grids = null;
+try {
+  const { makeGrids } = await import('/web/grids.js');
+  grids = makeGrids({ core, mini });
+} catch (err) {
+  console.warn('[grids] setup failed', err);
 }
 
 // Faithful Plaits: custom s('plaits') source + controls in this exact instance.
@@ -895,6 +903,16 @@ const HELPER_INSTRUMENTS = {
       'riff.riff': 'Techno Riff',
       'riff.brain': 'Riff Brain',
       'riff.synth': 'Stock Synth',
+    },
+  },
+  grids: {
+    group: 'grids',
+    inst: 'drums',
+    instFor: (key) => (key === 'vol' ? 'drums' : 'brain'),
+    labels: {
+      grids: 'Grids',
+      'grids.drums': 'Grids',
+      'grids.brain': 'Grid Brain',
     },
   },
 };
@@ -2185,6 +2203,7 @@ let roundKnobs = false; // TONE panel: render parameters as round knobs
 let grainVizOn = true; // TONE panel: sample waveform / grain canvas
 let grainVizInstances = [];
 let riffVizInstances = [];
+let gridsVizInstances = [];
 
 // Трек может связать инструмент с групповым mute-слайдером:
 //   skorHighA: { ..., mute: 'muteSkor' }
@@ -2465,7 +2484,7 @@ function lockDetailsToggle(id) {
 }
 const openState = new Map(); // 'group' / 'group.inst' → свёрнуто ли
 // Groups/instruments that open by default in the Tone column.
-const AUTO_OPEN_GROUPS = new Set(['keys', 'moog', 'arp', 'arp2', 'voices', 'riff'])
+const AUTO_OPEN_GROUPS = new Set(['keys', 'moog', 'arp', 'arp2', 'voices', 'riff', 'grids'])
 const AUTO_OPEN_INSTS = new Set(['keys', 'moog', 'arp', 'arp2', 'voices'])
 
 function buildKnobs() {
@@ -4257,6 +4276,8 @@ function renderTone(groups, internalSwitches = new Map()) {
   grainVizInstances = [];
   for (const viz of riffVizInstances) viz.destroy();
   riffVizInstances = [];
+  for (const viz of gridsVizInstances) viz.destroy();
+  gridsVizInstances = [];
   root.innerHTML = '';
   for (const [g, insts] of groups) {
     const hasParams = [...insts.values()].some((p) => p.some((x) => x.path[2] !== 'vol'));
@@ -4291,6 +4312,22 @@ function renderTone(groups, internalSwitches = new Map()) {
       });
       gbody.appendChild(viz.el);
       riffVizInstances.push(viz);
+    }
+
+    if (g === 'grids') {
+      const controls = () => {
+        const out = {};
+        for (const params of insts.values()) for (const p of params) out[p.name] = p.value;
+        return out;
+      };
+      const viz = createGridsViz({
+        getNow: () => mirror?.repl?.scheduler?.now?.() ?? 0,
+        getCps: () => mirror?.repl?.scheduler?.cps ?? 1,
+        isPlaying: () => playing,
+        controls,
+      });
+      gbody.appendChild(viz.el);
+      gridsVizInstances.push(viz);
     }
 
     for (const [inst, params] of insts) {
@@ -6007,7 +6044,7 @@ async function boot() {
   showTrackInfo(track, code);
 
   // like loadModules() in strudel.cc: everything that must be visible in eval
-  await core.evalScope(core, mini, tonal, wa, cm, { sliderWithID, slider, windchimes, idmDrummer, technoRiff });
+  await core.evalScope(core, mini, tonal, wa, cm, { sliderWithID, slider, windchimes, idmDrummer, technoRiff, grids });
   registerInlineViz(); // _pianoroll / _spiral / ... на нашем Pattern.prototype
 
   const CDN = 'https://strudel.b-cdn.net';
@@ -6445,6 +6482,14 @@ function technoRiffBlock() {
   return lines.join('\n');
 }
 
+function gridsBlock() {
+  const params = grids?.params || [];
+  const lines = ['$: grids({', "  label: 'grids.drums',"];
+  for (const p of params) lines.push(`  ${p.key}: slider(${p.def}, ${p.min}, ${p.max}, ${p.step}),`);
+  lines.push('})');
+  return lines.join('\n');
+}
+
 const COMPLEX_INSTRUMENTS = {
   windchimes: {
     title: 'Windchimes',
@@ -6463,6 +6508,12 @@ const COMPLEX_INSTRUMENTS = {
     call: 'technoRiff',
     available: () => !!technoRiff?.params?.length,
     block: () => technoRiffBlock(),
+  },
+  grids: {
+    title: 'Grids',
+    call: 'grids',
+    available: () => !!grids?.params?.length,
+    block: () => gridsBlock(),
   },
 };
 

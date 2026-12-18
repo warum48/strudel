@@ -360,3 +360,14 @@
 
 
 
+- 2026-12-18: Grids complex instrument shipped. `web/grids-data.js` ports the
+  25-node drum map + 5 x 5 table from the GPL-3.0 MI Grids firmware;
+  `web/grids.js` implements U8Mix bilinear interpolation, per-32-step chaos
+  perturbation and density thresholds, and plays stock `bd`/`sd`/`hh`;
+  `web/grids-viz.js` draws the 32-step x 3-part grid, map crosshair and
+  level/threshold meters. Panel: `grids.brain` TONE group, `grids.drums` MIXER
+  row, ADD COMPLEX INSTRUMENT entry, auto-open. Registered in
+  `tools/panel-helpers.mjs`; 10 unit tests; help page + nav. Gates: verify/arc/
+  gains/cpu on a check track, render peak -2.8 dBFS (worst case -2.2), headless
+  CDP probe green (knobs, MIXER, viz, labelled haps, ADD + duplicate guard,
+  knob drag, no console errors).

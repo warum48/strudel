@@ -16,6 +16,8 @@ architecture. Do not rewrite dnb/02, breakcore/01, or idm/01 — new work = new 
 
 ## Roadmap
 ### ✅ Done
+- Grids complex instrument (MI Grids port, stock bd/sd/hh, TONE map/step
+  visualizer) — `plans/done/grids-instrument.md`.
 - techno 01–18 (incl. 16-minimal-dub, 17-halfstep-dub + v2, 18-khmer-dub).
 - dnb 01–02 · breakcore 01–02 · idm/01-splinter · experimental/01-complex-bass.
 - khmer 01–04 · psytrance 01–03 · bigbeat 01–02.

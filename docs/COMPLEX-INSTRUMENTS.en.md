@@ -363,6 +363,11 @@ Headless panel probe (no audio listening needed):
   (`planBar`) shared by the helper and a TONE step-grid visualizer; `instFor`
   split into `riff.brain` / `riff.synth`, `vol` row `riff.riff`; stock
   saw/square voice for now.
+- `web/grids.js` + `web/grids-viz.js` + `web/grids-data.js` — port of the
+  Mutable Instruments Grids drum-pattern generator (5 x 5 interpolated map,
+  chaos, per-part densities) driving stock `bd` / `sd` / `hh`; `instFor` split
+  into `grids.brain`, `vol` row `grids.drums`; the visualizer draws the 32-step
+  grid and the map crosshair from the same `planLoop()`.
 - `instruments/strudel/windchimes/windchimes-100.js`,
   `instruments/strudel/idm-drummer/idm-drummer-140.js` — full standalone tracks.
 

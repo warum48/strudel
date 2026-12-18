@@ -4,11 +4,13 @@
 import { makeWindchimes } from '../web/windchimes.js';
 import { makeIdmDrummer } from '../web/idm-drummer.js';
 import { makeTechnoRiff } from '../web/techno-riff.js';
+import { makeGrids } from '../web/grids.js';
 
 export function panelHelpers(core, mini) {
   return {
     windchimes: makeWindchimes({ core, mini }),
     idmDrummer: makeIdmDrummer({ core, mini }),
     technoRiff: makeTechnoRiff({ core, mini }),
+    grids: makeGrids({ core, mini }),
   };
 }

@@ -1,0 +1,11 @@
+Grids drum map (web/grids-data.js)
+----------------------------------
+Ported from the Mutable Instruments Grids firmware:
+  - Original Grids firmware (c) Émilie Gillet, GPL-3.0
+    https://github.com/pichenettes/eurorack
+    (grids/resources.cc, grids/pattern_generator.cc, grids/pattern_generator.h)
+
+web/grids-data.js contains the 25 pattern nodes and the 5 x 5 node table
+ported from that firmware, so it stays under GPL-3.0. The helper
+(web/grids.js), the visualizer (web/grids-viz.js) and the panel integration
+are part of this project.
