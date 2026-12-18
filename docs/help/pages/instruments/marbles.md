@@ -35,6 +35,45 @@ Y pitch. Pitches are quantized to the selected scale.
 **4. The phrase.** The history buffer restarts from `seed` every eight bars, so
 the same settings replay the same bar deterministically.
 
+## CV source (no voices)
+
+`marblesCv` is the same random machine without any sound: it emits only
+`{ gate, x, y }` per step and publishes the CV bus.
+
+```js
+const CV = marblesCv({
+  label: 'marbles.cv',
+  rate: slider(0.5, 0, 1, 0.005),
+  bias: slider(0.5, 0, 1, 0.005),
+  xSpread: slider(7, 1, 12, 1),
+  xSteps: slider(0.7, 0, 1, 0.005),
+  dejaVu: slider(0.3, 0, 1, 0.005),
+  seed: slider(7, 0, 64, 1),
+})
+```
+
+The bus is called **Marbles** by default (`Marbles.x`, `Marbles.y`,
+`Marbles.t`). Pass `bus: 'B'` to rename it, or `bus: ''` to publish nothing.
+The full `marbles({...})` helper publishes the same bus while still playing
+its voices, so you can keep the default sound and route it at the same time:
+
+```js
+$: marbles({ /* the normal Marbles sliders */ })
+$: rings({ cvIn: slider(1, 0, 1, 1), cvMode: slider(1, 0, 1, 1), /* ... */ })
+```
+
+Subscribers:
+
+- **Another helper** by name, for example `rings({ cvBus: 'A', ... })` (see the
+  Rings page).
+- **Any TONE knob**: press its **A** button → **Bus** tab → pick `A.x`, `A.y` or
+  `A.t`. The knob then follows the bus live. This runs at panel rate, so it is
+  smooth for slow CV but not sample-accurate; use the helper-to-helper bus for
+  tight per-step routing.
+
+The bus registry is rebuilt on every evaluation, so buses never leak between
+tracks.
+
 ## In a track (panel helper)
 
 Press **ADD COMPLEX INSTRUMENT** in the TONE column and choose **Marbles** to

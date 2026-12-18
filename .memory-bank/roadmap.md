@@ -6,6 +6,8 @@
 - Paused: phrase editor v2 — P0–P2 except playhead/zoom + P3a done; P3b I-004.
 
 ## Done
+- CV bus routing: `web/cv-bus.js` + `marblesCv` + `rings({ cvBus })` + MOD
+  **Bus** tab; `plans/done/cv-bus-routing.md`.
 - Warps + Beads WASM SFX: `src/warps.c` + `src/beads.c` in the shared Strudex
   engine, manifest, `EFFECTS`, DSP tests, README; `plans/done/warps-beads-wasm.md`.
 - Marbles complex instrument: `web/marbles.js` + `web/marbles-viz.js` (random

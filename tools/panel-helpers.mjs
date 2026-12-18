@@ -8,6 +8,7 @@ import { makeGrids } from '../web/grids.js';
 import { makeBenjolin } from '../web/benjolin.js';
 import { makeRings } from '../web/rings.js';
 import { makeMarbles } from '../web/marbles.js';
+import { makeMarblesCv } from '../web/marbles.js';
 
 export function panelHelpers(core, mini) {
   return {
@@ -18,5 +19,6 @@ export function panelHelpers(core, mini) {
     benjolin: makeBenjolin({ core, mini }),
     rings: makeRings({ core, mini }),
     marbles: makeMarbles({ core, mini }),
+    marblesCv: makeMarblesCv({ core, mini }),
   };
 }

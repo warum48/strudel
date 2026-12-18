@@ -935,6 +935,12 @@
   .row label { color: var(--dim); font-size: 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .row input[type=range] { width: 100%; accent-color: var(--accent); height: 14px; }
   .row .v { font-size: 11px; color: var(--warn); text-align: right; }
+  .row.is-voice { grid-template-columns: 74px 1fr; }
+  .row.is-voice .voice-select {
+    background: #11140f; color: var(--text); border: 1px solid var(--line);
+    border-radius: 3px; padding: 3px 5px; font: inherit; font-size: 11px;
+  }
+  .row.is-voice .voice-select:focus { outline: none; border-color: var(--accent); }
   .row.is-vol label { color: var(--text); font-weight: 600; }
   /* master output peak meter (green / orange / red + dB readout) */
   .out-meter { margin-top: 8px; }

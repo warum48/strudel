@@ -86,6 +86,35 @@ ADD COMPLEX INSTRUMENT menu inserts a ready block into the host track.
   and allow `opts.bpm` as an override. No DOM access, no `fetch`, no imports
   from browser-only modules.
 
+## Shared voices (voice kits, dynamic controls)
+
+When a complex instrument has a swappable voice (e.g. Techno Riff: Stock
+Synth, Acid 303, BIA lite), do not copy DSP or parameter lists into the
+generator. Put each voice in **`web/voice-kits/<id>.js`** — a kit owns its DSP
+source (`src` for Kabel / native voice / future WASM adapter), its `params`
+manifest (`key, label, def, min, max, step`) and `play(note, params, ctx)`.
+`web/voice-kits/index.js` is the registry (`VOICE_KITS`, `voiceKit()`,
+`registerVoiceKit()` for user libraries).
+
+The generator then has only brain params as literal `slider(...)` in the track
+and a voice-id option (`voice: 'acid303'`); the panel reads `voiceSelector`
+metadata from the helper and renders the active voice's controls dynamically
+(virtual knobs backed by a live state closure), so:
+
+- no voice-specific `slider(...)` literals are needed in the track;
+- switching voice keeps the generated riff and each voice's knob values;
+- adding a voice = one kit file + one registry entry; generator and panel stay
+  untouched;
+- `voiceParams` is stored as a plain object in the helper call by the panel
+  (numbers only, no slider widgets), so settings survive reload/share.
+
+Standalone self-contained tracks (for stock strudel.cc) cannot import local
+modules. Their embedded source constants are **generated** from the kits by
+`npm run bake:voices` (`tools/bake-voice-kits.mjs`) and checked by
+`tools/voice-kits.test.mjs` (`--check`), so there is still one source of
+truth. `tools/panel-helpers.mjs` must expose any generator helper to the Node
+checkers as usual.
+
 ## File 1: `web/<name>.js`
 
 Follow the shape of `web/windchimes.js` and `web/idm-drummer.js`.
@@ -280,6 +309,25 @@ Scene and automation paths use the same TONE knob paths the scanner derives:
 options). If the helper is used with the generated block, every slider is
 literal and editable/live.
 
+## CV buses (helper -> helper, or helper -> knob)
+
+Helpers can exchange control signals through a named bus instead of passing
+patterns around:
+
+- **Producer**: a helper publishes patterns under a name. `marblesCv({ ... })`
+  publishes `Marbles.x`, `Marbles.y` and `Marbles.t` (gate); the full
+  `marbles({ ... })` does the same while keeping its voices. Pass `bus: 'B'`
+  to rename, `bus: ''` to publish nothing.
+- **Consumer (pattern)**: another helper reads the bus at each step, e.g.
+  `rings({ cvBus: 'A', cvPitch: 0.8, cvMod: 0.5, cvGate: 0.7 })`. This is
+  per-step and deterministic.
+- **Consumer (TONE knob)**: the **A** automation popover has a **Bus** tab; a
+  knob can subscribe to any published bus. That path is driven by rAF at panel
+  rate (fine for slow modulation, not sample-accurate).
+
+The registry (`web/cv-bus.js`) is cleared before every evaluation in
+`beforeEval`, so a track never inherits another track's buses.
+
 ## Standalone demo (optional but recommended)
 
 Keeping a full demo track helps musicians and the gates:
@@ -356,6 +404,7 @@ Headless panel probe (no audio listening needed):
 
 - `web/windchimes.js` — key detection from the host track, 19 synthesized bells,
   priority brain; single TONE instrument `windchimes.bells`.
+- `web/voice-kits/` — canonical playable voice kits (`stock`, `acid303`, `bia`) with `play(note, params, ctx)`, params manifest and baked standalone sources (`npm run bake:voices`).
 - `web/idm-drummer.js` — 26 synthesized drum voices, layer/block hash brain,
   `instFor` split into `idm.brain`, `idm.kicks`, `idm.snares`, `idm.clicks`,
   `vol` row `idm.drums`; generated block has 100 sliders.

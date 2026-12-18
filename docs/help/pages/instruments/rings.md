@@ -78,6 +78,41 @@ Opening the Rings group shows a live display:
 
 The picture is computed from the same planner the audio uses.
 
+## Routing from a CV source
+
+Rings can take an optional CV/gate stream on top of its own sequencer. Marbles
+publishes one by default on the bus named **Marbles** (`Marbles.x`,
+`Marbles.y`, `Marbles.t`):
+
+```js
+$: rings({
+  label: 'rings.pluck',
+  cvIn: slider(1, 0, 1, 1),          // listen to the Marbles bus
+  cvPitch: slider(0.8, 0, 1, 0.005), // 0 = Rings' own pitch, 1 = CV pitch
+  cvMod: slider(0.5, 0, 1, 0.005),   // Y -> structure / brightness
+  cvGate: slider(0.7, 0, 1, 0.005),  // CV gates add plucks (gain = cvGate)
+  cvMode: slider(0, 0, 1, 1),        // 0 = layer on the internal sequencer,
+                                    // 1 = replace (play only CV gates; silent
+                                    // when no CV source is connected)
+  // ...the normal Rings controls
+})
+```
+
+The five routing controls live in **TONE → Rings → CV Router**. The internal
+sequencer keeps running; CV layers on top (pitch blend, extra gates, timbral
+modulation) unless `cvMode = 1`, which lets the CV gates replace it.
+
+When a Marbles bus and a Rings lane exist together, the panel also
+pre-subscribes `cvPitch`, `cvMod` and `cvGate` through the **A** (MOD → Bus)
+popover, so the connections are visible: A is lit on those three knobs and the
+Bus tab shows `Marbles.x` / `Marbles.y` / `Marbles.t`. Turn one off with **Off**
+to detach it; it stays detached until the track changes.
+
+Custom names: give Marbles another `bus` name and pass the same name as
+`cvBus` to Rings (`bus: 'B'`, `cvBus: 'B'`); this is required when more than one
+Marbles lane should feed different Rings. You can also pass a pattern directly
+with `cv: CV` instead of a bus.
+
 ## Controls
 
 **Resonator**
@@ -89,6 +124,7 @@ The picture is computed from the same planner the audio uses.
 - `damp` — damping: shortens the decays.
 - `pos` — excitation position (spectral weight of each partial).
 - `span` — range of the scale walk in degrees.
+- `seq` — 1 = the internal sequencer runs, 0 = it is off (CV can still play).
 - `mode`, `root`, `oct` — scale, root pitch class and octave.
 - `seed` — rerolls the walk and gates.
 

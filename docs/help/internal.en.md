@@ -34,6 +34,12 @@ template (`instruments/wasm/braids/braids-wasm-100.js`,
 commit/push/deploy gate. Reference implementations: `instruments/wasm/strudex-wasm/`
 and `instruments/wasm/glitch-master/`.
 
+## Oscillator notes
+
+- [Acid 303](/docs/oscillators/ACID.md) — signal path, controls, trims and
+  clean-sound recipes (drive/muffler/clipper, low-cutoff cutJitter blips,
+  resonance/accent, level checks).
+
 ## Track contract
 
 A track gets the full UI from its source:

@@ -6,8 +6,9 @@ title: STRUDEX · Techno Riff
 A generative techno riff machine: a seeded monophonic loop built by
 mathematical rules — a scale random walk, a soft Euclidean gate mask, chord-tone
 anchors on beats — then transformed bar by bar and mutated every 4-bar phrase.
-No samples and no AI; the stock voice is a plain saw/square synth, ready to be
-swapped for the custom acid voice later.
+No samples and no AI. The voice can be switched inside the same riff —
+**Stock Synth**, **Acid 303** or **BIA lite** — without rebuilding the pattern;
+each voice keeps its own knob values.
 :::
 
 ## How it works
@@ -66,17 +67,21 @@ insert a ready lane:
 
 ```js
 $: technoRiff({
+  voice: 'stock',          // 'stock' | 'acid303' | 'bia'
   label: 'riff.riff',
   vol: slider(0.7, 0, 1.5, 0.01),
   dens: slider(0.62, 0, 1, 0.005),
-  // ...the rest of the controls as slider(...)
+  // ...the rest of the brain controls as slider(...)
 })
 ```
 
-Controls appear under **TONE → Techno Riff** in two groups: **Riff Brain**
-(pattern rules) and **Stock Synth** (the temporary voice). The `vol` row joins
-the MIXER with mute/solo and a level meter. The helper follows the panel tempo
-and plays on top of the track's own lanes.
+Controls appear under **TONE → Techno Riff**: **Riff Brain** (pattern rules +
+the **Voice** selector) and the active voice's controls (**Stock Synth**,
+**Acid 303** or **BIA lite**). Switching **Voice** keeps the same riff and
+brings up that voice's knobs; each voice remembers its own settings in the
+lane's `voiceParams` object. The `vol` row joins the MIXER with mute/solo and a
+level meter. The helper follows the panel tempo and plays on top of the track's
+own lanes.
 
 ## The visualization
 
@@ -119,12 +124,34 @@ every knob move immediately.
 - `seed` — the riff's random character; change it for a new riff.
 - `vol` — output level (MIXER row).
 
+**Voice selector**
+
+- `voice` — **Stock Synth**, **Acid 303** or **BIA lite**. The brain stays
+  the same; only the sound source changes. Extra voices can be registered as
+  voice kits and appear in this selector automatically.
+
 **Stock Synth**
 
 - `wave` — 0 sawtooth, 1 square.
-- `cut` — master low-pass cutoff (50–8000 Hz); `res` — resonance; `env` —
-  filter envelope amount; `fdec` — filter envelope decay.
+- `cut` — low-pass cutoff (50–8000 Hz); `res` — resonance; `env` — filter
+  envelope amount; `fdec` — filter envelope decay.
 - `dec` — amplitude decay per note.
+
+**Acid 303**
+
+Full voice notes and clean-sound recipes: [Acid 303](/web/help/acid-303.html).
+
+- `wave` — saw/square; `cut` (50–4200 Hz), `res`, `env`, `dec` — the 303
+  filter and decay; `accent` — accent depth; `drive`, `muffler`, `beef` —
+  saturation; `sub`, `bass` — low-end restoration; `aAtt`, `rel` — attack and
+  release; `accDecay`, `slop`, `cutJitter` — accent decay, analog detune and
+  cutoff wobble; `room`, `delay`.
+
+**BIA lite**
+
+- `attack`, `decay`; `morph`, `fold`, `harm`, `spread`, `noise`, `penv` — the
+  additive/folding engine; `mode` — 0 skin, 1 liquid, 2 metal; `range` — bass /
+  alto / treble (±octave); `cut`, `res`, `room`, `delay`.
 
 ## Things to try
 
@@ -140,3 +167,5 @@ every knob move immediately.
 - Change `seed` to roll a new riff; `root`/`oct` to place it in the track's key.
 - Leave `follow = 1` for an in-key riff; set `follow = 0` to override the
   detected key and use `root`/`mode` manually.
+- Keep the same `seed`/brain and switch `voice`: compare Stock, Acid 303 and
+  BIA lite on the same riff; each voice remembers its own knob values.

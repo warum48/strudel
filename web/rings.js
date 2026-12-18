@@ -17,6 +17,7 @@
 
 import { SCALES, degreeToMidi } from './techno-riff.js'
 import { clamp, clampInt, hash4 } from './pure.js'
+import { readBus } from './cv-bus.js'
 
 export const RINGS_PARAMS = [
   { key: 'vol', def: 0.7, min: 0, max: 1.5, step: 0.01 },
@@ -31,8 +32,14 @@ export const RINGS_PARAMS = [
   { key: 'root', def: 9, min: 0, max: 11, step: 1 },
   { key: 'oct', def: 0, min: -2, max: 2, step: 1 },
   { key: 'seed', def: 7, min: 0, max: 64, step: 1 },
+  { key: 'seq', def: 1, min: 0, max: 1, step: 1 },
   { key: 'cut', def: 4000, min: 50, max: 8000, step: 10 },
   { key: 'res', def: 2, min: 0, max: 20, step: 0.1 },
+  { key: 'cvIn', def: 0, min: 0, max: 1, step: 1 },
+  { key: 'cvPitch', def: 0.8, min: 0, max: 1, step: 0.005 },
+  { key: 'cvMod', def: 0.5, min: 0, max: 1, step: 0.005 },
+  { key: 'cvGate', def: 0.7, min: 0, max: 1, step: 0.005 },
+  { key: 'cvMode', def: 0, min: 0, max: 1, step: 1 },
 ]
 
 export const STEPS = 16
@@ -161,14 +168,73 @@ export function makeRings({ core, mini }) {
     return pure(Number(v))
   }
 
-  const slotPattern = (info, P) => {
-    const plan = planBar(P, info.bar)
-    const st = plan.steps[info.i]
+  // Sample a CV source (an explicit pattern or a named bus) at a step time.
+  // `cvIn` is the UI switch for the default 'marbles' bus; an explicit cvBus
+  // subscribes without it, and an explicit cv pattern always works.
+  const cvAt = (cvCtx, t, cvIn) => {
+    const busName = cvCtx.bus || (cvIn >= 0.5 ? 'Marbles' : null)
+    if (busName) {
+      const gate = readBus(busName + '.t', t)
+      if (gate == null) return null
+      return {
+        gate,
+        x: readBus(busName + '.x', t) ?? 0,
+        y: readBus(busName + '.y', t) ?? 0,
+      }
+    }
+    if (cvCtx.cv) {
+      const haps = cvCtx.cv.queryArc(t, t + 1e-6)
+      return haps.length ? haps[haps.length - 1].value : null
+    }
+    return null
+  }
+
+  const slotPattern = (info, P, cvCtx) => {
+    const t = info.bar + info.i / GRID
+    const cvPitch = Number(P.cvPitch) || 0
+    const cvMod = Number(P.cvMod) || 0
+    const cvGate = Number(P.cvGate) || 0
+    const cvMode = Number(P.cvMode) || 0
+    const cv = cvAt(cvCtx, t, Number(P.cvIn) || 0)
+
+    let PP = P
+    if (cv) {
+      const yy = Number(cv.y) || 0
+      PP = {
+        ...P,
+        struct: clamp(Number(P.struct) + yy * cvMod * 0.4, 0, 1),
+        bright: clamp(Number(P.bright) + yy * cvMod * 0.3, 0, 1),
+      }
+    }
+    let plan = planBar({ ...PP, dens: Number(P.seq) >= 0.5 ? PP.dens : 0 }, info.bar)
+    let st = plan.steps[info.i]
+    let cvOnly = false
+    if (cvMode >= 0.5) {
+      // replace: the CV gate is the only gate - no CV source means silence
+      if (!cv || !cv.gate) return silence
+      plan = planBar({ ...PP, dens: 1 }, info.bar)
+      st = plan.steps[info.i]
+      cvOnly = true
+    } else if (cv && cv.gate && cvGate > 0 && !st.on) {
+      plan = planBar({ ...PP, dens: 1 }, info.bar)
+      st = plan.steps[info.i]
+      cvOnly = true
+    }
     if (!st || !st.on) return silence
+
+    let delta = 0
+    if (cv && cvPitch > 0) {
+      const x = Number(cv.x) || 0
+      const cvDeg = Math.round((x * 0.5 + 0.5) * plan.span)
+      const blended = Math.round(st.degree * (1 - cvPitch) + cvDeg * cvPitch)
+      delta = degreeToMidi(blended, plan.root, plan.oct, plan.mode) - st.midi
+    }
+    const vel = cvOnly ? Math.max(0.05, cvGate) : 1
+
     const events = st.partials.map((pt) => pure({
       s: 'sine',
-      note: pt.note,
-      gain: pt.amp,
+      note: pt.note + delta,
+      gain: pt.amp * vel,
       pan: pt.pan,
       attack: 0.002,
       decay: pt.decay,
@@ -178,7 +244,7 @@ export function makeRings({ core, mini }) {
     if (st.noise > 0) {
       events.push(pure({
         s: 'white',
-        gain: st.noise,
+        gain: st.noise * vel,
         cutoff: st.cut,
         resonance: st.res,
         attack: 0.001,
@@ -196,12 +262,16 @@ export function makeRings({ core, mini }) {
     for (const k of Object.keys(DEFAULTS)) keys[k] = asPat(o, k, DEFAULTS[k])
     let acc = signal(() => ({}))
     for (const k of Object.keys(keys)) acc = acc.fmap((x) => (y) => ({ ...x, [k]: y })).appLeft(keys[k])
+    const cvCtx = {
+      cv: o.cv && typeof o.cv.queryArc === 'function' ? o.cv : null,
+      bus: typeof o.cvBus === 'string' && o.cvBus ? o.cvBus : null,
+    }
     const grid = m('1*16').withHap((h) => {
       const b = h.whole.begin.valueOf()
       const bar = Math.floor(b + 1e-9)
       return h.withValue(() => ({ bar, i: Math.round((b - bar) * GRID) }))
     })
-    return grid.fmap((info) => (P) => slotPattern(info, P)).appLeft(acc).squeezeJoin()
+    return grid.fmap((info) => (P) => slotPattern(info, P, cvCtx)).appLeft(acc).squeezeJoin()
       .label(String(o.label || 'rings.pluck'))
   }
   rings.defaults = DEFAULTS

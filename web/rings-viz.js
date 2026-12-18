@@ -226,10 +226,13 @@ export function createRingsViz(opts) {
       lastHead = headText;
     }
     const n = last ? last.partials.length : 0;
+    const cv = controls.cvMode != null || controls.cvPitch != null
+      ? ` · cv ${num(controls.cvMode, 0) >= 0.5 ? 'replace' : 'layer'}`
+      : '';
     const footText = `bar ${plan.bar} · step ${stepNow + 1}/${STEPS}`
       + ` · ${cur.on ? (cur.accent ? 'accent' : 'pluck') : 'rest'}`
       + ` · ${n} partials · bright ${plan.bright.toFixed(2)}`
-      + ` · damp ${plan.damp.toFixed(2)} · struct ${plan.struct.toFixed(2)}`;
+      + ` · damp ${plan.damp.toFixed(2)} · struct ${plan.struct.toFixed(2)}${cv}`;
     if (footText !== lastFoot) {
       foot.textContent = footText;
       lastFoot = footText;

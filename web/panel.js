@@ -64,6 +64,7 @@ import { createRingsViz } from '/web/rings-viz.js';
 import { createMarblesViz } from '/web/marbles-viz.js';
 import { attachFlyoutControl, beginFlyoutRender, collapseAllFlyouts, endFlyoutRender, expandAllFlyouts, getFlyoutPrefs, resetFlyouts, setFlyoutScope } from '/web/flyout.js';
 import { $, cap, clamp, clamp01, EPS } from '/web/dom.js';
+import { clearBuses, listBuses, readBus } from '/web/cv-bus.js';
 
 const V = await import('/web/vendor/strudel.js');
 const cm = V.cm;
@@ -86,10 +87,21 @@ try {
 } catch (err) {
   console.warn('[idmDrummer] setup failed', err);
 }
+// Dynamic voice controls for the Techno Riff helper. Voice kits declare their
+// own params; the panel renders them as virtual knobs (no literal slider() in
+// the track) and feeds the live values to the helper factory closure.
+let riffVoiceState = { track: null, voiceId: null, paramsByVoice: {} };
+const riffLive = {
+  voice: () => riffVoiceState.voiceId,
+  param: (voiceId, key, fallback) => {
+    const v = riffVoiceState.paramsByVoice[voiceId]?.[key];
+    return Number.isFinite(Number(v)) ? Number(v) : fallback;
+  },
+};
 let technoRiff = null;
 try {
   const { makeTechnoRiff } = await import('/web/techno-riff.js');
-  technoRiff = makeTechnoRiff({ core, mini });
+  technoRiff = makeTechnoRiff({ core, mini, live: riffLive });
 } catch (err) {
   console.warn('[technoRiff] setup failed', err);
 }
@@ -120,6 +132,13 @@ try {
   marbles = makeMarbles({ core, mini });
 } catch (err) {
   console.warn('[marbles] setup failed', err);
+}
+let marblesCv = null;
+try {
+  const { makeMarblesCv } = await import('/web/marbles.js');
+  marblesCv = makeMarblesCv({ core, mini });
+} catch (err) {
+  console.warn('[marblesCv] setup failed', err);
 }
 
 // Faithful Plaits: custom s('plaits') source + controls in this exact instance.
@@ -917,16 +936,12 @@ const HELPER_INSTRUMENTS = {
   technoRiff: {
     group: 'riff',
     inst: 'riff',
-    instFor: (key) => {
-      if (key === 'vol') return 'riff';
-      if (/^(cut|res|env|fdec|dec|wave)$/.test(key)) return 'synth';
-      return 'brain';
-    },
+    instFor: (key) => (key === 'vol' ? 'riff' : 'brain'),
     labels: {
       riff: 'Techno Riff',
       'riff.riff': 'Techno Riff',
       'riff.brain': 'Riff Brain',
-      'riff.synth': 'Stock Synth',
+      'riff.voice': 'Voice',
     },
   },
   grids: {
@@ -960,6 +975,7 @@ const HELPER_INSTRUMENTS = {
     instFor: (key) => {
       if (key === 'vol') return 'pluck';
       if (/^(cut|res)$/.test(key)) return 'exciter';
+      if (/^cv(In|Pitch|Mod|Gate|Mode)$/.test(key)) return 'router';
       return 'brain';
     },
     labels: {
@@ -967,6 +983,7 @@ const HELPER_INSTRUMENTS = {
       'rings.pluck': 'Rings',
       'rings.brain': 'Resonator',
       'rings.exciter': 'Exciter',
+      'rings.router': 'CV Router',
     },
   },
   marbles: {
@@ -985,6 +1002,11 @@ const HELPER_INSTRUMENTS = {
       'marbles.t': 'T Gates',
       'marbles.x': 'X / Y',
     },
+  },
+  marblesCv: {
+    group: 'marbles',
+    inst: 'cv',
+    labels: { marbles: 'Marbles', 'marbles.cv': 'Marbles CV' },
   },
 };
 const HELPER_CALL_RE = /\b([A-Za-z_$][\w$]*)\s*\(\s*$/;
@@ -2235,6 +2257,246 @@ function scanSwitchCaps(src) {
   }
   return caps;
 }
+// ── helper voice kits: dynamic controls (no literal slider() in source) ──
+const voiceDefaultsFromKit = (kit) => {
+  const out = {};
+  for (const p of kit?.params || []) out[p.key] = p.def;
+  return out;
+};
+
+function skipJsNoise(src, i) {
+  const n = src.length;
+  for (;;) {
+    while (i < n && /\s/.test(src[i])) i++;
+    if (src[i] === '/' && src[i + 1] === '/') {
+      i += 2;
+      while (i < n && src[i] !== '\n') i++;
+      continue;
+    }
+    if (src[i] === '/' && src[i + 1] === '*') {
+      i += 2;
+      while (i < n && !(src[i] === '*' && src[i + 1] === '/')) i++;
+      i = Math.min(n, i + 2);
+      continue;
+    }
+    break;
+  }
+  return i;
+}
+
+function skipJsString(src, i) {
+  const q = src[i];
+  const n = src.length;
+  i++;
+  while (i < n) {
+    const c = src[i];
+    if (c === '\\') { i += 2; continue; }
+    i++;
+    if (c === q) break;
+  }
+  return i;
+}
+
+function findHelperCallObject(src, callName) {
+  let i = 0;
+  const n = src.length;
+  while (i < n) {
+    i = skipJsNoise(src, i);
+    if (i >= n) break;
+    const c = src[i];
+    if (c === "'" || c === '"' || c === '`') { i = skipJsString(src, i); continue; }
+    if (/[A-Za-z_$]/.test(c)) {
+      const st = i;
+      while (i < n && /[\w$]/.test(src[i])) i++;
+      const word = src.slice(st, i);
+      if (word !== callName) continue;
+      let j = skipJsNoise(src, i);
+      if (src[j] !== '(') continue;
+      j = skipJsNoise(src, j + 1);
+      if (src[j] !== '{') continue;
+      let depth = 0;
+      let k = j;
+      while (k < n) {
+        const ch = src[k];
+        if (ch === "'" || ch === '"' || ch === '`') { k = skipJsString(src, k); continue; }
+        if (ch === '/' && (src[k + 1] === '/' || src[k + 1] === '*')) { k = skipJsNoise(src, k); continue; }
+        if (ch === '{') depth++;
+        else if (ch === '}') {
+          depth--;
+          if (depth === 0) return { open: j, close: k };
+        }
+        k++;
+      }
+      return null;
+    }
+    i++;
+  }
+  return null;
+}
+
+function readHelperCall(src, callName) {
+  const call = findHelperCallObject(src, callName);
+  if (!call) return null;
+  const region = src.slice(call.open, call.close + 1);
+  let voice = null;
+  const vm = /(?:^|[,{\s])voice\s*:\s*(['"])([^'"]*)\1/.exec(region);
+  if (vm) voice = vm[2];
+  let voiceParams = null;
+  const pm = /(?:^|[,{\s])voiceParams\s*:/.exec(region);
+  if (pm) {
+    const abs = skipJsNoise(src, call.open + pm.index + pm[0].length);
+    try {
+      const { value } = parseJSLiteral(src, abs);
+      if (value && typeof value === 'object' && !Array.isArray(value)) voiceParams = value;
+    } catch {}
+  }
+  return { ...call, voice, voiceParams };
+}
+
+function matchingBrace(src, start) {
+  let depth = 0;
+  let k = start;
+  while (k < src.length) {
+    const ch = src[k];
+    if (ch === "'" || ch === '"' || ch === '`') { k = skipJsString(src, k); continue; }
+    if (ch === '/' && (src[k + 1] === '/' || src[k + 1] === '*')) { k = skipJsNoise(src, k); continue; }
+    if (ch === '{') depth++;
+    else if (ch === '}') {
+      depth--;
+      if (depth === 0) return k;
+    }
+    k++;
+  }
+  return -1;
+}
+
+function formatHelperParams(obj, indent = '  ') {
+  const entries = Object.entries(obj || {});
+  if (!entries.length) return '{}';
+  return `{\n${entries.map(([k, v]) => `${indent}  ${k}: ${JSON.stringify(v)},`).join('\n')}\n${indent}}`;
+}
+
+function helperCallChanges(src, callName, updates) {
+  const call = findHelperCallObject(src, callName);
+  if (!call) return [];
+  const region = src.slice(call.open, call.close + 1);
+  const changes = [];
+  if (updates.voice != null) {
+    const m = /(?:^|[,{\s])voice\s*:\s*(['"])([^'"]*)\1/.exec(region);
+    if (m) {
+      const rel = m.index + m[0].indexOf(m[1], m[0].indexOf('voice') + 5);
+      const abs = call.open + rel;
+      const voiceEsc = String(updates.voice).replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+      changes.push({ from: abs + 1, to: abs + 1 + m[2].length, insert: voiceEsc });
+    } else {
+      const inner = src.slice(call.open + 1, call.close);
+      const trimmed = inner.trimEnd();
+      const comma = trimmed.trim() && !trimmed.trim().endsWith(',') ? ',' : '';
+      const voiceEsc = String(updates.voice).replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+      changes.push({ from: call.close, to: call.close, insert: `${comma}\n  voice: '${voiceEsc}',` });
+    }
+  }
+  if (updates.voiceParams != null) {
+    const serialized = formatHelperParams(updates.voiceParams);
+    const m = /(?:^|[,{\s])voiceParams\s*:/.exec(region);
+    if (m) {
+      const vStart = skipJsNoise(src, call.open + m.index + m[0].length);
+      if (src[vStart] === '{') {
+        const end = matchingBrace(src, vStart);
+        if (end > vStart) changes.push({ from: vStart, to: end + 1, insert: serialized });
+      }
+    } else {
+      const inner = src.slice(call.open + 1, call.close);
+      const trimmed = inner.trimEnd();
+      const comma = trimmed.trim() && !trimmed.trim().endsWith(',') ? ',' : '';
+      changes.push({ from: call.close, to: call.close, insert: `${comma}\n  voiceParams: ${serialized},` });
+    }
+  }
+  return changes;
+}
+
+function applyHelperCallOptions(callName, updates) {
+  if (!mirror?.editor) return;
+  const src = mirror.editor.state.doc.toString();
+  const changes = helperCallChanges(src, callName, updates);
+  if (!changes.length) return;
+  changes.sort((a, b) => b.from - a.from);
+  mirror.editor.dispatch({ changes });
+}
+
+let voiceSourceRaf = 0;
+function scheduleVoiceSourceWrite() {
+  if (voiceSourceRaf) return;
+  voiceSourceRaf = requestAnimationFrame(() => {
+    voiceSourceRaf = 0;
+    const kit = riffVoiceState.voiceId;
+    if (!kit) return;
+    applyHelperCallOptions('technoRiff', { voiceParams: { ...(riffVoiceState.paramsByVoice[kit] || {}) } });
+  });
+}
+
+function initRiffVoiceState(src) {
+  if (!technoRiff) return [];
+  const call = readHelperCall(src, 'technoRiff');
+  if (!call) return [];
+  const sel = technoRiff.voiceSelector;
+  const kits = sel?.kits?.() || [];
+  if (!kits.length) return [];
+  const trackKey = typeof track === 'string' ? track : 'untitled';
+  if (riffVoiceState.track !== trackKey) {
+    riffVoiceState = { track: trackKey, voiceId: null, paramsByVoice: {} };
+  }
+  const kit = kits.find((k) => k.id === call.voice)
+    || kits.find((k) => k.id === sel.defaultVoice)
+    || kits[0];
+  riffVoiceState.voiceId = kit.id;
+  const vals = voiceDefaultsFromKit(kit);
+  if (call.voiceParams) {
+    const source = call.voiceParams[kit.id] && typeof call.voiceParams[kit.id] === 'object'
+      ? call.voiceParams[kit.id]
+      : call.voiceParams;
+    for (const p of kit.params || []) {
+      if (source[p.key] != null && Number.isFinite(Number(source[p.key]))) vals[p.key] = Number(source[p.key]);
+    }
+  }
+  riffVoiceState.paramsByVoice[kit.id] = vals;
+  labels['riff'] = 'Techno Riff';
+  labels['riff.riff'] = 'Techno Riff';
+  labels['riff.brain'] = 'Riff Brain';
+  labels['riff.voice'] = kit.title;
+  const vknobs = [{
+    virtual: true,
+    voiceSelect: true,
+    path: ['riff', 'brain', 'voice'],
+    name: 'voice',
+    label: 'Voice',
+    value: Math.max(0, kits.findIndex((k) => k.id === kit.id)),
+    min: 0,
+    max: Math.max(0, kits.length - 1),
+    step: 1,
+    options: kits.map((k) => ({ value: k.id, label: k.title })),
+    idx: -1,
+    anchor: null,
+  }];
+  for (const p of kit.params || []) {
+    vknobs.push({
+      virtual: true,
+      voiceParam: true,
+      voiceId: kit.id,
+      path: ['riff', 'voice', p.key],
+      name: p.key,
+      label: p.label || pretty(p.key),
+      value: vals[p.key],
+      min: p.min,
+      max: p.max,
+      step: p.step,
+      idx: -1,
+      anchor: null,
+    });
+  }
+  return vknobs;
+}
+
 let switchCaps = {};
 let timelineSwitches = new Set(); // свитчи, которыми в SONG/HOLD ведёт TIMELINE
 // VOICES — `UI.voice` hides every TONE param that is neither common nor part of
@@ -2341,6 +2603,7 @@ let knobs = []; // { idx, path, name, anchor, min, max, step, value }
 // MOD state lives up here so buildKnobs can hydrate it without a TDZ window.
 let modTrackId = null;
 const modLive = new Map(); // path → { kind:'lfo', from, to, seconds, shape, phase0 } | { kind:'steps', steps, rate, mult, triplet, phase0 }
+const autoCvDismissed = new Set(); // auto CV-bus paths the user turned off
 let modBaked = new Map(); // path → lfo | steps (no phase0)
 let modVisual = new Map(); // saved slider-animation mode (code comments only)
 let modRaf = 0;
@@ -2396,6 +2659,7 @@ const actDotState = new WeakMap(); // dot element → last on/off (skip redundan
 const ACT_TTL = 200;
 let defaultMutesApplied = false;
 const knobByAnchor = new Map(); // widget id → { input, out }
+const virtualKnobUI = new Map(); // virtual knob path → { input, out, knob }
 // HOLD: номер секции (0 = выкл) и такт для снимка AUTOMATION. Панель пишет
 // их только в движок (без правки документа) — это перформанс-состояние.
 const knobByName = (name) => knobs.find((k) => k.name === name && k.path.length === 0)
@@ -2561,6 +2825,30 @@ const openState = new Map(); // 'group' / 'group.inst' → свёрнуто ли
 const AUTO_OPEN_GROUPS = new Set(['keys', 'moog', 'arp', 'arp2', 'voices', 'riff', 'grids', 'benjolin', 'rings', 'marbles'])
 const AUTO_OPEN_INSTS = new Set(['keys', 'moog', 'arp', 'arp2', 'voices'])
 
+// Stopgap CV visibility: when a Marbles bus exists next to a Rings lane,
+// pre-subscribe the three CV router knobs through the MOD popover so the
+// connections are visible (A lit, Bus tab filled). Turning one off sticks
+// until the track changes.
+const AUTO_CV_MAP = {
+  'rings.router.cvPitch': { bus: 'Marbles.x', map: 'uni' },
+  'rings.router.cvMod': { bus: 'Marbles.y', map: 'uni' },
+  'rings.router.cvGate': { bus: 'Marbles.t' },
+};
+
+function autoSubscribeCv() {
+  if (!listBuses().includes('Marbles.x')) return;
+  let changed = false;
+  for (const [path, spec] of Object.entries(AUTO_CV_MAP)) {
+    if (!knobByPath(path)) continue;
+    if (modLive.has(path) || modBaked.has(path) || modVisual.has(path) || autoCvDismissed.has(path)) continue;
+    modLive.set(path, { kind: 'bus', bus: spec.bus, map: spec.map, phase0: performance.now() / 1000 });
+    changed = true;
+  }
+  if (!changed) return;
+  startModLoop();
+  paintModButtons();
+}
+
 function buildKnobs() {
   if (setFlyoutScope(typeof track === 'string' ? track : 'untitled')) resetFlyouts();
   const src = mirror.editor.state.doc.toString();
@@ -2573,6 +2861,7 @@ function buildKnobs() {
   const modId = typeof track === 'string' ? track : 'untitled';
   if (modId !== modTrackId) {
     modLive.clear();
+    autoCvDismissed.clear();
     modTrackId = modId;
     if (modPopEl) modPopEl.classList.remove('open');
     modPopPath = null;
@@ -2654,6 +2943,8 @@ function buildKnobs() {
       base: value,   // последняя «человеческая» громкость; mute её не трогает
     });
   }
+  const riffKnobs = initRiffVoiceState(src);
+  if (riffKnobs.length) knobs.push(...riffKnobs);
   activityLanes = scanLanes(src, sites);
   activityKnobs = knobs;
   // UI.voice: show only the common block plus the params of the selected voice,
@@ -2699,6 +2990,7 @@ function buildKnobs() {
   if (inHold()) setKnobLive(holdBarKnob(), holdBarCache);
   renderTimeline();
   render();
+  autoSubscribeCv();
   applyModeLock();
   if (!defaultMutesApplied && (ui?.defaultMutes === true || /^[ \t]*\/\/[ \t]*@defaultMutes/m.test(src))) {
     applyDefaultMutes();
@@ -2707,6 +2999,7 @@ function buildKnobs() {
 
 function render() {
   knobByAnchor.clear();
+  virtualKnobUI.clear();
 
   const globals = [];
   const switches = [];
@@ -4381,7 +4674,11 @@ function renderTone(groups, internalSwitches = new Map()) {
     if (g === 'riff') {
       const controls = () => {
         const out = {};
-        for (const params of insts.values()) for (const p of params) out[p.name] = p.value;
+        if (insts.has('brain')) {
+          for (const p of insts.get('brain')) out[p.name] = p.value;
+        } else {
+          for (const params of insts.values()) for (const p of params) out[p.name] = p.value;
+        }
         return out;
       };
       const viz = createRiffViz({
@@ -4513,7 +4810,7 @@ function renderTone(groups, internalSwitches = new Map()) {
       }
       const body = document.createElement('div');
       body.className = 'rows' + (useKnobs ? ' knobs' : '');
-      for (const p of own) body.appendChild(makeRow(p, paramLabel(p.name), { round: useKnobs }));
+      for (const p of own) body.appendChild(makeRow(p, p.virtual && p.label ? p.label : paramLabel(p.name), { round: useKnobs }));
       id.appendChild(body);
       gbody.appendChild(id);
       attachFlyoutControl(is, {
@@ -4552,6 +4849,14 @@ function modStepCycles(m) {
 }
 
 function modValue(k, m, nowMs) {
+  if (m.kind === 'bus') {
+    const now = Number(mirror?.repl?.scheduler?.now?.() ?? 0);
+    const v = readBus(m.bus, now);
+    if (v == null) return k?.value ?? 0;
+    let n = Number(v);
+    if (m.map === 'uni') n = (n + 1) * 0.5; // bipolar CV -> 0..1 knob range
+    return clamp(n, k.min, k.max);
+  }
   if (Array.isArray(m.steps) && m.steps.length) {
     const stepSec = Math.max(0.02, modStepCycles(m) / modCps());
     const n = m.steps.length;
@@ -4565,7 +4870,7 @@ function modValue(k, m, nowMs) {
 }
 
 function setKnobUIValue(k, v) {
-  const ui = knobByAnchor.get('slider_' + k.anchor);
+  const ui = k.virtual ? virtualKnobUI.get(k.path.join('.')) : knobByAnchor.get('slider_' + k.anchor);
   if (!ui) return;
   if (ui.input) ui.input.value = v;
   if (ui.out) ui.out.textContent = fmt(v);
@@ -4585,6 +4890,14 @@ function modTick(ts) {
     const k = knobByPath(path);
     if (!k) continue;
     const v = modValue(k, m, ts);
+    if (k.virtual) {
+      if (k.voiceParam) {
+        const vals = riffVoiceState.paramsByVoice[k.voiceId] || (riffVoiceState.paramsByVoice[k.voiceId] = {});
+        vals[k.name] = Number(v);
+      }
+      setKnobUIValue(k, v);
+      continue;
+    }
     values['slider_' + k.anchor] = v;
     setKnobUIValue(k, v);
   }
@@ -4600,7 +4913,14 @@ function stopLiveMod(path, k) {
   modLive.delete(path);
   const knob = k || knobByPath(path);
   if (knob) {
-    values['slider_' + knob.anchor] = knob.value;
+    if (knob.virtual) {
+      if (knob.voiceParam) {
+        const vals = riffVoiceState.paramsByVoice[knob.voiceId] || (riffVoiceState.paramsByVoice[knob.voiceId] = {});
+        vals[knob.name] = Number(knob.value);
+      }
+    } else {
+      values['slider_' + knob.anchor] = knob.value;
+    }
     setKnobUIValue(knob, knob.value);
   }
   if (!modLive.size && modRaf) {
@@ -4621,6 +4941,8 @@ function paintModPop() {
   const baked = modBaked.has(modPopPath);
   const live = modLive.has(modPopPath);
   const visual = modVisual.has(modPopPath);
+  const state = modBaked.get(modPopPath) || modLive.get(modPopPath) || modVisual.get(modPopPath);
+  $('modBake').hidden = state?.kind === 'bus' || !!knobByPath(modPopPath)?.virtual;
   $('modBakeOut').hidden = !baked;
   $('modOff').hidden = !(baked || live || visual);
 }
@@ -4875,6 +5197,9 @@ async function evalMod() {
 }
 
 function modReadFields(k) {
+  if (modMode === 'bus') {
+    return { kind: 'bus', bus: $('modBusSelect')?.value || '' };
+  }
   if (modMode === 'steps') {
     const fallback = k ? k.value : 0;
     let steps = modSteps.filter((v) => Number.isFinite(v));
@@ -5021,11 +5346,13 @@ function paintTempo() {
 }
 
 function setModMode(mode) {
-  modMode = mode === 'steps' ? 'steps' : 'lfo';
+  modMode = mode === 'steps' ? 'steps' : mode === 'bus' ? 'bus' : 'lfo';
   $('modTabLfo').classList.toggle('on', modMode === 'lfo');
   $('modTabSteps').classList.toggle('on', modMode === 'steps');
+  $('modTabBus').classList.toggle('on', modMode === 'bus');
   $('modLfoPane').hidden = modMode !== 'lfo';
   $('modStepsPane').hidden = modMode !== 'steps';
+  $('modBusPane').hidden = modMode !== 'bus';
   modPopEl?.classList.toggle('steps', modMode === 'steps');
   placeModPop();
 }
@@ -5049,6 +5376,7 @@ function ensureModPop() {
     <div class="mod-tabs">
       <button type="button" class="tab" id="modTabLfo">LFO</button>
       <button type="button" class="tab" id="modTabSteps">Steps</button>
+      <button type="button" class="tab" id="modTabBus">Bus</button>
     </div>
     <div id="modLfoPane">
       <div class="row"><label for="modFrom">from</label><input id="modFrom" type="number" step="any" /></div>
@@ -5062,6 +5390,10 @@ function ensureModPop() {
       <div class="row"><label>rate</label><div class="seg" id="modRate"><button type="button" data-rate="16">16</button><button type="button" data-rate="8">8</button><button type="button" data-rate="4">4</button></div></div>
       <div class="row"><label>× len</label><div class="seg" id="modMult"><button type="button" data-mult="1">×1</button><button type="button" data-mult="2">×2</button><button type="button" data-mult="4">×4</button><button type="button" data-mult="8">×8</button></div></div>
       <div class="row"><label>triplet</label><label class="chk"><input type="checkbox" id="modTriplet" /> 3:2</label></div>
+    </div>
+    <div id="modBusPane" hidden>
+      <div class="row"><label for="modBusSelect">bus</label><select id="modBusSelect"></select></div>
+      <div class="row"><label></label><span class="chk">live values from a helper bus (marblesCv …)</span></div>
     </div>
     <div class="btns">
       <button type="button" class="save" id="modOk">OK</button>
@@ -5081,6 +5413,8 @@ function ensureModPop() {
   $('modClose').addEventListener('click', closeModPopover);
   $('modTabLfo').addEventListener('click', () => setModMode('lfo'));
   $('modTabSteps').addEventListener('click', () => setModMode('steps'));
+  $('modTabBus').addEventListener('click', () => setModMode('bus'));
+  $('modBusSelect').addEventListener('change', previewStepsLive);
   $('modStepAdd').addEventListener('click', (e) => {
     e.preventDefault();
     appendStep();
@@ -5127,6 +5461,7 @@ function openModPopover(k, anchorBtn) {
     shape: 'sine',
   };
   const isSteps = Array.isArray(cur.steps) && cur.steps.length > 0;
+  const isBus = cur.kind === 'bus';
   $('modPopTitle').textContent = path;
   $('modFrom').value = String(fmt(cur.from ?? k.min));
   $('modTo').value = String(fmt(cur.to ?? k.max));
@@ -5145,10 +5480,23 @@ function openModPopover(k, anchorBtn) {
   }
   renderModSteps();
   paintTempo();
+  {
+    const sel = $('modBusSelect');
+    const names = listBuses();
+    sel.innerHTML = '';
+    if (cur.bus && !names.includes(cur.bus)) names.unshift(cur.bus);
+    for (const nm of names) {
+      const opt = document.createElement('option');
+      opt.value = nm;
+      opt.textContent = nm;
+      sel.append(opt);
+    }
+    if (cur.bus) sel.value = cur.bus;
+  }
   paintModPop();
   el.classList.add('open');
   modAnchorRect = anchorBtn.getBoundingClientRect();
-  setModMode(isSteps ? 'steps' : 'lfo');
+  setModMode(isBus ? 'bus' : isSteps ? 'steps' : 'lfo');
   placeModPop();
 }
 
@@ -5186,7 +5534,16 @@ function modApplyLive() {
 async function modBakeIn() {
   const path = modPopPath;
   if (!path) return;
-  const fields = modReadFields(knobByPath(path));
+  const k = knobByPath(path);
+  if (k?.virtual) {
+    setStatus('voice controls stay live (use Save anim to keep the movement)', true);
+    return;
+  }
+  const fields = modReadFields(k);
+  if (fields.kind === 'bus') {
+    setStatus('bus modulation stays live (use Save anim to keep it)', true);
+    return;
+  }
   if (modVisual.has(path)) {
     const visual = new Map(modVisual);
     visual.delete(path);
@@ -5246,6 +5603,7 @@ async function modBakeOut() {
 async function modTurnOff() {
   const path = modPopPath;
   if (!path) return;
+  autoCvDismissed.add(path);
   const k = knobByPath(path);
   let audioChanged = false;
   if (modBaked.has(path)) {
@@ -5266,8 +5624,48 @@ async function modTurnOff() {
   closeModPopover();
 }
 
+function makeVoiceSelectRow(k) {
+  const row = document.createElement('div');
+  row.className = 'row is-voice';
+  const lab = document.createElement('label');
+  lab.textContent = k.label || 'Voice';
+  lab.title = 'active voice kit (its controls appear below)';
+  const select = document.createElement('select');
+  select.className = 'voice-select';
+  for (const o of k.options || []) {
+    const opt = document.createElement('option');
+    opt.value = o.value;
+    opt.textContent = o.label;
+    select.appendChild(opt);
+  }
+  select.value = k.options?.[k.value]?.value ?? k.options?.[0]?.value ?? '';
+  select.addEventListener('change', () => switchRiffVoice(k, select.value));
+  row.append(lab, select);
+  return row;
+}
+
+function switchRiffVoice(k, voiceId) {
+  if (!technoRiff) return;
+  const sel = technoRiff.voiceSelector;
+  const kits = sel?.kits?.() || [];
+  const kit = kits.find((x) => x.id === voiceId);
+  if (!kit) return;
+  if (!riffVoiceState.paramsByVoice[voiceId]) {
+    riffVoiceState.paramsByVoice[voiceId] = voiceDefaultsFromKit(kit);
+  }
+  riffVoiceState.voiceId = kit.id;
+  k.value = Math.max(0, kits.findIndex((x) => x.id === kit.id));
+  applyHelperCallOptions('technoRiff', {
+    voice: kit.id,
+    voiceParams: { ...riffVoiceState.paramsByVoice[kit.id] },
+  });
+  buildKnobs();
+  setStatus(`riff voice: ${kit.title}`);
+}
+
 function makeRow(k, label, opts = {}) {
-  const canMod = k.path.length >= 3 && k.name !== 'vol';
+  if (k.voiceSelect) return makeVoiceSelectRow(k);
+  const canMod = k.path.length >= 3 && k.name !== 'vol' && (!k.virtual || k.voiceParam);
   const modPath = canMod ? k.path.join('.') : '';
   const row = document.createElement('div');
   row.className = 'row' + (k.name === 'vol' ? ' is-vol' : '') + (k.name === 'cut' ? ' is-cut' : '') + (k.name === LIVE_CUT_NAME ? ' is-livecut' : '') + (opts.round ? ' is-knob' : '');
@@ -5326,7 +5724,8 @@ function makeRow(k, label, opts = {}) {
     if (!mirror?.editor) return;
     scrollEditorToLine(mirror.editor.state.doc.lineAt(k.anchor).number);
   });
-  knobByAnchor.set('slider_' + k.anchor, { input, out, knob: k, rk });
+  if (k.virtual) virtualKnobUI.set(k.path.join('.'), { input, out, knob: k, rk });
+  else knobByAnchor.set('slider_' + k.anchor, { input, out, knob: k, rk });
   return row;
 }
 
@@ -5374,6 +5773,7 @@ function applyDefaultMutes() {
 // сдвигается, а id виджета (`slider_<offset>`) живёт до следующего eval.
 // Поэтому каждый раз заново сканируем документ и берём k.idx-й вызов slider(.
 function knobChange(k, v, src, sites) {
+  if (k.virtual) return null;
   const site = sites[k.idx];
   if (!site) return null;
   const head = /^slider\(\s*(-?\d+(?:\.\d+)?)/.exec(src.slice(site.pos, site.pos + 40));
@@ -5383,6 +5783,14 @@ function knobChange(k, v, src, sites) {
 }
 
 function applyKnob(k, v) {
+  if (k.virtual) {
+    if (k.voiceParam) {
+      const vals = riffVoiceState.paramsByVoice[k.voiceId] || (riffVoiceState.paramsByVoice[k.voiceId] = {});
+      vals[k.name] = Number(v);
+      scheduleVoiceSourceWrite();
+    }
+    return;
+  }
   if (k.name === 'vol' && k.path.length >= 3) k.base = Number(v);
   const out = k.name === 'vol' && k.path.length >= 3 ? effectiveVol(k, Number(v)) : Number(v);
   window.postMessage({ type: 'cm-slider', id: 'slider_' + k.anchor, value: out, internal: true }, null);
@@ -5390,6 +5798,12 @@ function applyKnob(k, v) {
 
 // Immediate path: switches, pads, programmatic changes.
 function setKnob(k, v) {
+  if (k.virtual) {
+    k.value = Number(v);
+    if (k.voiceSelect) switchRiffVoice(k, k.options?.[Math.round(k.value)]?.value);
+    else applyKnob(k, k.value);
+    return;
+  }
   k.value = Number(v);
   const src = mirror.editor.state.doc.toString();
   const change = knobChange(k, v, src, scanSliders(src).sites);
@@ -5405,6 +5819,10 @@ let knobRaf = 0;
 
 function queueKnob(k, v) {
   k.value = Number(v);
+  if (k.virtual) {
+    applyKnob(k, k.value);
+    return;
+  }
   knobQueue.set(k, k.value);
   if (!knobRaf) knobRaf = requestAnimationFrame(flushKnobQueue);
 }
@@ -6172,7 +6590,7 @@ async function boot() {
   showTrackInfo(track, code);
 
   // like loadModules() in strudel.cc: everything that must be visible in eval
-  await core.evalScope(core, mini, tonal, wa, cm, { sliderWithID, slider, windchimes, idmDrummer, technoRiff, grids, benjolin, rings, marbles });
+  await core.evalScope(core, mini, tonal, wa, cm, { sliderWithID, slider, windchimes, idmDrummer, technoRiff, grids, benjolin, rings, marbles, marblesCv });
   registerInlineViz(); // _pianoroll / _spiral / ... на нашем Pattern.prototype
 
   const CDN = 'https://strudel.b-cdn.net';
@@ -6221,6 +6639,7 @@ async function boot() {
       }
     },
     beforeEval: () => {
+      clearBuses();
       const src = mirror?.editor?.state?.doc?.toString();
       initOverrides = src ? computeInitOverrides(src) : new Map();
       if (src) {
@@ -6604,8 +7023,17 @@ function idmDrummerBlock() {
 
 function technoRiffBlock() {
   const params = technoRiff?.params || [];
-  const lines = ['$: technoRiff({', "  label: 'riff.riff',"];
+  const sel = technoRiff?.voiceSelector;
+  const kits = sel?.kits?.() || [];
+  const kit = kits.find((k) => k.id === sel?.defaultVoice) || kits[0];
+  const lines = ['$: technoRiff({'];
+  if (kit) lines.push(`  voice: '${kit.id}',`);
+  lines.push("  label: 'riff.riff',");
   for (const p of params) lines.push(`  ${p.key}: slider(${p.def}, ${p.min}, ${p.max}, ${p.step}),`);
+  if (kit) {
+    const defaults = voiceDefaultsFromKit(kit);
+    lines.push(`  voiceParams: ${formatHelperParams(defaults)},`);
+  }
   lines.push('})');
   return lines.join('\n');
 }
@@ -6630,6 +7058,7 @@ function ringsBlock() {
   const params = rings?.params || [];
   const lines = ['$: rings({', "  label: 'rings.pluck',"];
   for (const p of params) lines.push(`  ${p.key}: slider(${p.def}, ${p.min}, ${p.max}, ${p.step}),`);
+  lines.push('  // optional CV router: cv: CV or cvBus: \'A\', cvPitch: 0.8, cvMod: 0.5, cvGate: 0.7, cvMode: 0');
   lines.push('})');
   return lines.join('\n');
 }

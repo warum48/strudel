@@ -18,6 +18,12 @@ const shell = fs.readFileSync(path.join(helpDir, 'shell.html'), 'utf8');
 const PUBLIC_NAV = [
   { slug: 'intro', label: 'Intro', href: '/web/help.html', src: 'official.en.md', dest: 'web/help.html' },
   {
+    section: 'OSCILLATORS',
+    items: [
+      { slug: 'acid-303', label: 'Acid 303', src: 'pages/instruments/acid-303.md' },
+    ],
+  },
+  {
     section: 'COMPLEX INSTRUMENTS',
     items: [
       { slug: 'bia-strudel', label: 'BIA · Strudel', src: 'pages/instruments/bia-strudel.md' },

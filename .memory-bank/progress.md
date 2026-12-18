@@ -420,3 +420,33 @@
   ALL PASS. README and WASM-PLUGINS updated. Headless probe: UI.sfx chain shows
   "Warps + Beads", 16 controls, menu offers both, no console errors. Build
   deps installed user-level (ziglang, wasmtime).
+- 2026-12-18: CV bus routing shipped. `web/cv-bus.js` is a named registry;
+  `marblesCv` is a silent CV/gate source that publishes `<bus>.x/.y/.t`, and
+  `rings` can subscribe with `cvBus` (or an explicit `cv` pattern) plus
+  `cvPitch` / `cvMod` / `cvGate` router amounts layered over its own sequencer.
+  The MOD automation popover got a **Bus** tab, so any TONE knob can follow a
+  published bus live (rAF rate; bake disabled for bus). Buses are cleared in
+  `beforeEval`, so no leakage between tracks. Registered `marblesCv` in the
+  panel and Node helpers; docs updated. Gates: CV check track verify/arc 0/
+  gains/cpu, render peak -6.3 dBFS; headless probe green including the MOD Bus
+  subscription (A.t/A.x/A.y listed, knob value follows the live bus).
+- 2026-12-18: CV bus follow-up. The full `marbles({ bus })` now publishes
+  CV while keeping its default voices (the silent `marblesCv` stays for CV-only
+  lanes), and Rings got `cvMode` (0 layer / 1 replace) so a CV source can fully
+  take over its gates instead of just adding to them. Check track
+  marbles-bus-check: verify/arc 0/gains/cpu, render peak -8.2 dBFS. Help pages
+  and COMPLEX-INSTRUMENTS updated; probe re-run green.
+- 2026-12-19: CV bus became UI-first. Marbles publishes the bus named
+  `Marbles` by default (rename with `bus`, disable with `bus: ''`), and Rings
+  exposes `cvIn` / `cvPitch` / `cvMod` / `cvGate` / `cvMode` as sliders in the
+  `rings.router` TONE group, so a Marbles -> Rings patch needs no hand-written
+  code: add both, turn `cvIn` on. Check track marbles-bus-check: verify/arc 0/
+  gains/cpu, render peak -8.1 dBFS; probe green.
+- 2026-12-19: CV visibility stopgap. When a Marbles bus and a Rings lane exist,
+  buildKnobs auto-subscribes `rings.router.cvPitch` -> Marbles.x,
+  `cvMod` -> Marbles.y and `cvGate` -> Marbles.t through the MOD popover
+  (`modLive`), with bipolar X/Y remapped to 0..1. The A buttons light, the Bus
+  tab shows the assignment, and turning one Off sticks until the track changes.
+  Headless probe: 19 Rings knobs + 13 Marbles knobs, three A buttons lit
+  automatically, popover on Marbles.x, knob follows the live bus, no console
+  errors.

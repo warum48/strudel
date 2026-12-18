@@ -18,6 +18,7 @@
 
 import { SCALES, degreeToMidi } from './techno-riff.js'
 import { clamp, clampInt, hash4 } from './pure.js'
+import { publishBus } from './cv-bus.js'
 
 export const MARBLES_PARAMS = [
   { key: 'vol', def: 0.7, min: 0, max: 1.5, step: 0.01 },
@@ -39,6 +40,14 @@ export const STEPS = 16
 export const PHRASE = 8
 
 const DEFAULTS = Object.fromEntries(MARBLES_PARAMS.map((p) => [p.key, p.def]))
+
+// Publish a per-step CV pattern as three numeric buses: <bus>.x / .y / .t.
+function publishCvBus(pat, bus) {
+  if (!bus) return
+  publishBus(`${bus}.x`, pat.fmap((v) => v.x))
+  publishBus(`${bus}.y`, pat.fmap((v) => v.y))
+  publishBus(`${bus}.t`, pat.fmap((v) => v.gate))
+}
 
 // One bar of the three random streams. Pure: the deja vu buffer is rebuilt
 // from the phrase start every call, so the same settings replay the same bar.
@@ -212,10 +221,68 @@ export function makeMarbles({ core, mini }) {
       const bar = Math.floor(b + 1e-9)
       return h.withValue(() => ({ bar, i: Math.round((b - bar) * GRID) }))
     })
-    return grid.fmap((info) => (P) => slotPattern(info, P)).appLeft(acc).squeezeJoin()
+    const pat = grid.fmap((info) => (P) => slotPattern(info, P)).appLeft(acc).squeezeJoin()
       .label(String(o.label || 'marbles.machine'))
+    const bus = o.bus === undefined ? 'Marbles' : (o.bus ? String(o.bus) : null)
+    if (bus) {
+      const cvPat = grid.fmap((info) => (P) => {
+        const st = planBar(P, info.bar).steps[info.i]
+        return pure({ x: st.x, y: st.y, gate: st.gate ? 1 : 0, gain: 0 })
+      }).appLeft(acc).squeezeJoin()
+      publishCvBus(cvPat, bus)
+    }
+    return pat
   }
   marbles.defaults = DEFAULTS
   marbles.params = MARBLES_PARAMS
   return marbles
+}
+
+// The CV / gate half of Marbles without voices: a silent source lane that
+// other helpers (or the panel) can subscribe to. With `bus: 'A'` it publishes
+// three numeric buses: A.x, A.y and A.t (gate).
+//
+//   const CV = marblesCv({ label: 'marbles.cv', bus: 'A', rate: ..., ... })
+//   $: rings({ ..., cvBus: 'A' })
+export const MARBLES_CV_PARAMS = MARBLES_PARAMS.filter(
+  (p) => ['rate', 'bias', 'xSpread', 'xBias', 'xSteps', 'yRel', 'dejaVu', 'seed'].includes(p.key),
+)
+const CV_DEFAULTS = Object.fromEntries(MARBLES_CV_PARAMS.map((p) => [p.key, p.def]))
+
+export function makeMarblesCv({ core, mini }) {
+  const { pure, signal } = core
+  const m = mini.m || mini.mini
+  const GRID = STEPS
+
+  const asPat = (o, name, def) => {
+    const v = o[name]
+    if (v == null) return pure(def)
+    if (v && typeof v.fmap === 'function') return v
+    return pure(Number(v))
+  }
+
+  const marblesCv = (opts = {}) => {
+    const keys = {}
+    for (const k of Object.keys(CV_DEFAULTS)) keys[k] = asPat(opts, k, CV_DEFAULTS[k])
+    let acc = signal(() => ({}))
+    for (const k of Object.keys(keys)) acc = acc.fmap((x) => (y) => ({ ...x, [k]: y })).appLeft(keys[k])
+    const grid = m('1*16').withHap((h) => {
+      const b = h.whole.begin.valueOf()
+      const bar = Math.floor(b + 1e-9)
+      return h.withValue(() => ({ bar, i: Math.round((b - bar) * GRID) }))
+    })
+    const pat = grid.fmap((info) => (P) => {
+      const st = planBar(P, info.bar).steps[info.i]
+      // gain 0: the lane is a data source, never audible.
+      return pure({ gate: st.gate ? 1 : 0, x: st.x, y: st.y, u: st.u, gain: 0 })
+    }).appLeft(acc).squeezeJoin()
+      .label(String(opts.label || 'marbles.cv'))
+
+    const bus = opts.bus === undefined ? 'Marbles' : (opts.bus ? String(opts.bus) : null)
+    if (bus) publishCvBus(pat, bus)
+    return pat
+  }
+  marblesCv.defaults = CV_DEFAULTS
+  marblesCv.params = MARBLES_CV_PARAMS
+  return marblesCv
 }

@@ -14,27 +14,16 @@
 setcpm(136 / 4) // one cycle = one 4/4 bar at 136 BPM
 
 
-const F = 'sFreq * Math.pow(2, pat[13]/1200)' // note freq + per-note slop
-// The filter envelope opens RELATIVE to the base cut (min(1, cut/600)):
-// at cut=50 the sweep stays low (truly muffled), at 560 it reaches the old
-// ~4.2 kHz peak, and above 600 the envelope is at full range.
-const CUTENV =
-  'sGate.adsr(pat[7], pat[4] + pat[5]*pat[16]*pat[12], 0, pat[8])' +
-  '.mul((pat[3] + pat[5]*pat[16]*0.5) * Math.min(1, pat[1] / 600)).mul(6000).add(pat[1] + pat[14])'
-const AMPENV =
-  'sGate.adsr(pat[7], pat[4] + pat[5]*pat[16]*pat[12], 0, pat[8])' +
-  '.mul(1 + pat[5]*pat[16]*0.4)'
-
 const ACID_SRC = [
-  '(pat[0] === 1 ? pulse(' + F + ', 0.5) : saw(' + F + '))',
-  '  .add(saw(' + F + ' * 1.006).mul(pat[15] * 0.4))',
-  '  .add(saw(' + F + ' * 0.5).mul(pat[9] * 0.7))',
+  '(pat[0] === 1 ? pulse(sFreq * Math.pow(2, pat[13]/1200), 0.5) : saw(sFreq * Math.pow(2, pat[13]/1200)))',
+  '  .add(saw(sFreq * Math.pow(2, pat[13]/1200) * 1.006).mul(pat[15] * 0.4))',
+  '  .add(saw(sFreq * Math.pow(2, pat[13]/1200) * 0.5).mul(pat[9] * 0.7))',
   '  .distort(pat[6])',
   '  .mul(1 / (1 + pat[6] * 2))',
-  '  .qf(0, ' + CUTENV + ', pat[2])',
-  '  .qf(0, ' + CUTENV + ', pat[2] * 0.7)',
-  '  .add(qf(saw(' + F + '), 0, Math.max(80, Math.min(pat[1] + pat[14], 400)), 0.7).mul(pat[10] * 0.6))',
-  '  .mul(' + AMPENV + ')',
+  '  .qf(0, sGate.adsr(pat[7], pat[4] + pat[5]*pat[16]*pat[12], 0, pat[8]).mul((pat[3] + pat[5]*pat[16]*0.5) * Math.min(1, pat[1] / 600)).mul(6000).add(pat[1] + pat[14]), pat[2])',
+  '  .qf(0, sGate.adsr(pat[7], pat[4] + pat[5]*pat[16]*pat[12], 0, pat[8]).mul((pat[3] + pat[5]*pat[16]*0.5) * Math.min(1, pat[1] / 600)).mul(6000).add(pat[1] + pat[14]), pat[2] * 0.7)',
+  '  .add(qf(saw(sFreq * Math.pow(2, pat[13]/1200)), 0, Math.max(80, Math.min(pat[1] + pat[14], 400)), 0.7).mul(pat[10] * 0.6))',
+  '  .mul(sGate.adsr(pat[7], pat[4] + pat[5]*pat[16]*pat[12], 0, pat[8]).mul(1 + pat[5]*pat[16]*0.4))',
   '  .apply(x => x.distort(pat[11]).mul(1 / (1 + pat[11] * 2)))',
   '  .clamp(-1, 1)',
   '  .mul(cc(\'live:acid.voice\').mul(0).add(1))',

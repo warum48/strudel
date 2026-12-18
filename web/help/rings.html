@@ -82,6 +82,10 @@
   <aside class="sidebar">
     <a class="side-brand" href="/web/help.html">STRUDEX · Help</a>
     <a class="nav-link" href="/web/help.html">Intro</a>
+    <div class="nav-section">OSCILLATORS</div>
+    <div class="nav-sub">
+      <a class="nav-link" href="/web/help/acid-303.html">Acid 303</a>
+    </div>
     <div class="nav-section">COMPLEX INSTRUMENTS</div>
     <div class="nav-sub">
       <a class="nav-link" href="/web/help/bia-strudel.html">BIA · Strudel</a>
@@ -145,9 +149,25 @@
 <p>Opening the Rings group shows a live display:</p>
 <ul><li><strong>Header</strong> — model, key and seed.</li><li><strong>PLK strip</strong> — one cell per step: a pluck is colored, an accent is orange, the current step is outlined.</li><li><strong>Spectrum</strong> — every partial of every pluck over the bar, placed by frequency ratio (horizontal octave lines at 2x, 4x, 8x) and sized by level. This is the resonator's picture of the bar.</li><li><strong>String</strong> — the standing wave of the last pluck, still decaying at the current step.</li><li><strong>Footer</strong> — bar, step, pluck/rest/accent, partial count and the current brightness / damping / structure.</li></ul>
 <p>The picture is computed from the same planner the audio uses.</p>
+<h2>Routing from a CV source</h2>
+<p>Rings can take an optional CV/gate stream on top of its own sequencer. Marbles publishes one by default on the bus named <strong>Marbles</strong> (<code>Marbles.x</code>, <code>Marbles.y</code>, <code>Marbles.t</code>):</p>
+<pre><code>$: rings({
+  label: 'rings.pluck',
+  cvIn: slider(1, 0, 1, 1),          // listen to the Marbles bus
+  cvPitch: slider(0.8, 0, 1, 0.005), // 0 = Rings' own pitch, 1 = CV pitch
+  cvMod: slider(0.5, 0, 1, 0.005),   // Y -&gt; structure / brightness
+  cvGate: slider(0.7, 0, 1, 0.005),  // CV gates add plucks (gain = cvGate)
+  cvMode: slider(0, 0, 1, 1),        // 0 = layer on the internal sequencer,
+                                    // 1 = replace (play only CV gates; silent
+                                    // when no CV source is connected)
+  // ...the normal Rings controls
+})</code></pre>
+<p>The five routing controls live in <strong>TONE → Rings → CV Router</strong>. The internal sequencer keeps running; CV layers on top (pitch blend, extra gates, timbral modulation) unless <code>cvMode = 1</code>, which lets the CV gates replace it.</p>
+<p>When a Marbles bus and a Rings lane exist together, the panel also pre-subscribes <code>cvPitch</code>, <code>cvMod</code> and <code>cvGate</code> through the <strong>A</strong> (MOD → Bus) popover, so the connections are visible: A is lit on those three knobs and the Bus tab shows <code>Marbles.x</code> / <code>Marbles.y</code> / <code>Marbles.t</code>. Turn one off with <strong>Off</strong> to detach it; it stays detached until the track changes.</p>
+<p>Custom names: give Marbles another <code>bus</code> name and pass the same name as <code>cvBus</code> to Rings (<code>bus: 'B'</code>, <code>cvBus: 'B'</code>); this is required when more than one Marbles lane should feed different Rings. You can also pass a pattern directly with <code>cv: CV</code> instead of a bus.</p>
 <h2>Controls</h2>
 <p><strong>Resonator</strong></p>
-<ul><li><code>dens</code> — pluck probability per step.</li><li><code>model</code> — 0 Modal, 1 Sympathetic, 2 String, 3 FM.</li><li><code>struct</code> — inharmonic stretch of the partials.</li><li><code>bright</code> — tilt from dark (low partials) to bright.</li><li><code>damp</code> — damping: shortens the decays.</li><li><code>pos</code> — excitation position (spectral weight of each partial).</li><li><code>span</code> — range of the scale walk in degrees.</li><li><code>mode</code>, <code>root</code>, <code>oct</code> — scale, root pitch class and octave.</li><li><code>seed</code> — rerolls the walk and gates.</li></ul>
+<ul><li><code>dens</code> — pluck probability per step.</li><li><code>model</code> — 0 Modal, 1 Sympathetic, 2 String, 3 FM.</li><li><code>struct</code> — inharmonic stretch of the partials.</li><li><code>bright</code> — tilt from dark (low partials) to bright.</li><li><code>damp</code> — damping: shortens the decays.</li><li><code>pos</code> — excitation position (spectral weight of each partial).</li><li><code>span</code> — range of the scale walk in degrees.</li><li><code>seq</code> — 1 = the internal sequencer runs, 0 = it is off (CV can still play).</li><li><code>mode</code>, <code>root</code>, <code>oct</code> — scale, root pitch class and octave.</li><li><code>seed</code> — rerolls the walk and gates.</li></ul>
 <p><strong>Exciter</strong></p>
 <ul><li><code>cut</code> — noise click cutoff (50–8000 Hz); <code>res</code> — its resonance.</li></ul>
 <p><strong>Mixer</strong></p>

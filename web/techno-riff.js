@@ -3,10 +3,11 @@
 // Encapsulated complex instrument: any track can add one lane
 //
 //   $: technoRiff({
+//     voice: 'stock',            // 'stock' | 'acid303' | 'bia' (voice-kits)
 //     label: 'riff.riff',
 //     vol: slider(0.7, 0, 1.5, 0.01),
 //     dens: slider(0.62, 0, 1, 0.005),
-//     // ...brain / stock-synth params, see TECHNO_RIFF_PARAMS
+//     // ...brain params, see RIFF_BRAIN_PARAMS
 //   })
 //
 // The riff is generated, not written: a seeded loop (Turing Machine /
@@ -18,15 +19,14 @@
 // play time, no samples: the stock voice is a plain saw/square synth.
 //
 // The pure planBar(P, bar) is exported so web/riff-viz.js draws the exact same
-// plan the helper plays. Replacing the voice with the custom acid engine later
-// only means swapping the event object in slotPattern (or feeding notes +
-// accents to acidVoice); generation stays untouched.
+// plan the helper plays. Sound comes from voice-kits/registry: the riff only
+// supplies notes/accents and calls the active kit's play(note, params, ctx).
 
 import { canonicalMode, detectKey, parseKeyText, pcOf, readTrackSource } from './key-detect.js'
 import { clamp, clampInt, hash4 } from './pure.js'
+import { VOICE_KITS, voiceKit } from './voice-kits/index.js'
 
-export const TECHNO_RIFF_PARAMS = [
-  { key: 'vol', def: 0.7, min: 0, max: 1.5, step: 0.01 },
+export const RIFF_BRAIN_PARAMS = [
   { key: 'dens', def: 0.62, min: 0, max: 1, step: 0.005 },
   { key: 'euclid', def: 0.7, min: 0, max: 1, step: 0.005 },
   { key: 'len', def: 16, min: 4, max: 16, step: 1 },
@@ -41,20 +41,16 @@ export const TECHNO_RIFF_PARAMS = [
   { key: 'turn', def: 0.6, min: 0, max: 1, step: 0.005 },
   { key: 'acc', def: 0.28, min: 0, max: 1, step: 0.005 },
   { key: 'seed', def: 7, min: 0, max: 64, step: 1 },
-  { key: 'cut', def: 1200, min: 50, max: 8000, step: 10 },
-  { key: 'res', def: 8, min: 0, max: 20, step: 0.1 },
-  { key: 'env', def: 1.8, min: 0, max: 4, step: 0.01 },
-  { key: 'fdec', def: 0.18, min: 0.02, max: 0.8, step: 0.01 },
-  { key: 'dec', def: 0.22, min: 0.03, max: 0.8, step: 0.01 },
-  { key: 'wave', def: 0, min: 0, max: 1, step: 1 },
+]
+export const TECHNO_RIFF_PARAMS = [
+  { key: 'vol', def: 0.7, min: 0, max: 1.5, step: 0.01 },
+  ...RIFF_BRAIN_PARAMS,
 ]
 
 export const STEPS = 16
 export const PHRASE = 4
 
 const DEFAULTS = Object.fromEntries(TECHNO_RIFF_PARAMS.map((p) => [p.key, p.def]))
-
-export const SYNTH_KEYS = new Set(['cut', 'res', 'env', 'fdec', 'dec', 'wave'])
 
 export const SCALES = [
   { id: 'aeolian', name: 'Aeolian', short: 'min', steps: [0, 2, 3, 5, 7, 8, 10] },
@@ -315,8 +311,8 @@ export function planBar(P, bar, key = null) {
   }
 }
 
-export function makeTechnoRiff({ core, mini }) {
-  const { pure, signal, silence } = core
+export function makeTechnoRiff({ core, mini, live = null }) {
+  const { pure, stack, signal, silence } = core
   const m = mini.m || mini.mini
   const GRID = STEPS
 
@@ -327,37 +323,44 @@ export function makeTechnoRiff({ core, mini }) {
     return pure(Number(v))
   }
 
-  const slotPattern = (info, P, stepS, detected) => {
+  const activeKit = (o) => {
+    const id = (live && typeof live.voice === 'function' ? live.voice() : null)
+      || o.voice
+      || VOICE_KITS[0]?.id
+    return voiceKit(id) || VOICE_KITS[0]
+  }
+
+  const voiceParams = (kit, o, P) => {
+    const fromOpts = o && o.voiceParams && typeof o.voiceParams === 'object' ? o.voiceParams : {}
+    const out = {}
+    for (const p of kit.params || []) {
+      let v = fromOpts[p.key]
+      if (live && typeof live.param === 'function') v = live.param(kit.id, p.key, v ?? p.def)
+      else if (v == null) v = p.def
+      out[p.key] = Number.isFinite(Number(v)) ? Number(v) : p.def
+    }
+    out.vol = Number(P.vol) || 0
+    return out
+  }
+
+  const slotPattern = (info, P, stepS, detected, opts) => {
     const follow = P.follow == null ? DEFAULTS.follow : Number(P.follow)
     const key = follow >= 0.5 ? detected : null
     const plan = planBar(P, info.bar, key)
     const note = plan.notes[info.i]
     if (!note || !note.on) return silence
-    const acc = note.acc
-    const wave = P.wave >= 0.5 ? 'square' : 'sawtooth'
-    const base = 0.62 * P.vol
-    const gain = base
-      * (acc ? 1.35 : 1)
-      * (0.88 + 0.16 * hash4(Math.round(P.seed), 701, info.bar, info.i))
-    const dec = Math.max(0.03, P.dec * (acc ? 1.2 : 1))
-    const rel = Math.min(0.06, dec * 0.25)
-    return pure({
-      s: wave,
-      note: note.midi,
-      gain,
-      clip: Math.max(1, (dec + rel + 0.005) / stepS),
-      cutoff: P.cut,
-      resonance: P.res,
-      lpenv: P.env * (acc ? 1.7 : 1),
-      lpattack: 0.002,
-      lpdecay: Math.max(0.02, P.fdec * (acc ? 1.25 : 1)),
-      lpsustain: 0,
-      lprelease: 0.02,
-      attack: 0.002,
-      decay: dec,
-      sustain: 0,
-      release: rel,
-    })
+    const kit = activeKit(opts)
+    if (!kit) return silence
+    const v = voiceParams(kit, opts, P)
+    const ctx = {
+      pure, stack, silence, m, stepS,
+      bar: info.bar,
+      step: info.i,
+      rnd: (k) => hash4(Math.round(Number(P.seed) || 0), k, info.bar, info.i),
+    }
+    const res = kit.play(note, v, ctx)
+    if (!res) return silence
+    return typeof res.fmap === 'function' ? res : pure(res)
   }
 
   const technoRiff = (opts = {}) => {
@@ -375,10 +378,17 @@ export function makeTechnoRiff({ core, mini }) {
       const bar = Math.floor(b + 1e-9)
       return h.withValue(() => ({ bar, i: Math.round((b - bar) * GRID) }))
     })
-    return grid.fmap((info) => (P) => slotPattern(info, P, stepS, detected)).appLeft(acc).squeezeJoin()
+    return grid.fmap((info) => (P) => slotPattern(info, P, stepS, detected, o)).appLeft(acc).squeezeJoin()
       .label(String(o.label || 'riff.riff'))
   }
   technoRiff.defaults = DEFAULTS
   technoRiff.params = TECHNO_RIFF_PARAMS
+  technoRiff.voiceSelector = {
+    group: 'riff',
+    param: 'voice',
+    inst: 'voice',
+    defaultVoice: VOICE_KITS[0]?.id,
+    kits: () => VOICE_KITS,
+  }
   return technoRiff
 }

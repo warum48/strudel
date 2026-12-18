@@ -1,6 +1,8 @@
 # Checklist
 
 ## Done (recent)
+- ✅ CV bus routing (`marblesCv` -> `rings({ cvBus })` + MOD **Bus** tab) —
+  plan: `plans/done/cv-bus-routing.md`
 - ✅ Warps + Beads WASM SFX (DSP, manifest, build, panel wiring, tests) —
   plan: `plans/done/warps-beads-wasm.md`
 - ✅ Marbles complex instrument (random sampler helper + visualizer + panel

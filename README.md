@@ -167,6 +167,7 @@ research dumps under `docs/thoughts/` and scraped forum threads under
 | `docs/ARRANGE-PARSER.md` | Read-only import of plain `arrange(...)` tracks |
 | `docs/GRANULAR.md` | Sliced-sample/granular lanes, clip duration, grain canvas |
 | `docs/WASM-PLUGINS.en.md` | AI playbook for writing WASM DSP plugins: effects (SFX) and synth voices |
+| `docs/oscillators/ACID.md` | Acid 303 voice: signal path, controls, clean-sound recipes |
 | `docs/pitfalls.en.md` | Strudel gotchas: `m()`, `slow` vs `struct`, worklets |
 | `docs/prompt-track.en.md` | Prompt template for generating a new track |
 | `docs/rules.en.md` | Style/arrangement rules and anti-patterns |

@@ -28,7 +28,6 @@ const BIA_SRC = [
   ').apply(x => x',
   '  .mul(sGate.adsr(pat[0], pat[1], 0, pat[1]))',
   '  .add(noise().mul(pat[6]).mul(sGate.adsr(pat[0], .05, 0, .05)))',
-  // pre-scale keeps fold=0 clean while the knob still reaches heavy folding
   '  .mul(0.2)',
   '  .fold(pat[3]*8)',
   '  .mul(0.35)',
