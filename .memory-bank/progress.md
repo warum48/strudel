@@ -371,3 +371,15 @@
   gains/cpu on a check track, render peak -2.8 dBFS (worst case -2.2), headless
   CDP probe green (knobs, MIXER, viz, labelled haps, ADD + duplicate guard,
   knob drag, no console errors).
+- 2026-12-18: Benjolin complex instrument shipped. `web/benjolin.js` is a
+  pattern-rate rungler port: two square oscillators simulated with 8
+  sub-samples per 16th, XOR shift register clocked by A, 8-bit DAC fed back
+  into both rates, 8-bar phrases rebuilt deterministically from `seed` +
+  phrase. Register bits drive saw lead, square pulse, sine sub and white-noise
+  bursts, quantized to a scale. `web/benjolin-viz.js` draws oscillator A/B
+  states, the 8-bit register, DAC curve and voice events. Panel: `benjolin.brain`
+  / `benjolin.voice` TONE groups, `benjolin.machine` MIXER row, ADD COMPLEX
+  INSTRUMENT entry, auto-open. Registered in `tools/panel-helpers.mjs`; 9 unit
+  tests (31 helper tests total); help page + nav. Gates: verify/arc/gains/cpu
+  on a check track, render peak -8.6 dBFS defaults / -2.0 dBFS max, headless
+  CDP probe green.

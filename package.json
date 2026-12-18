@@ -8,7 +8,7 @@
     "verify": "node tools/verify.mjs",
     "test:arrange": "node --test tools/arrange-parse.test.mjs",
     "test:phrase": "node --test tools/phrase-parse.test.mjs",
-    "test:helpers": "node --test tools/key-detect.test.mjs tools/techno-riff.test.mjs tools/grids.test.mjs",
+    "test:helpers": "node --test tools/key-detect.test.mjs tools/techno-riff.test.mjs tools/grids.test.mjs tools/benjolin.test.mjs",
     "migrate:timeline": "node tools/migrate-timeline.mjs",
     "doubles": "node tools/doubles.mjs",
     "tension": "node tools/tension.mjs",

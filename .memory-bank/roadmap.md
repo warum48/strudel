@@ -6,6 +6,9 @@
 - Paused: phrase editor v2 — P0–P2 except playhead/zoom + P3a done; P3b I-004.
 
 ## Done
+- Benjolin complex instrument: `web/benjolin.js` + `web/benjolin-viz.js`
+  (pattern-rate rungler, stock synth voices), panel TONE/MIXER integration,
+  help page; `plans/done/benjolin-instrument.md`.
 - Grids complex instrument: `web/grids.js` + `web/grids-viz.js` +
   `web/grids-data.js` (MI Grids port, stock bd/sd/hh), panel TONE/MIXER
   integration, help page; `plans/done/grids-instrument.md`.

@@ -1,6 +1,8 @@
 # Checklist
 
 ## Done (recent)
+- ✅ Benjolin complex instrument (rungler helper + visualizer + panel
+  TONE/MIXER + help) — plan: `plans/done/benjolin-instrument.md`
 - ✅ Grids complex instrument (helper + visualizer + panel TONE/MIXER + help) —
   plan: `plans/done/grids-instrument.md`
 

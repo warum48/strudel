@@ -5,6 +5,7 @@ import { makeWindchimes } from '../web/windchimes.js';
 import { makeIdmDrummer } from '../web/idm-drummer.js';
 import { makeTechnoRiff } from '../web/techno-riff.js';
 import { makeGrids } from '../web/grids.js';
+import { makeBenjolin } from '../web/benjolin.js';
 
 export function panelHelpers(core, mini) {
   return {
@@ -12,5 +13,6 @@ export function panelHelpers(core, mini) {
     idmDrummer: makeIdmDrummer({ core, mini }),
     technoRiff: makeTechnoRiff({ core, mini }),
     grids: makeGrids({ core, mini }),
+    benjolin: makeBenjolin({ core, mini }),
   };
 }

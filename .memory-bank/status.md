@@ -16,6 +16,8 @@ architecture. Do not rewrite dnb/02, breakcore/01, or idm/01 — new work = new 
 
 ## Roadmap
 ### ✅ Done
+- Benjolin complex instrument (rungler port, stock synth voices, TONE
+  register/DAC/event visualizer) — `plans/done/benjolin-instrument.md`.
 - Grids complex instrument (MI Grids port, stock bd/sd/hh, TONE map/step
   visualizer) — `plans/done/grids-instrument.md`.
 - techno 01–18 (incl. 16-minimal-dub, 17-halfstep-dub + v2, 18-khmer-dub).

@@ -368,6 +368,12 @@ Headless panel probe (no audio listening needed):
   chaos, per-part densities) driving stock `bd` / `sd` / `hh`; `instFor` split
   into `grids.brain`, `vol` row `grids.drums`; the visualizer draws the 32-step
   grid and the map crosshair from the same `planLoop()`.
+- `web/benjolin.js` + `web/benjolin-viz.js` — pattern-rate Benjolin rungler
+  (two square oscillators, 8-bit XOR register, DAC feedback, 8-bar seeded
+  phrases) driving stock saw/square/sine/noise voices; `instFor` split into
+  `benjolin.brain` / `benjolin.voice`, `vol` row `benjolin.machine`; the
+  visualizer draws the oscillator states, register bits, DAC curve and voice
+  events from the same `planBar()`.
 - `instruments/strudel/windchimes/windchimes-100.js`,
   `instruments/strudel/idm-drummer/idm-drummer-140.js` — full standalone tracks.
 

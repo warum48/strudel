@@ -34,6 +34,7 @@ const PUBLIC_NAV = [
       { slug: 'idm-drummer', label: 'IDM Drummer', src: 'pages/instruments/idm-drummer.md' },
       { slug: 'techno-riff', label: 'Techno Riff', src: 'pages/instruments/techno-riff.md' },
       { slug: 'grids', label: 'Grids', src: 'pages/instruments/grids.md' },
+      { slug: 'benjolin', label: 'Benjolin', src: 'pages/instruments/benjolin.md' },
     ],
   },
   {
