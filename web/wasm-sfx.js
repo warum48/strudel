@@ -10,7 +10,7 @@
 import { $ } from '/web/dom.js';
 
 const LOADER_URL = '/instruments/wasm/strudex-wasm/dist/strudex-dsp.js';
-const EFFECTS = ['clouds', 'monsoon', 'glitch', 'superverb', 'shimmer'];
+const EFFECTS = ['clouds', 'monsoon', 'glitch', 'superverb', 'shimmer', 'warps', 'beads'];
 
 let waRef = null;
 let coreRef = null;

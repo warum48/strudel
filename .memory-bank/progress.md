@@ -408,3 +408,15 @@
   INSTRUMENT entry, auto-open. Registered in `tools/panel-helpers.mjs`; 10
   unit tests; help page + nav. Gates: verify/arc/gains/cpu on a check track,
   render peak -13.8 dBFS defaults / -4.5 dBFS max, headless CDP probe green.
+- 2026-12-18: Warps + Beads shipped as WASM SFX in the shared Strudex engine.
+  `src/warps.c` follows the MIT Warps cross-modulation algorithms (crossfade,
+  wavefold, diode ring, digital ring, XOR, comparator, Hilbert frequency
+  shifter) with an internal carrier oscillator and mid/side modulator source;
+  `src/beads.c` is a 2 s granular delay (position, size, pitch, density,
+  window, spread, feedback, freeze, even/scatter/reverse taps, in/out gain).
+  Manifest entries warps (9 params) and beads (12), rebuilt wasm + generated
+  worklet/loader/manifest, both added to `EFFECTS` in `web/wasm-sfx.js`. New
+  wasmtime suites test_warps.py / test_beads.py added to run_all.sh; full suite
+  ALL PASS. README and WASM-PLUGINS updated. Headless probe: UI.sfx chain shows
+  "Warps + Beads", 16 controls, menu offers both, no console errors. Build
+  deps installed user-level (ziglang, wasmtime).

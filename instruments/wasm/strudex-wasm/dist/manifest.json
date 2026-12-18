@@ -1230,6 +1230,304 @@
       }
     ]
   },
+  "warps": {
+    "title": "Warps",
+    "kind": "effect",
+    "description": "Meta-modulator: crossfade, wavefold, analog / digital ring mod, XOR, comparator and a Hilbert frequency shifter, driven by the stereo input and an internal carrier oscillator.",
+    "actions": [],
+    "params": [
+      {
+        "id": 0,
+        "name": "algo",
+        "label": "Algorithm",
+        "min": 0,
+        "max": 6,
+        "default": 1,
+        "type": "switch",
+        "options": [
+          "crossfade",
+          "wavefold",
+          "ring mod",
+          "digital ring",
+          "xor",
+          "comparator",
+          "freq shifter"
+        ],
+        "rate": "k",
+        "group": "Modulator"
+      },
+      {
+        "id": 1,
+        "name": "mod_src",
+        "label": "Modulator",
+        "min": 0,
+        "max": 2,
+        "default": 0,
+        "type": "switch",
+        "options": [
+          "oscillator",
+          "input (mid)",
+          "input (side)"
+        ],
+        "rate": "k",
+        "group": "Modulator"
+      },
+      {
+        "id": 2,
+        "name": "wave",
+        "label": "Osc wave",
+        "min": 0,
+        "max": 3,
+        "default": 2,
+        "type": "switch",
+        "options": [
+          "sine",
+          "triangle",
+          "saw",
+          "square"
+        ],
+        "rate": "k",
+        "group": "Oscillator"
+      },
+      {
+        "id": 3,
+        "name": "pitch",
+        "label": "Pitch",
+        "min": -36,
+        "max": 36,
+        "default": 0,
+        "type": "knob",
+        "rate": "k",
+        "step": 0.1,
+        "unit": "st",
+        "group": "Oscillator",
+        "hint": "relative to A3 (220 Hz)"
+      },
+      {
+        "id": 4,
+        "name": "timbre",
+        "label": "Timbre",
+        "min": 0,
+        "max": 1,
+        "default": 0.5,
+        "type": "knob",
+        "rate": "k",
+        "step": 0.001,
+        "group": "Modulator",
+        "hint": "fold amount / ring depth / comparator window / shifter blend"
+      },
+      {
+        "id": 5,
+        "name": "osc_mix",
+        "label": "Osc blend",
+        "min": 0,
+        "max": 1,
+        "default": 0.3,
+        "type": "knob",
+        "rate": "k",
+        "step": 0.001,
+        "group": "Oscillator"
+      },
+      {
+        "id": 6,
+        "name": "drive",
+        "label": "Drive",
+        "min": 0,
+        "max": 1,
+        "default": 0.4,
+        "type": "knob",
+        "rate": "k",
+        "step": 0.001,
+        "group": "Modulator"
+      },
+      {
+        "id": 7,
+        "name": "mix",
+        "label": "Dry / wet",
+        "min": 0,
+        "max": 1,
+        "default": 0.7,
+        "type": "knob",
+        "rate": "k",
+        "step": 0.001,
+        "group": "Output"
+      },
+      {
+        "id": 8,
+        "name": "out_gain",
+        "label": "Out gain",
+        "min": 0,
+        "max": 1.5,
+        "default": 0.9,
+        "type": "knob",
+        "rate": "k",
+        "step": 0.01,
+        "group": "Output"
+      }
+    ]
+  },
+  "beads": {
+    "title": "Beads",
+    "kind": "effect",
+    "description": "Granular delay: records the stereo input and replays it as overlapping grains with position, size, pitch, density, window shape, spread, feedback, freeze and three tap modes.",
+    "actions": [],
+    "params": [
+      {
+        "id": 0,
+        "name": "position",
+        "label": "Position",
+        "min": 0,
+        "max": 1,
+        "default": 0.4,
+        "type": "knob",
+        "rate": "k",
+        "step": 0.001,
+        "group": "Grains"
+      },
+      {
+        "id": 1,
+        "name": "size",
+        "label": "Size",
+        "min": 0,
+        "max": 1,
+        "default": 0.5,
+        "type": "knob",
+        "rate": "k",
+        "step": 0.001,
+        "group": "Grains",
+        "hint": "grain length 20..500 ms"
+      },
+      {
+        "id": 2,
+        "name": "pitch",
+        "label": "Pitch",
+        "min": -24,
+        "max": 24,
+        "default": 0,
+        "type": "knob",
+        "rate": "k",
+        "step": 0.01,
+        "unit": "st",
+        "group": "Grains"
+      },
+      {
+        "id": 3,
+        "name": "density",
+        "label": "Density",
+        "min": 0,
+        "max": 1,
+        "default": 0.6,
+        "type": "knob",
+        "rate": "k",
+        "step": 0.001,
+        "group": "Grains"
+      },
+      {
+        "id": 4,
+        "name": "shape",
+        "label": "Window",
+        "min": 0,
+        "max": 1,
+        "default": 0.2,
+        "type": "knob",
+        "rate": "k",
+        "step": 0.001,
+        "group": "Grains",
+        "hint": "hann -> triangle"
+      },
+      {
+        "id": 5,
+        "name": "spread",
+        "label": "Spread",
+        "min": 0,
+        "max": 1,
+        "default": 0.5,
+        "type": "knob",
+        "rate": "k",
+        "step": 0.001,
+        "group": "Grains"
+      },
+      {
+        "id": 6,
+        "name": "feedback",
+        "label": "Feedback",
+        "min": 0,
+        "max": 1,
+        "default": 0.25,
+        "type": "knob",
+        "rate": "k",
+        "step": 0.001,
+        "group": "Blend"
+      },
+      {
+        "id": 7,
+        "name": "freeze",
+        "label": "Freeze",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "type": "switch",
+        "options": [
+          "live",
+          "freeze"
+        ],
+        "rate": "k",
+        "group": "Blend"
+      },
+      {
+        "id": 8,
+        "name": "tap",
+        "label": "Tap mode",
+        "min": 0,
+        "max": 2,
+        "default": 0,
+        "type": "switch",
+        "options": [
+          "even",
+          "scatter",
+          "reverse"
+        ],
+        "rate": "k",
+        "group": "Blend"
+      },
+      {
+        "id": 9,
+        "name": "mix",
+        "label": "Dry / wet",
+        "min": 0,
+        "max": 1,
+        "default": 0.5,
+        "type": "knob",
+        "rate": "k",
+        "step": 0.001,
+        "group": "Blend"
+      },
+      {
+        "id": 10,
+        "name": "out_gain",
+        "label": "Out gain",
+        "min": 0,
+        "max": 1.5,
+        "default": 0.9,
+        "type": "knob",
+        "rate": "k",
+        "step": 0.01,
+        "group": "Output"
+      },
+      {
+        "id": 11,
+        "name": "in_gain",
+        "label": "In gain",
+        "min": 0,
+        "max": 2,
+        "default": 1,
+        "type": "knob",
+        "rate": "k",
+        "step": 0.01,
+        "group": "Output"
+      }
+    ]
+  },
   "braids": {
     "title": "Braids",
     "kind": "synth",

@@ -210,7 +210,7 @@ on `test_clouds.py` or `test_braids.py` and add it to `test/run_all.sh`.
 ## Effects (SFX) wiring
 
 - Add the key to `const EFFECTS = [...]` in `web/wasm-sfx.js`. Current:
-  `['clouds', 'monsoon', 'glitch', 'superverb', 'shimmer']`.
+  `['clouds', 'monsoon', 'glitch', 'superverb', 'shimmer', 'warps', 'beads']`.
 - Panel routing is shared: master inserts a chain between `preEq` and `eqIn`;
   an instrument assignment rewrites its haps to a private orbit and taps that
   orbit's output through the instrument's chain before the master bus (so

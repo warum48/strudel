@@ -1,4 +1,4 @@
-# Strudex DSP - WASM effects and voices (Clouds, Monsoon, Glitch Master, Superverb, Shimmer, Braids, Buchla 259)
+# Strudex DSP - WASM effects and voices (Clouds, Monsoon, Glitch Master, Superverb, Shimmer, Warps, Beads, Braids, Buchla 259)
 
 > **AI agents adding a new `.wasm` effect or voice:** start with
 > [`docs/WASM-PLUGINS.en.md`](../../../docs/WASM-PLUGINS.en.md) — the playbook
@@ -68,10 +68,30 @@ pitch-shifter core used by both reverbs (from `instruments/wasm/strudex-reverbs/
 Both are in the SFX menu (`EFFECTS` in `web/wasm-sfx.js`); tests are
 `test/test_superverb.py` and `test/test_shimmer.py`.
 
+## Warps and Beads (modulation and grains)
+
+- **Warps** (effect): meta-modulator after the MIT Warps cross-modulation
+  algorithms (see the header of `src/warps.c`). Algorithms: crossfade,
+  wavefold, analog (diode) ring, digital ring, XOR, comparator and a Hilbert
+  frequency shifter. An internal carrier oscillator (sine / triangle / saw /
+  square, `pitch` relative to A3) can replace or blend into the carrier, and the
+  modulator is the oscillator, the input mid or the input side. Controls: algo,
+  mod source, osc wave, pitch, timbre, osc blend, drive, dry/wet, out gain.
+  Limits: no 6x oversampling / SRC, simplified oscillator (no polyBLEP), hard
+  algorithm switching.
+- **Beads** (effect): granular delay over a 2 s stereo buffer. Grain clouds with
+  position, size (20..500 ms), pitch (+-24 st), density, Hann-to-triangle window,
+  stereo spread, feedback, freeze, three tap modes (even / scatter / reverse),
+  dry/wet, in/out gain. Limits: simplified scheduler (no 8-tap modes, reverb or
+  quality switching).
+
+Both are in the SFX menu; tests are `test/test_warps.py` and
+`test/test_beads.py`.
+
 ## Files
 
-    dist/clouds.wasm  monsoon.wasm  glitch.wasm  superverb.wasm  shimmer.wasm  braids.wasm  buchla259.wasm  the DSP
-    dist/strudex-dsp-worklet.js                       AudioWorklet (registers strudex-clouds / -monsoon / -glitch / -superverb / -shimmer / -braids / -buchla259)
+    dist/clouds.wasm  monsoon.wasm  glitch.wasm  superverb.wasm  shimmer.wasm  warps.wasm  beads.wasm  braids.wasm  buchla259.wasm  the DSP
+    dist/strudex-dsp-worklet.js                       AudioWorklet (registers strudex-clouds / -monsoon / -glitch / -superverb / -shimmer / -warps / -beads / -braids / -buchla259)
     dist/strudex-dsp.js                               main-thread loader: createModule(ctx, name)
     dist/manifest.json                                parameter schema (build the panel sliders from this)
     demo.html                                         Braids / Buchla 259 -> Clouds playground
@@ -86,7 +106,7 @@ Serve the folder over http (ES modules + fetch do not work from file://):
 
     import { createModule } from './dist/strudex-dsp.js';
     const ctx = new AudioContext();
-    const braids = await createModule(ctx, 'braids');     // 'clouds' | 'monsoon' | 'glitch' | 'superverb' | 'shimmer' | 'braids' | 'buchla259'
+    const braids = await createModule(ctx, 'braids');     // 'clouds' | 'monsoon' | 'glitch' | 'superverb' | 'shimmer' | 'warps' | 'beads' | 'braids' | 'buchla259'
     const clouds = await createModule(ctx, 'clouds');
     braids.connect(clouds.node);  clouds.connect(ctx.destination);
 
@@ -136,9 +156,19 @@ input replaces the mod oscillator), timbre, order (1-4 cascaded folds), symmetry
 shape (sine <-> triangle), LPG mode (off / vca / low pass / both), lpg decay, attack,
 bright, level, pitch cv depth. CV: cv_timbre, cv_fm, cv_pitch.
 
+### Warps (effect)
+algo (crossfade / wavefold / ring mod / digital ring / xor / comparator / freq shifter),
+mod source (oscillator / input mid / input side), osc wave (sine/triangle/saw/square),
+pitch (-36..36 st around A3), timbre (fold / ring depth / comparator window / shifter
+blend), osc blend, drive, dry/wet, out gain.
+
+### Beads (effect)
+position, size (grain length), pitch, density, window, spread, feedback, freeze, tap mode
+(even / scatter / reverse), dry/wet, out gain, in gain.
+
 ## What was verified (and what was not)
 
-Run: `cd test && sh run_all.sh` (clouds, monsoon, braids, buchla, superverb, shimmer, worklet glue)
+Run: `cd test && sh run_all.sh` (clouds, monsoon, braids, buchla, superverb, shimmer, warps, beads, worklet glue)
 (needs `pip install wasmtime numpy`). The suites render audio through the real `.wasm`
 and measure it: pitch accuracy by spectrum / autocorrelation (grains, WSOLA, spectral
 shift, all 14 pitched Braids models), FM sidebands against Bessel functions, ring-mod

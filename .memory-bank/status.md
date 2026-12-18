@@ -16,6 +16,8 @@ architecture. Do not rewrite dnb/02, breakcore/01, or idm/01 — new work = new 
 
 ## Roadmap
 ### ✅ Done
+- Warps + Beads WASM SFX (meta-modulator + granular delay in the shared engine,
+  panel SFX menu, DSP suites) — `plans/done/warps-beads-wasm.md`.
 - Marbles complex instrument (random sampler port, stock voices, TONE
   gate/CV visualizer) — `plans/done/marbles-instrument.md`.
 - Rings complex instrument (resonator pluck port, stock sine/noise voices,

@@ -1,6 +1,8 @@
 # Checklist
 
 ## Done (recent)
+- ✅ Warps + Beads WASM SFX (DSP, manifest, build, panel wiring, tests) —
+  plan: `plans/done/warps-beads-wasm.md`
 - ✅ Marbles complex instrument (random sampler helper + visualizer + panel
   TONE/MIXER + help) — plan: `plans/done/marbles-instrument.md`
 - ✅ Rings complex instrument (resonator helper + visualizer + panel

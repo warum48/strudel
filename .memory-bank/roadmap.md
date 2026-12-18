@@ -6,6 +6,8 @@
 - Paused: phrase editor v2 — P0–P2 except playhead/zoom + P3a done; P3b I-004.
 
 ## Done
+- Warps + Beads WASM SFX: `src/warps.c` + `src/beads.c` in the shared Strudex
+  engine, manifest, `EFFECTS`, DSP tests, README; `plans/done/warps-beads-wasm.md`.
 - Marbles complex instrument: `web/marbles.js` + `web/marbles-viz.js` (random
   sampler port, stock voices), panel TONE/MIXER integration, help page;
   `plans/done/marbles-instrument.md`.
