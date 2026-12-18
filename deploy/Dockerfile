@@ -7,7 +7,7 @@ WORKDIR /app
 COPY package.json ./
 RUN npm install --ignore-scripts --no-audit --no-fund
 COPY tools/serve.mjs ./tools/serve.mjs
-COPY tools/arc.mjs tools/arc-lib.mjs tools/strudel-env.mjs tools/loud.mjs tools/viz-stub.mjs ./tools/
+COPY tools/arc.mjs tools/arc-lib.mjs tools/strudel-env.mjs tools/loud.mjs tools/viz-stub.mjs tools/panel-helpers.mjs ./tools/
 
 ENV NODE_ENV=production \
     HOST=0.0.0.0 \
