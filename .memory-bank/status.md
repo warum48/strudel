@@ -16,6 +16,11 @@ architecture. Do not rewrite dnb/02, breakcore/01, or idm/01 — new work = new 
 
 ## Roadmap
 ### ✅ Done
+- DnB Drummer v2: groove-first rewrite (style backbones, density ladder, fewer
+  voices, gabber mode, updated help and 16-step visualization) -
+  `plans/done/dnb-drummer-v2.md`.
+- DnB Drummer help page + TONE visualization (gates re-run; break-length and
+  extreme-level caveats documented) — `plans/done/dnb-drummer-viz-and-help.md`.
 - SFX visualizers: Glitch Master tick matrix, Warps scope/transfer curve, Clouds
   buffer/grain cloud (also Monsoon) — `plans/done/sfx-visualizers.md`.
 - IDM Drummer TONE visualization (shared pure `planBar`, exact sound parity) —

@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<!-- Generated from docs/help/pages; run npm run build:help after editing. -->
+
+<link rel="icon" type="image/svg+xml" href="/web/favicon.svg" />
+<title>STRUDEX · DnB Drummer</title>
+<style>
+  :root {
+    --bg: #0d0f0c; --panel: #151814; --side: #0a0c09; --line: #262b22; --text: #e8e8e8;
+    --dim: #7d8776; --accent: #b3d80d; --warn: #e3f07a;
+    --code: #11140f;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--text); }
+  body { font: 14px/1.6 ui-monospace, SFMono-Regular, Menlo, monospace; }
+  .layout { display: flex; align-items: flex-start; min-height: 100vh; }
+  .sidebar {
+    width: 252px; flex: none; position: sticky; top: 0; height: 100vh; max-height: 100vh;
+    overflow-y: auto; padding: 24px 14px 40px 18px; background: var(--side);
+    border-right: 1px solid var(--line);
+  }
+  .side-brand {
+    display: block; color: var(--text); text-decoration: none; font-size: 13px;
+    letter-spacing: 0.14em; text-transform: uppercase; margin: 0 6px 18px;
+  }
+  .side-brand:hover { color: var(--accent); }
+  .nav-section {
+    margin: 20px 6px 6px; color: var(--dim); font-size: 10px; letter-spacing: 0.12em;
+    text-transform: uppercase;
+  }
+  .nav-link {
+    display: block; padding: 4px 8px; margin: 1px 0; border-radius: 3px; color: #b9c2b3;
+    text-decoration: none; font-size: 12px; line-height: 1.35;
+  }
+  .nav-link:hover { background: #161b12; color: var(--text); }
+  .nav-link.active { background: #1c2412; color: var(--accent); }
+  .nav-sub { padding-left: 10px; border-left: 1px solid var(--line); margin-left: 6px; }
+  .wrap { max-width: 920px; margin: 0 auto; padding: 28px 24px 80px; min-width: 0; flex: 1; }
+  header {
+    display: flex; align-items: center; gap: 14px;
+    padding-bottom: 18px; border-bottom: 1px solid var(--line); margin-bottom: 26px;
+  }
+  h1 { margin: 0; font-size: 15px; letter-spacing: 0.14em; text-transform: uppercase; }
+  h2 { font-size: 14px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); margin: 34px 0 10px; }
+  h3 { font-size: 13px; margin: 22px 0 8px; color: var(--text); }
+  p, li { color: #cfd4c8; }
+  a { color: var(--accent); }
+  code { background: var(--code); border: 1px solid var(--line); border-radius: 3px; padding: 1px 5px; }
+  pre { background: var(--code); border: 1px solid var(--line); border-radius: 4px; padding: 12px 14px; overflow: auto; }
+  pre code { border: 0; padding: 0; background: none; }
+  .btn {
+    display: inline-block; color: var(--text); background: #1d211a; border: 1px solid var(--line);
+    border-radius: 3px; padding: 7px 14px; text-decoration: none; white-space: nowrap;
+  }
+  .btn:hover { border-color: #3a4234; }
+  .spacer { flex: 1; }
+  .lead { font-size: 15px; color: #e2e7da; }
+  .note { border-left: 2px solid var(--accent); padding: 6px 12px; background: #121610; margin: 14px 0; }
+  .warn { border-left: 2px solid var(--warn); padding: 6px 12px; background: #151408; margin: 14px 0; }
+  table { border-collapse: collapse; width: 100%; margin: 10px 0; }
+  th, td { text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); padding: 7px 10px; }
+  th { color: var(--dim); font-weight: 600; font-size: 12px; letter-spacing: 0.06em; text-transform: uppercase; }
+  .footer { margin-top: 50px; padding-top: 18px; border-top: 1px solid var(--line); display: flex; }
+  .dim { color: var(--dim); }
+  @media (max-width: 820px) {
+    .layout { display: block; }
+    .sidebar {
+      width: auto; height: auto; position: static; max-height: none; overflow: visible; border-right: 0;
+      border-bottom: 1px solid var(--line); padding: 16px 16px 12px;
+    }
+    .nav-link { display: inline-block; margin-right: 4px; }
+    .nav-sub { border-left: 0; margin-left: 0; padding-left: 0; }
+    .wrap { padding: 20px 16px 60px; }
+  }
+</style>
+</head>
+<body>
+<div class="layout">
+  <aside class="sidebar">
+    <a class="side-brand" href="/web/help.html">STRUDEX · Help</a>
+    <a class="nav-link" href="/web/help.html">Intro</a>
+    <div class="nav-section">OSCILLATORS</div>
+    <div class="nav-sub">
+      <a class="nav-link" href="/web/help/acid-303.html">Acid 303</a>
+    </div>
+    <div class="nav-section">COMPLEX INSTRUMENTS</div>
+    <div class="nav-sub">
+      <a class="nav-link" href="/web/help/bia-strudel.html">BIA · Strudel</a>
+      <a class="nav-link" href="/web/help/bia-wasm.html">BIA · WASM</a>
+      <a class="nav-link" href="/web/help/plaits-strudel.html">Plaits · Strudel</a>
+      <a class="nav-link" href="/web/help/plaits-wasm.html">Plaits · WASM</a>
+      <a class="nav-link" href="/web/help/braids-strudel.html">Braids · Strudel</a>
+      <a class="nav-link" href="/web/help/braids-wasm.html">Braids · WASM</a>
+      <a class="nav-link" href="/web/help/buchla-strudel.html">Buchla 259 · Strudel</a>
+      <a class="nav-link" href="/web/help/buchla-wasm.html">Buchla 259 · WASM</a>
+      <a class="nav-link" href="/web/help/cs80-strudel.html">CS-80 · Strudel</a>
+      <a class="nav-link" href="/web/help/windchimes.html">Windchimes</a>
+      <a class="nav-link" href="/web/help/elements-strudel.html">Elements · Strudel</a>
+      <a class="nav-link" href="/web/help/idm-drummer.html">IDM Drummer</a>
+      <a class="nav-link" href="/web/help/techno-riff.html">Techno Riff</a>
+      <a class="nav-link" href="/web/help/aether-pads.html">Aether Pads</a>
+      <a class="nav-link" href="/web/help/grids.html">Grids</a>
+      <a class="nav-link" href="/web/help/benjolin.html">Benjolin</a>
+      <a class="nav-link" href="/web/help/rings.html">Rings</a>
+      <a class="nav-link" href="/web/help/marbles.html">Marbles</a>
+      <a class="nav-link active" href="/web/help/dnb-drummer.html">DnB Drummer</a>
+      <a class="nav-link" href="/web/help/jazz-combo.html">Jazz Combo</a>
+      <a class="nav-link" href="/web/help/jazz-drummer.html">Jazz Drummer</a>
+    </div>
+    <div class="nav-section">COMPLEX EFFECTS</div>
+    <div class="nav-sub">
+      <a class="nav-link" href="/web/help/clouds-strudel.html">Clouds · Strudel</a>
+      <a class="nav-link" href="/web/help/clouds-wasm.html">Clouds · WASM (SFX)</a>
+      <a class="nav-link" href="/web/help/monsoon-strudel.html">Monsoon · Strudel</a>
+      <a class="nav-link" href="/web/help/monsoon-wasm.html">Parasites Monsoon · WASM (SFX)</a>
+      <a class="nav-link" href="/web/help/glitch-master.html">Glitch Master (SFX)</a>
+      <a class="nav-link" href="/web/help/superverb.html">Superverb (SFX)</a>
+      <a class="nav-link" href="/web/help/shimmer.html">Shimmer (SFX)</a>
+    </div>
+  </aside>
+  <div class="wrap">
+
+<header>
+  <h1>STRUDEX · DnB Drummer</h1>
+  <span class="spacer"></span>
+  <a class="btn" href="/">← Back to home</a>
+</header>
+
+<div class="lead"><p>A groove-first drum &amp; bass drummer for the panel: explicit backbone patterns (two-step, roller, amen, half-time, jungle), a small set of 909/808 and synthesised voices, and a sliced break layer. One switch turns it into a gabber / breakcore machine. Density adds musical layers instead of random micro-events.</p></div>
+<h2>How it works</h2>
+<p>The drummer runs on a 16th-note grid inside the panel tempo (172 BPM default when the track has none). The groove comes from the selected style backbone:</p>
+<table><tr><th>Style</th><th>Kick</th><th>Snare</th><th>Character</th></tr><tr><td><strong>Two-step</strong></td><td>1, and of 3</td><td>2 and 4</td><td>the classic DnB skeleton</td></tr><tr><td><strong>Roller</strong></td><td>1, 3, and of 3</td><td>2 and 4</td><td>liquid rolling, extra ghost snares</td></tr><tr><td><strong>Amen</strong></td><td>1, and of 2, and of 3</td><td>2 and 4</td><td>the Amen shape with extra snares</td></tr><tr><td><strong>Half-time</strong></td><td>1, and of 3</td><td>3</td><td>autonomic / halftime feel</td></tr><tr><td><strong>Jungle</strong></td><td>syncopated 5-hit kick</td><td>2 and 4</td><td>choppy jungle</td></tr></table>
+<p><code>dens</code> is a layering control, not a random generator:</p>
+<ul><li>always: the kick / snare backbone;</li><li><code>0.2</code>: eighth-note hats;</li><li><code>0.35</code>: ghost snares (<code>ghost</code> sets how many);</li><li><code>0.5</code>: 16th hats, hat rolls (<code>hat_roll</code>) and open hats (<code>hat_open</code>);</li><li><code>0.65</code>: ride / crash and percussion;</li><li><code>0.8</code>: extra kicks from the style;</li><li><code>0.4</code>: the break layer joins (its own <code>break_d</code> sets how loud / how often).</li></ul>
+<p>Each family has its own density (<code>kick_d</code>, <code>snare_d</code>, <code>hat_d</code>, <code>break_d</code>, <code>perc_d</code>) and level (<code>*_vol</code>). Fills land on the last quarter of every eighth bar (<code>fill</code>), and <code>vary</code> decides how often the break uses an alternate cut. <code>seed</code> changes the break variation and voice picks.</p>
+<h2>Modes</h2>
+<ul><li><strong>dnb</strong> (default) - the five styles above.</li><li><strong>gabber</strong> (<code>mode = 1</code>, or pass <code>'gabber'</code> / <code>'core'</code> / <code>'hard'</code>) - hardcore gabber: 4/4 kick, off-beat and 16th kick rolls at high density, distorted kicks, claps, fast hats and short tails. This is the mode breakcore uses.</li></ul>
+<h2>The break layer</h2>
+<p>The break planner slices a loop per 16th: each break has four cut templates (two bars of variations plus two alternates). <code>brk</code> picks the loop, <code>vary</code> chooses the alternate cuts, <code>rev</code> reverses a slice (mirrored begin/end) and <code>pitch</code> transposes it.</p>
+<p>Palette: <code>amen</code>, <code>think</code>, <code>apache</code>, <code>movement</code>, <code>eeloil</code>, <code>neworleans</code>, <code>squib</code>, <code>breaks125:0</code>, <code>breaks125:1</code>, <code>amencutup</code>.</p>
+<p>The slice length assumes every break is one bar (<code>bars: 1</code> in the <code>BREAKS</code> table) and <code>amencutup</code> assumes a 136 BPM native tempo. If a loop drifts against the grid, that number is the one to adjust.</p>
+<h2>Part mutes</h2>
+<p><code>mute_kick</code>, <code>mute_snare</code>, <code>mute_hat</code>, <code>mute_break</code>, <code>mute_perc</code> each mute one family. <code>muteMode = 0</code> applies a mute immediately; <code>muteMode = 1</code> samples the mute sliders at the bar boundary, so flipping one in the middle of a bar only takes effect from the next bar.</p>
+<h2><code>fat</code></h2>
+<p><code>fat</code> raises the voice gains, adds a sub layer to the kick and a noise layer to the snare, and increases the distortion and tail lengths. The static headroom keeps the default mix healthy; at <code>vol = 1.5</code> with <code>fat = 1</code> and gabber mode the master can reach the ceiling, so trim <code>vol</code> if the meter kisses it.</p>
+<h2>In a track (panel helper)</h2>
+<p>Press <strong>ADD COMPLEX INSTRUMENT</strong> in the TONE column and choose <strong>DnB Drummer</strong>:</p>
+<pre><code>$: dnbDrummer({
+  label: 'dnb.drums',
+  vol: slider(0.8, 0, 1.5, 0.01),
+  mode: slider(0, 0, 1, 1),
+  style: slider(0, 0, 4, 1),
+  dens: slider(0.6, 0, 1, 0.005),
+  // ...the rest of the controls as slider(...)
+})</code></pre>
+<p>Controls appear under <strong>TONE → DnB Drummer</strong> as <strong>Drum Brain</strong> and <strong>DnB Kit</strong>; the <code>vol</code> row joins the MIXER with mute/solo and a level meter.</p>
+<h2>The visualization</h2>
+<p>Opening the DnB Drummer group shows a live 16th-note display:</p>
+<ul><li><strong>Family rows (KCK / SNR / HAT / BRK / PRC)</strong> - one cell per step. Hits are drawn in the family colour with height by velocity; ratchets split the cell, swung hits sit in their quarter, and break hits carry a slice notch (inverted when the slice is reversed).</li><li><strong>LAY</strong> - the four layers (backbone / hats / ghosts / extras), showing which one fired per step.</li><li><strong>Voice ids</strong> - the voices of the current step (<code>d1</code>, <code>a1</code>, <code>h1</code>, <code>amen:5</code>, <code>p1</code> ...).</li><li><strong>Header</strong> - mode, density, fat and seed.</li><li><strong>Footer</strong> - bar, step and voices.</li></ul>
+<h2>Controls</h2>
+<p><strong>Drum Brain</strong></p>
+<ul><li><code>mode</code> - 0 DnB, 1 gabber.</li><li><code>style</code> - 0 two-step, 1 roller, 2 amen, 3 half-time, 4 jungle.</li><li><code>dens</code> plus per-family densities <code>kick_d</code>, <code>snare_d</code>, <code>hat_d</code>, <code>break_d</code>, <code>perc_d</code>.</li><li><code>ghost</code>, <code>fill</code>, <code>vary</code>, <code>swing</code>, <code>hat_open</code>, <code>hat_roll</code>.</li><li><code>brk</code>, <code>rev</code>, <code>pitch</code>, <code>seed</code>.</li></ul>
+<p><strong>DnB Kit</strong></p>
+<ul><li><code>mute_kick</code>, <code>mute_snare</code>, <code>mute_hat</code>, <code>mute_break</code>, <code>mute_perc</code>, <code>muteMode</code>.</li><li><code>fat</code>, <code>drive</code>, <code>tail</code>, <code>room</code>, <code>width</code>.</li><li><code>kick_vol</code>, <code>snare_vol</code>, <code>hat_vol</code>, <code>break_vol</code>, <code>perc_vol</code>.</li><li><code>kick_tune</code>, <code>kick_dec</code>, <code>kick_lpf</code>, <code>break_lpf</code>.</li></ul>
+<p><strong>Mixer</strong></p>
+<ul><li><code>vol</code> - output level.</li></ul>
+<h2>Things to try</h2>
+<ul><li>Switch <code>style</code> while it runs: the same density gives a completely different groove (two-step -&gt; jungle is the biggest jump).</li><li><code>dens</code> from 0.1 to 1 slowly: you hear the arrangement build (hats -&gt; ghosts -&gt; 16ths -&gt; percussion -&gt; extra kicks) instead of noise piling up.</li><li><code>mute_break = 1</code> for a drums-only pass, then unmute with <code>muteMode = 1</code> to bring it back exactly on the next bar.</li><li><code>mode = 1</code> with <code>dens</code> high and <code>fat</code> up for gabber; pull <code>vol</code> down if the meter kisses the ceiling.</li><li><code>style = 2</code> (amen) with <code>brk</code> on amen and <code>rev</code> up is the classic jungle layering.</li></ul>
+
+<div class="footer">
+  <a class="btn" href="/">← Back to home</a>
+  <span class="spacer"></span>
+  <a class="btn" href="https://strudel.cc/" target="_blank" rel="noreferrer">Strudel ↗</a>
+</div>
+
+  </div>
+</div>
+</body>
+</html>

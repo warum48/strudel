@@ -64,6 +64,7 @@ import { createBenjolinViz } from '/web/benjolin-viz.js';
 import { createRingsViz } from '/web/rings-viz.js';
 import { createMarblesViz } from '/web/marbles-viz.js';
 import { createIdmDrummerViz } from '/web/idm-drummer-viz.js';
+import { createDnbDrummerViz } from '/web/dnb-drummer-viz.js';
 import { attachFlyoutControl, beginFlyoutRender, collapseAllFlyouts, endFlyoutRender, expandAllFlyouts, getFlyoutPrefs, resetFlyouts, setFlyoutScope } from '/web/flyout.js';
 import { $, cap, clamp, clamp01, EPS } from '/web/dom.js';
 import { clearBuses, listBuses, readBus } from '/web/cv-bus.js';
@@ -88,6 +89,27 @@ try {
   idmDrummer = makeIdmDrummer({ core, mini });
 } catch (err) {
   console.warn('[idmDrummer] setup failed', err);
+}
+let dnbDrummer = null;
+try {
+  const { makeDnbDrummer } = await import('/web/dnb-drummer.js');
+  dnbDrummer = makeDnbDrummer({ core, mini });
+} catch (err) {
+  console.warn('[dnbDrummer] setup failed', err);
+}
+let jazzCombo = null;
+try {
+  const { makeJazzCombo } = await import('/web/jazz-combo.js');
+  jazzCombo = makeJazzCombo({ core, mini });
+} catch (err) {
+  console.warn('[jazzCombo] setup failed', err);
+}
+let jazzDrummer = null;
+try {
+  const { makeJazzDrummer } = await import('/web/jazz-drummer.js');
+  jazzDrummer = makeJazzDrummer({ core, mini });
+} catch (err) {
+  console.warn('[jazzDrummer] setup failed', err);
 }
 // Dynamic voice controls for the Techno Riff helper. Voice kits declare their
 // own params; the panel renders them as virtual knobs (no literal slider() in
@@ -943,6 +965,21 @@ const HELPER_INSTRUMENTS = {
       'idm.clicks': 'Clicks',
     },
   },
+  dnbDrummer: {
+    group: 'dnb',
+    inst: 'drums',
+    instFor: (key) => {
+      if (key === 'vol') return 'drums';
+      if (/^(mode|style|dens|kick_d|snare_d|hat_d|break_d|perc_d|ghost|fill|vary|swing|hat_open|hat_roll|brk|rev|pitch|seed)$/.test(key)) return 'brain';
+      return 'kit';
+    },
+    labels: {
+      dnb: 'DnB Drummer',
+      'dnb.drums': 'DnB Drummer',
+      'dnb.brain': 'Drum Brain',
+      'dnb.kit': 'DnB Kit',
+    },
+  },
   technoRiff: {
     group: 'riff',
     inst: 'riff',
@@ -1032,6 +1069,31 @@ const HELPER_INSTRUMENTS = {
     group: 'marbles',
     inst: 'cv',
     labels: { marbles: 'Marbles', 'marbles.cv': 'Marbles CV' },
+  },
+  jazzCombo: {
+    group: 'jazz',
+    inst: 'combo',
+    instFor: (key) => {
+      if (key === 'vol') return 'combo';
+      if (/^(cut|verb)$/.test(key)) return 'tone';
+      return 'brain';
+    },
+    labels: {
+      jazz: 'Jazz Combo',
+      'jazz.combo': 'Jazz Combo',
+      'jazz.brain': 'Jazz Brain',
+      'jazz.tone': 'Rhodes Tone',
+    },
+  },
+  jazzDrummer: {
+    group: 'jazzdr',
+    inst: 'drums',
+    instFor: (key) => (key === 'vol' ? 'drums' : 'brain'),
+    labels: {
+      jazzdr: 'Jazz Drummer',
+      'jazzdr.drums': 'Jazz Drummer',
+      'jazzdr.brain': 'Jazz Drummer Brain',
+    },
   },
 };
 const HELPER_CALL_RE = /\b([A-Za-z_$][\w$]*)\s*\(\s*$/;
@@ -2567,6 +2629,7 @@ let benjolinVizInstances = [];
 let ringsVizInstances = [];
 let marblesVizInstances = [];
 let idmVizInstances = [];
+let dnbVizInstances = [];
 
 // Трек может связать инструмент с групповым mute-слайдером:
 //   skorHighA: { ..., mute: 'muteSkor' }
@@ -2849,7 +2912,7 @@ function lockDetailsToggle(id) {
 }
 const openState = new Map(); // 'group' / 'group.inst' → свёрнуто ли
 // Groups/instruments that open by default in the Tone column.
-const AUTO_OPEN_GROUPS = new Set(['keys', 'moog', 'arp', 'arp2', 'voices', 'riff', 'grids', 'benjolin', 'rings', 'marbles', 'idm', 'aether'])
+const AUTO_OPEN_GROUPS = new Set(['keys', 'moog', 'arp', 'arp2', 'voices', 'riff', 'grids', 'benjolin', 'rings', 'marbles', 'idm', 'dnb', 'aether', 'jazz', 'jazzdr'])
 const AUTO_OPEN_INSTS = new Set(['keys', 'moog', 'arp', 'arp2', 'voices'])
 
 // Stopgap CV visibility: when a Marbles bus exists next to a Rings lane,
@@ -4682,6 +4745,8 @@ function renderTone(groups, internalSwitches = new Map()) {
   marblesVizInstances = [];
   for (const viz of idmVizInstances) viz.destroy();
   idmVizInstances = [];
+  for (const viz of dnbVizInstances) viz.destroy();
+  dnbVizInstances = [];
   root.innerHTML = '';
   for (const [g, insts] of groups) {
     const hasParams = [...insts.values()].some((p) => p.some((x) => x.path[2] !== 'vol'));
@@ -4816,6 +4881,22 @@ function renderTone(groups, internalSwitches = new Map()) {
       });
       gbody.appendChild(viz.el);
       idmVizInstances.push(viz);
+    }
+
+    if (g === 'dnb') {
+      const controls = () => {
+        const out = {};
+        for (const params of insts.values()) for (const p of params) out[p.name] = p.value;
+        return out;
+      };
+      const viz = createDnbDrummerViz({
+        getNow: () => mirror?.repl?.scheduler?.now?.() ?? 0,
+        getCps: () => mirror?.repl?.scheduler?.cps ?? 1,
+        isPlaying: () => playing,
+        controls,
+      });
+      gbody.appendChild(viz.el);
+      dnbVizInstances.push(viz);
     }
 
     for (const [inst, params] of insts) {
@@ -6653,7 +6734,7 @@ async function boot() {
   showTrackInfo(track, code);
 
   // like loadModules() in strudel.cc: everything that must be visible in eval
-  await core.evalScope(core, mini, tonal, wa, cm, { sliderWithID, slider, windchimes, idmDrummer, technoRiff, grids, benjolin, rings, marbles, marblesCv, aetherPads });
+  await core.evalScope(core, mini, tonal, wa, cm, { sliderWithID, slider, windchimes, idmDrummer, dnbDrummer, jazzCombo, jazzDrummer, technoRiff, grids, benjolin, rings, marbles, marblesCv, aetherPads });
   registerInlineViz(); // _pianoroll / _spiral / ... на нашем Pattern.prototype
 
   const CDN = 'https://strudel.b-cdn.net';
@@ -7134,9 +7215,33 @@ function marblesBlock() {
   return lines.join('\n');
 }
 
+function dnbDrummerBlock() {
+  const params = dnbDrummer?.params || [];
+  const lines = ['$: dnbDrummer({', "  label: 'dnb.drums',"];
+  for (const p of params) lines.push(`  ${p.key}: slider(${p.def}, ${p.min}, ${p.max}, ${p.step}),`);
+  lines.push('})');
+  return lines.join('\n');
+}
+
 function aetherPadsBlock() {
   const params = aetherPads?.params || [];
   const lines = ['$: aetherPads({', "  label: 'aether.pads',"];
+  for (const p of params) lines.push(`  ${p.key}: slider(${p.def}, ${p.min}, ${p.max}, ${p.step}),`);
+  lines.push('})');
+  return lines.join('\n');
+}
+
+function jazzComboBlock() {
+  const params = jazzCombo?.params || [];
+  const lines = ['$: jazzCombo({', "  label: 'jazz.combo',"];
+  for (const p of params) lines.push(`  ${p.key}: slider(${p.def}, ${p.min}, ${p.max}, ${p.step}),`);
+  lines.push('})');
+  return lines.join('\n');
+}
+
+function jazzDrummerBlock() {
+  const params = jazzDrummer?.params || [];
+  const lines = ['$: jazzDrummer({', "  label: 'jazzdr.drums',"];
   for (const p of params) lines.push(`  ${p.key}: slider(${p.def}, ${p.min}, ${p.max}, ${p.step}),`);
   lines.push('})');
   return lines.join('\n');
@@ -7154,6 +7259,12 @@ const COMPLEX_INSTRUMENTS = {
     call: 'idmDrummer',
     available: () => !!idmDrummer?.params?.length,
     block: () => idmDrummerBlock(),
+  },
+  dnbdrummer: {
+    title: 'DnB Drummer',
+    call: 'dnbDrummer',
+    available: () => !!dnbDrummer?.params?.length,
+    block: () => dnbDrummerBlock(),
   },
   technoriff: {
     title: 'Techno Riff',
@@ -7190,6 +7301,18 @@ const COMPLEX_INSTRUMENTS = {
     call: 'aetherPads',
     available: () => !!aetherPads?.params?.length,
     block: () => aetherPadsBlock(),
+  },
+  jazzcombo: {
+    title: 'Jazz Combo',
+    call: 'jazzCombo',
+    available: () => !!jazzCombo?.params?.length,
+    block: () => jazzComboBlock(),
+  },
+  jazzdrummer: {
+    title: 'Jazz Drummer',
+    call: 'jazzDrummer',
+    available: () => !!jazzDrummer?.params?.length,
+    block: () => jazzDrummerBlock(),
   },
 };
 

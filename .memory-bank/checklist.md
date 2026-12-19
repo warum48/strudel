@@ -1,6 +1,11 @@
 # Checklist
 
 ## Done (recent)
+- ✅ DnB Drummer v2: groove-first rewrite (explicit style backbones, density
+  ladder, 17 voices, 39 params, gabber mode, help + 16-step viz) — plan:
+  `plans/done/dnb-drummer-v2.md`
+- ✅ DnB Drummer help page + TONE visualizer (gates re-run, extreme-level
+  caveat documented) — plan: `plans/done/dnb-drummer-viz-and-help.md`
 - ✅ SFX visualizers: Glitch Master matrix, Warps scope/transfer curve, Clouds
   buffer/grain cloud (Monsoon too) — plan: `plans/done/sfx-visualizers.md`
 - ✅ IDM Drummer visualization (shared `planBar`, sound parity exact, TONE

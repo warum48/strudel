@@ -6,6 +6,13 @@
 - Paused: phrase editor v2 — P0–P2 except playhead/zoom + P3a done; P3b I-004.
 
 ## Done
+- DnB Drummer v2: groove-first rewrite of `web/dnb-drummer.js` (explicit style
+  backbones, density ladder, 17 voices, 39 params, gabber), help + viz updated;
+  `plans/done/dnb-drummer-v2.md`.
+- DnB Drummer help + visualization: `web/dnb-drummer-viz.js`, help page, panel
+  wiring, gates re-run; `plans/done/dnb-drummer-viz-and-help.md`.
+- SFX visualizers: `web/glitch-viz.js`, `web/warps-viz.js`, `web/clouds-viz.js`
+  mounted in the SFX panel; `plans/done/sfx-visualizers.md`.
 - IDM Drummer visualization: `web/idm-drummer-viz.js` + pure `planBar` in
   `web/idm-drummer.js` (exact hap parity), panel wiring, help;
   `plans/done/idm-drummer-viz.md`.

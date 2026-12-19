@@ -3,6 +3,7 @@
 // windchimes(...) / idmDrummer(...) / technoRiff(...) / aetherPads(...) run outside the browser too.
 import { makeWindchimes } from '../web/windchimes.js';
 import { makeIdmDrummer } from '../web/idm-drummer.js';
+import { makeDnbDrummer } from '../web/dnb-drummer.js';
 import { makeTechnoRiff } from '../web/techno-riff.js';
 import { makeAetherPads } from '../web/complex-pads.js';
 import { makeGrids } from '../web/grids.js';
@@ -10,11 +11,14 @@ import { makeBenjolin } from '../web/benjolin.js';
 import { makeRings } from '../web/rings.js';
 import { makeMarbles } from '../web/marbles.js';
 import { makeMarblesCv } from '../web/marbles.js';
+import { makeJazzCombo } from '../web/jazz-combo.js';
+import { makeJazzDrummer } from '../web/jazz-drummer.js';
 
 export function panelHelpers(core, mini) {
   return {
     windchimes: makeWindchimes({ core, mini }),
     idmDrummer: makeIdmDrummer({ core, mini }),
+    dnbDrummer: makeDnbDrummer({ core, mini }),
     technoRiff: makeTechnoRiff({ core, mini }),
     aetherPads: makeAetherPads({ core, mini }),
     grids: makeGrids({ core, mini }),
@@ -22,5 +26,7 @@ export function panelHelpers(core, mini) {
     rings: makeRings({ core, mini }),
     marbles: makeMarbles({ core, mini }),
     marblesCv: makeMarblesCv({ core, mini }),
+    jazzCombo: makeJazzCombo({ core, mini }),
+    jazzDrummer: makeJazzDrummer({ core, mini }),
   };
 }

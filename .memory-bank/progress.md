@@ -497,3 +497,25 @@
   not exposed). 14 new tests (80 total); SFX probe confirms both canvases and
   headers; the layout probe at 1440x900 and 980 px still shows no overflow and
   no console errors.
+- 2026-12-19: DnB Drummer got its missing help page and TONE visualizer.
+  Re-ran the gates locally: test:dnb 13/13, test:helpers 93/93, verify/arc 0/
+  gains/cpu on a check track, render peak -3.2 dBFS at defaults. The extreme
+  case (vol 1.5 + fat 1 + gabber) reaches the 0 dBFS ceiling; the sound was left
+  untouched and the trim is documented. New `web/dnb-drummer-viz.js` draws the
+  five family rows over the 32nd grid (layer colour, velocity, ratchets, micro
+  slots, break slice notch / reverse), four layer rows and the current voices,
+  from the exported `planBar()`. Panel wiring + CSS + `dnb` auto-open; help page
+  written and added to the public nav; headless probe green (54 knobs, MIXER
+  row, canvas, labelled haps, ADD + duplicate guard, knob drag, no console
+  errors).
+- 2026-12-19: DnB Drummer v2 (groove-first rewrite, in place; v1 in git
+  history). The main beat is now an explicit 16-step backbone per style
+  (two-step / roller / amen / half-time / jungle) plus a separate gabber
+  backbone - no per-step hash decides the groove. Density is a layer ladder
+  (backbone -> 8th hats -> ghosts -> 16th hats/rolls -> perc/ride -> extra
+  kicks -> break), voices were cut to 17 characterful ones and params from 54
+  to 39. The sliced break layer, mutes with bar-boundary `muteMode`, fills and
+  the `fat` macro stay. The 16-step viz and the help page were updated.
+  Gates: test:dnb 14/14, test:helpers 114/114, verify/arc 0/gains/cpu, render
+  -5.4 dBFS defaults, -3.0 gabber, -2.3 fat, -0.5 vol max (the full extreme
+  still reaches the ceiling and is documented); headless probe green.
