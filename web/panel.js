@@ -58,6 +58,7 @@ import { scanPatternSources, scanInlinePatterns } from '/web/pattern-sources.js'
 import { attachRoundKnob } from '/web/round-knob.js';
 import { createGrainViz } from '/web/grain-viz.js';
 import { createRiffViz } from '/web/riff-viz.js';
+import { createPadsViz } from '/web/pads-viz.js';
 import { createGridsViz } from '/web/grids-viz.js';
 import { createBenjolinViz } from '/web/benjolin-viz.js';
 import { createRingsViz } from '/web/rings-viz.js';
@@ -140,6 +141,14 @@ try {
   marblesCv = makeMarblesCv({ core, mini });
 } catch (err) {
   console.warn('[marblesCv] setup failed', err);
+}
+
+let aetherPads = null;
+try {
+  const { makeAetherPads } = await import('/web/complex-pads.js');
+  aetherPads = makeAetherPads({ core, mini });
+} catch (err) {
+  console.warn('[aetherPads] setup failed', err);
 }
 
 // Faithful Plaits: custom s('plaits') source + controls in this exact instance.
@@ -985,6 +994,21 @@ const HELPER_INSTRUMENTS = {
       'rings.brain': 'Resonator',
       'rings.exciter': 'Exciter',
       'rings.router': 'CV Router',
+    },
+  },
+  aetherPads: {
+    group: 'aether',
+    inst: 'pads',
+    instFor: (key) => {
+      if (key === 'vol') return 'pads';
+      if (/^(preset|bright|motion|att|rel|cut|hp|width|dyn|room|size)$/.test(key)) return 'voice';
+      return 'harmony';
+    },
+    labels: {
+      aether: 'Aether Pads',
+      'aether.pads': 'Aether Pads',
+      'aether.harmony': 'Pad Harmony',
+      'aether.voice': 'Pad Voice',
     },
   },
   marbles: {
@@ -2537,6 +2561,7 @@ let roundKnobs = false; // TONE panel: render parameters as round knobs
 let grainVizOn = true; // TONE panel: sample waveform / grain canvas
 let grainVizInstances = [];
 let riffVizInstances = [];
+let padsVizInstances = [];
 let gridsVizInstances = [];
 let benjolinVizInstances = [];
 let ringsVizInstances = [];
@@ -2824,7 +2849,7 @@ function lockDetailsToggle(id) {
 }
 const openState = new Map(); // 'group' / 'group.inst' → свёрнуто ли
 // Groups/instruments that open by default in the Tone column.
-const AUTO_OPEN_GROUPS = new Set(['keys', 'moog', 'arp', 'arp2', 'voices', 'riff', 'grids', 'benjolin', 'rings', 'marbles', 'idm'])
+const AUTO_OPEN_GROUPS = new Set(['keys', 'moog', 'arp', 'arp2', 'voices', 'riff', 'grids', 'benjolin', 'rings', 'marbles', 'idm', 'aether'])
 const AUTO_OPEN_INSTS = new Set(['keys', 'moog', 'arp', 'arp2', 'voices'])
 
 // Stopgap CV visibility: when a Marbles bus exists next to a Rings lane,
@@ -4645,6 +4670,8 @@ function renderTone(groups, internalSwitches = new Map()) {
   grainVizInstances = [];
   for (const viz of riffVizInstances) viz.destroy();
   riffVizInstances = [];
+  for (const viz of padsVizInstances) viz.destroy();
+  padsVizInstances = [];
   for (const viz of gridsVizInstances) viz.destroy();
   gridsVizInstances = [];
   for (const viz of benjolinVizInstances) viz.destroy();
@@ -4741,6 +4768,22 @@ function renderTone(groups, internalSwitches = new Map()) {
       });
       gbody.appendChild(viz.el);
       ringsVizInstances.push(viz);
+    }
+
+    if (g === 'aether') {
+      const controls = () => {
+        const out = {};
+        for (const params of insts.values()) for (const p of params) out[p.name] = p.value;
+        return out;
+      };
+      const viz = createPadsViz({
+        getNow: () => mirror?.repl?.scheduler?.now?.() ?? 0,
+        getCps: () => mirror?.repl?.scheduler?.cps ?? 1,
+        isPlaying: () => playing,
+        controls,
+      });
+      gbody.appendChild(viz.el);
+      padsVizInstances.push(viz);
     }
 
     if (g === 'marbles') {
@@ -6610,7 +6653,7 @@ async function boot() {
   showTrackInfo(track, code);
 
   // like loadModules() in strudel.cc: everything that must be visible in eval
-  await core.evalScope(core, mini, tonal, wa, cm, { sliderWithID, slider, windchimes, idmDrummer, technoRiff, grids, benjolin, rings, marbles, marblesCv });
+  await core.evalScope(core, mini, tonal, wa, cm, { sliderWithID, slider, windchimes, idmDrummer, technoRiff, grids, benjolin, rings, marbles, marblesCv, aetherPads });
   registerInlineViz(); // _pianoroll / _spiral / ... на нашем Pattern.prototype
 
   const CDN = 'https://strudel.b-cdn.net';
@@ -7091,6 +7134,14 @@ function marblesBlock() {
   return lines.join('\n');
 }
 
+function aetherPadsBlock() {
+  const params = aetherPads?.params || [];
+  const lines = ['$: aetherPads({', "  label: 'aether.pads',"];
+  for (const p of params) lines.push(`  ${p.key}: slider(${p.def}, ${p.min}, ${p.max}, ${p.step}),`);
+  lines.push('})');
+  return lines.join('\n');
+}
+
 const COMPLEX_INSTRUMENTS = {
   windchimes: {
     title: 'Windchimes',
@@ -7133,6 +7184,12 @@ const COMPLEX_INSTRUMENTS = {
     call: 'marbles',
     available: () => !!marbles?.params?.length,
     block: () => marblesBlock(),
+  },
+  aetherpads: {
+    title: 'Aether Pads',
+    call: 'aetherPads',
+    available: () => !!aetherPads?.params?.length,
+    block: () => aetherPadsBlock(),
   },
 };
 

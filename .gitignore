@@ -18,3 +18,6 @@ dumps/
 
 # local tooling artifacts
 .workbuddy-ai/
+
+# external handoffs / patches (not part of the app)
+incoming/

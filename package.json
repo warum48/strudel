@@ -27,6 +27,7 @@
     "render": "node tools/render.mjs",
     "arc": "node tools/arc.mjs",
     "test:arc": "node --test tools/arc-lib.test.mjs",
+    "test:pads": "node --test tools/complex-pads.test.mjs",
     "postinstall": "node tools/patch-strudel.mjs"
   },
   "dependencies": {
