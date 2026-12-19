@@ -12,7 +12,9 @@ import { makeBenjolin } from '../web/benjolin.js';
 import { makeRings } from '../web/rings.js';
 import { makeMarbles } from '../web/marbles.js';
 import { makeMarblesCv } from '../web/marbles.js';
-import { makeJazzCombo } from '../web/jazz-combo.js';
+import { makeJazzPad } from '../web/jazz-pad.js';
+import { makeJazzBass } from '../web/jazz-bass.js';
+import { makeJazzSolo } from '../web/jazz-solo.js';
 import { makeJazzDrummer } from '../web/jazz-drummer.js';
 
 export function panelHelpers(core, mini) {
@@ -28,7 +30,9 @@ export function panelHelpers(core, mini) {
     rings: makeRings({ core, mini }),
     marbles: makeMarbles({ core, mini }),
     marblesCv: makeMarblesCv({ core, mini }),
-    jazzCombo: makeJazzCombo({ core, mini }),
+    jazzPad: makeJazzPad({ core, mini }),
+    jazzBass: makeJazzBass({ core, mini }),
+    jazzSolo: makeJazzSolo({ core, mini }),
     jazzDrummer: makeJazzDrummer({ core, mini }),
   };
 }

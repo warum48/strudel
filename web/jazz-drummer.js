@@ -7,9 +7,9 @@
 //     // ...see JAZZ_DRUMMER_PARAMS
 //   })
 //
-// Separate from Jazz Combo so it can sit over any track (DnB, breakbeat, a
+// Separate from Jazz Pad / Bass / Solo so it can sit over any track (DnB, breakbeat, a
 // written chart). With `link: 1` (default) it reads the `Jazz.mood`,
-// `Jazz.dens` and `Jazz.swing` control bus published by `jazzCombo`, so a
+// `Jazz.dens` and `Jazz.swing` control bus published by `jazzPad` (or the combo bus), so a
 // relaxed combo relaxes the drummer too. Without a bus (link 0 or no combo)
 // its own sliders work standalone. The pure plan lives in `jazz-core.js`; the
 // swing ratio is baked into each 16th subdivision via `stepcat`.
@@ -17,7 +17,7 @@
 import { readBus } from './cv-bus.js'
 import { clamp, clamp01 } from './pure.js'
 import { JAZZ_DRUMMER_PARAMS, planDrums, feelOf } from './jazz-core.js'
-import { stepWeights } from './jazz-combo.js'
+import { stepWeights } from './jazz-shared.js'
 
 const DEFAULTS = Object.fromEntries(JAZZ_DRUMMER_PARAMS.map((p) => [p.key, p.def]))
 

@@ -16,6 +16,9 @@ architecture. Do not rewrite dnb/02, breakcore/01, or idm/01 — new work = new 
 
 ## Roadmap
 ### ✅ Done
+- LIVE / STATIC layout switch: header switch, three equal TONE stacks with
+  per-stack ADD, resizable code overlay, Tensions/Automation checkboxes -
+  `plans/done/live-mode.md`.
 - Header UI cleanup + timeline pause (theme / CODE in the editor bar, uniform
   compact header buttons, 30-char title cap, scheduler-backed pause) -
   `plans/done/header-ui-pause.md`.

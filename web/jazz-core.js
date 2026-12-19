@@ -1,4 +1,4 @@
-// Jazz core: pure, deterministic planning shared by the Jazz Combo helper and
+// Jazz core: pure, deterministic planning shared by the Jazz Pad helper and
 // the Jazz Drummer helper. No Strudel or DOM imports: Node checkers can test
 // every musical decision directly.
 //
@@ -151,7 +151,7 @@ export const JAZZ_COMBO_PARAMS = [
   { key: 'mood', def: 0.55, min: 0, max: 1, step: 0.005 },
   { key: 'dens', def: 0.75, min: 0, max: 1, step: 0.005 },
   { key: 'form', def: 1, min: 0, max: JAZZ_FORMS.length - 1, step: 1, options: JAZZ_FORMS.map((f) => f.name) },
-  { key: 'voicing', def: 0, min: 0, max: 3, step: 1, options: ['Auto', 'Rootless', 'Quartal', 'Open'] },
+  { key: 'voicing', def: 4, min: 0, max: 4, step: 1, options: ['Auto', 'Rootless', 'Quartal', 'Open', 'Wide'] },
   { key: 'spice', def: 0.25, min: 0, max: 1, step: 0.005 },
   { key: 'follow', def: 1, min: 0, max: 1, step: 1, options: ['Manual', 'Track key'] },
   { key: 'root', def: 3, min: 0, max: 11, step: 1 },
@@ -174,7 +174,7 @@ export const JAZZ_DRUMMER_PARAMS = [
   { key: 'mood', def: 0.81, min: 0, max: 1, step: 0.005 },
   { key: 'dens', def: 0.955, min: 0, max: 1, step: 0.005 },
   { key: 'swing', def: 0.515, min: 0, max: 1, step: 0.005 },
-  { key: 'link', def: 1, min: 0, max: 1, step: 1, options: ['Free', 'Follow Combo'] },
+  { key: 'link', def: 1, min: 0, max: 1, step: 1, options: ['Free', 'Follow Pad'] },
   { key: 'half', def: 0, min: 0, max: 1, step: 1, options: ['Normal', 'Half-time'] },
   { key: 'fill', def: 0.77, min: 0, max: 1, step: 0.005 },
   { key: 'seed', def: 41, min: 0, max: 64, step: 1 },
@@ -235,13 +235,13 @@ function registerPenalty(pitches) {
   return Math.abs(mean - 64) * 0.06
 }
 
-function placeTemplate(root, intervals) {
+function placeTemplate(root, intervals, lo = CLOSED, hi = OPEN, maxSpan = 22) {
   const out = []
-  for (let k = 3; k <= 6; k++) {
+  for (let k = 2; k <= 6; k++) {
     const pitches = intervals.map((iv) => root + 12 * k + iv)
-    if (Math.min(...pitches) < CLOSED) continue
-    if (Math.max(...pitches) > OPEN) continue
-    if (Math.max(...pitches) - Math.min(...pitches) > 22) continue
+    if (Math.min(...pitches) < lo) continue
+    if (Math.max(...pitches) > hi) continue
+    if (Math.max(...pitches) - Math.min(...pitches) > maxSpan) continue
     out.push(pitches)
   }
   return out
@@ -341,6 +341,37 @@ function openCandidates(chord) {
   const template = OPEN_TEMPLATES[chord.quality] || OPEN_TEMPLATES.maj7
   return placeTemplate(chord.root, template).map((pitches) => ({ label: 'O', pitches }))
 }
+// Wide / spread four-voice chords: root + fifth low, then thirds/sevenths
+// opened up by an octave (like D-A-F for a D minor triad). A drop-2/drop-3
+// family spread that puts air between the hands.
+const WIDE_TEMPLATES = {
+  maj7: [0, 7, 16, 23],
+  maj9: [0, 7, 16, 26],
+  'maj7#11': [0, 7, 18, 23],
+  m7: [0, 7, 15, 22],
+  m9: [0, 7, 15, 26],
+  m11: [0, 7, 17, 22],
+  '7': [0, 7, 16, 22],
+  '7b9': [0, 7, 16, 20],
+  '7alt': [0, 7, 18, 20],
+  '7sus4': [0, 7, 17, 22],
+  '13sus4': [0, 7, 17, 22],
+  m7b5: [0, 6, 15, 22],
+  dim7: [0, 6, 15, 21],
+  '6': [0, 7, 16, 21],
+  m6: [0, 7, 15, 21],
+  maj: [0, 7, 16],
+  m: [0, 7, 15],
+}
+
+function wideCandidates(chord) {
+  const template = WIDE_TEMPLATES[chord.quality] || WIDE_TEMPLATES.maj7
+  return placeTemplate(chord.root, template, 40, 88, 30)
+    .map((pitches) => ({ label: 'W', pitches }))
+    .sort((a, b) => registerPenalty(a.pitches) - registerPenalty(b.pitches)
+      || a.pitches[0] - b.pitches[0])
+}
+
 
 export function voicingCandidates(chord, style = 0) {
   const q = QUALITIES[chord.quality] || QUALITIES.maj7
@@ -348,10 +379,12 @@ export function voicingCandidates(chord, style = 0) {
   if (style === 1) list = rootlessCandidates(chord)
   else if (style === 2) list = quartalCandidates(chord)
   else if (style === 3) list = openCandidates(chord)
+  else if (style === 4) list = wideCandidates(chord)
   else if (COLOR_QUARTAL.has(chord.quality)) list = quartalCandidates(chord)
   else if (COLOR_OPEN.has(chord.quality)) list = openCandidates(chord)
   else list = rootlessCandidates(chord)
   if (list.length) return list
+  if (style === 4) return openCandidates(chord).length ? openCandidates(chord) : rootlessCandidates(chord)
   if (style === 3) return quartalCandidates(chord).length ? quartalCandidates(chord) : rootlessCandidates(chord)
   if (style === 2) return rootlessCandidates(chord)
   return rootlessCandidates(chord)
@@ -381,7 +414,7 @@ const voicingCache = new Map()
 export function voicingsForForm(P) {
   const formIdx = clamp(Math.round(num(P.form, 0)), 0, JAZZ_FORMS.length - 1)
   const root = mod(Math.round(num(P.root, 0)), 12)
-  const style = clamp(Math.round(num(P.voicing, 0)), 0, 3)
+  const style = clamp(Math.round(num(P.voicing, 4)), 0, 4)
   const seed = Math.round(num(P.seed, 7))
   const spice = Math.round(clamp01(num(P.spice, 0.25)) * 1000)
   const key = `${formIdx}|${root}|${style}|${seed}|${spice}`

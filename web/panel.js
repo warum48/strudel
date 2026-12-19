@@ -105,12 +105,26 @@ try {
 } catch (err) {
   console.warn('[jungleDrummer] setup failed', err);
 }
-let jazzCombo = null;
+let jazzPad = null;
 try {
-  const { makeJazzCombo } = await import('/web/jazz-combo.js');
-  jazzCombo = makeJazzCombo({ core, mini });
+  const { makeJazzPad } = await import('/web/jazz-pad.js');
+  jazzPad = makeJazzPad({ core, mini });
 } catch (err) {
-  console.warn('[jazzCombo] setup failed', err);
+  console.warn('[jazzPad] setup failed', err);
+}
+let jazzBass = null;
+try {
+  const { makeJazzBass } = await import('/web/jazz-bass.js');
+  jazzBass = makeJazzBass({ core, mini });
+} catch (err) {
+  console.warn('[jazzBass] setup failed', err);
+}
+let jazzSolo = null;
+try {
+  const { makeJazzSolo } = await import('/web/jazz-solo.js');
+  jazzSolo = makeJazzSolo({ core, mini });
+} catch (err) {
+  console.warn('[jazzSolo] setup failed', err);
 }
 let jazzDrummer = null;
 try {
@@ -216,6 +230,11 @@ if (cm.themes && cm.themes.sublime && !cm.themes[ROOMV]) {
 // дать другому и открыть тот же трек.
 const DEFAULT_TRACK = '/tracks/techno/12-slowtrap-v3.js';
 let track = DEFAULT_TRACK;
+// LIVE / STATIC layout (header switch). LIVE turns the code editor into an
+// overlay and shows three equal TONE stacks.
+let uiMode = (() => { try { return localStorage.getItem('strudex:uiMode') === 'live' ? 'live' : 'static' } catch { return 'static' } })();
+let codeW = (() => { try { return Number(localStorage.getItem('strudex:codeW')) || 0 } catch { return 0 } })();
+const stackOfGroup = new Map(); // TONE group -> live stack 0..2
 let arcRequest = 0;
 let stopVizDraws = () => {};
 let vizEnabled = (() => {
@@ -1095,19 +1114,44 @@ const HELPER_INSTRUMENTS = {
     inst: 'cv',
     labels: { marbles: 'Marbles', 'marbles.cv': 'Marbles CV' },
   },
-  jazzCombo: {
-    group: 'jazz',
-    inst: 'combo',
+  jazzPad: {
+    group: 'jazzpad',
+    inst: 'pad',
     instFor: (key) => {
-      if (key === 'vol') return 'combo';
+      if (key === 'vol') return 'pad';
       if (/^(cut|verb)$/.test(key)) return 'tone';
       return 'brain';
     },
     labels: {
-      jazz: 'Jazz Combo',
-      'jazz.combo': 'Jazz Combo',
-      'jazz.brain': 'Jazz Brain',
-      'jazz.tone': 'Rhodes Tone',
+      jazzpad: 'Jazz Pad',
+      'jazzpad.pad': 'Jazz Pad',
+      'jazzpad.brain': 'Pad Brain',
+      'jazzpad.tone': 'Pad Tone',
+    },
+  },
+  jazzBass: {
+    group: 'jazzbass',
+    inst: 'bass',
+    instFor: (key) => (key === 'vol' ? 'bass' : 'brain'),
+    labels: {
+      jazzbass: 'Jazz Bass',
+      'jazzbass.bass': 'Jazz Bass',
+      'jazzbass.brain': 'Bass Brain',
+    },
+  },
+  jazzSolo: {
+    group: 'jazzsolo',
+    inst: 'solo',
+    instFor: (key) => {
+      if (key === 'vol') return 'solo';
+      if (/^(cut|verb)$/.test(key)) return 'tone';
+      return 'brain';
+    },
+    labels: {
+      jazzsolo: 'Jazz Solo',
+      'jazzsolo.solo': 'Jazz Solo',
+      'jazzsolo.brain': 'Solo Brain',
+      'jazzsolo.tone': 'Solo Tone',
     },
   },
   jazzDrummer: {
@@ -1129,7 +1173,7 @@ function helperParamDef(path, key) {
   const [group, inst] = path;
   const factories = {
     windchimes, idmDrummer, dnbDrummer, jungleDrummer, technoRiff, grids,
-    benjolin, rings, marbles, aetherPads, jazzCombo, jazzDrummer,
+    benjolin, rings, marbles, aetherPads, jazzPad, jazzBass, jazzSolo, jazzDrummer,
   };
   for (const [call, spec] of Object.entries(HELPER_INSTRUMENTS)) {
     if (spec.group !== group) continue;
@@ -2960,7 +3004,7 @@ function lockDetailsToggle(id) {
 }
 const openState = new Map(); // 'group' / 'group.inst' → свёрнуто ли
 // Groups/instruments that open by default in the Tone column.
-const AUTO_OPEN_GROUPS = new Set(['keys', 'moog', 'arp', 'arp2', 'voices', 'riff', 'grids', 'benjolin', 'rings', 'marbles', 'idm', 'dnb', 'jungle', 'aether', 'jazz', 'jazzdr'])
+const AUTO_OPEN_GROUPS = new Set(['keys', 'moog', 'arp', 'arp2', 'voices', 'riff', 'grids', 'benjolin', 'rings', 'marbles', 'idm', 'dnb', 'jungle', 'aether', 'jazzpad', 'jazzbass', 'jazzsolo', 'jazzdr'])
 const AUTO_OPEN_INSTS = new Set(['keys', 'moog', 'arp', 'arp2', 'voices'])
 
 // Stopgap CV visibility: when a Marbles bus exists next to a Rings lane,
@@ -3194,6 +3238,12 @@ function render() {
     ? `${importedArrange.instruments.length} imported`
     : `${[...groups.values()].reduce((a, m) => a + m.size, 0)} inst`;
   $('toneCount').textContent = `${groups.size} groups`;
+  {
+    const stackCounts = [0, 0, 0];
+    for (const g of groups.keys()) stackCounts[clamp(stackOfGroup.get(g) ?? 0, 0, 2)]++;
+    if ($('toneCount2')) $('toneCount2').textContent = stackCounts[1] ? `${stackCounts[1]} groups` : '';
+    if ($('toneCount3')) $('toneCount3').textContent = stackCounts[2] ? `${stackCounts[2]} groups` : '';
+  }
   syncLiveCutFromKnobs();
   applyMixerState();
   refreshSfxUi();
@@ -4426,7 +4476,7 @@ function matchHapInsts(h) {
 // labelled with its main `group.inst`, while TONE may split the same helper
 // into several rows (brain / tone / voice). Expand the matched ids with every
 // sub-instrument in the same group so an SFX added to `jazz.tone` or
-// `jazzdr.brain` routes the lane too.
+// `jazzpad.tone` or `jazzdr.brain` routes the lane too.
 function sfxIdsFor(ids) {
   const out = [];
   const add = (id) => { if (id && !out.includes(id)) out.push(id); };
@@ -4800,7 +4850,7 @@ function overlayLanes(lane) {
 }
 
 function renderTone(groups, internalSwitches = new Map()) {
-  const root = $('tonelist');
+  const roots = [$('tonelist'), $('tonelist2'), $('tonelist3')].filter(Boolean);
   for (const viz of grainVizInstances) viz.destroy();
   grainVizInstances = [];
   for (const viz of riffVizInstances) viz.destroy();
@@ -4821,7 +4871,7 @@ function renderTone(groups, internalSwitches = new Map()) {
   dnbVizInstances = [];
   for (const viz of jungleVizInstances) viz.destroy();
   jungleVizInstances = [];
-  root.innerHTML = '';
+  for (const r of roots) r.innerHTML = '';
   for (const [g, insts] of groups) {
     const hasParams = [...insts.values()].some((p) => p.some((x) => x.path[2] !== 'vol'));
     if (!hasParams) continue;
@@ -5059,7 +5109,8 @@ function renderTone(groups, internalSwitches = new Map()) {
     }
 
     gd.appendChild(gbody);
-    root.appendChild(gd);
+    const stack = clamp(stackOfGroup.get(g) ?? 0, 0, roots.length - 1);
+    roots[stack].appendChild(gd);
   }
 }
 
@@ -6855,7 +6906,7 @@ async function boot() {
   showTrackInfo(track, code);
 
   // like loadModules() in strudel.cc: everything that must be visible in eval
-  await core.evalScope(core, mini, tonal, wa, cm, { sliderWithID, slider, windchimes, idmDrummer, dnbDrummer, jungleDrummer, jazzCombo, jazzDrummer, technoRiff, grids, benjolin, rings, marbles, marblesCv, aetherPads });
+  await core.evalScope(core, mini, tonal, wa, cm, { sliderWithID, slider, windchimes, idmDrummer, dnbDrummer, jungleDrummer, jazzPad, jazzBass, jazzSolo, jazzDrummer, technoRiff, grids, benjolin, rings, marbles, marblesCv, aetherPads });
   registerInlineViz(); // _pianoroll / _spiral / ... на нашем Pattern.prototype
 
   const CDN = 'https://strudel.b-cdn.net';
@@ -7383,9 +7434,25 @@ function aetherPadsBlock() {
   return lines.join('\n');
 }
 
-function jazzComboBlock() {
-  const params = jazzCombo?.params || [];
-  const lines = ['$: jazzCombo({', "  label: 'jazz.combo',"];
+function jazzPadBlock() {
+  const params = jazzPad?.params || [];
+  const lines = ['$: jazzPad({', "  label: 'jazzpad.pad',"];
+  for (const p of params) lines.push(`  ${p.key}: slider(${p.def}, ${p.min}, ${p.max}, ${p.step}),`);
+  lines.push('})');
+  return lines.join('\n');
+}
+
+function jazzBassBlock() {
+  const params = jazzBass?.params || [];
+  const lines = ['$: jazzBass({', "  label: 'jazzbass.bass',"];
+  for (const p of params) lines.push(`  ${p.key}: slider(${p.def}, ${p.min}, ${p.max}, ${p.step}),`);
+  lines.push('})');
+  return lines.join('\n');
+}
+
+function jazzSoloBlock() {
+  const params = jazzSolo?.params || [];
+  const lines = ['$: jazzSolo({', "  label: 'jazzsolo.solo',"];
   for (const p of params) lines.push(`  ${p.key}: slider(${p.def}, ${p.min}, ${p.max}, ${p.step}),`);
   lines.push('})');
   return lines.join('\n');
@@ -7460,11 +7527,23 @@ const COMPLEX_INSTRUMENTS = {
     available: () => !!aetherPads?.params?.length,
     block: () => aetherPadsBlock(),
   },
-  jazzcombo: {
-    title: 'Jazz Combo',
-    call: 'jazzCombo',
-    available: () => !!jazzCombo?.params?.length,
-    block: () => jazzComboBlock(),
+  jazzpad: {
+    title: 'Jazz Pad',
+    call: 'jazzPad',
+    available: () => !!jazzPad?.params?.length,
+    block: () => jazzPadBlock(),
+  },
+  jazzbass: {
+    title: 'Jazz Bass',
+    call: 'jazzBass',
+    available: () => !!jazzBass?.params?.length,
+    block: () => jazzBassBlock(),
+  },
+  jazzsolo: {
+    title: 'Jazz Solo',
+    call: 'jazzSolo',
+    available: () => !!jazzSolo?.params?.length,
+    block: () => jazzSoloBlock(),
   },
   jazzdrummer: {
     title: 'Jazz Drummer',
@@ -7474,7 +7553,7 @@ const COMPLEX_INSTRUMENTS = {
   },
 };
 
-async function addComplexInstrument(kind) {
+async function addComplexInstrument(kind, stack = 0) {
   const spec = COMPLEX_INSTRUMENTS[kind];
   if (!spec || !mirror?.editor) return;
   if (!spec.available()) {
@@ -7490,6 +7569,8 @@ async function addComplexInstrument(kind) {
       : `${spec.title} already present — wrap its options in slider(...) for TONE knobs`);
     return;
   }
+  const group = HELPER_INSTRUMENTS[spec.call]?.group;
+  if (group) stackOfGroup.set(group, clamp(stack, 0, 2));
   const sep = src.length ? (src.endsWith('\n') ? '\n' : '\n\n') : '';
   mirror.editor.dispatch({ changes: { from: src.length, to: src.length, insert: sep + spec.block() + '\n' } });
   await new Promise((r) => setTimeout(r, 0));
@@ -7505,7 +7586,7 @@ function closeComplexMenu() {
   if (complexMenu) complexMenu.hidden = true;
 }
 
-function openComplexMenu(anchor) {
+function openComplexMenu(anchor, stack = 0) {
   if (!complexMenu) {
     complexMenu = document.createElement('div');
     complexMenu.id = 'addComplexMenu';
@@ -7514,7 +7595,7 @@ function openComplexMenu(anchor) {
     document.body.appendChild(complexMenu);
     document.addEventListener('click', (e) => {
       if (!complexMenu || complexMenu.hidden) return;
-      if (complexMenu.contains(e.target) || e.target === $('addComplex')) return;
+      if (complexMenu.contains(e.target) || e.target.closest?.('.add-complex')) return;
       complexMenu.hidden = true;
     });
     document.addEventListener('keydown', (e) => {
@@ -7536,7 +7617,7 @@ function openComplexMenu(anchor) {
     b.disabled = !spec.available();
     b.addEventListener('click', () => {
       closeComplexMenu();
-      void addComplexInstrument(kind);
+      void addComplexInstrument(kind, stack);
     });
     complexMenu.append(b);
   }
@@ -7552,16 +7633,18 @@ function openComplexMenu(anchor) {
 }
 
 function bindAddComplex() {
-  const btn = $('addComplex');
-  if (!btn) return;
-  btn.addEventListener('click', (e) => {
-    e.preventDefault();
-    if (complexMenu && !complexMenu.hidden) {
-      closeComplexMenu();
-      return;
-    }
-    openComplexMenu(btn);
-  });
+  for (const [id, stack] of [['addComplex', 0], ['addComplex2', 1], ['addComplex3', 2]]) {
+    const btn = $(id);
+    if (!btn) continue;
+    btn.addEventListener('click', (e) => {
+      e.preventDefault();
+      if (complexMenu && !complexMenu.hidden) {
+        closeComplexMenu();
+        return;
+      }
+      openComplexMenu(btn, stack);
+    });
+  }
 }
 
 // Bridge for the overlay modules: they drive the editor and audio through
@@ -7755,6 +7838,58 @@ audioReady.then(() => {
   writeAutosave(track, shared);
   setStatus('shared track loaded — press PLAY');
 }).catch(() => {});
+
+// ── LIVE / STATIC layout ─────────────────────────────────────────
+function applyCodeWidth(w) {
+  const el = $('right');
+  if (!el || !(w > 0)) return;
+  codeW = clamp(w, 320, window.innerWidth);
+  el.style.width = codeW + 'px';
+  try { localStorage.setItem('strudex:codeW', String(Math.round(codeW))); } catch {}
+}
+
+function applyUiMode(mode, { persist = true, renderNow = true } = {}) {
+  uiMode = mode === 'live' ? 'live' : 'static';
+  document.documentElement.dataset.uiMode = uiMode;
+  const sw = $('uiMode');
+  if (sw) {
+    sw.setAttribute('aria-checked', uiMode === 'live' ? 'true' : 'false');
+    const lab = sw.querySelector('.um-label');
+    if (lab) lab.textContent = uiMode === 'live' ? 'LIVE' : 'STATIC';
+  }
+  if (persist) { try { localStorage.setItem('strudex:uiMode', uiMode); } catch {} }
+  if (uiMode === 'live') {
+    applyCodeWidth(codeW);
+    if ($('showTensions')) $('showTensions').checked = $('arcStrip')?.classList.contains('force-show') ?? false;
+    if ($('showAutomation')) $('showAutomation').checked = $('automation')?.classList.contains('force-show') ?? false;
+  } else {
+    $('right')?.classList.remove('code-open');
+    $('arcStrip')?.classList.remove('force-show');
+    $('automation')?.classList.remove('force-show');
+  }
+  if (renderNow) render();
+}
+
+$('uiMode')?.addEventListener('click', () => applyUiMode(uiMode === 'live' ? 'static' : 'live'));
+$('codeBtn')?.addEventListener('click', () => $('right')?.classList.add('code-open'));
+$('codeClose')?.addEventListener('click', () => $('right')?.classList.remove('code-open'));
+$('showTensions')?.addEventListener('change', (e) => $('arcStrip')?.classList.toggle('force-show', e.target.checked));
+$('showAutomation')?.addEventListener('change', (e) => $('automation')?.classList.toggle('force-show', e.target.checked));
+$('codeResize')?.addEventListener('pointerdown', (e) => {
+  e.preventDefault();
+  const grip = e.currentTarget;
+  try { grip.setPointerCapture(e.pointerId); } catch {}
+  const move = (ev) => applyCodeWidth(window.innerWidth - ev.clientX);
+  const up = () => {
+    grip.removeEventListener('pointermove', move);
+    grip.removeEventListener('pointerup', up);
+    grip.removeEventListener('pointercancel', up);
+  };
+  grip.addEventListener('pointermove', move);
+  grip.addEventListener('pointerup', up);
+  grip.addEventListener('pointercancel', up);
+});
+applyUiMode(uiMode, { persist: false, renderNow: false });
 
 // ── agent API: window.strudex ────────────────────────────────────
 // Stable entry points for a browser-driving AI. Documented in /llms.txt.

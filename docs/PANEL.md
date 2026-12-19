@@ -46,6 +46,15 @@ always `STRUDEL EXTENSION`.
 - switches and scenes in a collapsible panel at the bottom of TONE (SFX sits at
   the bottom of the mixer, its top edge draggable), plus mutes and
   pads when the track declares them;
+- a **LIVE / STATIC** switch in the header: STATIC is the classic studio
+  (mixer, one TONE column, inline code editor). LIVE hides the editor behind a
+  **CODE** button and shows three equal-width TONE stacks; the ADD COMPLEX
+  INSTRUMENT button of a stack puts that instrument's controls in that stack.
+  The code panel opens as an overlay (2/3 of the screen, full width on small
+  screens) that is resizable from its left edge, closes only with its × button,
+  and keeps the theme selector and the CODE export/import tools. In LIVE,
+  Tensions and Automation are hidden by default and two checkboxes in the
+  timeline show them (their collapse still works as before);
 - a horizontal timeline with sections, automation and LOOP / SONG / HOLD,
   PLAY / PAUSE / STOP transport, plus a tension-arc strip under it;
 - a small spectrum analyzer;

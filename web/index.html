@@ -69,6 +69,34 @@
   }
   header select { padding: 0 4px; }
   header .menu-btn { font-size: 13px; }
+  /* ── live / static mode switch ── */
+  .ui-mode { display: inline-flex; align-items: center; gap: 6px; padding: 0 6px; background: transparent; }
+  .ui-mode .um-track { position: relative; width: 40px; height: 18px; border-radius: 9px; background: #22281d; border: 1px solid var(--line); transition: background .15s, border-color .15s; }
+  .ui-mode .um-track i { position: absolute; top: 2px; left: 2px; width: 12px; height: 12px; border-radius: 50%; background: var(--dim); transition: transform .15s, background .15s; }
+  .ui-mode[aria-checked="true"] .um-track { background: #2c3a1c; border-color: var(--accent); }
+  .ui-mode[aria-checked="true"] .um-track i { transform: translateX(20px); background: var(--accent); }
+  .ui-mode .um-label { font-size: 9px; letter-spacing: .1em; color: var(--dim); }
+  .ui-mode[aria-checked="true"] .um-label { color: var(--accent); }
+  .code-btn { display: none; }
+  .code-close, .code-resize { display: none; }
+  .tl-chk { display: none; align-items: center; gap: 4px; font-size: 10px; letter-spacing: .06em; text-transform: uppercase; color: var(--dim); }
+  .tl-chk input { accent-color: var(--accent); }
+  /* ── LIVE mode: three equal TONE stacks, code as an overlay ── */
+  #tone2, #tone3 { display: none; flex-direction: column; min-height: 0; overflow: hidden; border-right: 1px solid var(--line); }
+  html[data-ui-mode="live"] main { grid-template-columns: var(--mix-w) repeat(3, minmax(var(--tone-w), 1fr)); overflow-x: auto; }
+  html[data-ui-mode="live"] #tone2, html[data-ui-mode="live"] #tone3 { display: flex; }
+  html[data-ui-mode="live"] #right {
+    position: fixed; top: 0; right: 0; bottom: 0; width: var(--code-w, 66vw);
+    max-width: 100vw; z-index: 80; display: none; background: var(--panel);
+    border-left: 1px solid var(--line); box-shadow: -18px 0 40px rgba(0, 0, 0, .55);
+  }
+  html[data-ui-mode="live"] #right.code-open { display: flex; }
+  html[data-ui-mode="live"] #codeBtn { display: inline-flex; }
+  html[data-ui-mode="live"] .code-close { display: inline-flex; }
+  html[data-ui-mode="live"] .code-resize { display: block; position: absolute; left: 0; top: 0; bottom: 0; width: 9px; cursor: ew-resize; z-index: 5; }
+  html[data-ui-mode="live"] .code-resize:hover { background: rgba(179, 216, 13, .18); }
+  html[data-ui-mode="live"] .tl-chk { display: inline-flex; }
+  html[data-ui-mode="live"] #arcStrip:not(.force-show), html[data-ui-mode="live"] #automation:not(.force-show) { display: none; }
   /* desktop: the menu container melts into the header row; mobile turns it
      into a dropdown under the hamburger */
   #hdrMenu { display: contents; }
@@ -1677,6 +1705,9 @@
   .kbd { color: var(--text); }
   /* ── mobile: single column, hamburger menu, scrollable timeline ── */
   @media (max-width: 900px) {
+    html[data-ui-mode="live"] main { display: block; overflow-x: visible; }
+    html[data-ui-mode="live"] #right { width: 100vw; }
+    html[data-ui-mode="live"] #tone2, html[data-ui-mode="live"] #tone3 { flex: none; max-height: 50vh; border-right: 0; border-bottom: 1px solid var(--line); }
     header { position: relative; gap: 8px; }
     #title { flex: 1; }
     header .sub { display: none; }
@@ -2084,7 +2115,11 @@
     <span class="spacer"></span>
     <span id="status">loading…</span>
     <span id="sampleStatus"></span>
+    <button id="codeBtn" class="code-btn" type="button" title="open the code panel">CODE</button>
     <a id="help" class="help" href="/web/help.html" target="_blank" rel="noreferrer" title="help — how to use the studio" aria-label="help">?</a>
+    <button id="uiMode" class="ui-mode" type="button" role="switch" aria-checked="false" title="static studio layout / live performance layout">
+      <span class="um-track"><i></i></span><span class="um-label">STATIC</span>
+    </button>
   </div>
 </header>
 
@@ -2108,6 +2143,8 @@
         <path d="M21 13v2a4 4 0 0 1-4 4H3"></path>
       </svg>
     </button>
+    <label class="tl-chk" title="show the tension arc"><input type="checkbox" id="showTensions" /> tensions</label>
+    <label class="tl-chk" title="show the automation panel"><input type="checkbox" id="showAutomation" /> automation</label>
   </summary>
   <div class="tl-body">
     <div class="tl-track" id="tlTrack" title="click to seek">
@@ -2201,8 +2238,22 @@
     </div>
   </aside>
 
+  <aside id="tone2" class="tone-stack">
+    <div class="colhead">Tone 2 <span class="n" id="toneCount2"></span></div>
+    <button id="addComplex2" class="add-complex" type="button" title="insert a complex instrument block into the track">ADD COMPLEX INSTRUMENT</button>
+    <div id="tonelist2"></div>
+  </aside>
+
+  <aside id="tone3" class="tone-stack">
+    <div class="colhead">Tone 3 <span class="n" id="toneCount3"></span></div>
+    <button id="addComplex3" class="add-complex" type="button" title="insert a complex instrument block into the track">ADD COMPLEX INSTRUMENT</button>
+    <div id="tonelist3"></div>
+  </aside>
+
   <section id="right">
+    <div id="codeResize" class="code-resize" title="drag to resize the code panel"></div>
     <div class="bar">
+      <button id="codeClose" type="button" class="code-close" title="close the code panel" aria-label="close the code panel">×</button>
       <span class="spacer"></span>
       <label class="viz-toggle"><input type="checkbox" id="vizToggle" checked /> visualizations</label>
       <span>Ctrl+Enter — run · Ctrl+. — stop</span>

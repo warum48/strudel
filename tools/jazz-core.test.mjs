@@ -293,6 +293,26 @@ test('select metadata is declared for mode params', () => {
   assert.equal(p.form.options.length, JAZZ_FORMS.length);
   assert.deepEqual(p.keys_voice.options, ['Rhodes', 'Crate Pad']);
   const d = Object.fromEntries(JAZZ_DRUMMER_PARAMS.map((x) => [x.key, x]));
-  assert.deepEqual(d.link.options, ['Free', 'Follow Combo']);
+  assert.deepEqual(d.link.options, ['Free', 'Follow Pad']);
   assert.deepEqual(d.half.options, ['Normal', 'Half-time']);
+});
+
+
+test('Wide voicing produces spread voicings with open intervals', () => {
+  for (const q of ['m9', 'maj9', 'maj7#11', 'm7', '13sus4']) {
+    for (let root = 0; root < 12; root++) {
+      const list = voicingCandidates({ root, quality: q }, 4);
+      assert.ok(list.length > 0, `${q} root ${root}`);
+      for (const v of list) {
+        assert.equal(v.label, 'W');
+        assert.ok(v.pitches.length >= 3);
+        assert.ok(v.pitches.every((p) => p >= 40 && p <= 88));
+        assert.ok(v.pitches[v.pitches.length - 1] - v.pitches[0] >= 14, 'spread span');
+      }
+    }
+  }
+  const dm = voicingCandidates({ root: 2, quality: 'm9' }, 4)[0].pitches;
+  assert.equal(dm[0] % 12, 2, 'root low');
+  assert.equal(dm[1] % 12, (2 + 7) % 12, 'fifth low');
+  assert.ok(dm[1] - dm[0] === 7, 'open fifth at the bottom');
 });

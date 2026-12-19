@@ -108,7 +108,9 @@
       <a class="nav-link" href="/web/help/marbles.html">Marbles</a>
       <a class="nav-link" href="/web/help/dnb-drummer.html">DnB Drummer</a>
       <a class="nav-link" href="/web/help/jungle-drummer.html">Jungle Drummer</a>
-      <a class="nav-link" href="/web/help/jazz-combo.html">Jazz Combo</a>
+      <a class="nav-link" href="/web/help/jazz-pad.html">Jazz Pad</a>
+      <a class="nav-link" href="/web/help/jazz-bass.html">Jazz Bass</a>
+      <a class="nav-link" href="/web/help/jazz-solo.html">Jazz Solo</a>
       <a class="nav-link active" href="/web/help/jazz-drummer.html">Jazz Drummer</a>
     </div>
     <div class="nav-section">COMPLEX EFFECTS</div>
@@ -130,7 +132,7 @@
   <a class="btn" href="/">← Back to home</a>
 </header>
 
-<div class="lead"><p>A rule-based acid-jazz / swing drummer on the <strong>Crate</strong> kit: ride pattern with skip notes, hi-hat pedal on 2 and 4, feathered bass drum, and stochastic snare comping with ghost notes and phrase tendencies. Separate from <strong>Jazz Combo</strong> so it can play over any track; by default it follows the combo's mood and half-time switch through the <strong>Jazz</strong> control bus.</p></div>
+<div class="lead"><p>A rule-based acid-jazz / swing drummer on the <strong>Crate</strong> kit: ride pattern with skip notes, hi-hat pedal on 2 and 4, feathered bass drum, and stochastic snare comping with ghost notes and phrase tendencies. Separate from <strong>Jazz Pad</strong> so it can play over any track; by default it follows the combo's mood and half-time switch through the <strong>Jazz</strong> control bus.</p></div>
 <h2>How it works</h2>
 <p><strong>1. Ride and timekeeping.</strong> The ride plays quarter notes with the skip note on the "and" of 2 and 4; beats 2 and 4 are accented more. The hi-hat pedal closes on 2 and 4, and the bass drum feathers all four beats with an occasional soft accent. <code>mood</code> raises or lowers the velocities.</p>
 <p><strong>2. Snare comping.</strong> Eight off-beat comping slots are tested against probability tables with a seeded hash per slot: soft ghost notes, with occasional brighter accents. <code>mood</code> and <code>dens</code> raise the comping density.</p>
@@ -141,10 +143,10 @@
 <p>Crate kit from <code>github:eddyflux/crate</code> (the acid-jazz palette of the Bonobo / Crate Changes tracks): <code>bd</code>, <code>sd</code> (normal and ghost), <code>hh</code>, <code>rd</code> (ride), <code>conga</code> (fills). Load the map in the track:</p>
 <pre><code>if (typeof samples === 'function') samples('github:eddyflux/crate')</code></pre>
 <h2>Controls (TONE → Jazz Drummer)</h2>
-<p><strong>Jazz Drummer Brain</strong> — <code>mood</code> (fallback feel when Free or no combo), <code>dens</code> (comping density), <code>swing</code>, <code>link</code> (select: Free / Follow Combo), <code>half</code> (select: Normal / Half-time), <code>fill</code>, <code>seed</code>.</p>
+<p><strong>Jazz Drummer Brain</strong> — <code>mood</code> (fallback feel when Free or no combo), <code>dens</code> (comping density), <code>swing</code>, <code>link</code> (select: Free / Follow Pad), <code>half</code> (select: Normal / Half-time), <code>fill</code>, <code>seed</code>.</p>
 <p><strong>MIXER</strong> — <code>vol</code> row mutes or solos the drummer.</p>
-<h2>Link with Jazz Combo</h2>
-<p>With <code>link: Follow Combo</code> (default) the drummer samples <code>Jazz.mood</code>, <code>Jazz.dens</code>, <code>Jazz.swing</code> and <code>Jazz.half</code> at every bar from the <strong>Jazz Combo</strong> helper in the same track. Its own sliders are the fallback when the bus is missing or <code>link: Free</code>. Pass <code>bus: ''</code> to the combo to stop publishing, or <code>bus: 'Other'</code> to rename the bus. Lane order does not matter — both helpers only need to be in the same track.</p>
+<h2>Link with Jazz Pad</h2>
+<p>With <code>link: Follow Pad</code> (default) the drummer samples <code>Jazz.mood</code>, <code>Jazz.dens</code>, <code>Jazz.swing</code> and <code>Jazz.half</code> at every bar from the <strong>Jazz Pad</strong> helper in the same track. Its own sliders are the fallback when the bus is missing or <code>link: Free</code>. Pass <code>bus: ''</code> to the combo to stop publishing, or <code>bus: 'Other'</code> to rename the bus. Lane order does not matter — both helpers only need to be in the same track.</p>
 <h2>In a track (panel helper)</h2>
 <p>Press <strong>ADD COMPLEX INSTRUMENT</strong> in the TONE column and choose <strong>Jazz Drummer</strong>:</p>
 <pre><code>$: jazzDrummer({
@@ -159,7 +161,7 @@
   seed: slider(7, 0, 64, 1),
 })</code></pre>
 <h2>Things to try</h2>
-<ul><li>Play it over a breakbeat or DnB lane with <code>link: Free</code> and its own <code>mood</code>: the swing ride sits on top as a separate jazz layer.</li><li>With <strong>Jazz Combo</strong> present, automate <code>jazz.brain.mood</code> from <code>0.15</code> to <code>0.9</code>: the ride gets louder, ghost notes multiply and fills appear.</li><li>Use <code>half: Half-time</code> for a relaxed swing under 160 BPM DnB; linked to a combo it follows the combo's <code>half</code> switch automatically.</li><li>Raise <code>fill</code> to 0.8 for a fill at almost every eight-bar phrase end; set it to 0 for an even ride.</li><li>Add any WASM SFX to the <strong>Jazz Drummer Brain</strong> or <strong>Rhodes Tone</strong> row with its SFX button: a complex-instrument lane routes effects added to any of its TONE sub-instruments.</li></ul>
+<ul><li>Play it over a breakbeat or DnB lane with <code>link: Free</code> and its own <code>mood</code>: the swing ride sits on top as a separate jazz layer.</li><li>With <strong>Jazz Pad</strong> present, automate <code>jazz.brain.mood</code> from <code>0.15</code> to <code>0.9</code>: the ride gets louder, ghost notes multiply and fills appear.</li><li>Use <code>half: Half-time</code> for a relaxed swing under 160 BPM DnB; linked to a combo it follows the combo's <code>half</code> switch automatically.</li><li>Raise <code>fill</code> to 0.8 for a fill at almost every eight-bar phrase end; set it to 0 for an even ride.</li><li>Add any WASM SFX to the <strong>Jazz Drummer Brain</strong> or <strong>Rhodes Tone</strong> row with its SFX button: a complex-instrument lane routes effects added to any of its TONE sub-instruments.</li></ul>
 
 <div class="footer">
   <a class="btn" href="/">← Back to home</a>

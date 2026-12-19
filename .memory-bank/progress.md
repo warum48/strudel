@@ -546,3 +546,14 @@
   instead of re-evaluating. `docs/PANEL.md` updated. Headless probe: both
   elements in the code bar, single 22 px header height, long title truncated,
   pause/resume verified, no console errors.
+- 2026-12-20: LIVE / STATIC layout switch. A header sliding switch (persisted)
+  toggles between the classic studio and a performance layout: LIVE turns
+  #right into a fixed code overlay (CODE button, 66vw, left-edge resize
+  persisted, close only via ×, theme + CODE tools inside), shows three equal
+  TONE stacks (mix 398 + 3 x minmax(344, 1fr)), and hides Tensions /
+  Automation behind two timeline checkboxes. Each stack has its own ADD
+  COMPLEX INSTRUMENT button; stackOfGroup routes a helper's TONE group to the
+  stack it was added from. STATIC is unchanged. `docs/PANEL.md` updated.
+  Headless probe at 1440x900: mode flip, equal 344-width stacks, overlay
+  open/drag/close, automation checkbox, instrument added from stack 2 lands in
+  #tonelist2, return to static, no console errors.

@@ -1,6 +1,8 @@
 # Checklist
 
 ## Done (recent)
+- ✅ LIVE / STATIC layout switch (3 equal TONE stacks, resizable code overlay,
+  tensions/automation checkboxes) — plan: `plans/done/live-mode.md`
 - ✅ Header UI cleanup + timeline pause (theme/CODE moved to the code bar,
   uniform 22px header controls, 30-char title cap, working PAUSE) — plan:
   `plans/done/header-ui-pause.md`

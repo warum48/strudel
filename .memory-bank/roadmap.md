@@ -6,6 +6,8 @@
 - Paused: phrase editor v2 — P0–P2 except playhead/zoom + P3a done; P3b I-004.
 
 ## Done
+- LIVE / STATIC layout switch: three equal TONE stacks, per-stack ADD, code
+  overlay with drag/close, Tensions/Automation checkboxes; `plans/done/live-mode.md`.
 - Header UI cleanup + timeline pause: theme / CODE tools moved to the editor
   bar, compact uniform header controls, 30-char title cap, real PAUSE;
   `plans/done/header-ui-pause.md`.

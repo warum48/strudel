@@ -5,7 +5,7 @@ title: STRUDEX · Jazz Drummer
 ::: lead
 A rule-based acid-jazz / swing drummer on the **Crate** kit: ride pattern with
 skip notes, hi-hat pedal on 2 and 4, feathered bass drum, and stochastic snare
-comping with ghost notes and phrase tendencies. Separate from **Jazz Combo**
+comping with ghost notes and phrase tendencies. Separate from **Jazz Pad**
 so it can play over any track; by default it follows the combo's mood and
 half-time switch through the **Jazz** control bus.
 :::
@@ -46,15 +46,15 @@ if (typeof samples === 'function') samples('github:eddyflux/crate')
 ## Controls (TONE → Jazz Drummer)
 
 **Jazz Drummer Brain** — `mood` (fallback feel when Free or no combo), `dens`
-(comping density), `swing`, `link` (select: Free / Follow Combo), `half`
+(comping density), `swing`, `link` (select: Free / Follow Pad), `half`
 (select: Normal / Half-time), `fill`, `seed`.
 
 **MIXER** — `vol` row mutes or solos the drummer.
 
-## Link with Jazz Combo
+## Link with Jazz Pad
 
-With `link: Follow Combo` (default) the drummer samples `Jazz.mood`,
-`Jazz.dens`, `Jazz.swing` and `Jazz.half` at every bar from the **Jazz Combo**
+With `link: Follow Pad` (default) the drummer samples `Jazz.mood`,
+`Jazz.dens`, `Jazz.swing` and `Jazz.half` at every bar from the **Jazz Pad**
 helper in the same track. Its own sliders are the fallback when the bus is
 missing or `link: Free`. Pass `bus: ''` to the combo to stop publishing, or
 `bus: 'Other'` to rename the bus. Lane order does not matter — both helpers
@@ -83,7 +83,7 @@ $: jazzDrummer({
 
 - Play it over a breakbeat or DnB lane with `link: Free` and its own `mood`:
   the swing ride sits on top as a separate jazz layer.
-- With **Jazz Combo** present, automate `jazz.brain.mood` from `0.15` to
+- With **Jazz Pad** present, automate `jazz.brain.mood` from `0.15` to
   `0.9`: the ride gets louder, ghost notes multiply and fills appear.
 - Use `half: Half-time` for a relaxed swing under 160 BPM DnB; linked to a
   combo it follows the combo's `half` switch automatically.
