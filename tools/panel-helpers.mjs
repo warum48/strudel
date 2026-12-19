@@ -4,6 +4,7 @@
 import { makeWindchimes } from '../web/windchimes.js';
 import { makeIdmDrummer } from '../web/idm-drummer.js';
 import { makeDnbDrummer } from '../web/dnb-drummer.js';
+import { makeJungleDrummer } from '../web/jungle-drummer.js';
 import { makeTechnoRiff } from '../web/techno-riff.js';
 import { makeAetherPads } from '../web/complex-pads.js';
 import { makeGrids } from '../web/grids.js';
@@ -19,6 +20,7 @@ export function panelHelpers(core, mini) {
     windchimes: makeWindchimes({ core, mini }),
     idmDrummer: makeIdmDrummer({ core, mini }),
     dnbDrummer: makeDnbDrummer({ core, mini }),
+    jungleDrummer: makeJungleDrummer({ core, mini }),
     technoRiff: makeTechnoRiff({ core, mini }),
     aetherPads: makeAetherPads({ core, mini }),
     grids: makeGrids({ core, mini }),

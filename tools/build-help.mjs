@@ -45,6 +45,7 @@ const PUBLIC_NAV = [
       { slug: 'rings', label: 'Rings', src: 'pages/instruments/rings.md' },
       { slug: 'marbles', label: 'Marbles', src: 'pages/instruments/marbles.md' },
       { slug: 'dnb-drummer', label: 'DnB Drummer', src: 'pages/instruments/dnb-drummer.md' },
+      { slug: 'jungle-drummer', label: 'Jungle Drummer', src: 'pages/instruments/jungle-drummer.md' },
       { slug: 'jazz-combo', label: 'Jazz Combo', src: 'pages/instruments/jazz-combo.md' },
       { slug: 'jazz-drummer', label: 'Jazz Drummer', src: 'pages/instruments/jazz-drummer.md' },
     ],

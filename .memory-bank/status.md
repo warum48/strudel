@@ -16,6 +16,12 @@ architecture. Do not rewrite dnb/02, breakcore/01, or idm/01 — new work = new 
 
 ## Roadmap
 ### ✅ Done
+- Header UI cleanup + timeline pause (theme / CODE in the editor bar, uniform
+  compact header buttons, 30-char title cap, scheduler-backed pause) -
+  `plans/done/header-ui-pause.md`.
+- Jungle Drummer integrated as a separate complex instrument (DNB → JUNGLE
+  renames, pattern libraries, break engine, 32-step visualization, help) -
+  `plans/done/jungle-drummer-integration.md`.
 - DnB Drummer v2: groove-first rewrite (style backbones, density ladder, fewer
   voices, gabber mode, updated help and 16-step visualization) -
   `plans/done/dnb-drummer-v2.md`.

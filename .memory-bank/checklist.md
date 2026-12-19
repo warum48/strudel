@@ -1,6 +1,12 @@
 # Checklist
 
 ## Done (recent)
+- ✅ Header UI cleanup + timeline pause (theme/CODE moved to the code bar,
+  uniform 22px header controls, 30-char title cap, working PAUSE) — plan:
+  `plans/done/header-ui-pause.md`
+- ✅ Jungle Drummer integrated as a separate complex instrument (DNB → JUNGLE
+  renames, 64-param pattern-library machine, 32-step viz, help) — plan:
+  `plans/done/jungle-drummer-integration.md`
 - ✅ DnB Drummer v2: groove-first rewrite (explicit style backbones, density
   ladder, 17 voices, 39 params, gabber mode, help + 16-step viz) — plan:
   `plans/done/dnb-drummer-v2.md`

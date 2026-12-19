@@ -6,6 +6,12 @@
 - Paused: phrase editor v2 — P0–P2 except playhead/zoom + P3a done; P3b I-004.
 
 ## Done
+- Header UI cleanup + timeline pause: theme / CODE tools moved to the editor
+  bar, compact uniform header controls, 30-char title cap, real PAUSE;
+  `plans/done/header-ui-pause.md`.
+- Jungle Drummer: `web/jungle-drummer.js` + `web/jungle-drummer-viz.js`
+  (64-param pattern-library drummer, measured break engine, presets), panel
+  integration, help; `plans/done/jungle-drummer-integration.md`.
 - DnB Drummer v2: groove-first rewrite of `web/dnb-drummer.js` (explicit style
   backbones, density ladder, 17 voices, 39 params, gabber), help + viz updated;
   `plans/done/dnb-drummer-v2.md`.

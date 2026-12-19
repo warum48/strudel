@@ -16,7 +16,8 @@ always `STRUDEL EXTENSION`.
 ## What the panel gives you
 
 - the same CodeMirror editor as strudel.cc: syntax highlighting, widgets and
-  Ctrl/Cmd+Enter;
+  Ctrl/Cmd+Enter; its bar holds the theme selector and the CODE export/import
+  tools;
 - a mixer built from the track's `instruments` tree;
 - a two-column sidebar: volumes on the left, per-instrument tone controls on
   the right; the TONE header has a **round knobs** toggle (`web/round-knob.js`)
@@ -46,7 +47,7 @@ always `STRUDEL EXTENSION`.
   the bottom of the mixer, its top edge draggable), plus mutes and
   pads when the track declares them;
 - a horizontal timeline with sections, automation and LOOP / SONG / HOLD,
-  plus a tension-arc strip under it;
+  PLAY / PAUSE / STOP transport, plus a tension-arc strip under it;
 - a small spectrum analyzer;
 - a lime hamburger opening an overlay studio menu with offline WAV export,
   browser-saved tracks and strudel.cc-style share links.

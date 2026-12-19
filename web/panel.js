@@ -65,6 +65,7 @@ import { createRingsViz } from '/web/rings-viz.js';
 import { createMarblesViz } from '/web/marbles-viz.js';
 import { createIdmDrummerViz } from '/web/idm-drummer-viz.js';
 import { createDnbDrummerViz } from '/web/dnb-drummer-viz.js';
+import { createJungleDrummerViz } from '/web/jungle-drummer-viz.js';
 import { attachFlyoutControl, beginFlyoutRender, collapseAllFlyouts, endFlyoutRender, expandAllFlyouts, getFlyoutPrefs, resetFlyouts, setFlyoutScope } from '/web/flyout.js';
 import { $, cap, clamp, clamp01, EPS } from '/web/dom.js';
 import { clearBuses, listBuses, readBus } from '/web/cv-bus.js';
@@ -96,6 +97,13 @@ try {
   dnbDrummer = makeDnbDrummer({ core, mini });
 } catch (err) {
   console.warn('[dnbDrummer] setup failed', err);
+}
+let jungleDrummer = null;
+try {
+  const { makeJungleDrummer } = await import('/web/jungle-drummer.js');
+  jungleDrummer = makeJungleDrummer({ core, mini });
+} catch (err) {
+  console.warn('[jungleDrummer] setup failed', err);
 }
 let jazzCombo = null;
 try {
@@ -980,6 +988,23 @@ const HELPER_INSTRUMENTS = {
       'dnb.kit': 'DnB Kit',
     },
   },
+  jungleDrummer: {
+    group: 'jungle',
+    inst: 'drums',
+    instFor: (key) => {
+      if (key === 'vol') return 'drums';
+      if (/^(kick_pat|snare_pat|ghost_pat|hat_pat|oh_pat|ride_pat|perc_pat|brk|brk_edit)$/.test(key)) return 'patterns';
+      if (/^(mode|dens|kick_d|snare_d|ghost_d|hat_d|break_d|perc_d|fill|hat_roll|swing|var|human|seed|brk_var|break_rate)$/.test(key)) return 'brain';
+      return 'kit';
+    },
+    labels: {
+      jungle: 'Jungle Drummer',
+      'jungle.drums': 'Jungle Drummer',
+      'jungle.brain': 'Groove Brain',
+      'jungle.patterns': 'Break Picker',
+      'jungle.kit': 'Jungle Kit',
+    },
+  },
   technoRiff: {
     group: 'riff',
     inst: 'riff',
@@ -1096,6 +1121,28 @@ const HELPER_INSTRUMENTS = {
     },
   },
 };
+// Declarative options for helper params: `options: ['Name', ...]` in the
+// helper's params manifest turns a numeric slider into a TONE select. The track
+// keeps its slider(...) literal so the same code still runs in stock strudel.cc.
+function helperParamDef(path, key) {
+  if (!Array.isArray(path) || path.length < 3) return null;
+  const [group, inst] = path;
+  const factories = {
+    windchimes, idmDrummer, dnbDrummer, jungleDrummer, technoRiff, grids,
+    benjolin, rings, marbles, aetherPads, jazzCombo, jazzDrummer,
+  };
+  for (const [call, spec] of Object.entries(HELPER_INSTRUMENTS)) {
+    if (spec.group !== group) continue;
+    const fn = factories[call];
+    if (!fn?.params) continue;
+    const targetInst = typeof spec.instFor === 'function' ? spec.instFor(key) : spec.inst;
+    if (targetInst !== inst) continue;
+    const found = fn.params.find((p) => p.key === key);
+    if (found) return found;
+  }
+  return null;
+}
+
 const HELPER_CALL_RE = /\b([A-Za-z_$][\w$]*)\s*\(\s*$/;
 
 function scanSliders(src) {
@@ -2630,6 +2677,7 @@ let ringsVizInstances = [];
 let marblesVizInstances = [];
 let idmVizInstances = [];
 let dnbVizInstances = [];
+let jungleVizInstances = [];
 
 // Трек может связать инструмент с групповым mute-слайдером:
 //   skorHighA: { ..., mute: 'muteSkor' }
@@ -2912,7 +2960,7 @@ function lockDetailsToggle(id) {
 }
 const openState = new Map(); // 'group' / 'group.inst' → свёрнуто ли
 // Groups/instruments that open by default in the Tone column.
-const AUTO_OPEN_GROUPS = new Set(['keys', 'moog', 'arp', 'arp2', 'voices', 'riff', 'grids', 'benjolin', 'rings', 'marbles', 'idm', 'dnb', 'aether', 'jazz', 'jazzdr'])
+const AUTO_OPEN_GROUPS = new Set(['keys', 'moog', 'arp', 'arp2', 'voices', 'riff', 'grids', 'benjolin', 'rings', 'marbles', 'idm', 'dnb', 'jungle', 'aether', 'jazz', 'jazzdr'])
 const AUTO_OPEN_INSTS = new Set(['keys', 'moog', 'arp', 'arp2', 'voices'])
 
 // Stopgap CV visibility: when a Marbles bus exists next to a Rings lane,
@@ -3021,7 +3069,8 @@ function buildKnobs() {
     }
     const args = sliderNumbers(src, site.pos);
     const value = args.length ? args[0] : Number(w.value);
-    knobs.push({
+    const meta = helperParamDef(path, name);
+    const knob = {
       idx: i, // index into scanSliders().sites — setKnob writes through it
       path,
       name,
@@ -3031,7 +3080,10 @@ function buildKnobs() {
       step: args.length > 3 ? args[3] : w.step,
       value,
       base: value,   // последняя «человеческая» громкость; mute её не трогает
-    });
+    };
+    if (Array.isArray(meta?.options) && meta.options.length) knob.options = meta.options.slice();
+    knob.label = meta?.label || null;
+    knobs.push(knob);
   }
   const riffKnobs = initRiffVoiceState(src);
   if (riffKnobs.length) knobs.push(...riffKnobs);
@@ -4370,6 +4422,26 @@ function matchHapInsts(h) {
   const sole = soleVolInst();
   return sole ? [sole] : [];
 }
+// SFX targets are TONE instrument rows. A complex-instrument lane emits haps
+// labelled with its main `group.inst`, while TONE may split the same helper
+// into several rows (brain / tone / voice). Expand the matched ids with every
+// sub-instrument in the same group so an SFX added to `jazz.tone` or
+// `jazzdr.brain` routes the lane too.
+function sfxIdsFor(ids) {
+  const out = [];
+  const add = (id) => { if (id && !out.includes(id)) out.push(id); };
+  const all = [...(activityKnobs || []), ...(knobs || [])];
+  for (const id of ids || []) {
+    add(id);
+    const group = String(id).split('.')[0];
+    for (const k of all) {
+      if (!k.path || k.path.length < 3 || k.path[0] !== group) continue;
+      add(`${k.path[0]}.${k.path[1]}`);
+    }
+  }
+  return out;
+}
+
 // Per-channel metering: tag each hap with `analyze: 'sx:<inst>'` so superdough
 // taps its post-gain voice into a named AnalyserNode (the built-in `analyze`
 // control creates one per key). Audio is unchanged; the meter loop reads taps.
@@ -4388,7 +4460,7 @@ function meteredOutput(hap, deadline, duration, cps, time) {
           patch.analyze = METER_PREFIX + ids[0];
           patch.fft = 7;
         }
-        const sfxOrbit = sfxOrbitFor(ids);
+        const sfxOrbit = sfxOrbitFor(sfxIdsFor(ids));
         if (sfxOrbit != null) patch.orbit = sfxOrbit;
         if (Object.keys(patch).length) value = { ...value, ...patch };
       }
@@ -4747,6 +4819,8 @@ function renderTone(groups, internalSwitches = new Map()) {
   idmVizInstances = [];
   for (const viz of dnbVizInstances) viz.destroy();
   dnbVizInstances = [];
+  for (const viz of jungleVizInstances) viz.destroy();
+  jungleVizInstances = [];
   root.innerHTML = '';
   for (const [g, insts] of groups) {
     const hasParams = [...insts.values()].some((p) => p.some((x) => x.path[2] !== 'vol'));
@@ -4897,6 +4971,22 @@ function renderTone(groups, internalSwitches = new Map()) {
       });
       gbody.appendChild(viz.el);
       dnbVizInstances.push(viz);
+    }
+
+    if (g === 'jungle') {
+      const controls = () => {
+        const out = {};
+        for (const params of insts.values()) for (const p of params) out[p.name] = p.value;
+        return out;
+      };
+      const viz = createJungleDrummerViz({
+        getNow: () => mirror?.repl?.scheduler?.now?.() ?? 0,
+        getCps: () => mirror?.repl?.scheduler?.cps ?? 1,
+        isPlaying: () => playing,
+        controls,
+      });
+      gbody.appendChild(viz.el);
+      jungleVizInstances.push(viz);
     }
 
     for (const [inst, params] of insts) {
@@ -5809,12 +5899,13 @@ function switchRiffVoice(k, voiceId) {
 
 function makeRow(k, label, opts = {}) {
   if (k.voiceSelect) return makeVoiceSelectRow(k);
-  const canMod = k.path.length >= 3 && k.name !== 'vol' && (!k.virtual || k.voiceParam);
+  const isSelect = Array.isArray(k.options) && k.options.length > 0;
+  const canMod = !isSelect && k.path.length >= 3 && k.name !== 'vol' && (!k.virtual || k.voiceParam);
   const modPath = canMod ? k.path.join('.') : '';
   const row = document.createElement('div');
-  row.className = 'row' + (k.name === 'vol' ? ' is-vol' : '') + (k.name === 'cut' ? ' is-cut' : '') + (k.name === LIVE_CUT_NAME ? ' is-livecut' : '') + (opts.round ? ' is-knob' : '');
+  row.className = 'row' + (k.name === 'vol' ? ' is-vol' : '') + (k.name === 'cut' ? ' is-cut' : '') + (k.name === LIVE_CUT_NAME ? ' is-livecut' : '') + (!isSelect && opts.round ? ' is-knob' : '') + (isSelect ? ' is-select' : '');
   const lab = document.createElement('label');
-  lab.textContent = label || k.name;
+  lab.textContent = label || k.label || k.name;
   lab.title = k.path.length >= 3
     ? `${k.path.join('.')} — click: jump to pattern`
     : (k.path.length ? k.path.join('.') : k.name);
@@ -5825,21 +5916,42 @@ function makeRow(k, label, opts = {}) {
       scrollToInstrumentPattern(k.path[0], k.path[1]);
     });
   }
-  const input = document.createElement('input');
-  input.type = 'range';
-  input.min = k.min;
-  input.max = k.max;
-  input.step = k.step ?? (k.max - k.min) / 1000;
-  input.value = k.value;
+  let input;
   const out = document.createElement('span');
   out.className = 'v';
-  out.textContent = fmt(k.value);
-  input.addEventListener('input', () => {
-    const v = Number(input.value);
-    out.textContent = fmt(v);
-    queueKnob(k, v);
-  });
-  const rk = opts.round ? attachRoundKnob(input, { format: fmt }) : null;
+  if (isSelect) {
+    input = document.createElement('select');
+    input.className = 'param-select';
+    k.options.forEach((name, idx) => {
+      const opt = document.createElement('option');
+      opt.value = String(idx);
+      opt.textContent = String(name);
+      input.appendChild(opt);
+    });
+    const cur = Math.max(0, Math.min(k.options.length - 1, Math.round(Number(k.value) || 0)));
+    input.value = String(cur);
+    out.textContent = k.options[cur] ?? '';
+    out.style.display = 'none';
+    input.addEventListener('change', () => {
+      const v = Number(input.value);
+      out.textContent = k.options[v] ?? fmt(v);
+      setKnob(k, v);
+    });
+  } else {
+    input = document.createElement('input');
+    input.type = 'range';
+    input.min = k.min;
+    input.max = k.max;
+    input.step = k.step ?? (k.max - k.min) / 1000;
+    input.value = k.value;
+    out.textContent = fmt(k.value);
+    input.addEventListener('input', () => {
+      const v = Number(input.value);
+      out.textContent = fmt(v);
+      queueKnob(k, v);
+    });
+  }
+  const rk = !isSelect && opts.round ? attachRoundKnob(input, { format: fmt }) : null;
   if (rk) {
     row.className = 'rk-cell' + (canMod ? ' has-mod' : '') + (k.name === LIVE_CUT_NAME ? ' is-livecut' : '');
     lab.classList.add('rk-label');
@@ -6246,6 +6358,7 @@ let mirror;
 let code = '';
 let playing = false;
 let startingPlay = false;
+let paused = false;
 
 async function fillTrackSelect() {
   const sel = $('track');
@@ -6445,9 +6558,17 @@ function bpmFromCode(src) {
 
 // Заголовок и подпись — из самого файла: BPM берём из кода, а не из константы
 // в панели, иначе при смене трека шапка врёт. Время — после BPM.
+const TITLE_MAX = 30;
+function setHeaderTitle(text) {
+  const el = $('title');
+  if (!el) return;
+  const s = String(text ?? '');
+  // Always cap the label at 30 chars; the CSS ellipsis still handles a narrow header.
+  el.textContent = s.length > TITLE_MAX ? s.slice(0, TITLE_MAX).trimEnd() + '…' : s;
+}
 function showTrackInfo(p, src) {
   const info = trackHeaderInfo(p, src);
-  $('title').textContent = info.title;
+  setHeaderTitle(info.title);
   const tp = $('trackPath');
   if (tp) tp.textContent = trackName(p) + '.js';
   const parsedBpm = bpmFromCode(src);
@@ -6734,7 +6855,7 @@ async function boot() {
   showTrackInfo(track, code);
 
   // like loadModules() in strudel.cc: everything that must be visible in eval
-  await core.evalScope(core, mini, tonal, wa, cm, { sliderWithID, slider, windchimes, idmDrummer, dnbDrummer, jazzCombo, jazzDrummer, technoRiff, grids, benjolin, rings, marbles, marblesCv, aetherPads });
+  await core.evalScope(core, mini, tonal, wa, cm, { sliderWithID, slider, windchimes, idmDrummer, dnbDrummer, jungleDrummer, jazzCombo, jazzDrummer, technoRiff, grids, benjolin, rings, marbles, marblesCv, aetherPads });
   registerInlineViz(); // _pianoroll / _spiral / ... на нашем Pattern.prototype
 
   const CDN = 'https://strudel.b-cdn.net';
@@ -6857,6 +6978,8 @@ async function play() {
     throw evalError;
   }
   playing = true;
+  paused = false;
+  $('pause')?.classList.remove('on');
   $('play').classList.add('on');
   buildKnobs();
   startTimeline();
@@ -6883,8 +7006,28 @@ function stop() {
   try { applySfxAutomationAt(null); } catch {}
   mirror.stop();
   playing = false;
+  paused = false;
+  $('pause')?.classList.remove('on');
   $('play').classList.remove('on');
   setStatus(`${knobs.length} knobs · stopped`);
+}
+
+// Pause keeps the pattern and the playhead position: the scheduler clock
+// stops, play resumes it instead of re-evaluating.
+async function pause() {
+  if (!mirror || !playing || paused) return;
+  try { await mirror.repl?.scheduler?.pause?.(); } catch {}
+  paused = true;
+  $('pause')?.classList.add('on');
+  setStatus(`${knobs.length} knobs · paused`);
+}
+
+async function resume() {
+  if (!mirror || !paused) return;
+  try { await mirror.repl?.scheduler?.start?.(); } catch {}
+  paused = false;
+  $('pause')?.classList.remove('on');
+  setStatus(`${knobs.length} knobs · playing`);
 }
 
 // A load replaces the document and stops the previous pattern. If the new code
@@ -6896,7 +7039,8 @@ function dropStaleMixer(err) {
   setStatus(err?.message || 'track did not evaluate', true);
 }
 
-$('play').addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); play().catch((err) => setStatus(err.message, true)); });
+$('play').addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); (paused ? resume() : play()).catch((err) => setStatus(err.message, true)); });
+$('pause').addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); pause().catch(() => {}); });
 $('stop').addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); stop(); });
 
 // ── TRACK CODE export/import (same idea as JSON scenes) ──────────
@@ -7223,6 +7367,14 @@ function dnbDrummerBlock() {
   return lines.join('\n');
 }
 
+function jungleDrummerBlock() {
+  const params = jungleDrummer?.params || [];
+  const lines = ['$: jungleDrummer({', "  label: 'jungle.drums',"];
+  for (const p of params) lines.push(`  ${p.key}: slider(${p.def}, ${p.min}, ${p.max}, ${p.step}),`);
+  lines.push('})');
+  return lines.join('\n');
+}
+
 function aetherPadsBlock() {
   const params = aetherPads?.params || [];
   const lines = ['$: aetherPads({', "  label: 'aether.pads',"];
@@ -7265,6 +7417,12 @@ const COMPLEX_INSTRUMENTS = {
     call: 'dnbDrummer',
     available: () => !!dnbDrummer?.params?.length,
     block: () => dnbDrummerBlock(),
+  },
+  jungledrummer: {
+    title: 'Jungle Drummer',
+    call: 'jungleDrummer',
+    available: () => !!jungleDrummer?.params?.length,
+    block: () => jungleDrummerBlock(),
   },
   technoriff: {
     title: 'Techno Riff',
@@ -7433,7 +7591,7 @@ const studioBridge = {
     await new Promise((r) => setTimeout(r, 0));
     await play();
     if (label) {
-      $('title').textContent = label;
+      setHeaderTitle(label);
       const tp = $('trackPath');
       if (tp) tp.textContent = label.replace(/\.js$/i, '') + '.js';
     }
@@ -7591,7 +7749,7 @@ audioReady.then(() => {
   const shared = readSharedCode();
   if (!shared || !mirror) return;
   mirror.setCode(shared);
-  $('title').textContent = 'shared track';
+  setHeaderTitle('shared track');
   const tp = $('trackPath');
   if (tp) tp.textContent = 'shared track.js';
   writeAutosave(track, shared);

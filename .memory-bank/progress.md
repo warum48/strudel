@@ -519,3 +519,30 @@
   Gates: test:dnb 14/14, test:helpers 114/114, verify/arc 0/gains/cpu, render
   -5.4 dBFS defaults, -3.0 gabber, -2.3 fat, -0.5 vol max (the full extreme
   still reaches the ceiling and is documented); headless probe green.
+- 2026-12-20: Jungle Drummer integrated (incoming/jungle_drummer ->
+  web/jungle-drummer.js). All DNB identifiers renamed to JUNGLE so it can live
+  next to our DnB Drummer: JUNGLE_DRUMMER_PARAMS/PRESETS, makeJungleDrummer,
+  jungleDrummer, label jungle.drums, preset jungle_two_step. It is a 64-slider
+  4-bar pattern-library machine (kick/snare/ghost/hat/oh/ride/perc libraries,
+  priority thinning, measured break engine, 8 presets, gabber kit). Panel:
+  jungle.drums MIXER row, Groove Brain / Break Picker / Jungle Kit TONE groups,
+  ADD COMPLEX INSTRUMENT entry, auto-open; Node helper registered. New
+  32-step `web/jungle-drummer-viz.js` (KCK/SNR/HAT/BRK/PRC/CYM + phrase strip +
+  voice ids) and a full help page + nav. 18 unit tests; test:helpers 135/135;
+  verify/arc 0/gains/cpu; render -2.2 dBFS at defaults (headless wrapper for
+  Chrome); headless probe green.
+- 2026-12-20: Jungle Drummer defaults set to the tuned slider set (64 defs:
+  dens 0.285, thinned lanes, movement break, snare_pat 6, etc.). The presets were
+  designed over the old defaults, so `PRESET_BASE` (the original default set) and
+  `presetValues(name)` were added: presets merge over that base and stay
+  reproducible; the jungle tests use it (18/18). Check track re-rendered with the
+  new defaults: verify/arc 0/gains, render peak -5.0 dBFS. Help updated.
+- 2026-12-20: Header UI cleanup + timeline pause. The theme selector and the
+  CODE export/import tools moved from the main header into the code panel bar;
+  every visible header control is now one compact 22 px height; `#title` is
+  always capped at 30 chars + ellipsis (CSS ellipsis still covers narrow
+  widths); the timeline got a PAUSE button that freezes the Strudel scheduler
+  clock (`scheduler.pause()`), with PLAY resuming it (`scheduler.start()`)
+  instead of re-evaluating. `docs/PANEL.md` updated. Headless probe: both
+  elements in the code bar, single 22 px header height, long title truncated,
+  pause/resume verified, no console errors.

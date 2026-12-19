@@ -21,15 +21,17 @@ import { stepWeights } from './jazz-combo.js'
 
 const DEFAULTS = Object.fromEntries(JAZZ_DRUMMER_PARAMS.map((p) => [p.key, p.def]))
 
-// gretsch kit from tidalcycles/dirt-samples: indices map to its wav list.
+// Crate kit (github:eddyflux/crate, the acid-jazz palette from the Bonobo
+// track): `s('bd').bank('crate')` maps to crate_bd, crate_sd, crate_hh, crate_rd
+// etc. The host track loads the map with samples('github:eddyflux/crate').
 export const DRUM_SAMPLES = {
-  ride: { s: 'gretsch', n: 19, gain: 0.34 },
-  foothat: { s: 'gretsch', n: 10, gain: 0.32 },
-  kick: { s: 'gretsch', n: 13, gain: 0.55 },
-  snare: { s: 'gretsch', n: 22, gain: 0.42 },
-  ghost: { s: 'gretsch', n: 21, gain: 0.34 },
-  tom1: { s: 'gretsch', n: 12, gain: 0.45 },
-  tom2: { s: 'gretsch', n: 15, gain: 0.45 },
+  ride: { s: 'rd', bank: 'crate', n: 1, gain: 0.34 },
+  foothat: { s: 'hh', bank: 'crate', n: 0, gain: 0.3 },
+  kick: { s: 'bd', bank: 'crate', gain: 0.55 },
+  snare: { s: 'sd', bank: 'crate', n: 0, gain: 0.42 },
+  ghost: { s: 'sd', bank: 'crate', n: 2, gain: 0.34 },
+  tom1: { s: 'conga', bank: 'crate', n: 0, gain: 0.45 },
+  tom2: { s: 'conga', bank: 'crate', n: 1, gain: 0.45 },
 }
 
 export function makeJazzDrummer({ core, mini }) {
@@ -43,23 +45,30 @@ export function makeJazzDrummer({ core, mini }) {
     return pure(Number(v))
   }
 
-  const barPattern = (info, P, bpm, busName) => {
-    let PP = P
+  const busOverrides = (infoBar, P, busName) => {
     if (Number(P.link) >= 0.5 && busName) {
-      const t = info.bar
+      const t = infoBar
       const mood = readBus(`${busName}.mood`, t)
       if (mood != null) {
         const dens = readBus(`${busName}.dens`, t)
         const swing = readBus(`${busName}.swing`, t)
-        PP = {
+        const half = readBus(`${busName}.half`, t)
+        return {
           ...P,
           mood: clamp01(Number(mood)),
           dens: dens != null ? clamp01(Number(dens)) : P.dens,
           swing: swing != null ? clamp01(Number(swing)) : P.swing,
+          half: half != null ? clamp01(Number(half)) : P.half,
         }
       }
     }
-    const plan = planDrums(PP, info.bar, bpm)
+    return P
+  }
+
+  const barPattern = (info, P, bpm, busName) => {
+    const PP = busOverrides(info.bar, P, busName)
+    const slowFactor = Number(PP.half) >= 0.5 ? 2 : 1
+    const plan = planDrums(PP, info.bar, bpm / slowFactor)
     const weights = stepWeights(plan.swingRatio)
     const vol = Math.max(0, Number(PP.vol) || 0)
     const slots = Array.from({ length: 16 }, () => [])
@@ -69,6 +78,7 @@ export function makeJazzDrummer({ core, mini }) {
         slots[step.slot].push({
           s: sample.s,
           n: sample.n,
+          bank: sample.bank,
           part: hit.part,
           gain: vol * sample.gain * hit.vel,
         })
@@ -94,8 +104,13 @@ export function makeJazzDrummer({ core, mini }) {
       const b = h.whole.begin.valueOf()
       return h.withValue(() => ({ bar: Math.floor(b + 1e-9) }))
     })
+    const factor = grid.fmap((info) => (P) => {
+      const PP = busOverrides(info.bar, P, busName)
+      return pure(Number(PP.half) >= 0.5 ? 2 : 1)
+    }).appLeft(acc).squeezeJoin()
     return grid.fmap((info) => (P) => barPattern(info, P, bpm, busName)).appLeft(acc).squeezeJoin()
       .label(String(o.label || 'jazzdr.drums'))
+      .slow(factor)
   }
   jazzDrummer.defaults = DEFAULTS
   jazzDrummer.params = JAZZ_DRUMMER_PARAMS

@@ -4,7 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   JAZZ_FORMS, QUALITIES, JAZZ_COMBO_PARAMS, JAZZ_DRUMMER_PARAMS,
-  chordAt, voicingForChord, voicingsForForm, voiceLeadDistance,
+  chordAt, voicingForChord, voicingCandidates, voicingsForForm, voiceLeadDistance,
   feelOf, planBass, planSolo, planKeys, planCombo, planDrums,
   CLOSED, OPEN, DRUM_STEPS,
 } from '../web/jazz-core.js';
@@ -25,7 +25,7 @@ test('forms: every chord quality exists and every bar parses to a chord', () => 
     assert.ok(form.bars.length >= 4, form.id);
     for (const [, q] of form.bars) assert.ok(QUALITIES[q], `missing quality ${q}`);
   }
-  const P = { ...comboDefaults(), root: 2, form: 1 };
+  const P = { ...comboDefaults(), root: 2, form: 3 };
   for (let bar = 0; bar < 16; bar++) {
     const c = chordAt(P, bar);
     assert.ok(c.root >= 0 && c.root < 12);
@@ -47,9 +47,10 @@ test('rootless voicing has 4 notes in register, contains guide tones and no root
 });
 
 test('voice leading across a ii-V-I stays smooth and deterministic', () => {
-  const P = { ...comboDefaults(), root: 0, form: 0 };
+  const form = JAZZ_FORMS.findIndex((f) => f.id === 'ii-v-i');
+  const P = { ...comboDefaults(), root: 0, form, spice: 0, voicing: 1 };
   const cycle = voicingsForForm(P);
-  assert.equal(cycle.length, JAZZ_FORMS[0].bars.length);
+  assert.equal(cycle.length, JAZZ_FORMS[form].bars.length);
   let total = 0;
   for (let i = 0; i < cycle.length; i++) {
     const a = cycle[i].pitches;
@@ -232,4 +233,66 @@ test('drums: ghost hits stay soft, accents louder, gains finite', () => {
       }
     }
   }
+});
+
+test('Corea / modal forms avoid dominant-seventh chords and use modern colors', () => {
+  const corea = JAZZ_FORMS.find((f) => f.id === 'corea-mediant');
+  const modal = JAZZ_FORMS.find((f) => f.id === 'modal-vamp');
+  for (const form of [corea, modal]) {
+    assert.ok(form.bars.every(([, q]) => QUALITIES[q] && !['7', '7b9', '7alt'].includes(q)), form.id);
+  }
+  for (const q of ['m9', 'm11', 'maj9', 'maj7#11', '13sus4']) assert.ok(QUALITIES[q], q);
+  const P = { ...comboDefaults(), root: 0, form: JAZZ_FORMS.indexOf(corea) };
+  const chords = [0, 1, 2, 3, 4, 5, 6, 7].map((b) => chordAt(P, b));
+  assert.deepEqual(chords.map((c) => c.quality), ['m9', 'm9', 'maj9', 'maj9', 'm11', 'm11', 'maj9', 'maj9']);
+  assert.deepEqual(chords.map((c) => c.root), [0, 0, 9, 9, 5, 5, 3, 3]);
+});
+
+test('voicing styles produce quartal, open and rootless candidates deterministically', () => {
+  const m9 = { root: 0, quality: 'm9' };
+  const maj9 = { root: 9, quality: 'maj9' };
+  const q = voicingCandidates(m9, 2);
+  const o = voicingCandidates(maj9, 3);
+  assert.ok(q.length > 0 && q.every((v) => v.label === 'Q' && v.pitches.length === 4));
+  assert.ok(o.length > 0 && o.every((v) => v.label === 'O' && v.pitches.length === 4));
+  for (const v of q) {
+    for (let i = 1; i < 4; i++) {
+      const step = v.pitches[i] - v.pitches[i - 1];
+      assert.ok(step >= 3 && step <= 8, 'quartal step ' + step);
+    }
+  }
+  const autoM9 = voicingCandidates(m9, 0);
+  const autoMaj9 = voicingCandidates(maj9, 0);
+  assert.ok(autoM9.every((v) => v.label === 'Q'));
+  assert.ok(autoMaj9.every((v) => v.label === 'O'));
+  const r = voicingForChord({ root: 0, quality: 'm7' }, [60, 62, 64, 66], 1);
+  assert.equal(r.label === 'A' || r.label === 'B', true);
+});
+
+test('harmony spice does deterministic tritone/backdoor substitutions on dominants', () => {
+  const form = JAZZ_FORMS.findIndex((f) => f.id === 'ii-v-i');
+  const base = { ...comboDefaults(), root: 0, form, seed: 7 };
+  const dry = chordAt({ ...base, spice: 0 }, 1);
+  assert.equal(dry.quality, '7');
+  const hot = [0, 1, 2, 3].map((seed) => chordAt({ ...base, seed, spice: 1 }, 1));
+  assert.ok(hot.some((c) => c.root !== dry.root || c.quality !== dry.quality), 'spice changes the dominant');
+  for (let seed = 0; seed < 3; seed++) {
+    const a = chordAt({ ...base, seed, spice: 1 }, 1);
+    const b = chordAt({ ...base, seed, spice: 1 }, 1);
+    assert.deepEqual([a.root, a.quality], [b.root, b.quality]);
+  }
+  const corea = JAZZ_FORMS.findIndex((f) => f.id === 'corea-mediant');
+  assert.deepEqual(chordAt({ ...base, form: corea, spice: 1 }, 2), chordAt({ ...base, form: corea, spice: 0 }, 2));
+});
+
+test('select metadata is declared for mode params', () => {
+  const p = Object.fromEntries(JAZZ_COMBO_PARAMS.map((x) => [x.key, x]));
+  for (const key of ['form', 'voicing', 'follow', 'half', 'keys_voice', 'solo_voice']) {
+    assert.ok(Array.isArray(p[key].options) && p[key].options.length > 1, key);
+  }
+  assert.equal(p.form.options.length, JAZZ_FORMS.length);
+  assert.deepEqual(p.keys_voice.options, ['Rhodes', 'Crate Pad']);
+  const d = Object.fromEntries(JAZZ_DRUMMER_PARAMS.map((x) => [x.key, x]));
+  assert.deepEqual(d.link.options, ['Free', 'Follow Combo']);
+  assert.deepEqual(d.half.options, ['Normal', 'Half-time']);
 });

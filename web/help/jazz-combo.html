@@ -107,6 +107,7 @@
       <a class="nav-link" href="/web/help/rings.html">Rings</a>
       <a class="nav-link" href="/web/help/marbles.html">Marbles</a>
       <a class="nav-link" href="/web/help/dnb-drummer.html">DnB Drummer</a>
+      <a class="nav-link" href="/web/help/jungle-drummer.html">Jungle Drummer</a>
       <a class="nav-link active" href="/web/help/jazz-combo.html">Jazz Combo</a>
       <a class="nav-link" href="/web/help/jazz-drummer.html">Jazz Drummer</a>
     </div>
@@ -129,21 +130,28 @@
   <a class="btn" href="/">← Back to home</a>
 </header>
 
-<div class="lead"><p>A rule-based jazz rhythm section in one lane: rootless Rhodes comping, walking bass and a seeded solo, generated from harmony rules instead of samples of existing music. No AI, no corpus: voice leading, chord tones, approach notes and a chord-scale solo. It publishes the <strong>Jazz</strong> control bus so the separate <strong>Jazz Drummer</strong> follows its mood.</p></div>
+<div class="lead"><p>A rule-based acid-jazz / Corea-flavored rhythm section in one lane: comping pad, walking bass and a seeded solo, generated from harmony rules instead of samples of existing music. No AI, no corpus: chromatic-mediant and modal vamps without dominant cadences, quartal/open voicings, voice leading, chord tones and a chord-scale solo. It publishes the <strong>Jazz</strong> control bus so the separate <strong>Jazz Drummer</strong> follows its mood and half-time switch.</p></div>
 <h2>How it works</h2>
-<p><strong>1. Harmony.</strong> A built-in form loops over the key (<code>root</code>): classic ii-V-I, 12-bar jazz blues, minor ii-V-i or a I-vi-ii-V turnaround. Each bar has a chord symbol and its chord scale.</p>
-<p><strong>2. Rhodes comping.</strong> Each chord is voiced rootless with Bill Evans A/B forms (3-5-7-9 and 7-9-3-5 families). Across the form the voices take the shortest path (smallest semitone movement, with a register pull to the middle of the keyboard), so ii-V-I changes glide instead of jumping. Comping rhythms are a table of swing patterns (Charleston, anticipation, sparse, syncopated, push, ballad, two-three, offbeat); <code>mood</code> and <code>dens</code> choose how busy they are.</p>
-<p><strong>3. Walking bass.</strong> Each bar is planned backward: beat 1 is the chord root, beat 4 is an approach note to the next root (mostly chromatic, sometimes diatonic or double-chromatic), beats 2 and 3 are the nearest chord tone and scale passing tone between them. Some bars split beat 4 into an eighth-note enclosure; the contour alternates up and down every two bars.</p>
-<p><strong>4. Solo.</strong> Seeded cells (3-up/1-back, arpeggio, turn, climb, fall, arc) run on the chord's scale and start on a guide tone (3rd, 7th or 9th). Rests are part of the phrase; <code>solo</code> is both the solo's gate level and its chance to play in a bar.</p>
-<p><strong>5. Swing.</strong> The off-beat eighth sits later at slow tempos and straightens as the tempo rises (short note near 100 ms, ratio 0.50-0.78). The ratio is baked into the timing of every 16th subdivision, so comping, solo and the drummer all breathe together.</p>
+<p><strong>1. Forms (acid jazz / Corea first).</strong> The built-in forms are relative to the key (<code>root</code>, or the detected track key when <code>follow</code> is on):</p>
+<ul><li><strong>Corea mediant</strong> — <code>Cm9 | Amaj9 | Fm11 | Ebmaj9</code> (two bars each): chromatic-mediant colors with no dominant cadences;</li><li><strong>Modal vamp</strong> — <code>Cm9 | Fm11 | Abmaj7#11 | Ebmaj9</code>: modal interchange, quartal/open colors, no dominants;</li><li><strong>ii-V-I</strong>, <strong>Jazz blues (12)</strong>, <strong>Minor ii-V-i</strong>, <strong>I-vi-ii-V</strong> — the functional standards stay available for traditional playing.</li></ul>
+<p><code>spice</code> adds deterministic reharmonisation on dominant chords only (tritone substitution, backdoor bVII7); the Corea/modal forms have no dominants so they stay clean.</p>
+<p><strong>2. Comping voicings.</strong> <code>voicing</code> selects the vocabulary:</p>
+<ul><li><strong>Auto</strong> — quartal stacks on <code>m9</code>/<code>m11</code>/<code>13sus4</code>, open So-What spreads on <code>maj9</code>/<code>maj7#11</code>, rootless Evans forms on standard chords;</li><li><strong>Rootless</strong> — Bill Evans A/B (3-5-7-9 / 7-9-3-5);</li><li><strong>Quartal</strong> — stacked fourths inside the chord scale (Corea / McCoy Tyner);</li><li><strong>Open</strong> — four-voice open spreads.</li></ul>
+<p>Across the form the voices take the shortest path (smallest semitone movement, with a register pull to the middle of the keyboard), so changes glide. Comping rhythms come from a table of swing patterns (Charleston, anticipation, sparse, syncopated, push, ballad, two-three, offbeat); <code>mood</code> and <code>dens</code> choose how busy they are.</p>
+<p><strong>3. Walking bass.</strong> Beat 1 is the chord root, beat 4 an approach note to the next root (mostly chromatic, sometimes diatonic or double-chromatic); beats 2 and 3 are the nearest chord tone and scale passing tone. Some bars split beat 4 into an eighth-note enclosure; the contour alternates up and down every two bars. Played on GM acoustic bass (<code>gm_acoustic_bass</code>), the same voice as the Bonobo/crate acid-jazz tracks.</p>
+<p><strong>4. Solo.</strong> Seeded cells (3-up/1-back, arpeggio, turn, climb, fall, arc) run on the chord's scale and start on a guide tone (3rd, 7th or 9th). Rests are part of the phrase; <code>solo</code> is both the gate level and the chance to play in a bar. <code>solo_voice</code> chooses <strong>Rhodes</strong>, <strong>Theremin</strong> (sine + triangle + detuned saw, Bonobo-style) or <strong>Moog</strong> (two detuned saws with filter envelope).</p>
+<p><strong>5. Pad voice.</strong> <code>keys_voice</code> chooses <strong>Rhodes</strong> (<code>gm_epiano1</code>, clean) or <strong>Crate Pad</strong> (<code>gm_epiano1:1</code>, soft attack, long release, phaser — the pad from the Bonobo v3 track).</p>
+<p><strong>6. Swing and half-time.</strong> The off-beat eighth sits later at slow tempos and straightens as tempo rises (ratio 0.50–0.78); the ratio is baked into every 16th subdivision. <code>half</code> stretches each bar over two cycles for a half-time feel under fast DnB/breakbeat beds.</p>
 <h2>Voices</h2>
-<ul><li><strong>Rhodes</strong> — General MIDI electric piano 1 (<code>gm_epiano1</code>), soft filter (<code>cut</code>), room amount (<code>verb</code>).</li><li><strong>Bass</strong> — General MIDI acoustic bass (<code>gm_acoustic_bass</code>).</li><li><strong>Solo</strong> — the same Rhodes voice, slightly brighter.</li></ul>
+<ul><li><strong>Bass</strong> — GM acoustic bass (<code>gm_acoustic_bass</code>).</li><li><strong>Pad</strong> — GM Rhodes (<code>gm_epiano1</code>) or Crate Pad (<code>gm_epiano1:1</code>).</li><li><strong>Solo</strong> — Rhodes, Theremin or Moog-style saw lead.</li><li><strong>Drummer</strong> — Crate kit (<code>github:eddyflux/crate</code>) in the separate **Jazz Drummer** helper.</li></ul>
+<p>Add the Crate sample map at the top of the track (the panel does not preload it):</p>
+<pre><code>if (typeof samples === 'function') samples('github:eddyflux/crate')</code></pre>
 <h2>Controls (TONE → Jazz Combo)</h2>
-<p><strong>Jazz Brain</strong> — <code>mood</code> (relaxed ↔ driving), <code>dens</code> (comping density), <code>form</code> (harmony form), <code>root</code> (key), <code>swing</code> (straight ↔ full swing), <code>solo</code> (solo level / activity), <code>keysv</code> / <code>bassv</code> (Rhodes / bass balance), <code>seed</code> (new solo and comping choices).</p>
+<p><strong>Jazz Brain</strong> — <code>mood</code> (relaxed ↔ driving), <code>dens</code> (comping density), <code>form</code> (select: Corea mediant / Modal vamp / ii-V-I / blues / minor ii-V-i / turnaround), <code>voicing</code> (select: Auto / Rootless / Quartal / Open), <code>spice</code> (reharmonisation amount on dominants), <code>follow</code> (select: Manual / Track key — a minor key maps ii-V-I and turnaround to minor ii-V-i), <code>root</code> (manual key), <code>swing</code>, <code>solo</code>, <code>keys_oct</code>, <code>solo_oct</code>, <code>half</code> (select: Normal / Half-time), <code>keys_voice</code> (select: Rhodes / Crate Pad), <code>solo_voice</code> (select: Rhodes / Theremin / Moog), <code>keysv</code> / <code>bassv</code>, <code>seed</code>.</p>
 <p><strong>Rhodes Tone</strong> — <code>cut</code> (low-pass filter, reaches 50 Hz), <code>verb</code> (room).</p>
 <p><strong>MIXER</strong> — <code>vol</code> row mutes or solos the whole combo.</p>
 <h2>Link with Jazz Drummer</h2>
-<p>While a Jazz Combo is in the track, it publishes <code>Jazz.mood</code>, <code>Jazz.dens</code> and <code>Jazz.swing</code>. The separate <strong>Jazz Drummer</strong> helper reads these automatically (<code>link: 1</code>): turning <code>mood</code> down on the combo relaxes the drummer too, and automating <code>jazz.brain.mood</code> moves the whole band. Set <code>link: 0</code> on the drummer (or <code>bus: ''</code> on the combo) to break the link.</p>
+<p>While a Jazz Combo is in the track, it publishes <code>Jazz.mood</code>, <code>Jazz.dens</code>, <code>Jazz.swing</code> and <code>Jazz.half</code>. The separate <strong>Jazz Drummer</strong> helper reads these automatically (<code>link: Follow Combo</code>): turning <code>mood</code> down on the combo relaxes the drummer too, and <code>half</code> stretches both together. Set <code>link: Free</code> on the drummer (or <code>bus: ''</code> on the combo) to break the link.</p>
 <h2>In a track (panel helper)</h2>
 <p>Press <strong>ADD COMPLEX INSTRUMENT</strong> in the TONE column and choose <strong>Jazz Combo</strong>:</p>
 <pre><code>$: jazzCombo({
@@ -151,18 +159,27 @@
   vol: slider(0.8, 0, 1.5, 0.01),
   mood: slider(0.55, 0, 1, 0.005),
   dens: slider(0.5, 0, 1, 0.005),
-  form: slider(0, 0, 3, 1),
+  form: slider(0, 0, 5, 1),
+  voicing: slider(0, 0, 3, 1),
+  spice: slider(0.25, 0, 1, 0.005),
+  follow: slider(1, 0, 1, 1),
   root: slider(0, 0, 11, 1),
   swing: slider(1, 0, 1, 0.005),
   solo: slider(0.55, 0, 1, 0.005),
+  keys_oct: slider(0, -2, 2, 1),
+  solo_oct: slider(0, -2, 2, 1),
+  half: slider(0, 0, 1, 1),
+  keys_voice: slider(0, 0, 1, 1),
+  solo_voice: slider(0, 0, 2, 1),
   keysv: slider(1, 0, 1.5, 0.01),
   bassv: slider(1, 0, 1.5, 0.01),
   cut: slider(2400, 50, 8000, 50),
   verb: slider(0.25, 0, 1, 0.01),
   seed: slider(7, 0, 64, 1),
 })</code></pre>
+<p>Mode parameters with named choices are rendered as <strong>selects</strong> in TONE; the track code keeps numeric <code>slider(...)</code> literals so the same track still runs in stock strudel.cc (<code>0</code> = first option, <code>1</code> = second, …).</p>
 <h2>Things to try</h2>
-<ul><li>Add <strong>Jazz Drummer</strong> after the combo and move the combo's <code>mood</code>: from <code>0.15</code> (soft, sparse comping, quiet ride) to <code>0.9</code> (busy comping, louder ghost notes, fills).</li><li>Switch <code>form</code> to <code>1</code> for the 12-bar blues, <code>2</code> for a minor ii-V-i, <code>3</code> for a turnaround; move <code>root</code> to transpose the whole section.</li><li>Stack <strong>Jazz Drummer</strong> over a DnB or breakbeat lane with <code>link: 0</code> and its own <code>mood</code> slider: the swing ride sits on top of the break without needing the combo.</li><li>Drop <code>swing</code> to 0 for straight eighths or a modern fusion feel; raise <code>solo</code> to 1 and change <code>seed</code> for a new line.</li><li>Lower <code>dens</code> and <code>solo</code> to 0 for a piano-trio bed under a lead instrument; lower <code>keysv</code> to 0 to keep only walking bass and drums.</li></ul>
+<ul><li>Compare <code>voicing</code> Auto / Rootless / Quartal / Open on <strong>Corea mediant</strong>: the harmony stays the same, the color changes from Evans to Tyner/Corea.</li><li>Switch <code>keys_voice</code> between <strong>Rhodes</strong> and <strong>Crate Pad</strong> and <code>solo_voice</code> between <strong>Rhodes</strong>, <strong>Theremin</strong> and <strong>Moog</strong>.</li><li>Use <strong>Modal vamp</strong> for a no-dominant bed; <code>keys_oct</code> <code>-1</code> drops the pad an octave, <code>half</code> <code>Half-time</code> slows the whole band for fast material.</li><li>On ii-V-I or blues, move <code>spice</code> from 0 to 1: tritone and backdoor substitutions appear on the dominants.</li><li>With <strong>Jazz Drummer</strong> added, automate <code>jazz.brain.mood</code> from <code>0.15</code> to <code>0.9</code> and toggle <code>half</code> for a relaxed-to-driving arc.</li></ul>
 
 <div class="footer">
   <a class="btn" href="/">← Back to home</a>

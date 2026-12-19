@@ -72,6 +72,26 @@ export const QUALITIES = {
     tones: [0, 5, 7, 10], scale: [0, 2, 5, 7, 9, 10], guide: [5, 10],
     A: [5, 7, 10, 14], B: [10, 14, 17, 20],
   },
+  m9: {
+    tones: [0, 3, 7, 10, 14], scale: [0, 2, 3, 5, 7, 9, 10], guide: [3, 10],
+    A: [3, 7, 10, 14], B: [10, 14, 15, 19],
+  },
+  m11: {
+    tones: [0, 3, 7, 10, 14, 17], scale: [0, 2, 3, 5, 7, 9, 10], guide: [3, 10],
+    A: [3, 7, 10, 14], B: [10, 14, 15, 19],
+  },
+  maj9: {
+    tones: [0, 4, 7, 11, 14], scale: [0, 2, 4, 5, 7, 9, 11], guide: [4, 11],
+    A: [4, 7, 11, 14], B: [11, 14, 16, 19],
+  },
+  'maj7#11': {
+    tones: [0, 4, 7, 11, 18], scale: [0, 2, 4, 6, 7, 9, 11], guide: [4, 11],
+    A: [4, 7, 11, 18], B: [11, 14, 16, 18],
+  },
+  '13sus4': {
+    tones: [0, 5, 7, 10, 14, 21], scale: [0, 2, 5, 7, 9, 10], guide: [5, 10],
+    A: [5, 7, 10, 14], B: [10, 14, 17, 21],
+  },
   maj: {
     tones: [0, 4, 7], scale: [0, 2, 4, 5, 7, 9, 11], guide: [4, 11],
     A: [4, 7, 14, 17], B: [11, 14, 16, 19],
@@ -83,7 +103,27 @@ export const QUALITIES = {
 }
 
 // Built-in forms: bars of [semitone offset above the key root, quality].
+// Acid/Corea forms come first: chromatic-mediant and modal vamps without
+// dominant-seventh cadences; the functional standards remain available.
 export const JAZZ_FORMS = [
+  {
+    id: 'corea-mediant', name: 'Corea mediant',
+    bars: [
+      [0, 'm9'], [0, 'm9'],
+      [9, 'maj9'], [9, 'maj9'],
+      [5, 'm11'], [5, 'm11'],
+      [3, 'maj9'], [3, 'maj9'],
+    ],
+  },
+  {
+    id: 'modal-vamp', name: 'Modal vamp',
+    bars: [
+      [0, 'm9'], [0, 'm9'],
+      [5, 'm11'], [5, 'm11'],
+      [8, 'maj7#11'], [8, 'maj7#11'],
+      [3, 'maj9'], [3, 'maj9'],
+    ],
+  },
   {
     id: 'ii-v-i', name: 'ii-V-I',
     bars: [[2, 'm7'], [7, '7'], [0, 'maj7'], [0, 'maj7']],
@@ -109,37 +149,68 @@ export const JAZZ_FORMS = [
 export const JAZZ_COMBO_PARAMS = [
   { key: 'vol', def: 0.8, min: 0, max: 1.5, step: 0.01 },
   { key: 'mood', def: 0.55, min: 0, max: 1, step: 0.005 },
-  { key: 'dens', def: 0.5, min: 0, max: 1, step: 0.005 },
-  { key: 'form', def: 0, min: 0, max: JAZZ_FORMS.length - 1, step: 1 },
-  { key: 'root', def: 0, min: 0, max: 11, step: 1 },
-  { key: 'swing', def: 1, min: 0, max: 1, step: 0.005 },
-  { key: 'solo', def: 0.55, min: 0, max: 1, step: 0.005 },
-  { key: 'keysv', def: 1, min: 0, max: 1.5, step: 0.01 },
-  { key: 'bassv', def: 1, min: 0, max: 1.5, step: 0.01 },
-  { key: 'cut', def: 2400, min: 50, max: 8000, step: 50 },
-  { key: 'verb', def: 0.25, min: 0, max: 1, step: 0.01 },
-  { key: 'seed', def: 7, min: 0, max: 64, step: 1 },
+  { key: 'dens', def: 0.75, min: 0, max: 1, step: 0.005 },
+  { key: 'form', def: 1, min: 0, max: JAZZ_FORMS.length - 1, step: 1, options: JAZZ_FORMS.map((f) => f.name) },
+  { key: 'voicing', def: 0, min: 0, max: 3, step: 1, options: ['Auto', 'Rootless', 'Quartal', 'Open'] },
+  { key: 'spice', def: 0.25, min: 0, max: 1, step: 0.005 },
+  { key: 'follow', def: 1, min: 0, max: 1, step: 1, options: ['Manual', 'Track key'] },
+  { key: 'root', def: 3, min: 0, max: 11, step: 1 },
+  { key: 'swing', def: 0.535, min: 0, max: 1, step: 0.005 },
+  { key: 'solo', def: 0.79, min: 0, max: 1, step: 0.005 },
+  { key: 'keys_oct', def: -1, min: -2, max: 2, step: 1 },
+  { key: 'solo_oct', def: 0, min: -2, max: 2, step: 1 },
+  { key: 'half', def: 0, min: 0, max: 1, step: 1, options: ['Normal', 'Half-time'] },
+  { key: 'keys_voice', def: 1, min: 0, max: 1, step: 1, options: ['Rhodes', 'Crate Pad'] },
+  { key: 'solo_voice', def: 1, min: 0, max: 2, step: 1, options: ['Rhodes', 'Theremin', 'Moog'] },
+  { key: 'keysv', def: 1.08, min: 0, max: 1.5, step: 0.01 },
+  { key: 'bassv', def: 0.46, min: 0, max: 1.5, step: 0.01 },
+  { key: 'cut', def: 3650, min: 50, max: 8000, step: 50 },
+  { key: 'verb', def: 0.75, min: 0, max: 1, step: 0.01 },
+  { key: 'seed', def: 34, min: 0, max: 64, step: 1 },
 ]
 
 export const JAZZ_DRUMMER_PARAMS = [
-  { key: 'vol', def: 0.8, min: 0, max: 1.5, step: 0.01 },
-  { key: 'mood', def: 0.55, min: 0, max: 1, step: 0.005 },
-  { key: 'dens', def: 0.5, min: 0, max: 1, step: 0.005 },
-  { key: 'swing', def: 1, min: 0, max: 1, step: 0.005 },
-  { key: 'link', def: 1, min: 0, max: 1, step: 1 },
-  { key: 'fill', def: 0.25, min: 0, max: 1, step: 0.005 },
-  { key: 'seed', def: 7, min: 0, max: 64, step: 1 },
+  { key: 'vol', def: 0.5, min: 0, max: 1.5, step: 0.01 },
+  { key: 'mood', def: 0.81, min: 0, max: 1, step: 0.005 },
+  { key: 'dens', def: 0.955, min: 0, max: 1, step: 0.005 },
+  { key: 'swing', def: 0.515, min: 0, max: 1, step: 0.005 },
+  { key: 'link', def: 1, min: 0, max: 1, step: 1, options: ['Free', 'Follow Combo'] },
+  { key: 'half', def: 0, min: 0, max: 1, step: 1, options: ['Normal', 'Half-time'] },
+  { key: 'fill', def: 0.77, min: 0, max: 1, step: 0.005 },
+  { key: 'seed', def: 41, min: 0, max: 64, step: 1 },
 ]
 
 // ---------------------------------------------------------------- harmony
+
+const SUBSTITUTABLE_DOMINANT = new Set(['7', '7b9', '7alt'])
+const COLOR_QUARTAL = new Set(['m9', 'm11', '13sus4', '7sus4'])
+const COLOR_OPEN = new Set(['maj9', 'maj7#11'])
 
 export function chordAt(P, bar) {
   const formIdx = clamp(Math.round(num(P.form, 0)), 0, JAZZ_FORMS.length - 1)
   const form = JAZZ_FORMS[formIdx]
   const root = mod(Math.round(num(P.root, 0)), 12)
-  const [offset, quality] = form.bars[mod(Math.floor(num(bar, 0)), form.bars.length)]
-  const q = QUALITIES[quality] ? quality : 'maj7'
-  const absRoot = mod(root + offset, 12)
+  const L = form.bars.length
+  const phase = mod(Math.floor(num(bar, 0)), L)
+  const [offset, rawQuality] = form.bars[phase]
+  let absRoot = mod(root + offset, 12)
+  let q = QUALITIES[rawQuality] ? rawQuality : 'maj7'
+
+  // Reharmonisation spice: deterministic substitutions on dominant chords
+  // (tritone substitution and backdoor bVII7). Modal/Corea forms have no
+  // dominants, so they keep their harmony clean.
+  const spice = clamp01(num(P.spice, 0.25))
+  if (spice > 0.001 && SUBSTITUTABLE_DOMINANT.has(q)) {
+    const seed = Math.round(num(P.seed, 7))
+    const roll = hash4(seed, 131, phase, formIdx)
+    if (roll < spice * 0.55) {
+      absRoot = mod(absRoot + 6, 12)
+      if (q === '7') q = '7b9'
+    } else if (roll < spice * 0.8) {
+      absRoot = mod(absRoot - 2, 12)
+      q = '7alt'
+    }
+  }
   return {
     root: absRoot,
     quality: q,
@@ -176,7 +247,7 @@ function placeTemplate(root, intervals) {
   return out
 }
 
-export function voicingCandidates(chord) {
+function rootlessCandidates(chord) {
   const q = QUALITIES[chord.quality] || QUALITIES.maj7
   const out = []
   const seen = new Set()
@@ -192,8 +263,102 @@ export function voicingCandidates(chord) {
     || a.pitches[0] - b.pitches[0])
 }
 
-export function voicingForChord(chord, previous = [60, 62, 64, 66]) {
-  const list = voicingCandidates(chord)
+// Stacked-fourths vocabulary: Corea / McCoy Tyner / acid-jazz quartal color.
+// The stack walks up the chord scale, so every note stays inside the chord's
+// own mode while the fourths stay close to perfect fourths.
+function quartalCandidates(chord) {
+  const q = QUALITIES[chord.quality] || QUALITIES.maj7
+  const pcs = new Set(q.scale.map((iv) => mod(chord.root + iv, 12)))
+  const bases = [
+    chord.root,
+    mod(chord.root + q.guide[0], 12),
+    mod(chord.root + q.guide[1], 12),
+    mod(chord.root + 2, 12),
+    mod(chord.root + 7, 12),
+  ]
+  const out = []
+  const seen = new Set()
+  for (const basePc of bases) {
+    for (let oct = 3; oct <= 4; oct++) {
+      const first = basePc + 12 * oct
+      if (first < CLOSED || first > 70) continue
+      const pitches = [first]
+      let cur = first
+      let ok = true
+      for (let k = 0; k < 3; k++) {
+        let next = null
+        let bestDiff = Infinity
+        for (let m = cur + 3; m <= cur + 8; m++) {
+          if (!pcs.has(mod(m, 12))) continue
+          const diff = Math.abs((m - cur) - 5)
+          if (diff < bestDiff || (diff === bestDiff && (next == null || m < next))) {
+            bestDiff = diff
+            next = m
+          }
+        }
+        if (next == null) {
+          ok = false
+          break
+        }
+        pitches.push(next)
+        cur = next
+      }
+      if (!ok) continue
+      if (pitches[3] > OPEN || pitches[3] - pitches[0] > 22) continue
+      const key = pitches.join(',')
+      if (seen.has(key)) continue
+      seen.add(key)
+      out.push({ label: 'Q', pitches })
+    }
+  }
+  return out.sort((a, b) => registerPenalty(a.pitches) - registerPenalty(b.pitches)
+    || a.pitches[0] - b.pitches[0]).slice(0, 8)
+}
+
+const OPEN_TEMPLATES = {
+  maj7: [4, 11, 14, 21],
+  maj9: [4, 11, 14, 21],
+  'maj7#11': [4, 11, 14, 18],
+  m7: [0, 5, 10, 15],
+  m9: [0, 5, 10, 15],
+  m11: [0, 5, 10, 15],
+  '7': [10, 14, 16, 21],
+  '7b9': [10, 13, 16, 21],
+  '7alt': [10, 13, 16, 20],
+  '7sus4': [5, 10, 14, 21],
+  '13sus4': [5, 10, 14, 21],
+  m7b5: [3, 6, 10, 15],
+  dim7: [3, 6, 9, 14],
+  '6': [4, 7, 9, 14],
+  m6: [3, 7, 9, 14],
+  maj: [4, 7, 14, 19],
+  m: [3, 7, 10, 14],
+}
+
+// Open / So-What style four-voice spread: open fifths/fourths with the
+// guide tones and one color tone; a different flavor from smooth rootless.
+function openCandidates(chord) {
+  const template = OPEN_TEMPLATES[chord.quality] || OPEN_TEMPLATES.maj7
+  return placeTemplate(chord.root, template).map((pitches) => ({ label: 'O', pitches }))
+}
+
+export function voicingCandidates(chord, style = 0) {
+  const q = QUALITIES[chord.quality] || QUALITIES.maj7
+  let list
+  if (style === 1) list = rootlessCandidates(chord)
+  else if (style === 2) list = quartalCandidates(chord)
+  else if (style === 3) list = openCandidates(chord)
+  else if (COLOR_QUARTAL.has(chord.quality)) list = quartalCandidates(chord)
+  else if (COLOR_OPEN.has(chord.quality)) list = openCandidates(chord)
+  else list = rootlessCandidates(chord)
+  if (list.length) return list
+  if (style === 3) return quartalCandidates(chord).length ? quartalCandidates(chord) : rootlessCandidates(chord)
+  if (style === 2) return rootlessCandidates(chord)
+  return rootlessCandidates(chord)
+}
+
+export function voicingForChord(chord, previous = [60, 62, 64, 66], style = 0) {
+  const list = voicingCandidates(chord, style)
   if (!list.length) {
     const q = QUALITIES[chord.quality] || QUALITIES.maj7
     const pitches = q.A.map((iv) => 48 + mod(chord.root + iv, 12))
@@ -216,18 +381,16 @@ const voicingCache = new Map()
 export function voicingsForForm(P) {
   const formIdx = clamp(Math.round(num(P.form, 0)), 0, JAZZ_FORMS.length - 1)
   const root = mod(Math.round(num(P.root, 0)), 12)
-  const key = `${formIdx}|${root}`
+  const style = clamp(Math.round(num(P.voicing, 0)), 0, 3)
+  const seed = Math.round(num(P.seed, 7))
+  const spice = Math.round(clamp01(num(P.spice, 0.25)) * 1000)
+  const key = `${formIdx}|${root}|${style}|${seed}|${spice}`
   const cached = voicingCache.get(key)
   if (cached) return cached.map((v) => ({ ...v, pitches: [...v.pitches] }))
 
   const form = JAZZ_FORMS[formIdx]
-  const chords = form.bars.map(([offset, quality]) => ({
-    root: mod(root + offset, 12),
-    quality,
-    symbol: PC_NAMES[mod(root + offset, 12)] + quality,
-    form: form.id,
-  }))
-  const lists = chords.map((c) => voicingCandidates(c))
+  const chords = form.bars.map((_, i) => chordAt(P, i))
+  const lists = chords.map((c) => voicingCandidates(c, style))
   let bestPath = null
   let bestCost = Infinity
 
@@ -278,7 +441,7 @@ export function voicingsForForm(P) {
   }
 
   if (!bestPath) {
-    bestPath = chords.map((c) => voicingForChord(c))
+    bestPath = chords.map((c) => voicingForChord(c, [60, 62, 64, 66], style))
   }
   if (voicingCache.size > 64) voicingCache.clear()
   voicingCache.set(key, bestPath)
