@@ -125,6 +125,8 @@ Style notes: `docs/darkwave/README.en.md`.
 |---|---:|---:|---:|---:|---|---|
 | `dubstep-machine-01.js` | 140 | — | 1 | 58 | loop | Dubstep Machine helper demo: drums, sub and mid bass from one seeded plan in F# phrygian (half-time); six drum styles, nine bass voices, kick-driven sidechain. |
 
+Style notes: `docs/dubstep/README.en.md` and `docs/dubstep/01-generation.en.md`.
+
 ## Experimental — `tracks/experimental/`
 
 | File | BPM | Bars | Layers | Sliders | Transport | Description |

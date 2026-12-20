@@ -26,6 +26,28 @@ track has none), one bar per cycle. Every bar the plan picks:
 Fills are never snare rolls: a tom run, a kick burst, a double snare, or a
 **stop** (kick, snare and bass drop out for the last beat).
 
+## How the bassline is generated
+
+The bass is assembled from one-bar rhythm cells, not written note by note:
+
+- **Cells.** Each cell is a shape like "one long note", "half on the root, half
+  on the fifth", "gallop" or "stutter". `cplx` opens harder tiers: long notes
+  first, then dotted and gapped shapes, then gallops, triplets and stabs, then
+  stutters and octave jumps.
+- **Style.** Every drum style favours certain cells: half-time leans on long
+  notes, riddim on stabs and gallops, tearout on stutters.
+- **Phrase.** Every eight bars plays **A A B A | A A C** and a fill bar. `chaos`
+  replaces bars with other cells and lets the root move every two bars instead
+  of staying home.
+- **Root.** The cell notes are scale degrees; a root shift transposes the whole
+  cell inside the chosen scale.
+- **Space.** The bass is shortened when it would collide with a kick or snare
+  (`gap`), and the `stop` fill removes it with the drums.
+
+Every note carries a sine **sub**; the mid voice (or a second voice with
+`mix_b`, swapped in by `alt`) sits on top. The kick sends a sidechain message to
+the bass, so the bass breathes with the drums instead of fighting them.
+
 ## Drum styles
 
 | Style | Feel |
