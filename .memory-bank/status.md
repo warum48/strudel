@@ -16,6 +16,8 @@ architecture. Do not rewrite dnb/02, breakcore/01, or idm/01 — new work = new 
 
 ## Roadmap
 ### ✅ Done
+- Thai Drummer complex instrument (piphat nathap engine, TONE viz, help,
+  `tracks/thai/01-piphat.js`) - `plans/done/thai-drummer.md`.
 - Ewe Drummer complex instrument (Ghana bell-phrase ensemble, TONE viz,
   help, `tracks/ewe/01-agbekor.js`) - `plans/done/ewe-drummer.md`.
 - Korean Drummer complex instrument (samulnori jangdan engine, TONE viz,

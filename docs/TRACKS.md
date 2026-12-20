@@ -263,6 +263,12 @@ Psycore notes: `docs/psycore/README.en.md`.
 Style notes: `docs/techno/README.en.md`.
 Schranz notes: `docs/schranz/README.en.md`.
 
+## Thai — `tracks/thai/`
+
+| File | BPM | Bars | Layers | Sliders | Transport | Description |
+|---|---:|---:|---:|---:|---|---|
+| `01-piphat.js` | 100 | — | 1 | 40 | loop | Thai Drummer helper: taphon nathap prop kai (sam/song/diao), ching-chap, klong thad, khong wong circles, ranat ek/thum heterophony. |
+
 ## Trip-hop — `tracks/trip-hop/`
 
 | File | BPM | Bars | Layers | Sliders | Transport | Description |

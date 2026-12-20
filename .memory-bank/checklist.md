@@ -1,6 +1,8 @@
 # Checklist
 
 ## Done (recent)
+- ✅ Thai Drummer complex instrument (piphat helper + TONE viz + panel + help +
+  demo track) — plan: `plans/done/thai-drummer.md`
 - ✅ Ewe Drummer complex instrument (Ewe helper + TONE viz + panel + help +
   demo track) — plan: `plans/done/ewe-drummer.md`
 - ✅ Korean Drummer complex instrument (samulnori helper + TONE viz + panel +

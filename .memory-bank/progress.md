@@ -638,3 +638,17 @@
   `tracks/ewe/01-agbekor.js`. Gates: verify, arc, gains, doubles, levels, cpu,
   render (peak -7.4 dBFS, 0 clips), tests 9/9, headless probe (33 knobs, mixer
   row, ewe.drums label, menu insert + duplicate guard, no console errors).
+- 2026-12-20: Thai Drummer complex instrument (piphat). New
+  `web/thai-drummer.js` (40 params, 8 voices, pure `planGongan`): documented
+  nathap prop kai taphon patterns for sam chan / song chan / chan diao,
+  ching-chap, klong thad, khong wong yai/lek, ranat ek (octave keb) / thum
+  heterophony, Thai seven near-equal tones as fractional semitones, accent
+  hierarchy and humanization. Panel wiring (Natthap Brain / Ching / Khong Wong /
+  Ranat, MIXER `thai.drums`, ADD COMPLEX INSTRUMENT), TONE viz
+  `web/thai-drummer-viz.js`, help page, demo track `tracks/thai/01-piphat.js`.
+  Gates: verify, arc, gains, doubles, levels, cpu, render (peak -8.9 dBFS,
+  0 clips), tests 9/9, headless probe (40 knobs, mixer row, thai.drums label,
+  menu insert + duplicate guard, no console errors; first probe hung on the
+  play() promise and was re-run with per-step timeouts).
+- Earlier same day: committed the Bali/Khmer/Korean/Ewe work as 8f7c72c
+  (Korean + Ewe drummers, pace and tempo notes).

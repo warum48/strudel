@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<!-- Generated from docs/help/pages; run npm run build:help after editing. -->
+
+<link rel="icon" type="image/svg+xml" href="/web/favicon.svg" />
+<title>STRUDEX · Thai Drummer</title>
+<style>
+  :root {
+    --bg: #0d0f0c; --panel: #151814; --side: #0a0c09; --line: #262b22; --text: #e8e8e8;
+    --dim: #7d8776; --accent: #b3d80d; --warn: #e3f07a;
+    --code: #11140f;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--text); }
+  body { font: 14px/1.6 ui-monospace, SFMono-Regular, Menlo, monospace; }
+  .layout { display: flex; align-items: flex-start; min-height: 100vh; }
+  .sidebar {
+    width: 252px; flex: none; position: sticky; top: 0; height: 100vh; max-height: 100vh;
+    overflow-y: auto; padding: 24px 14px 40px 18px; background: var(--side);
+    border-right: 1px solid var(--line);
+  }
+  .side-brand {
+    display: block; color: var(--text); text-decoration: none; font-size: 13px;
+    letter-spacing: 0.14em; text-transform: uppercase; margin: 0 6px 18px;
+  }
+  .side-brand:hover { color: var(--accent); }
+  .nav-section {
+    margin: 20px 6px 6px; color: var(--dim); font-size: 10px; letter-spacing: 0.12em;
+    text-transform: uppercase;
+  }
+  .nav-link {
+    display: block; padding: 4px 8px; margin: 1px 0; border-radius: 3px; color: #b9c2b3;
+    text-decoration: none; font-size: 12px; line-height: 1.35;
+  }
+  .nav-link:hover { background: #161b12; color: var(--text); }
+  .nav-link.active { background: #1c2412; color: var(--accent); }
+  .nav-sub { padding-left: 10px; border-left: 1px solid var(--line); margin-left: 6px; }
+  .wrap { max-width: 920px; margin: 0 auto; padding: 28px 24px 80px; min-width: 0; flex: 1; }
+  header {
+    display: flex; align-items: center; gap: 14px;
+    padding-bottom: 18px; border-bottom: 1px solid var(--line); margin-bottom: 26px;
+  }
+  h1 { margin: 0; font-size: 15px; letter-spacing: 0.14em; text-transform: uppercase; }
+  h2 { font-size: 14px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); margin: 34px 0 10px; }
+  h3 { font-size: 13px; margin: 22px 0 8px; color: var(--text); }
+  p, li { color: #cfd4c8; }
+  a { color: var(--accent); }
+  code { background: var(--code); border: 1px solid var(--line); border-radius: 3px; padding: 1px 5px; }
+  pre { background: var(--code); border: 1px solid var(--line); border-radius: 4px; padding: 12px 14px; overflow: auto; }
+  pre code { border: 0; padding: 0; background: none; }
+  .btn {
+    display: inline-block; color: var(--text); background: #1d211a; border: 1px solid var(--line);
+    border-radius: 3px; padding: 7px 14px; text-decoration: none; white-space: nowrap;
+  }
+  .btn:hover { border-color: #3a4234; }
+  .spacer { flex: 1; }
+  .lead { font-size: 15px; color: #e2e7da; }
+  .note { border-left: 2px solid var(--accent); padding: 6px 12px; background: #121610; margin: 14px 0; }
+  .warn { border-left: 2px solid var(--warn); padding: 6px 12px; background: #151408; margin: 14px 0; }
+  table { border-collapse: collapse; width: 100%; margin: 10px 0; }
+  th, td { text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); padding: 7px 10px; }
+  th { color: var(--dim); font-weight: 600; font-size: 12px; letter-spacing: 0.06em; text-transform: uppercase; }
+  .footer { margin-top: 50px; padding-top: 18px; border-top: 1px solid var(--line); display: flex; }
+  .dim { color: var(--dim); }
+  @media (max-width: 820px) {
+    .layout { display: block; }
+    .sidebar {
+      width: auto; height: auto; position: static; max-height: none; overflow: visible; border-right: 0;
+      border-bottom: 1px solid var(--line); padding: 16px 16px 12px;
+    }
+    .nav-link { display: inline-block; margin-right: 4px; }
+    .nav-sub { border-left: 0; margin-left: 0; padding-left: 0; }
+    .wrap { padding: 20px 16px 60px; }
+  }
+</style>
+</head>
+<body>
+<div class="layout">
+  <aside class="sidebar">
+    <a class="side-brand" href="/web/help.html">STRUDEX · Help</a>
+    <a class="nav-link" href="/web/help.html">Intro</a>
+    <div class="nav-section">OSCILLATORS</div>
+    <div class="nav-sub">
+      <a class="nav-link" href="/web/help/acid-303.html">Acid 303</a>
+    </div>
+    <div class="nav-section">COMPLEX INSTRUMENTS</div>
+    <div class="nav-sub">
+      <a class="nav-link" href="/web/help/bia-strudel.html">BIA · Strudel</a>
+      <a class="nav-link" href="/web/help/bia-wasm.html">BIA · WASM</a>
+      <a class="nav-link" href="/web/help/plaits-strudel.html">Plaits · Strudel</a>
+      <a class="nav-link" href="/web/help/plaits-wasm.html">Plaits · WASM</a>
+      <a class="nav-link" href="/web/help/braids-strudel.html">Braids · Strudel</a>
+      <a class="nav-link" href="/web/help/braids-wasm.html">Braids · WASM</a>
+      <a class="nav-link" href="/web/help/buchla-strudel.html">Buchla 259 · Strudel</a>
+      <a class="nav-link" href="/web/help/buchla-wasm.html">Buchla 259 · WASM</a>
+      <a class="nav-link" href="/web/help/cs80-strudel.html">CS-80 · Strudel</a>
+      <a class="nav-link" href="/web/help/windchimes.html">Windchimes</a>
+      <a class="nav-link" href="/web/help/elements-strudel.html">Elements · Strudel</a>
+      <a class="nav-link" href="/web/help/idm-drummer.html">IDM Drummer</a>
+      <a class="nav-link" href="/web/help/bali-drummer.html">Bali Drummer</a>
+      <a class="nav-link" href="/web/help/khmer-drummer.html">Khmer Drummer</a>
+      <a class="nav-link" href="/web/help/korean-drummer.html">Korean Drummer</a>
+      <a class="nav-link" href="/web/help/ewe-drummer.html">Ewe Drummer</a>
+      <a class="nav-link active" href="/web/help/thai-drummer.html">Thai Drummer</a>
+      <a class="nav-link" href="/web/help/techno-riff.html">Techno Riff</a>
+      <a class="nav-link" href="/web/help/aether-pads.html">Aether Pads</a>
+      <a class="nav-link" href="/web/help/grids.html">Grids</a>
+      <a class="nav-link" href="/web/help/benjolin.html">Benjolin</a>
+      <a class="nav-link" href="/web/help/rings.html">Rings</a>
+      <a class="nav-link" href="/web/help/marbles.html">Marbles</a>
+      <a class="nav-link" href="/web/help/dnb-drummer.html">DnB Drummer</a>
+      <a class="nav-link" href="/web/help/jungle-drummer.html">Jungle Drummer</a>
+      <a class="nav-link" href="/web/help/breaks-drummer.html">Breaks Drummer</a>
+      <a class="nav-link" href="/web/help/jazz-pad.html">Jazz Pad</a>
+      <a class="nav-link" href="/web/help/jazz-bass.html">Jazz Bass</a>
+      <a class="nav-link" href="/web/help/jazz-solo.html">Jazz Solo</a>
+      <a class="nav-link" href="/web/help/jazz-drummer.html">Jazz Drummer</a>
+    </div>
+    <div class="nav-section">COMPLEX EFFECTS</div>
+    <div class="nav-sub">
+      <a class="nav-link" href="/web/help/clouds-strudel.html">Clouds · Strudel</a>
+      <a class="nav-link" href="/web/help/clouds-wasm.html">Clouds · WASM (SFX)</a>
+      <a class="nav-link" href="/web/help/monsoon-strudel.html">Monsoon · Strudel</a>
+      <a class="nav-link" href="/web/help/monsoon-wasm.html">Parasites Monsoon · WASM (SFX)</a>
+      <a class="nav-link" href="/web/help/glitch-master.html">Glitch Master (SFX)</a>
+      <a class="nav-link" href="/web/help/superverb.html">Superverb (SFX)</a>
+      <a class="nav-link" href="/web/help/shimmer.html">Shimmer (SFX)</a>
+    </div>
+  </aside>
+  <div class="wrap">
+
+<header>
+  <h1>STRUDEX · Thai Drummer</h1>
+  <span class="spacer"></span>
+  <a class="btn" href="/">← Back to home</a>
+</header>
+
+<div class="lead"><p>A generative Thai classical ensemble in the <strong>piphat</strong> tradition: <strong>taphon</strong> drum, <strong>ching</strong> and <strong>chap</strong> cymbals, <strong>klong thad</strong> drums, <strong>khong wong yai</strong> and <strong>lek</strong> gong circles, <strong>ranat ek</strong> and <strong>thum</strong> xylophones. All voices synthesized, and one cycle is one compressed nathap.</p></div>
+<h2>The piphat frame</h2>
+<p>Piphat is the percussion-and-oboe orchestra of Thai court music, khon mask dance and shadow theatre:</p>
+<table><tr><th>Instrument</th><th>Role</th></tr><tr><td>Taphon</td><td>Two-headed drum; plays the nathap, the rhythmic pattern.</td></tr><tr><td>Ching / chap</td><td>Small cymbals; ching keeps time, chap marks the strong beat.</td></tr><tr><td>Klong thad</td><td>Big barrel drums; structural points.</td></tr><tr><td>Khong wong yai</td><td>Large gong circle; carries the basic melody (nuea phleng).</td></tr><tr><td>Khong wong lek</td><td>Small gong circle; doubles and ornaments it.</td></tr><tr><td>Ranat ek / thum</td><td>Treble / bass xylophones; elaborate the melody, ek in octaves.</td></tr></table>
+<p>Terms that come back:</p>
+<ul><li><strong>nathap</strong> (หน้าทับ) — the drum pattern, literally "drum's duty".</li><li><strong>chan</strong> (ชั้น) — level: <strong>sam chan</strong> (slow), <strong>song chan</strong> (medium), <strong>chan diao</strong> (fast).</li><li><strong>nuea phleng</strong> (เนื้อเพลง) — the basic melody.</li><li><strong>keb</strong> (เก็บ) — the ranat ek octave technique.</li><li><strong>phleng</strong> — a piece; the cycle here is one compressed nathap.</li></ul>
+<h2>How it works</h2>
+<p>One cycle is one compressed nathap on a 32-step grid. The taphon plays a documented <strong>nathap prop kai</strong> pattern; <code>chan</code> picks the level (sam, song or diao) and with it the drum line. Ching and chap alternate on the beat, klong thad marks the big points, khong wong yai plays the basic melody, khong wong lek doubles it an octave up, and the ranat xylophones elaborate it heterophonically: ranat ek in octaves like a real player, ranat thum as a low skeleton.</p>
+<p>The Thai seven-tone near-equal scale is played as fractional semitones, so the intervals stay Thai instead of snapping to a Western mode.</p>
+<p><strong>Humanization</strong>: every stroke gets its own level, pitch, decay, timbre and late-only timing variation. Accents stay accents.</p>
+<p><strong>Cadence</strong>: at phrase ends the ensemble may accent together and stop.</p>
+<h2>In a track (panel helper)</h2>
+<p><strong>ADD COMPLEX INSTRUMENT → Thai Drummer</strong> inserts a ready <code>$: thaiDrummer({...})</code> lane. Controls are under <strong>TONE → Thai Drummer</strong> (Natthap Brain, Ching, Khong Wong, Ranat); the <code>vol</code> row is in the MIXER.</p>
+<p>One cycle is eight beats, so use <code>setcpm(BPM / 8)</code>.</p>
+<table><tr><th>BPM</th><th>Where</th></tr><tr><td>80–90</td><td>slow ceremonial pieces</td></tr><tr><td>100</td><td>main piphat, the demo track</td></tr><tr><td>120–140</td><td>fast nathap, chan diao</td></tr></table>
+<p>These are starting points; Thai ensembles breathe and the chan level is the real speed control.</p>
+<h2>Voices</h2>
+<p>Taphon, klong thad, ching, chap, khong wong yai / lek, ranat ek / thum. Each voice has its own <strong>vol</strong>, <strong>tune</strong> and <strong>dec</strong>.</p>
+<h2>Controls</h2>
+<p>Natthap Brain:</p>
+<ul><li><code>dens</code> — master density of the secondary strokes and ornaments.</li><li><code>energy</code> — light to forceful.</li><li><code>chan</code> — Sam chan, Song chan or Chan diao (the taphon level).</li><li><code>cadence</code> — how often the phrase-ending accent and stop happen.</li><li><code>chaos</code> — melody mutation and drop-outs.</li><li><code>human</code> / <code>drift</code> / <code>lilt</code> — stroke variation and late-only timing (0–2).</li><li><code>width</code> — stereo spread; <code>seed</code> — the drummer's character; <code>rev_size</code> — room size.</li></ul>
+<p>Per family: <code>drums</code>, <code>cymbals</code>, <code>gongs</code>, <code>ranat</code>.</p>
+<h2>What it does not do</h2>
+<ul><li>No tempo drift; the ensemble follows the host clock.</li><li>No pi nai oboe: it is a drummer, and reeds do not synthesize honestly.</li><li>The nathap is compressed into one cycle and stylized, not a transcription.</li></ul>
+<h2>Things to try</h2>
+<ul><li>Switch <code>chan</code> from Sam to Chan diao: the taphon line gets denser while the bell and melody stay put.</li><li>Push <code>human</code> and <code>drift</code> to 2 for a village ensemble, 0 for a studio take.</li><li>Mute the <code>ranat</code> family and keep the taphon and ching: the rhythmic skeleton alone.</li><li>Lower <code>dens</code> for a sparse ceremonial texture and raise <code>energy</code> to compensate.</li></ul>
+
+<div class="footer">
+  <a class="btn" href="/">← Back to home</a>
+  <span class="spacer"></span>
+  <a class="btn" href="https://strudel.cc/" target="_blank" rel="noreferrer">Strudel ↗</a>
+</div>
+
+  </div>
+</div>
+</body>
+</html>
