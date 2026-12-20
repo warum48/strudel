@@ -60,6 +60,8 @@ export const AETHER_PADS_PARAMS = [
   { key: 'dyn', def: 0.4, min: 0, max: 1, step: 0.005 },
   { key: 'room', def: 0.35, min: 0, max: 1, step: 0.01 },
   { key: 'size', def: 4, min: 0.5, max: 10, step: 0.1 },
+  // microtonal colour: 0 = 12-TET, 1 = just intervals above the chord root
+  { key: 'micro', def: 0, min: 0, max: 1, step: 0.01 },
 ]
 
 const DEFAULTS = Object.fromEntries(AETHER_PADS_PARAMS.map((p) => [p.key, p.def]))
@@ -115,6 +117,18 @@ export const noteName = (midi) => {
 }
 export const rootName = (root) => PC_NAMES[clampInt(num(root), 0, 11)]
 const midiHz = (m) => 440 * Math.pow(2, (m - 69) / 12)
+
+// ── microtuning ───────────────────────────────────────────────────────────
+// Just-intonation reference in cents for each 12-TET interval above the chord
+// root. 5-limit set, with 7/4 for the minor seventh (the one that makes a pad
+// lock). micro blends from 12-TET (0) to these pure intervals (1).
+const JI_CENTS = [0, 111.7, 203.9, 315.6, 386.3, 498.0, 590.2, 702.0, 813.7, 884.4, 968.8, 1088.3]
+export const microOffset = (midi, refPc, micro) => {
+  if (!micro) return 0
+  const iv = (((Math.round(midi) - refPc) % 12) + 12) % 12
+  return micro * (JI_CENTS[iv] - iv * 100) / 100
+}
+export const microtone = (midi, refPc, micro) => midi + microOffset(midi, refPc, micro)
 
 // ── host key (follow mode) ───────────────────────────────────────────────
 let HOST_KEY = null
@@ -408,6 +422,7 @@ function stepBlocks(sim, upto) {
     let root = 0
     if (k > 0) root = H.mode === 4 ? riffRoot(H, sim.prevRoot, k) : nextRoot(H, sim.prevRoot, k, 0)
     const ch = chooseChord(sim, k, root)
+    const ref = pcOf(degMidi(H, root))
     for (let v = 0; v < H.nv; v++) {
       const last = sim.lastEv[v]
       if (led && last && sim.prevNotes && sim.prevNotes[v] === ch.notes[v]) {
@@ -418,7 +433,7 @@ function stepBlocks(sim, upto) {
       // Every voice of the old chord is closed on the bar line, so the gated
       // set is always a subset of one validated chord (strum entries included).
       const slot = Math.round(H.stagger * 4 * (v / Math.max(1, H.nv - 1)))
-      addEvent(sim, { v, midi: ch.notes[v], bar, slot, dur: H.hold - slot / GRID, endBar: bar + H.hold })
+      addEvent(sim, { v, midi: ch.notes[v], bar, slot, dur: H.hold - slot / GRID, endBar: bar + H.hold, ref })
     }
     sim.labels.push({ bar, text: `${PC_NAMES[pcOf(degMidi(H, root))]} ${ch.tpl}` })
     sim.prevRoot = root
@@ -493,6 +508,7 @@ function pedalNote(sim, bar, curMidi, others) {
 
 function stepDrift(sim, bar) {
   const H = sim.H
+  const ref = pcOf(degMidi(H, centerAt(sim, bar)))
   const due = []
   for (let v = 0; v < H.nv; v++) {
     if (bar === 0 || (bar + sim.ph[v]) % sim.per[v] === 0) due.push(v)
@@ -518,7 +534,7 @@ function stepDrift(sim, bar) {
       continue
     }
     if (midi == null) midi = Math.round((sim.ranges[v][0] + sim.ranges[v][1]) / 2)
-    addEvent(sim, { v, midi, bar, slot: sim.slot[v], dur })
+    addEvent(sim, { v, midi, bar, slot: sim.slot[v], dur, ref })
   }
 }
 
@@ -735,9 +751,10 @@ export function padLayers(P, ev) {
   const H = normalizePads(p)
   const preset = clampInt(num(p.preset), 0, PRESET_FNS.length - 1)
   const seed = H.seed
+  const micro = clamp(num(p.micro), 0, 1)
   const vel = 1 - clamp(num(p.dyn), 0, 1) * 0.4 * hash4(seed, 700 + ev.v, ev.bar, ev.midi)
   const c = {
-    m: ev.midi,
+    m: microtone(ev.midi, ev.ref ?? H.root, micro),
     v: ev.v,
     nv: H.nv,
     vel,

@@ -47,7 +47,10 @@ moment of the track (the footer of the TONE display shows the live numbers).
 **4. Colour.** `color` biases the engine toward extensions (6ths, 9ths, 7ths,
 quartal and fifth stacks) instead of plain triads; `spread` opens the voicing;
 `stagger` strums or staggers the entries; `leap` allows bigger root moves in the
-square modes; `voices` sets 3-6 voices; `oct` shifts the register.
+square modes; `voices` sets 3-6 voices; `oct` shifts the register. `micro`
+tunes the voices toward just intonation above each chord's root: 0 keeps
+12-TET, 1 locks pure thirds and fifths and a 7/4 minor seventh, so long chords
+stop beating. It only changes the sound, never the chosen notes.
 
 ## Presets
 

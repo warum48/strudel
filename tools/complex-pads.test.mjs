@@ -8,6 +8,7 @@ import './viz-stub.mjs';
 import {
   makeAetherPads, planPad, padsTimeline, tensionAt, chordOk, chordTension, pairCost,
   padLayers, resetPadsCache, GRID, AETHER_PADS_PARAMS, eventStart, eventEnd,
+  microOffset, microtone,
 } from '../web/complex-pads.js';
 
 mini.miniAllStrings();
@@ -126,4 +127,31 @@ test('helper builds a pattern whose haps carry label, notes and long clips', () 
   // vol 0 -> silent gains
   const mute = pads({ ...o, vol: sl(0) }).queryArc(0, 8);
   assert.ok(mute.every((h) => h.value.gain === 0));
+});
+
+test('micro: 12-TET at 0, just intervals above the chord root at 1', () => {
+  const close = (a, b) => Math.abs(a - b) < 1e-9;
+  assert.equal(microTone0(64), 64);
+  // E over C = 5/4 (-13.7 cents), Bb over C = 7/4 (-31.2 cents), F over C = 4/3 (-2 cents)
+  assert.ok(close(microtone(64, 0, 1), 64 - 0.137));
+  assert.ok(close(microtone(70, 0, 1), 70 - 0.312));
+  assert.ok(close(microtone(65, 0, 1), 65 - 0.02));
+  // half blend is half the offset, and the octave is untouched
+  assert.ok(close(microtone(64, 0, 0.5), 64 - 0.0685));
+  assert.ok(close(microtone(72, 0, 1), 72)); // the root and its octave stay put
+  assert.equal(microOffset(52, 0, 0), 0);
+});
+function microTone0(m) {
+  return microtone(m, 0, 0);
+}
+
+test('micro is a sound-only layer: it tunes the pad but never the plan', () => {
+  const P = { voices: 5, hold: 4, seed: 5, preset: 0 };
+  assert.equal(JSON.stringify(planPad({ ...P, micro: 1 }, 4)), JSON.stringify(planPad(P, 4)));
+  const ev = { v: 1, bar: 0, midi: 64, dur: 4, ref: 60 }; // E over C
+  const a = padLayers({ preset: 0 }, ev);
+  const b = padLayers({ preset: 0, micro: 1 }, ev);
+  assert.equal(a[2].note, 64); // the square layer sits exactly on the note
+  assert.ok(Math.abs(b[2].note - (64 - 0.137)) < 1e-9);
+  for (const l of b) assert.ok(Number.isFinite(l.note), 'every layer stays finite');
 });
