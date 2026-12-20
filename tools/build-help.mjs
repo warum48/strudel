@@ -21,11 +21,6 @@ const PUBLIC_NAV = [
     section: 'OSCILLATORS',
     items: [
       { slug: 'acid-303', label: 'Acid 303', src: 'pages/instruments/acid-303.md' },
-    ],
-  },
-  {
-    section: 'COMPLEX INSTRUMENTS',
-    items: [
       { slug: 'bia-strudel', label: 'BIA · Strudel', src: 'pages/instruments/bia-strudel.md' },
       { slug: 'bia-wasm', label: 'BIA · WASM', src: 'pages/instruments/bia-wasm.md' },
       { slug: 'plaits-strudel', label: 'Plaits · Strudel', src: 'pages/instruments/plaits-strudel.md' },
@@ -35,8 +30,13 @@ const PUBLIC_NAV = [
       { slug: 'buchla-strudel', label: 'Buchla 259 · Strudel', src: 'pages/instruments/buchla-strudel.md' },
       { slug: 'buchla-wasm', label: 'Buchla 259 · WASM', src: 'pages/instruments/buchla-wasm.md' },
       { slug: 'cs80-strudel', label: 'CS-80 · Strudel', src: 'pages/instruments/cs80-strudel.md' },
-      { slug: 'windchimes', label: 'Windchimes', src: 'pages/instruments/windchimes.md' },
       { slug: 'elements-strudel', label: 'Elements · Strudel', src: 'pages/instruments/elements-strudel.md' },
+    ],
+  },
+  {
+    section: 'COMPLEX INSTRUMENTS',
+    items: [
+      { slug: 'windchimes', label: 'Windchimes', src: 'pages/instruments/windchimes.md' },
       { slug: 'idm-drummer', label: 'IDM Drummer', src: 'pages/instruments/idm-drummer.md' },
       { slug: 'bali-drummer', label: 'Bali Drummer', src: 'pages/instruments/bali-drummer.md' },
       { slug: 'khmer-drummer', label: 'Khmer Drummer', src: 'pages/instruments/khmer-drummer.md' },
