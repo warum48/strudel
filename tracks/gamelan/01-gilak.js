@@ -6,6 +6,9 @@
 //  gangsa kotekan, reyong, jegogan and ceng-ceng, tuned in pairs (ombak).
 //  Every voice is synthesized, no samples.
 //
+//  Tempo: 120 BPM suits Gilak. Try 60 for Pengawak, 90 for Bapang,
+//  130 for Kebyar; `pace` gives half/double-time without changing BPM.
+//
 //  Insert the same lane from ADD COMPLEX INSTRUMENT → Bali Drummer.
 // ══════════════════════════════════════════════════════════════════
 
@@ -20,6 +23,7 @@ $: baliDrummer({
   energy: slider(0.55, 0, 1, 0.005),
   style: slider(0, 0, 3, 1),
   kotekan: slider(0, 0, 2, 1),
+  pace: slider(1, 0, 2, 1),
   angsel: slider(0.45, 0, 1, 0.005),
   chaos: slider(0.2, 0, 1, 0.005),
   ombak: slider(0.55, 0, 1, 0.005),

@@ -1,6 +1,12 @@
 # Checklist
 
 ## Done (recent)
+- ✅ Ewe Drummer complex instrument (Ewe helper + TONE viz + panel + help +
+  demo track) — plan: `plans/done/ewe-drummer.md`
+- ✅ Korean Drummer complex instrument (samulnori helper + TONE viz + panel +
+  help + demo track) — plan: `plans/done/korean-drummer.md`
+- ✅ Khmer Drummer complex instrument (pinpeat helper + TONE viz + panel +
+  help + demo track) — plan: `plans/done/khmer-drummer.md`
 - ✅ Bali Drummer complex instrument (helper + TONE viz + panel + help + demo
   track) — plan: `plans/done/bali-drummer.md`
 - ✅ LIVE / STATIC layout switch (3 equal TONE stacks, resizable code overlay,

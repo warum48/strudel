@@ -4,6 +4,9 @@
 import { makeWindchimes } from '../web/windchimes.js';
 import { makeIdmDrummer } from '../web/idm-drummer.js';
 import { makeBaliDrummer } from '../web/bali-drummer.js';
+import { makeKhmerDrummer } from '../web/khmer-drummer.js';
+import { makeKoreanDrummer } from '../web/korean-drummer.js';
+import { makeEweDrummer } from '../web/ewe-drummer.js';
 import { makeDnbDrummer } from '../web/dnb-drummer.js';
 import { makeJungleDrummer } from '../web/jungle-drummer.js';
 import { makeBreaksDrummer } from '../web/breaks-drummer.js';
@@ -24,6 +27,9 @@ export function panelHelpers(core, mini) {
     windchimes: makeWindchimes({ core, mini }),
     idmDrummer: makeIdmDrummer({ core, mini }),
     baliDrummer: makeBaliDrummer({ core, mini }),
+    khmerDrummer: makeKhmerDrummer({ core, mini }),
+    koreanDrummer: makeKoreanDrummer({ core, mini }),
+    eweDrummer: makeEweDrummer({ core, mini }),
     dnbDrummer: makeDnbDrummer({ core, mini }),
     jungleDrummer: makeJungleDrummer({ core, mini }),
     breaksDrummer: makeBreaksDrummer({ core, mini }),

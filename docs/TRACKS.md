@@ -127,6 +127,12 @@ Style notes: `docs/darkwave/README.en.md`.
 
 Style notes: `docs/experimental/README.en.md`.
 
+## Ewe — `tracks/ewe/`
+
+| File | BPM | Bars | Layers | Sliders | Transport | Description |
+|---|---:|---:|---:|---:|---|---|
+| `01-agbekor.js` | 108 | — | 1 | 33 | loop | Ewe Drummer helper: gankogui timeline, axatse, kagan/kidi/sogo, atsimevu calls; 12 pulses placed exactly on the 32-step grid. |
+
 ## Gamelan — `tracks/gamelan/`
 
 | File | BPM | Bars | Layers | Sliders | Transport | Description |
@@ -180,8 +186,15 @@ Style notes: `docs/idm/README.en.md`.
 | `02-skors.js` | 96 | — | 16 | 86 | loop | Real Dirt/VSCO samples, rhythm scenes and group mutes. |
 | `03-skors-ritual.js` | 76 | — | 11 | 58 | loop | Percussion only + low xylophone; no high melodic lines. |
 | `04-confluence.js` | 108 | — | 16 | 79 | loop | Mix of 01–03 plus acid bass and arp. |
+| `05-pinpeat-drums.js` | 96 | — | 1 | 51 | loop | Khmer Drummer helper: sampho choan, skor thom pair, chhing, kong vong, roneat heterophony in seven near-equal tones. |
 
 Style notes: `docs/khmer/README.en.md`.
+
+## Korean — `tracks/korean/`
+
+| File | BPM | Bars | Layers | Sliders | Transport | Description |
+|---|---:|---:|---:|---:|---|---|
+| `01-jangdan.js` | 150 | — | 1 | 34 | loop | Korean Drummer helper: samulnori quartet, 12/8 jangdan on the 32-step grid, humanized strokes. |
 
 ## Minimal techno — `tracks/minimal-techno/`
 

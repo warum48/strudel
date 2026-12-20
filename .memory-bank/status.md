@@ -16,6 +16,13 @@ architecture. Do not rewrite dnb/02, breakcore/01, or idm/01 — new work = new 
 
 ## Roadmap
 ### ✅ Done
+- Ewe Drummer complex instrument (Ghana bell-phrase ensemble, TONE viz,
+  help, `tracks/ewe/01-agbekor.js`) - `plans/done/ewe-drummer.md`.
+- Korean Drummer complex instrument (samulnori jangdan engine, TONE viz,
+  help, `tracks/korean/01-jangdan.js`) - `plans/done/korean-drummer.md`.
+- Khmer Drummer complex instrument (pinpeat ensemble, sampho choan, skor
+  thom pair, chhing, kong vong, roneat heterophony, TONE viz, help,
+  `tracks/khmer/05-pinpeat-drums.js`) - `plans/done/khmer-drummer.md`.
 - Bali Drummer complex instrument (colotomic gamelan ensemble, kendang pair,
   kotekan, TONE viz, help, `tracks/gamelan/01-gilak.js`) -
   `plans/done/bali-drummer.md`.

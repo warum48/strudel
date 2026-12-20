@@ -593,3 +593,48 @@
   larger drift stays smooth instead of stepping. Accent order is unchanged at
   the maximum (test now runs at human 2 / drift 2). Tests 12/12, verify and
   gains green; final render re-run after the change.
+- 2026-12-20: Khmer Drummer complex instrument. New `web/khmer-drummer.js`
+  (51 params, 11 synthesized voices, pure `planGongan`): pinpeat ensemble with
+  sampho muoy/pi/bey choan, skor thom hao/chhlary pair, chhing clock, kong vong
+  circles, roneat ek/thung/dek heterophony, seven nearly equal Khmer tones as
+  fractional semitones, accent hierarchy and the same humanization as Bali
+  (`human`/`drift` 0-2, late-only sub-slot placement). Panel wiring (Pinpeat
+  Brain / Chhing / Kong Vong / Roneat groups, MIXER `pinpeat.drums`, ADD
+  COMPLEX INSTRUMENT), TONE viz `web/khmer-drummer-viz.js`, help page, demo
+  track `tracks/khmer/05-pinpeat-drums.js`. Gates: verify, arc, gains, doubles,
+  levels, cpu, render (peak -4.6 dBFS, 0 clips), tests 10/10, headless probe
+  (51 knobs, mixer row, pinpeat.drums label, menu insert + duplicate guard, no
+  console errors).
+- 2026-12-20: `pace` (Half / Normal / Double) in Bali and Khmer Drummer. Double
+  plays the drum pattern twice per gongan with the second stroke on the
+  half-step (real double-time, not skipped notes); Half stretches it over two
+  gongans. The clock scales too (chhing; kempli/kajar in Bali). Normal leaves
+  the audio unchanged. Recommended BPM per mode documented in both help pages
+  and both demo-track headers. Tests 24/24, verify/gains green, Khmer panel
+  probe 52 knobs.
+- 2026-12-20: Korean Drummer complex instrument (samulnori / pungmul). New
+  `web/korean-drummer.js` (34 params, 6 voices, pure `planGongan`): one cycle
+  = one jangdan, exact 12/8 sub-beats on the 32-step grid via fractional
+  offsets, four jangdan (Samchae, Jajinmori, Gutgeori, Hwimori), kkwaenggwari
+  leader, janggu skeleton + seoljanggu fills, buk, jing, sogo, accent
+  hierarchy and humanization. Panel wiring (Jangdan Brain / Gongs / Janggu /
+  Buk / Sogo, MIXER `korean.drums`, ADD COMPLEX INSTRUMENT), TONE viz
+  `web/korean-drummer-viz.js`, help page, demo track
+  `tracks/korean/01-jangdan.js`. Gates: verify, arc, gains, doubles, levels,
+  cpu, render (peak -5.5 dBFS, 0 clips), tests 9/9, headless probe (34 knobs,
+  mixer row, korean.drums label, menu insert + duplicate guard, no console
+  errors). Existing electronic versions checked: Soniccouture Samulnori
+  (Kontakt samples), QLAUDIO Josun Series, SNU GUGAK free library, Max4Live
+  Jangdan sequencer, Hanabira browser synth - none is an open-source
+  no-samples engine.
+- 2026-12-20: Ewe Drummer complex instrument (Ghana). New `web/ewe-drummer.js`
+  (33 params, 6 voices, pure `planGongan`): one cycle = one bell phrase,
+  standard 12-pulse timeline (2+2+1+2+2+2+1) plus 16-pulse Gahu/Kpanlogo,
+  gankogui fixed timeline, axatse down/up, kagan off-beat, kidi backbeat, sogo
+  answer, atsimevu master call every fourth gongan, exact fractional placement
+  on the 32-step grid, accent hierarchy and humanization. Panel wiring
+  (Polyrhythm Brain / Gankogui / Axatse / drums, MIXER `ewe.drums`, ADD COMPLEX
+  INSTRUMENT), TONE viz `web/ewe-drummer-viz.js`, help page, demo track
+  `tracks/ewe/01-agbekor.js`. Gates: verify, arc, gains, doubles, levels, cpu,
+  render (peak -7.4 dBFS, 0 clips), tests 9/9, headless probe (33 knobs, mixer
+  row, ewe.drums label, menu insert + duplicate guard, no console errors).

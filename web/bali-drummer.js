@@ -39,6 +39,7 @@ export const BALI_DRUMMER_PARAMS = [
   { key: 'energy', def: 0.55, min: 0, max: 1, step: 0.005 },
   { key: 'style', def: 0, min: 0, max: 3, step: 1, options: ['Gilak', 'Bapang', 'Pengawak', 'Kebyar'] },
   { key: 'kotekan', def: 0, min: 0, max: 2, step: 1, options: ['Nyog cag', 'Ubit telu', 'Ubit empat'] },
+  { key: 'pace', def: 1, min: 0, max: 2, step: 1, options: ['Half', 'Normal', 'Double'] },
   { key: 'angsel', def: 0.45, min: 0, max: 1, step: 0.005 },
   { key: 'chaos', def: 0.2, min: 0, max: 1, step: 0.005 },
   { key: 'ombak', def: 0.55, min: 0, max: 1, step: 0.005 },
@@ -239,6 +240,7 @@ export function planGongan(P = {}, gongan = 0, v = {}, salt = 0, stepS = 240 / 1
   const energy = clamp(get('energy'), 0, 1)
   const style = Math.max(0, Math.min(3, Math.round(get('style'))))
   const mode = Math.max(0, Math.min(2, Math.round(get('kotekan'))))
+  const rate = [0.5, 1, 2][Math.max(0, Math.min(2, Math.round(get('pace'))))]
   const angsel = clamp(get('angsel'), 0, 1)
   const chaos = clamp(get('chaos'), 0, 1)
   const ombak = clamp(get('ombak'), 0, 1)
@@ -280,7 +282,7 @@ export function planGongan(P = {}, gongan = 0, v = {}, salt = 0, stepS = 240 / 1
     const lateBias = lilt * (family === 'kendang' && step % 2 === 1 ? 0.06 : 0)
     // Late-only micro-timing: hand drummers drag, they rarely rush. The
     // offset is a fraction of a step, placed in sub-slots by the helper.
-    const offset = Math.max(0, drift * loose * (h4 - 0.35) * 0.5 + lateBias)
+    const offset = Math.max(0, drift * loose * (h4 - 0.35) * 0.5 + lateBias + (extra.late ?? 0))
     const c = {
       vol: get(id + '_vol') * get(family),
       tune: get(id + '_tune') + tuneJit,
@@ -314,10 +316,12 @@ export function planGongan(P = {}, gongan = 0, v = {}, salt = 0, stepS = 240 / 1
   for (const s of cyc.gong) push(s, 'gongs', 'gong', gvel, 38)
   for (const s of cyc.kempur) push(s, 'gongs', 'kempur', 0.8 + 0.3 * energy, 45)
   for (const s of cyc.kemong) push(s, 'gongs', 'kemong', 0.7 + 0.3 * energy, 57)
-  for (let s = 0; s < 32; s += cyc.kempli) {
+  const kempliStep = Math.max(2, Math.round(cyc.kempli / rate))
+  const kajarStep = Math.max(2, Math.round(cyc.kajar / rate))
+  for (let s = 0; s < 32; s += kempliStep) {
     push(s, 'gongs', 'kempli', (s % 4 === 0 ? 0.9 : 0.6) * (0.8 + 0.3 * energy), 64)
   }
-  for (let s = 0; s < 32; s += cyc.kajar) {
+  for (let s = 0; s < 32; s += kajarStep) {
     if (hash5(seed, salt, 20, gongan, s) > dens * 0.9) continue
     push(s, 'gongs', 'kajar', (s % 4 === 0 ? 0.8 : 0.5) * (0.8 + 0.3 * energy), 71)
   }
@@ -330,31 +334,41 @@ export function planGongan(P = {}, gongan = 0, v = {}, salt = 0, stepS = 240 / 1
   // ── kendang pair ──────────────────────────────────────────────────────
   const kp = KENDANG[style]
   for (let s = 0; s < 32; s++) {
-    const drum = (id, ch, note) => {
-      if (!ch || ch === '.') return
-      let keep = 1
-      if (ch === 't' || ch === 'k' || ch === 'a' || ch === 'u') keep = dens * (0.65 + 0.35 * energy)
-      else if (ch === 'U' || ch === 'A') keep = 0.35 + 0.65 * energy
-      else if (ch === 'x') keep = dens * chaos
-      if (hash5(seed, salt, 30 + (id === 'klanang' ? 0 : 1), gongan, s) > keep) return
-      // Accent hierarchy: open strokes (dug/dag) > beat strokes (pak/ka) >
-      // muted fillers (tep/soft ka/tek). Metric weight and the lift towards
-      // the gong shape it further; humanization only jitters around it.
-      const open = ch === 'U' || ch === 'A'
-      const primary = ch === 'P' || ch === 'K'
-      const muted = ch === 't' || ch === 'k' || ch === 'a' || ch === 'x'
-      const base = open ? 1.15 : primary ? 1 : muted ? 0.45 : 0.6
-      const metric = s === 0 ? 1.3 : s % 16 === 0 ? 1.15 : s % 4 === 0 ? 1.06 : 0.92
-      const lift = 1 + 0.1 * (s / 31) * (0.4 + energy)
-      const vel = base * metric * lift * (0.75 + 0.35 * energy)
-      push(s, 'kendang', id, vel, note, {
-        stroke: ch,
-        part: id === 'klanang' ? 'lanang' : 'wadon',
-        pan: id === 'klanang' ? 0.5 + width * 0.12 : 0.5 - width * 0.12,
-      })
+    // pace: Double plays the pattern twice per gongan, the second stroke on
+    // the half-step (a real double-time, not just skipped notes); Half
+    // stretches it over two gongans.
+    const slots = rate === 2 ? [[s * 2, 0], [s * 2 + 1, 0.5]]
+      : rate === 0.5 ? (s % 2 === 0 ? [[s / 2, 0]] : [])
+        : [[s, 0]]
+    for (const [raw, late] of slots) {
+      const pi = rate === 0.5 ? (gongan % 2) * 16 + raw : raw % 32
+      const drum = (id, ch, note) => {
+        if (!ch || ch === '.') return
+        let keep = 1
+        if (ch === 't' || ch === 'k' || ch === 'a' || ch === 'u') keep = dens * (0.65 + 0.35 * energy)
+        else if (ch === 'U' || ch === 'A') keep = 0.35 + 0.65 * energy
+        else if (ch === 'x') keep = dens * chaos
+        if (hash5(seed, salt, 30 + (id === 'klanang' ? 0 : 1), gongan, pi) > keep) return
+        // Accent hierarchy: open strokes (dug/dag) > beat strokes (pak/ka) >
+        // muted fillers (tep/soft ka/tek). Metric weight and the lift towards
+        // the gong shape it further; humanization only jitters around it.
+        const open = ch === 'U' || ch === 'A'
+        const primary = ch === 'P' || ch === 'K'
+        const muted = ch === 't' || ch === 'k' || ch === 'a' || ch === 'x'
+        const base = open ? 1.15 : primary ? 1 : muted ? 0.45 : 0.6
+        const metric = pi === 0 ? 1.3 : pi % 16 === 0 ? 1.15 : pi % 4 === 0 ? 1.06 : 0.92
+        const lift = 1 + 0.1 * (pi / 31) * (0.4 + energy)
+        const vel = base * metric * lift * (0.75 + 0.35 * energy)
+        push(s, 'kendang', id, vel, note, {
+          stroke: ch,
+          late,
+          part: id === 'klanang' ? 'lanang' : 'wadon',
+          pan: id === 'klanang' ? 0.5 + width * 0.12 : 0.5 - width * 0.12,
+        })
+      }
+      drum('klanang', kp.lanang[pi], 60)
+      drum('kwadon', kp.wadon[pi], 50)
     }
-    drum('klanang', kp.lanang[s], 60)
-    drum('kwadon', kp.wadon[s], 50)
   }
 
   // ── jegogan: the pokok an octave down, every two beats ─────────────────

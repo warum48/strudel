@@ -41,5 +41,10 @@ late-only micro-timing in 8 sub-slots per step (a `.late()` offset would cross
 step windows and schedule haps twice). Accents are only jittered around their
 nominal value, never reordered. Tests 12/12, verify/gains/probe green.
 
+**Follow-up: pace (done).** `pace` Half / Normal / Double: the kendang pattern
+(and kempli/kajar) runs at half or double rate inside the same gongan; Double
+adds the second stroke on the half-step. Recommended BPM per style is in the
+help page and the demo header.
+
 **Result.** The Bali Drummer appears in ADD COMPLEX INSTRUMENT → Bali Drummer
 and plays a full synthesized gamelan gongan.

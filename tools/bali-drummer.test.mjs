@@ -140,6 +140,13 @@ test('humanize varies repeated strokes; zero humanize is exact', () => {
   assert.ok(spread(base({ human: 1 })) > 0)
 })
 
+test('pace doubles and halves the kendang pattern', () => {
+  const count = (pace) => planGongan(base({ dens: 1, pace }), 0).steps
+    .flatMap((st) => st.hits.filter((h) => h.family === 'kendang')).length
+  assert.ok(count(2) > count(1), 'Double adds strokes')
+  assert.ok(count(0) < count(1), 'Half stretches the pattern')
+})
+
 test('all four styles plan a full cycle', () => {
   for (let style = 0; style < 4; style++) {
     const plan = planGongan(base({ style }), 0)

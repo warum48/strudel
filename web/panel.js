@@ -65,6 +65,9 @@ import { createRingsViz } from '/web/rings-viz.js';
 import { createMarblesViz } from '/web/marbles-viz.js';
 import { createIdmDrummerViz } from '/web/idm-drummer-viz.js';
 import { createBaliDrummerViz } from '/web/bali-drummer-viz.js';
+import { createKhmerDrummerViz } from '/web/khmer-drummer-viz.js';
+import { createKoreanDrummerViz } from '/web/korean-drummer-viz.js';
+import { createEweDrummerViz } from '/web/ewe-drummer-viz.js';
 import { createDnbDrummerViz } from '/web/dnb-drummer-viz.js';
 import { createJungleDrummerViz } from '/web/jungle-drummer-viz.js';
 import { attachFlyoutControl, beginFlyoutRender, collapseAllFlyouts, endFlyoutRender, expandAllFlyouts, getFlyoutPrefs, resetFlyouts, setFlyoutScope } from '/web/flyout.js';
@@ -98,6 +101,27 @@ try {
   baliDrummer = makeBaliDrummer({ core, mini });
 } catch (err) {
   console.warn('[baliDrummer] setup failed', err);
+}
+let khmerDrummer = null;
+try {
+  const { makeKhmerDrummer } = await import('/web/khmer-drummer.js');
+  khmerDrummer = makeKhmerDrummer({ core, mini });
+} catch (err) {
+  console.warn('[khmerDrummer] setup failed', err);
+}
+let koreanDrummer = null;
+try {
+  const { makeKoreanDrummer } = await import('/web/korean-drummer.js');
+  koreanDrummer = makeKoreanDrummer({ core, mini });
+} catch (err) {
+  console.warn('[koreanDrummer] setup failed', err);
+}
+let eweDrummer = null;
+try {
+  const { makeEweDrummer } = await import('/web/ewe-drummer.js');
+  eweDrummer = makeEweDrummer({ core, mini });
+} catch (err) {
+  console.warn('[eweDrummer] setup failed', err);
 }
 let dnbDrummer = null;
 try {
@@ -1028,6 +1052,65 @@ const HELPER_INSTRUMENTS = {
       'bali.gangsa': 'Gangsa',
     },
   },
+  khmerDrummer: {
+    group: 'pinpeat',
+    inst: 'drums',
+    instFor: (key) => {
+      if (key === 'vol') return 'drums';
+      if (key === 'chhing' || /^(chhing|chap|krap)_/.test(key)) return 'chhing';
+      if (key === 'kong' || /^kong_/.test(key)) return 'gongs';
+      if (key === 'roneat' || /^roneat_/.test(key)) return 'roneat';
+      if (key === 'sampho' || key === 'skor' || /^(sampho|skor)/.test(key)) return 'drums';
+      return 'brain';
+    },
+    labels: {
+      pinpeat: 'Khmer Drummer',
+      'pinpeat.drums': 'Khmer Drummer',
+      'pinpeat.brain': 'Pinpeat Brain',
+      'pinpeat.chhing': 'Chhing',
+      'pinpeat.gongs': 'Kong Vong',
+      'pinpeat.roneat': 'Roneat',
+    },
+  },
+  koreanDrummer: {
+    group: 'korean',
+    inst: 'drums',
+    instFor: (key) => {
+      if (key === 'vol') return 'drums';
+      if (/^(kkw|jing)_/.test(key) || key === 'gong') return 'gongs';
+      if (/^janggu/.test(key) || key === 'janggu') return 'janggu';
+      if (/^buk/.test(key) || key === 'buk') return 'buk';
+      if (/^sogo/.test(key) || key === 'sogo') return 'sogo';
+      return 'brain';
+    },
+    labels: {
+      korean: 'Korean Drummer',
+      'korean.drums': 'Korean Drummer',
+      'korean.brain': 'Jangdan Brain',
+      'korean.gongs': 'Gongs',
+      'korean.janggu': 'Janggu',
+      'korean.buk': 'Buk',
+      'korean.sogo': 'Sogo',
+    },
+  },
+  eweDrummer: {
+    group: 'ewe',
+    inst: 'drums',
+    instFor: (key) => {
+      if (key === 'vol') return 'drums';
+      if (key === 'bell' || /^gankogui/.test(key)) return 'bell';
+      if (key === 'rattle' || /^axatse/.test(key)) return 'rattle';
+      if (key === 'drum' || /^(kagan|kidi|sogo|atsimevu)/.test(key)) return 'drums';
+      return 'brain';
+    },
+    labels: {
+      ewe: 'Ewe Drummer',
+      'ewe.drums': 'Ewe Drummer',
+      'ewe.brain': 'Polyrhythm Brain',
+      'ewe.bell': 'Gankogui',
+      'ewe.rattle': 'Axatse',
+    },
+  },
   dnbDrummer: {
     group: 'dnb',
     inst: 'drums',
@@ -1225,7 +1308,7 @@ function helperParamDef(path, key) {
   if (!Array.isArray(path) || path.length < 3) return null;
   const [group, inst] = path;
   const factories = {
-    windchimes, idmDrummer, baliDrummer, dnbDrummer, jungleDrummer, technoRiff, grids,
+    windchimes, idmDrummer, baliDrummer, khmerDrummer, koreanDrummer, eweDrummer, dnbDrummer, jungleDrummer, technoRiff, grids,
     benjolin, rings, marbles, aetherPads, jazzPad, jazzBass, jazzSolo, jazzDrummer,
   };
   for (const [call, spec] of Object.entries(HELPER_INSTRUMENTS)) {
@@ -2824,6 +2907,9 @@ let ringsVizInstances = [];
 let marblesVizInstances = [];
 let idmVizInstances = [];
 let baliVizInstances = [];
+let khmerVizInstances = [];
+let koreanVizInstances = [];
+let eweVizInstances = [];
 let dnbVizInstances = [];
 let jungleVizInstances = [];
 
@@ -4978,6 +5064,12 @@ function renderTone(groups, internalSwitches = new Map()) {
   idmVizInstances = [];
   for (const viz of baliVizInstances) viz.destroy();
   baliVizInstances = [];
+  for (const viz of khmerVizInstances) viz.destroy();
+  khmerVizInstances = [];
+  for (const viz of koreanVizInstances) viz.destroy();
+  koreanVizInstances = [];
+  for (const viz of eweVizInstances) viz.destroy();
+  eweVizInstances = [];
   for (const viz of dnbVizInstances) viz.destroy();
   dnbVizInstances = [];
   for (const viz of jungleVizInstances) viz.destroy();
@@ -5168,6 +5260,54 @@ function renderTone(groups, internalSwitches = new Map()) {
       });
       gbody.appendChild(viz.el);
       baliVizInstances.push(viz);
+    }
+
+    if (g === 'pinpeat') {
+      const controls = () => {
+        const out = {};
+        for (const params of insts.values()) for (const p of params) out[p.name] = p.value;
+        return out;
+      };
+      const viz = createKhmerDrummerViz({
+        getNow: () => mirror?.repl?.scheduler?.now?.() ?? 0,
+        getCps: () => mirror?.repl?.scheduler?.cps ?? 1,
+        isPlaying: () => playing,
+        controls,
+      });
+      gbody.appendChild(viz.el);
+      khmerVizInstances.push(viz);
+    }
+
+    if (g === 'korean') {
+      const controls = () => {
+        const out = {};
+        for (const params of insts.values()) for (const p of params) out[p.name] = p.value;
+        return out;
+      };
+      const viz = createKoreanDrummerViz({
+        getNow: () => mirror?.repl?.scheduler?.now?.() ?? 0,
+        getCps: () => mirror?.repl?.scheduler?.cps ?? 1,
+        isPlaying: () => playing,
+        controls,
+      });
+      gbody.appendChild(viz.el);
+      koreanVizInstances.push(viz);
+    }
+
+    if (g === 'ewe') {
+      const controls = () => {
+        const out = {};
+        for (const params of insts.values()) for (const p of params) out[p.name] = p.value;
+        return out;
+      };
+      const viz = createEweDrummerViz({
+        getNow: () => mirror?.repl?.scheduler?.now?.() ?? 0,
+        getCps: () => mirror?.repl?.scheduler?.cps ?? 1,
+        isPlaying: () => playing,
+        controls,
+      });
+      gbody.appendChild(viz.el);
+      eweVizInstances.push(viz);
     }
 
     if (g === 'dnb') {
@@ -7098,7 +7238,7 @@ async function boot() {
   showTrackInfo(track, code);
 
   // like loadModules() in strudel.cc: everything that must be visible in eval
-  await core.evalScope(core, mini, tonal, wa, cm, { sliderWithID, slider, windchimes, idmDrummer, baliDrummer, dnbDrummer, jungleDrummer, breaksDrummer, jazzPad, jazzBass, jazzSolo, jazzDrummer, technoRiff, grids, benjolin, rings, marbles, marblesCv, aetherPads });
+  await core.evalScope(core, mini, tonal, wa, cm, { sliderWithID, slider, windchimes, idmDrummer, baliDrummer, khmerDrummer, koreanDrummer, eweDrummer, dnbDrummer, jungleDrummer, breaksDrummer, jazzPad, jazzBass, jazzSolo, jazzDrummer, technoRiff, grids, benjolin, rings, marbles, marblesCv, aetherPads });
   registerInlineViz(); // _pianoroll / _spiral / ... на нашем Pattern.prototype
 
   const CDN = 'https://strudel.b-cdn.net';
@@ -7560,6 +7700,30 @@ function baliDrummerBlock() {
   return lines.join('\n');
 }
 
+function khmerDrummerBlock() {
+  const params = khmerDrummer?.params || [];
+  const lines = ['$: khmerDrummer({', "  label: 'pinpeat.drums',"];
+  for (const p of params) lines.push(`  ${p.key}: slider(${p.def}, ${p.min}, ${p.max}, ${p.step}),`);
+  lines.push('})');
+  return lines.join('\n');
+}
+
+function koreanDrummerBlock() {
+  const params = koreanDrummer?.params || [];
+  const lines = ['$: koreanDrummer({', "  label: 'korean.drums',"];
+  for (const p of params) lines.push(`  ${p.key}: slider(${p.def}, ${p.min}, ${p.max}, ${p.step}),`);
+  lines.push('})');
+  return lines.join('\n');
+}
+
+function eweDrummerBlock() {
+  const params = eweDrummer?.params || [];
+  const lines = ['$: eweDrummer({', "  label: 'ewe.drums',"];
+  for (const p of params) lines.push(`  ${p.key}: slider(${p.def}, ${p.min}, ${p.max}, ${p.step}),`);
+  lines.push('})');
+  return lines.join('\n');
+}
+
 function technoRiffBlock() {
   const params = technoRiff?.params || [];
   const sel = technoRiff?.voiceSelector;
@@ -7697,6 +7861,24 @@ const COMPLEX_INSTRUMENTS = {
     call: 'baliDrummer',
     available: () => !!baliDrummer?.params?.length,
     block: () => baliDrummerBlock(),
+  },
+  khmerdrummer: {
+    title: 'Khmer Drummer',
+    call: 'khmerDrummer',
+    available: () => !!khmerDrummer?.params?.length,
+    block: () => khmerDrummerBlock(),
+  },
+  koreandrummer: {
+    title: 'Korean Drummer',
+    call: 'koreanDrummer',
+    available: () => !!koreanDrummer?.params?.length,
+    block: () => koreanDrummerBlock(),
+  },
+  ewedrummer: {
+    title: 'Ewe Drummer',
+    call: 'eweDrummer',
+    available: () => !!eweDrummer?.params?.length,
+    block: () => eweDrummerBlock(),
   },
   dnbdrummer: {
     title: 'DnB Drummer',
