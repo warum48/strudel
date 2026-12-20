@@ -152,6 +152,13 @@ try {
 } catch (err) {
   console.warn('[breaksDrummer] setup failed', err);
 }
+let dubstep = null;
+try {
+  const { makeDubstep } = await import('/web/dubstep.js');
+  dubstep = makeDubstep({ core, mini });
+} catch (err) {
+  console.warn('[dubstep] setup failed', err);
+}
 let jazzPad = null;
 try {
   const { makeJazzPad } = await import('/web/jazz-pad.js');
@@ -1188,6 +1195,25 @@ const HELPER_INSTRUMENTS = {
       'breaks.tone': 'Break Tone',
     },
   },
+  dubstep: {
+    group: 'dub',
+    inst: 'machine',
+    instFor: (key) => {
+      if (key === 'vol') return 'machine';
+      if (/^(style|dens|cplx|chaos|fill|swing|gap|key|scale|oct|seed)$/.test(key)) return 'brain';
+      if (/^(bass|bass_b|alt|mix_b|rate|shape|bass_vol|sub_vol|sub_cut|cut|res|depth|fm|drive|width|vowel|dive|bass_hpf)$/.test(key)) return 'bass';
+      if (/^(duck|duck_rel|duck_on|duck_snare)$/.test(key)) return 'duck';
+      return 'kit';
+    },
+    labels: {
+      dub: 'Dubstep Machine',
+      'dub.machine': 'Dubstep Machine',
+      'dub.brain': 'Rhythm Brain',
+      'dub.bass': 'Bass',
+      'dub.duck': 'Sidechain',
+      'dub.kit': 'Drum Kit',
+    },
+  },
   technoRiff: {
     group: 'riff',
     inst: 'riff',
@@ -1336,7 +1362,7 @@ function helperParamDef(path, key) {
   if (!Array.isArray(path) || path.length < 3) return null;
   const [group, inst] = path;
   const factories = {
-    windchimes, idmDrummer, baliDrummer, khmerDrummer, koreanDrummer, eweDrummer, thaiDrummer, dnbDrummer, jungleDrummer, technoRiff, grids,
+    windchimes, idmDrummer, baliDrummer, khmerDrummer, koreanDrummer, eweDrummer, thaiDrummer, dnbDrummer, jungleDrummer, dubstep, technoRiff, grids,
     benjolin, rings, marbles, aetherPads, jazzPad, jazzBass, jazzSolo, jazzDrummer,
   };
   for (const [call, spec] of Object.entries(HELPER_INSTRUMENTS)) {
@@ -7285,7 +7311,7 @@ async function boot() {
   showTrackInfo(track, code);
 
   // like loadModules() in strudel.cc: everything that must be visible in eval
-  await core.evalScope(core, mini, tonal, wa, cm, { sliderWithID, slider, windchimes, idmDrummer, baliDrummer, khmerDrummer, koreanDrummer, eweDrummer, thaiDrummer, dnbDrummer, jungleDrummer, breaksDrummer, jazzPad, jazzBass, jazzSolo, jazzDrummer, technoRiff, grids, benjolin, rings, marbles, marblesCv, aetherPads });
+  await core.evalScope(core, mini, tonal, wa, cm, { sliderWithID, slider, windchimes, idmDrummer, baliDrummer, khmerDrummer, koreanDrummer, eweDrummer, thaiDrummer, dnbDrummer, jungleDrummer, dubstep, breaksDrummer, jazzPad, jazzBass, jazzSolo, jazzDrummer, technoRiff, grids, benjolin, rings, marbles, marblesCv, aetherPads });
   registerInlineViz(); // _pianoroll / _spiral / ... на нашем Pattern.prototype
 
   const CDN = 'https://strudel.b-cdn.net';
@@ -7858,6 +7884,14 @@ function breaksDrummerBlock() {
   return lines.join('\n');
 }
 
+function dubstepBlock() {
+  const params = dubstep?.params || [];
+  const lines = ['$: dubstep({', "  label: 'dub.machine',"];
+  for (const p of params) lines.push(`  ${p.key}: slider(${p.def}, ${p.min}, ${p.max}, ${p.step}),`);
+  lines.push('})');
+  return lines.join('\n');
+}
+
 function aetherPadsBlock() {
   const params = aetherPads?.params || [];
   const lines = ['$: aetherPads({', "  label: 'aether.pads',"];
@@ -7958,6 +7992,12 @@ const COMPLEX_INSTRUMENTS = {
     call: 'breaksDrummer',
     available: () => !!breaksDrummer?.params?.length,
     block: () => breaksDrummerBlock(),
+  },
+  dubstep: {
+    title: 'Dubstep Machine',
+    call: 'dubstep',
+    available: () => !!dubstep?.params?.length,
+    block: () => dubstepBlock(),
   },
   technoriff: {
     title: 'Techno Riff',

@@ -119,6 +119,12 @@ Style notes: `docs/darkwave/README.en.md`.
 | `02-dark-techstep-v4.js` | 172 | 144 | 19 | 90 | play | Alternative 144-bar techstep arrangement. |
 | `06-blue-horizon.js` | 172 | 160 | 9 | 28 | play | Atmospheric DnB in D Dorian, written from scratch from published Good Looking / liquid DnB recipes: held Dm9 pad, walking sine sub D-C-B-Bb, soft Amen edit with 2.5/4.5 ghosts, tremolo'd FM-Rhodes polymeter and two wide pads; `mode` = break density, `harmony` = Dorian/Aeolian answer. |
 
+## Dubstep — `tracks/dubstep/`
+
+| File | BPM | Bars | Layers | Sliders | Transport | Description |
+|---|---:|---:|---:|---:|---|---|
+| `dubstep-machine-01.js` | 140 | — | 1 | 58 | loop | Dubstep Machine helper demo: drums, sub and mid bass from one seeded plan in F# phrygian (half-time); six drum styles, nine bass voices, kick-driven sidechain. |
+
 ## Experimental — `tracks/experimental/`
 
 | File | BPM | Bars | Layers | Sliders | Transport | Description |

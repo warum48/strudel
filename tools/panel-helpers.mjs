@@ -10,6 +10,7 @@ import { makeEweDrummer } from '../web/ewe-drummer.js';
 import { makeThaiDrummer } from '../web/thai-drummer.js';
 import { makeDnbDrummer } from '../web/dnb-drummer.js';
 import { makeJungleDrummer } from '../web/jungle-drummer.js';
+import { makeDubstep } from '../web/dubstep.js';
 import { makeBreaksDrummer } from '../web/breaks-drummer.js';
 import { makeTechnoRiff } from '../web/techno-riff.js';
 import { makeAetherPads } from '../web/complex-pads.js';
@@ -34,6 +35,7 @@ export function panelHelpers(core, mini) {
     thaiDrummer: makeThaiDrummer({ core, mini }),
     dnbDrummer: makeDnbDrummer({ core, mini }),
     jungleDrummer: makeJungleDrummer({ core, mini }),
+    dubstep: makeDubstep({ core, mini }),
     breaksDrummer: makeBreaksDrummer({ core, mini }),
     technoRiff: makeTechnoRiff({ core, mini }),
     aetherPads: makeAetherPads({ core, mini }),
