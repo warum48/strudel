@@ -557,3 +557,39 @@
   Headless probe at 1440x900: mode flip, equal 344-width stacks, overlay
   open/drag/close, automation checkbox, instrument added from stack 2 lands in
   #tonelist2, return to static, no console errors.
+- 2026-12-20: TONE instrument groups are now drag & drop. Dragging a group by
+  its summary can move it between the three LIVE stacks or reorder it inside a
+  stack (long-lived drop listeners per tonelist, insertion line, `stackOrder`
+  per stack, `stackOfGroup` updated). Leaving LIVE keeps the live order and
+  appends stacks 2/3 after stack 1; returning to LIVE restores the saved
+  layout. Headless probe: a Windchimes group added to stack 2 was dragged into
+  stack 1 with synthetic DragEvents and disappeared from stack 2; all LIVE /
+  STATIC layout checks still pass, no console errors.
+- 2026-12-20: Bali Drummer complex instrument. New `web/bali-drummer.js`
+  (50 params, 11 synthesized voices, pure `planGongan`): colotomic gong cycle
+  (gilak/bapang/pengawak/kebyar), paired kendang skeletons in the Balinese
+  stroke language, kotekan nyog cag / ubit telu / ubit empat, reyong, jegogan,
+  ceng-ceng, ombak detune and angsel. Panel wiring (TONE groups
+  bali.brain/kendang/gongs/gangsa, MIXER row bali.drums, ADD COMPLEX
+  INSTRUMENT entry), TONE visualizer `web/bali-drummer-viz.js`, help page,
+  demo track `tracks/gamelan/01-gilak.js`. Gates: verify, arc, gains,
+  doubles, levels, cpu, render (peak -5.7 dBFS, 0 clips), unit tests 10/10,
+  headless probe (50 knobs, mixer row, bali.drums label, menu insert +
+  duplicate guard, no console errors). `live` is N/A: the helper only exists
+  in the local panel, not on stock strudel.cc.
+- 2026-12-20: Bali Drummer humanization. New `human` and `drift` params
+  (52 total). Kendang velocity now follows an explicit accent hierarchy
+  (open dug/dag > beat pak/ka > muted tep/soft/tek) with metric weight and a
+  lift towards the gong; every stroke gets deterministic per-hit variation in
+  level, tuning, decay and timbre (FM index, partial balance, noise band), so
+  repeats are no longer identical but accents keep their order. Timing uses
+  late-only micro-drift placed in 8 sub-slots inside the step: `.late()`
+  crossed step windows and double-scheduled haps, sub-slots do not (325 haps
+  at every drift). Tests 12/12; verify, gains, panel probe (52 knobs) green.
+- 2026-12-20: Bali Drummer humanization range widened to 0-2 for `human` and
+  `drift` (user asked for the looser, "village ensemble" end): at 2 the
+  metallophones are audibly out of tune and the drums lag the gongs. The
+  sub-slot grid went from 8 to 16 per step (~8 ms at an 8-beat gongan) so the
+  larger drift stays smooth instead of stepping. Accent order is unchanged at
+  the maximum (test now runs at human 2 / drift 2). Tests 12/12, verify and
+  gains green; final render re-run after the change.

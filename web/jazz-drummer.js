@@ -14,7 +14,7 @@
 // its own sliders work standalone. The pure plan lives in `jazz-core.js`; the
 // swing ratio is baked into each 16th subdivision via `stepcat`.
 
-import { readBus } from './cv-bus.js'
+import { readJazzBus, effectiveHalfFactor } from './jazz-shared.js'
 import { clamp, clamp01 } from './pure.js'
 import { JAZZ_DRUMMER_PARAMS, planDrums, feelOf } from './jazz-core.js'
 import { stepWeights } from './jazz-shared.js'
@@ -47,18 +47,14 @@ export function makeJazzDrummer({ core, mini }) {
 
   const busOverrides = (infoBar, P, busName) => {
     if (Number(P.link) >= 0.5 && busName) {
-      const t = infoBar
-      const mood = readBus(`${busName}.mood`, t)
-      if (mood != null) {
-        const dens = readBus(`${busName}.dens`, t)
-        const swing = readBus(`${busName}.swing`, t)
-        const half = readBus(`${busName}.half`, t)
+      const st = readJazzBus(infoBar, busName)
+      if (st && st.mood != null) {
         return {
           ...P,
-          mood: clamp01(Number(mood)),
-          dens: dens != null ? clamp01(Number(dens)) : P.dens,
-          swing: swing != null ? clamp01(Number(swing)) : P.swing,
-          half: half != null ? clamp01(Number(half)) : P.half,
+          mood: clamp01(Number(st.mood)),
+          dens: st.dens != null ? clamp01(Number(st.dens)) : P.dens,
+          swing: st.swing != null ? clamp01(Number(st.swing)) : P.swing,
+          half: st.half != null ? clamp01(Number(st.half)) : P.half,
         }
       }
     }
@@ -104,10 +100,8 @@ export function makeJazzDrummer({ core, mini }) {
       const b = h.whole.begin.valueOf()
       return h.withValue(() => ({ bar: Math.floor(b + 1e-9) }))
     })
-    const factor = grid.fmap((info) => (P) => {
-      const PP = busOverrides(info.bar, P, busName)
-      return pure(Number(PP.half) >= 0.5 ? 2 : 1)
-    }).appLeft(acc).squeezeJoin()
+    const factor = grid.fmap((info) => (P) => pure(effectiveHalfFactor(P, info.bar, null, busName)))
+      .appLeft(acc).squeezeJoin()
     return grid.fmap((info) => (P) => barPattern(info, P, bpm, busName)).appLeft(acc).squeezeJoin()
       .label(String(o.label || 'jazzdr.drums'))
       .slow(factor)

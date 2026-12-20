@@ -454,6 +454,11 @@ Headless panel probe (no audio listening needed):
   variable — the scanner needs literal `slider(number, min, max, step)` keys in
   the object argument.
 - **Do not** use `setcpm`/`setcps` in the helper; read the panel tempo instead.
+- **Event objects take raw engine controls**: `cutoff` / `hcutoff` (not `lpf` /
+  `hpf`, which are pattern methods that *write* those controls), `shapevol` for
+  the shape postgain, `distortvol` for the distort postgain. A bare `lpf:` key
+  in `pure({...})` is ignored without an error. And a waveshaper (`shape`,
+  `distort`) needs gain compensation: measure with renders, keep RMS flat.
 - **Do not** add `UI`/`FORM`/`AUTOMATION` inside the helper module; those live
   in the host track or standalone demo.
 - **Do not** use double quotes inside `m("...")` or leave mini-notation in bare

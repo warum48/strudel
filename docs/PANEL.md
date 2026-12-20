@@ -52,7 +52,9 @@ always `STRUDEL EXTENSION`.
   INSTRUMENT button of a stack puts that instrument's controls in that stack.
   The code panel opens as an overlay (2/3 of the screen, full width on small
   screens) that is resizable from its left edge, closes only with its × button,
-  and keeps the theme selector and the CODE export/import tools. In LIVE,
+  and keeps the theme selector and the CODE export/import tools. Instrument
+  groups can be dragged by their header between the three TONE stacks and
+  reordered; going back to STATIC keeps that order in one column. In LIVE,
   Tensions and Automation are hidden by default and two checkboxes in the
   timeline show them (their collapse still works as before);
 - a horizontal timeline with sections, automation and LOOP / SONG / HOLD,

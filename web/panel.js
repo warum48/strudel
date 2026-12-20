@@ -64,6 +64,7 @@ import { createBenjolinViz } from '/web/benjolin-viz.js';
 import { createRingsViz } from '/web/rings-viz.js';
 import { createMarblesViz } from '/web/marbles-viz.js';
 import { createIdmDrummerViz } from '/web/idm-drummer-viz.js';
+import { createBaliDrummerViz } from '/web/bali-drummer-viz.js';
 import { createDnbDrummerViz } from '/web/dnb-drummer-viz.js';
 import { createJungleDrummerViz } from '/web/jungle-drummer-viz.js';
 import { attachFlyoutControl, beginFlyoutRender, collapseAllFlyouts, endFlyoutRender, expandAllFlyouts, getFlyoutPrefs, resetFlyouts, setFlyoutScope } from '/web/flyout.js';
@@ -91,6 +92,13 @@ try {
 } catch (err) {
   console.warn('[idmDrummer] setup failed', err);
 }
+let baliDrummer = null;
+try {
+  const { makeBaliDrummer } = await import('/web/bali-drummer.js');
+  baliDrummer = makeBaliDrummer({ core, mini });
+} catch (err) {
+  console.warn('[baliDrummer] setup failed', err);
+}
 let dnbDrummer = null;
 try {
   const { makeDnbDrummer } = await import('/web/dnb-drummer.js');
@@ -104,6 +112,13 @@ try {
   jungleDrummer = makeJungleDrummer({ core, mini });
 } catch (err) {
   console.warn('[jungleDrummer] setup failed', err);
+}
+let breaksDrummer = null;
+try {
+  const { makeBreaksDrummer } = await import('/web/breaks-drummer.js');
+  breaksDrummer = makeBreaksDrummer({ core, mini });
+} catch (err) {
+  console.warn('[breaksDrummer] setup failed', err);
 }
 let jazzPad = null;
 try {
@@ -235,6 +250,8 @@ let track = DEFAULT_TRACK;
 let uiMode = (() => { try { return localStorage.getItem('strudex:uiMode') === 'live' ? 'live' : 'static' } catch { return 'static' } })();
 let codeW = (() => { try { return Number(localStorage.getItem('strudex:codeW')) || 0 } catch { return 0 } })();
 const stackOfGroup = new Map(); // TONE group -> live stack 0..2
+let stackOrder = [[], [], []]; // group order inside each live stack
+let liveSnapshot = null; // stack layout saved while viewing STATIC
 let arcRequest = 0;
 let stopVizDraws = () => {};
 let vizEnabled = (() => {
@@ -992,6 +1009,25 @@ const HELPER_INSTRUMENTS = {
       'idm.clicks': 'Clicks',
     },
   },
+  baliDrummer: {
+    group: 'bali',
+    inst: 'drums',
+    instFor: (key) => {
+      if (key === 'vol') return 'drums';
+      if (/^(klanang|kwadon)_/.test(key)) return 'kendang';
+      if (/^(gong|kempur|kemong|kempli|kajar|ceng)_/.test(key)) return 'gongs';
+      if (/^(gangsa|reyong|jegogan)_/.test(key)) return 'gangsa';
+      return 'brain';
+    },
+    labels: {
+      bali: 'Bali Drummer',
+      'bali.drums': 'Bali Drummer',
+      'bali.brain': 'Gamelan Brain',
+      'bali.kendang': 'Kendang',
+      'bali.gongs': 'Gongs',
+      'bali.gangsa': 'Gangsa',
+    },
+  },
   dnbDrummer: {
     group: 'dnb',
     inst: 'drums',
@@ -1022,6 +1058,23 @@ const HELPER_INSTRUMENTS = {
       'jungle.brain': 'Groove Brain',
       'jungle.patterns': 'Break Picker',
       'jungle.kit': 'Jungle Kit',
+    },
+  },
+  breaksDrummer: {
+    group: 'breaks',
+    inst: 'drums',
+    presetInst: 'brain',
+    presets: () => breaksDrummer?.presets || {},
+    instFor: (key) => {
+      if (key === 'vol') return 'drums';
+      if (/^(brk|mode|dens|chaos|var|fill|swing|micro|rate|pitch|seed)$/.test(key)) return 'brain';
+      return 'tone';
+    },
+    labels: {
+      breaks: 'Breaks Drummer',
+      'breaks.drums': 'Breaks Drummer',
+      'breaks.brain': 'Slice Brain',
+      'breaks.tone': 'Break Tone',
     },
   },
   technoRiff: {
@@ -1172,7 +1225,7 @@ function helperParamDef(path, key) {
   if (!Array.isArray(path) || path.length < 3) return null;
   const [group, inst] = path;
   const factories = {
-    windchimes, idmDrummer, dnbDrummer, jungleDrummer, technoRiff, grids,
+    windchimes, idmDrummer, baliDrummer, dnbDrummer, jungleDrummer, technoRiff, grids,
     benjolin, rings, marbles, aetherPads, jazzPad, jazzBass, jazzSolo, jazzDrummer,
   };
   for (const [call, spec] of Object.entries(HELPER_INSTRUMENTS)) {
@@ -1761,6 +1814,56 @@ function writeMods(slots) {
     return;
   }
   const line = modsLine(slots);
+  if (i >= 0) {
+    const start = lineStart(src, i);
+    ed.dispatch({ changes: { from: start, to: start + lines[i].length, insert: line } });
+  } else {
+    const at = src.length;
+    const pre = src.length && !src.endsWith('\n') ? '\n' : '';
+    ed.dispatch({ changes: { from: at, to: at, insert: `${pre}${line}\n` } });
+  }
+}
+
+// TONE stack layout is persisted as an `// @tone {"group":stack}` comment in
+// the track: the same idea as `// @mods` (portable, ignored by eval). Only
+// non-zero stacks are stored; a group on stack 0 has no entry.
+const TONE_PREFIX = '// @tone';
+
+function readToneLayout(src) {
+  const line = String(src || '')
+    .split('\n')
+    .find((l) => l.startsWith(TONE_PREFIX));
+  if (!line) return {};
+  try {
+    const obj = JSON.parse(line.slice(TONE_PREFIX.length).trim());
+    return obj && typeof obj === 'object' ? obj : {};
+  } catch {
+    return {};
+  }
+}
+
+// Rewrites (or inserts/removes) the marker. Does not evaluate: it is a comment.
+function writeToneLayout() {
+  const ed = mirror?.editor;
+  if (!ed) return;
+  const src = ed.state.doc.toString();
+  const layout = {};
+  for (const [g, s] of stackOfGroup) {
+    const n = clamp(Math.round(s), 0, 2);
+    if (n > 0) layout[g] = n;
+  }
+  const line = Object.keys(layout).length ? `${TONE_PREFIX} ${JSON.stringify(layout)}` : null;
+  const lines = src.split('\n');
+  const i = lines.findIndex((l) => l.startsWith(TONE_PREFIX));
+  if (!line) {
+    if (i < 0) return;
+    let start = lineStart(src, i);
+    let end = start + lines[i].length;
+    if (src[end] === '\n') end += 1;
+    else if (start > 0 && src[start - 1] === '\n') start -= 1;
+    ed.dispatch({ changes: { from: start, to: end, insert: '' } });
+    return;
+  }
   if (i >= 0) {
     const start = lineStart(src, i);
     ed.dispatch({ changes: { from: start, to: start + lines[i].length, insert: line } });
@@ -2720,6 +2823,7 @@ let benjolinVizInstances = [];
 let ringsVizInstances = [];
 let marblesVizInstances = [];
 let idmVizInstances = [];
+let baliVizInstances = [];
 let dnbVizInstances = [];
 let jungleVizInstances = [];
 
@@ -3032,7 +3136,12 @@ function autoSubscribeCv() {
 }
 
 function buildKnobs() {
-  if (setFlyoutScope(typeof track === 'string' ? track : 'untitled')) resetFlyouts();
+  if (setFlyoutScope(typeof track === 'string' ? track : 'untitled')) {
+    resetFlyouts();
+    // A new track brings its own `// @tone` layout: drop the previous one.
+    stackOfGroup.clear();
+    stackOrder = [[], [], []];
+  }
   const src = mirror.editor.state.doc.toString();
   const ui = scanUI(src);
   // MOD state: the tagged block in the document is the source of truth for
@@ -4867,12 +4976,33 @@ function renderTone(groups, internalSwitches = new Map()) {
   marblesVizInstances = [];
   for (const viz of idmVizInstances) viz.destroy();
   idmVizInstances = [];
+  for (const viz of baliVizInstances) viz.destroy();
+  baliVizInstances = [];
   for (const viz of dnbVizInstances) viz.destroy();
   dnbVizInstances = [];
   for (const viz of jungleVizInstances) viz.destroy();
   jungleVizInstances = [];
   for (const r of roots) r.innerHTML = '';
-  for (const [g, insts] of groups) {
+  // Stack assignment saved in the track wins over the session default.
+  if (uiMode === 'live') {
+    const saved = readToneLayout(editorCode());
+    for (const [g, st] of Object.entries(saved)) {
+      const n = Number(st);
+      if (groups.has(g) && Number.isFinite(n)) stackOfGroup.set(g, clamp(Math.round(n), 0, 2));
+    }
+  }
+  // Order groups per stack: explicit drag order first, new groups appended.
+  const byStack = [[], [], []];
+  for (const g of groups.keys()) byStack[clamp(stackOfGroup.get(g) ?? 0, 0, 2)].push(g);
+  for (let s = 0; s < 3; s++) {
+    const ordered = stackOrder[s].filter((g) => byStack[s].includes(g));
+    for (const g of byStack[s]) if (!ordered.includes(g)) ordered.push(g);
+    stackOrder[s] = ordered;
+  }
+  const orderedGroups = [...stackOrder[0], ...stackOrder[1], ...stackOrder[2]];
+  for (const g of orderedGroups) {
+    const insts = groups.get(g);
+    if (!insts) continue;
     const hasParams = [...insts.values()].some((p) => p.some((x) => x.path[2] !== 'vol'));
     if (!hasParams) continue;
 
@@ -4887,7 +5017,24 @@ function renderTone(groups, internalSwitches = new Map()) {
     const gsLabel = document.createElement('span');
     gsLabel.textContent = groupLabel(g);
     gs.appendChild(gsLabel);
+    const helperCall = Object.keys(HELPER_INSTRUMENTS).find((c) => HELPER_INSTRUMENTS[c].group === g);
+    if (helperCall) {
+      const del = document.createElement('button');
+      del.type = 'button';
+      del.className = 'grp-del';
+      del.textContent = '×';
+      del.title = `remove ${groupLabel(g)} from the track`;
+      del.addEventListener('pointerdown', (e) => e.stopPropagation());
+      del.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        removeComplexInstrument(helperCall, g);
+      });
+      gs.appendChild(del);
+    }
     gd.appendChild(gs);
+    gd.dataset.group = g;
+    bindGroupDrag(gd, gs, g);
     const gbody = document.createElement('div');
     gbody.className = 'body';
 
@@ -5007,6 +5154,22 @@ function renderTone(groups, internalSwitches = new Map()) {
       idmVizInstances.push(viz);
     }
 
+    if (g === 'bali') {
+      const controls = () => {
+        const out = {};
+        for (const params of insts.values()) for (const p of params) out[p.name] = p.value;
+        return out;
+      };
+      const viz = createBaliDrummerViz({
+        getNow: () => mirror?.repl?.scheduler?.now?.() ?? 0,
+        getCps: () => mirror?.repl?.scheduler?.cps ?? 1,
+        isPlaying: () => playing,
+        controls,
+      });
+      gbody.appendChild(viz.el);
+      baliVizInstances.push(viz);
+    }
+
     if (g === 'dnb') {
       const controls = () => {
         const out = {};
@@ -5094,6 +5257,35 @@ function renderTone(groups, internalSwitches = new Map()) {
       }
       const body = document.createElement('div');
       body.className = 'rows' + (useKnobs ? ' knobs' : '');
+      const helperSpec = Object.values(HELPER_INSTRUMENTS).find((spec) => spec.group === g);
+      const presets = inst === helperSpec?.presetInst ? helperSpec?.presets?.() || {} : {};
+      const presetNames = Object.keys(presets);
+      if (presetNames.length) {
+        const sel = document.createElement('select');
+        sel.className = 'preset-select';
+        sel.title = 'load a preset into the sliders';
+        const ph = document.createElement('option');
+        ph.value = '';
+        ph.textContent = 'preset…';
+        sel.appendChild(ph);
+        for (const name of presetNames) {
+          const op = document.createElement('option');
+          op.value = name;
+          op.textContent = name;
+          sel.appendChild(op);
+        }
+        sel.addEventListener('change', () => {
+          const name = sel.value;
+          if (!name) return;
+          const values = {};
+          for (const [k, val] of Object.entries(presets[name] || {})) {
+            const target = helperSpec.instFor?.(k) || helperSpec.inst;
+            values[`${g}.${target}.${k}`] = val;
+          }
+          applyValues(values, `preset ${name}`);
+        });
+        body.appendChild(sel);
+      }
       for (const p of own) body.appendChild(makeRow(p, p.virtual && p.label ? p.label : paramLabel(p.name), { round: useKnobs }));
       id.appendChild(body);
       gbody.appendChild(id);
@@ -6906,7 +7098,7 @@ async function boot() {
   showTrackInfo(track, code);
 
   // like loadModules() in strudel.cc: everything that must be visible in eval
-  await core.evalScope(core, mini, tonal, wa, cm, { sliderWithID, slider, windchimes, idmDrummer, dnbDrummer, jungleDrummer, jazzPad, jazzBass, jazzSolo, jazzDrummer, technoRiff, grids, benjolin, rings, marbles, marblesCv, aetherPads });
+  await core.evalScope(core, mini, tonal, wa, cm, { sliderWithID, slider, windchimes, idmDrummer, baliDrummer, dnbDrummer, jungleDrummer, breaksDrummer, jazzPad, jazzBass, jazzSolo, jazzDrummer, technoRiff, grids, benjolin, rings, marbles, marblesCv, aetherPads });
   registerInlineViz(); // _pianoroll / _spiral / ... на нашем Pattern.prototype
 
   const CDN = 'https://strudel.b-cdn.net';
@@ -7360,6 +7552,14 @@ function idmDrummerBlock() {
   return lines.join('\n');
 }
 
+function baliDrummerBlock() {
+  const params = baliDrummer?.params || [];
+  const lines = ['$: baliDrummer({', "  label: 'bali.drums',"];
+  for (const p of params) lines.push(`  ${p.key}: slider(${p.def}, ${p.min}, ${p.max}, ${p.step}),`);
+  lines.push('})');
+  return lines.join('\n');
+}
+
 function technoRiffBlock() {
   const params = technoRiff?.params || [];
   const sel = technoRiff?.voiceSelector;
@@ -7426,6 +7626,19 @@ function jungleDrummerBlock() {
   return lines.join('\n');
 }
 
+function breaksDrummerBlock() {
+  const params = breaksDrummer?.params || [];
+  const lines = [
+    '// breaks drummer: classic break samples (clean-breaks + Dirt-Samples)',
+    "if (typeof samples === 'function') samples('github:yaxu/clean-breaks/main')",
+    '$: breaksDrummer({',
+    "  label: 'breaks.drums',",
+  ];
+  for (const p of params) lines.push(`  ${p.key}: slider(${p.def}, ${p.min}, ${p.max}, ${p.step}),`);
+  lines.push('})');
+  return lines.join('\n');
+}
+
 function aetherPadsBlock() {
   const params = aetherPads?.params || [];
   const lines = ['$: aetherPads({', "  label: 'aether.pads',"];
@@ -7479,6 +7692,12 @@ const COMPLEX_INSTRUMENTS = {
     available: () => !!idmDrummer?.params?.length,
     block: () => idmDrummerBlock(),
   },
+  balidrummer: {
+    title: 'Bali Drummer',
+    call: 'baliDrummer',
+    available: () => !!baliDrummer?.params?.length,
+    block: () => baliDrummerBlock(),
+  },
   dnbdrummer: {
     title: 'DnB Drummer',
     call: 'dnbDrummer',
@@ -7490,6 +7709,12 @@ const COMPLEX_INSTRUMENTS = {
     call: 'jungleDrummer',
     available: () => !!jungleDrummer?.params?.length,
     block: () => jungleDrummerBlock(),
+  },
+  breaksdrummer: {
+    title: 'Breaks Drummer',
+    call: 'breaksDrummer',
+    available: () => !!breaksDrummer?.params?.length,
+    block: () => breaksDrummerBlock(),
   },
   technoriff: {
     title: 'Techno Riff',
@@ -7573,12 +7798,59 @@ async function addComplexInstrument(kind, stack = 0) {
   if (group) stackOfGroup.set(group, clamp(stack, 0, 2));
   const sep = src.length ? (src.endsWith('\n') ? '\n' : '\n\n') : '';
   mirror.editor.dispatch({ changes: { from: src.length, to: src.length, insert: sep + spec.block() + '\n' } });
+  if (group) writeToneLayout();
   await new Promise((r) => setTimeout(r, 0));
   try {
     await play();
   } catch (err) {
     setStatus(err.message, true);
   }
+}
+
+// "×" on a complex-instrument group: cut the helper call out of the code. The
+// TONE group, MIXER row and an open flyout disappear on the next evaluation.
+function removeComplexInstrument(call, group) {
+  const ed = mirror?.editor;
+  if (!ed) return;
+  const src = ed.state.doc.toString();
+  const hit = new RegExp(`\\b${call}\\s*\\(`).exec(src);
+  if (!hit) {
+    setStatus(`${call} is not in this track`, true);
+    return;
+  }
+  const open = hit.index + hit[0].length - 1;
+  const close = callEnd(src, open);
+  if (close <= open) {
+    setStatus(`could not parse ${call}(`, true);
+    return;
+  }
+  let from = hit.index;
+  let to = close + 1;
+  const ls = src.lastIndexOf('\n', from - 1) + 1;
+  // Whole statement? `$: helper(...)` or `const x = helper(...)`.
+  if (/^\s*(\$:\s*)?(const\s+\w+\s*=\s*)?$/.test(src.slice(ls, from))) from = ls;
+  while (to < src.length && /[ \t]/.test(src[to])) to++;
+  if (src[to] === ';') to++;
+  if (src[to] === '\r') to++;
+  if (src[to] === '\n') to++;
+  ed.dispatch({ changes: { from, to, insert: '' } });
+  stackOfGroup.delete(group);
+  for (const arr of stackOrder) {
+    const i = arr.indexOf(group);
+    if (i >= 0) arr.splice(i, 1);
+  }
+  writeToneLayout();
+  const next = ed.state.doc.toString();
+  if (/^\s*\$:/m.test(next)) {
+    mirror.evaluate?.().catch((err) => setStatus(err.message, true));
+  } else {
+    // Last lane gone: an empty track has no pattern to evaluate, so rebuild
+    // the panel straight from the code instead of leaving the old widgets.
+    stop();
+    buildKnobs();
+    render();
+  }
+  setStatus(`removed ${group}`);
 }
 
 let complexMenu = null;
@@ -7859,6 +8131,11 @@ function applyUiMode(mode, { persist = true, renderNow = true } = {}) {
   }
   if (persist) { try { localStorage.setItem('strudex:uiMode', uiMode); } catch {} }
   if (uiMode === 'live') {
+    if (liveSnapshot) {
+      stackOrder = liveSnapshot.map((a) => a.slice());
+      liveSnapshot = null;
+      for (let s = 0; s < 3; s++) for (const g of stackOrder[s]) stackOfGroup.set(g, s);
+    }
     applyCodeWidth(codeW);
     if ($('showTensions')) $('showTensions').checked = $('arcStrip')?.classList.contains('force-show') ?? false;
     if ($('showAutomation')) $('showAutomation').checked = $('automation')?.classList.contains('force-show') ?? false;
@@ -7866,9 +8143,105 @@ function applyUiMode(mode, { persist = true, renderNow = true } = {}) {
     $('right')?.classList.remove('code-open');
     $('arcStrip')?.classList.remove('force-show');
     $('automation')?.classList.remove('force-show');
+    // STATIC has one TONE column: keep the live order, stacks 2 and 3 after 1.
+    liveSnapshot = stackOrder.map((a) => a.slice());
+    const merged = [...stackOrder[0], ...stackOrder[1], ...stackOrder[2]];
+    stackOrder = [merged, [], []];
+    for (const g of merged) stackOfGroup.set(g, 0);
   }
   if (renderNow) render();
 }
+
+// ── drag & drop of TONE instrument groups ─────────────────────────
+let dragGroup = null;
+let dropTarget = null; // { stack, before }
+
+function clearDropMarks() {
+  document.querySelectorAll('.grp.drop-before, .grp.drop-after')
+    .forEach((el) => el.classList.remove('drop-before', 'drop-after'));
+  for (const id of ['tonelist', 'tonelist2', 'tonelist3']) $(id)?.classList.remove('drop-end');
+}
+
+function bindGroupDrag(gd, gs, g) {
+  gs.draggable = true;
+  gs.addEventListener('dragstart', (e) => {
+    dragGroup = g;
+    dropTarget = null;
+    gd.classList.add('dragging');
+    try {
+      e.dataTransfer.effectAllowed = 'move';
+      e.dataTransfer.setData('text/plain', g);
+    } catch {}
+  });
+  gs.addEventListener('dragend', () => {
+    dragGroup = null;
+    dropTarget = null;
+    gd.classList.remove('dragging');
+    clearDropMarks();
+  });
+}
+
+function moveGroupTo(g, stack, before) {
+  if (before === g) return;
+  for (const arr of stackOrder) {
+    const i = arr.indexOf(g);
+    if (i >= 0) arr.splice(i, 1);
+  }
+  const arr = stackOrder[stack];
+  let idx = arr.length;
+  if (before) {
+    const b = arr.indexOf(before);
+    if (b >= 0) idx = b;
+  }
+  arr.splice(idx, 0, g);
+  stackOfGroup.set(g, stack);
+}
+
+function bindToneDrop(list, stack) {
+  if (!list) return;
+  list.addEventListener('dragover', (e) => {
+    if (!dragGroup) return;
+    e.preventDefault();
+    try { e.dataTransfer.dropEffect = 'move'; } catch {}
+    clearDropMarks();
+    const target = e.target.closest?.('.grp');
+    if (!target) {
+      dropTarget = { stack, before: null };
+      list.classList.add('drop-end');
+      return;
+    }
+    if (target.dataset.group === dragGroup) {
+      dropTarget = { stack, before: dragGroup };
+      return;
+    }
+    const r = target.getBoundingClientRect();
+    const after = e.clientY > r.top + r.height / 2;
+    target.classList.add(after ? 'drop-after' : 'drop-before');
+    dropTarget = {
+      stack,
+      before: after ? (target.nextElementSibling?.dataset?.group ?? null) : target.dataset.group,
+    };
+  });
+  list.addEventListener('dragleave', (e) => {
+    if (!list.contains(e.relatedTarget)) clearDropMarks();
+  });
+  list.addEventListener('drop', (e) => {
+    if (!dragGroup) return;
+    e.preventDefault();
+    const g = dragGroup;
+    const dt = dropTarget || { stack, before: null };
+    moveGroupTo(g, dt.stack, dt.before);
+    if (uiMode === 'live') writeToneLayout();
+    dragGroup = null;
+    dropTarget = null;
+    clearDropMarks();
+    render();
+  });
+}
+
+bindToneDrop($('tonelist'), 0);
+bindToneDrop($('tonelist2'), 1);
+bindToneDrop($('tonelist3'), 2);
 
 $('uiMode')?.addEventListener('click', () => applyUiMode(uiMode === 'live' ? 'static' : 'live'));
 $('codeBtn')?.addEventListener('click', () => $('right')?.classList.add('code-open'));

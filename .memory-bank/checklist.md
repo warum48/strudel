@@ -1,6 +1,8 @@
 # Checklist
 
 ## Done (recent)
+- ✅ Bali Drummer complex instrument (helper + TONE viz + panel + help + demo
+  track) — plan: `plans/done/bali-drummer.md`
 - ✅ LIVE / STATIC layout switch (3 equal TONE stacks, resizable code overlay,
   tensions/automation checkboxes) — plan: `plans/done/live-mode.md`
 - ✅ Header UI cleanup + timeline pause (theme/CODE moved to the code bar,

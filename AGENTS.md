@@ -55,7 +55,13 @@ any track without being asked. Details: `docs/rules.en.md` → “Slider ranges�
 hard (`+6…+10 dBFS` peaks) while its RMS barely changes. Keep the distortion
 amount and compensate it with volume** — lower `distortvol` / the hit gain, add a
 gentle `.compressor('threshold:ratio:knee:attack:release')` if needed, and trim
-the hot sustained layers (drone/pad) rather than deleting the effect. A delivered
+the hot sustained layers (drone/pad) rather than deleting the effect.
+
+**Inside event objects use the raw engine controls**: `cutoff` / `hcutoff` (not
+`lpf` / `hpf` — those are pattern methods that write these controls), and
+`shapevol` (shape postgain) / `distortvol` (distort postgain) rather than a bare
+`postgain`. A `lpf:` key in `pure({...})` is silently ignored. `shape` has a big
+make-up gain too: compensate with `shapevol` and verify with a render. A delivered
 track's rendered peak must stay **≤ -1 dBFS with 0 clipped samples**: check with
 `npm run render -- <file> <begin> <cycles> /tmp/x.wav`. Details:
 `docs/rules.en.md` → “LEVELS AND ENERGY”, `docs/pitfalls.en.md` → “Distortion,

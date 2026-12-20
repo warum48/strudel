@@ -6,7 +6,7 @@
 import { clamp, clamp01 } from './pure.js'
 import { feelOf, planBass } from './jazz-core.js'
 import {
-  stepWeights, detectedInfo, effectiveParams,
+  stepWeights, detectedInfo, effectiveParams, effectiveHalfFactor,
   FORM_PARAM, FOLLOW_PARAM, ROOT_PARAM, SWING_PARAM, HALF_PARAM, SEED_PARAM,
   SPICE_PARAM, LINK_PARAM, DEFAULT_BUS,
 } from './jazz-shared.js'
@@ -75,10 +75,8 @@ export function makeJazzBass({ core, mini }) {
     })
     const detected = detectedInfo(o)
     const busName = o.bus === undefined ? DEFAULT_BUS : (o.bus ? String(o.bus) : '')
-    const factor = grid.fmap((info) => (P) => {
-      const PP = effectiveParams(P, info.bar, detected, busName)
-      return pure(Number(PP.half) >= 0.5 ? 2 : 1)
-    }).appLeft(acc).squeezeJoin()
+    const factor = grid.fmap((info) => (P) => pure(effectiveHalfFactor(P, info.bar, detected, busName)))
+      .appLeft(acc).squeezeJoin()
     return grid.fmap((info) => (P) => barPattern(info, P, bpm, detected, busName)).appLeft(acc).squeezeJoin()
       .label(String(o.label || 'jazzbass.bass'))
       .slow(factor)

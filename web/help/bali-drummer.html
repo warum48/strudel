@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<!-- Generated from docs/help/pages; run npm run build:help after editing. -->
+
+<link rel="icon" type="image/svg+xml" href="/web/favicon.svg" />
+<title>STRUDEX · Bali Drummer</title>
+<style>
+  :root {
+    --bg: #0d0f0c; --panel: #151814; --side: #0a0c09; --line: #262b22; --text: #e8e8e8;
+    --dim: #7d8776; --accent: #b3d80d; --warn: #e3f07a;
+    --code: #11140f;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--text); }
+  body { font: 14px/1.6 ui-monospace, SFMono-Regular, Menlo, monospace; }
+  .layout { display: flex; align-items: flex-start; min-height: 100vh; }
+  .sidebar {
+    width: 252px; flex: none; position: sticky; top: 0; height: 100vh; max-height: 100vh;
+    overflow-y: auto; padding: 24px 14px 40px 18px; background: var(--side);
+    border-right: 1px solid var(--line);
+  }
+  .side-brand {
+    display: block; color: var(--text); text-decoration: none; font-size: 13px;
+    letter-spacing: 0.14em; text-transform: uppercase; margin: 0 6px 18px;
+  }
+  .side-brand:hover { color: var(--accent); }
+  .nav-section {
+    margin: 20px 6px 6px; color: var(--dim); font-size: 10px; letter-spacing: 0.12em;
+    text-transform: uppercase;
+  }
+  .nav-link {
+    display: block; padding: 4px 8px; margin: 1px 0; border-radius: 3px; color: #b9c2b3;
+    text-decoration: none; font-size: 12px; line-height: 1.35;
+  }
+  .nav-link:hover { background: #161b12; color: var(--text); }
+  .nav-link.active { background: #1c2412; color: var(--accent); }
+  .nav-sub { padding-left: 10px; border-left: 1px solid var(--line); margin-left: 6px; }
+  .wrap { max-width: 920px; margin: 0 auto; padding: 28px 24px 80px; min-width: 0; flex: 1; }
+  header {
+    display: flex; align-items: center; gap: 14px;
+    padding-bottom: 18px; border-bottom: 1px solid var(--line); margin-bottom: 26px;
+  }
+  h1 { margin: 0; font-size: 15px; letter-spacing: 0.14em; text-transform: uppercase; }
+  h2 { font-size: 14px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); margin: 34px 0 10px; }
+  h3 { font-size: 13px; margin: 22px 0 8px; color: var(--text); }
+  p, li { color: #cfd4c8; }
+  a { color: var(--accent); }
+  code { background: var(--code); border: 1px solid var(--line); border-radius: 3px; padding: 1px 5px; }
+  pre { background: var(--code); border: 1px solid var(--line); border-radius: 4px; padding: 12px 14px; overflow: auto; }
+  pre code { border: 0; padding: 0; background: none; }
+  .btn {
+    display: inline-block; color: var(--text); background: #1d211a; border: 1px solid var(--line);
+    border-radius: 3px; padding: 7px 14px; text-decoration: none; white-space: nowrap;
+  }
+  .btn:hover { border-color: #3a4234; }
+  .spacer { flex: 1; }
+  .lead { font-size: 15px; color: #e2e7da; }
+  .note { border-left: 2px solid var(--accent); padding: 6px 12px; background: #121610; margin: 14px 0; }
+  .warn { border-left: 2px solid var(--warn); padding: 6px 12px; background: #151408; margin: 14px 0; }
+  table { border-collapse: collapse; width: 100%; margin: 10px 0; }
+  th, td { text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); padding: 7px 10px; }
+  th { color: var(--dim); font-weight: 600; font-size: 12px; letter-spacing: 0.06em; text-transform: uppercase; }
+  .footer { margin-top: 50px; padding-top: 18px; border-top: 1px solid var(--line); display: flex; }
+  .dim { color: var(--dim); }
+  @media (max-width: 820px) {
+    .layout { display: block; }
+    .sidebar {
+      width: auto; height: auto; position: static; max-height: none; overflow: visible; border-right: 0;
+      border-bottom: 1px solid var(--line); padding: 16px 16px 12px;
+    }
+    .nav-link { display: inline-block; margin-right: 4px; }
+    .nav-sub { border-left: 0; margin-left: 0; padding-left: 0; }
+    .wrap { padding: 20px 16px 60px; }
+  }
+</style>
+</head>
+<body>
+<div class="layout">
+  <aside class="sidebar">
+    <a class="side-brand" href="/web/help.html">STRUDEX · Help</a>
+    <a class="nav-link" href="/web/help.html">Intro</a>
+    <div class="nav-section">OSCILLATORS</div>
+    <div class="nav-sub">
+      <a class="nav-link" href="/web/help/acid-303.html">Acid 303</a>
+    </div>
+    <div class="nav-section">COMPLEX INSTRUMENTS</div>
+    <div class="nav-sub">
+      <a class="nav-link" href="/web/help/bia-strudel.html">BIA · Strudel</a>
+      <a class="nav-link" href="/web/help/bia-wasm.html">BIA · WASM</a>
+      <a class="nav-link" href="/web/help/plaits-strudel.html">Plaits · Strudel</a>
+      <a class="nav-link" href="/web/help/plaits-wasm.html">Plaits · WASM</a>
+      <a class="nav-link" href="/web/help/braids-strudel.html">Braids · Strudel</a>
+      <a class="nav-link" href="/web/help/braids-wasm.html">Braids · WASM</a>
+      <a class="nav-link" href="/web/help/buchla-strudel.html">Buchla 259 · Strudel</a>
+      <a class="nav-link" href="/web/help/buchla-wasm.html">Buchla 259 · WASM</a>
+      <a class="nav-link" href="/web/help/cs80-strudel.html">CS-80 · Strudel</a>
+      <a class="nav-link" href="/web/help/windchimes.html">Windchimes</a>
+      <a class="nav-link" href="/web/help/elements-strudel.html">Elements · Strudel</a>
+      <a class="nav-link" href="/web/help/idm-drummer.html">IDM Drummer</a>
+      <a class="nav-link active" href="/web/help/bali-drummer.html">Bali Drummer</a>
+      <a class="nav-link" href="/web/help/techno-riff.html">Techno Riff</a>
+      <a class="nav-link" href="/web/help/aether-pads.html">Aether Pads</a>
+      <a class="nav-link" href="/web/help/grids.html">Grids</a>
+      <a class="nav-link" href="/web/help/benjolin.html">Benjolin</a>
+      <a class="nav-link" href="/web/help/rings.html">Rings</a>
+      <a class="nav-link" href="/web/help/marbles.html">Marbles</a>
+      <a class="nav-link" href="/web/help/dnb-drummer.html">DnB Drummer</a>
+      <a class="nav-link" href="/web/help/jungle-drummer.html">Jungle Drummer</a>
+      <a class="nav-link" href="/web/help/breaks-drummer.html">Breaks Drummer</a>
+      <a class="nav-link" href="/web/help/jazz-pad.html">Jazz Pad</a>
+      <a class="nav-link" href="/web/help/jazz-bass.html">Jazz Bass</a>
+      <a class="nav-link" href="/web/help/jazz-solo.html">Jazz Solo</a>
+      <a class="nav-link" href="/web/help/jazz-drummer.html">Jazz Drummer</a>
+    </div>
+    <div class="nav-section">COMPLEX EFFECTS</div>
+    <div class="nav-sub">
+      <a class="nav-link" href="/web/help/clouds-strudel.html">Clouds · Strudel</a>
+      <a class="nav-link" href="/web/help/clouds-wasm.html">Clouds · WASM (SFX)</a>
+      <a class="nav-link" href="/web/help/monsoon-strudel.html">Monsoon · Strudel</a>
+      <a class="nav-link" href="/web/help/monsoon-wasm.html">Parasites Monsoon · WASM (SFX)</a>
+      <a class="nav-link" href="/web/help/glitch-master.html">Glitch Master (SFX)</a>
+      <a class="nav-link" href="/web/help/superverb.html">Superverb (SFX)</a>
+      <a class="nav-link" href="/web/help/shimmer.html">Shimmer (SFX)</a>
+    </div>
+  </aside>
+  <div class="wrap">
+
+<header>
+  <h1>STRUDEX · Bali Drummer</h1>
+  <span class="spacer"></span>
+  <a class="btn" href="/">← Back to home</a>
+</header>
+
+<div class="lead"><p>A generative Balinese gamelan drummer: the paired <strong>kendang</strong>, the colotomic <strong>gong</strong> cycle, interlocking <strong>gangsa</strong> kotekan, reyong, jegogan and ceng-ceng. All voices are synthesized, no samples, and one cycle is one <strong>gongan</strong> in the pelog selisir scale.</p></div>
+<h2>How it works</h2>
+<p>One gongan is eight beats on a sixteenth-note grid. Every layer is derived from the same cycle, so the ensemble stays together:</p>
+<ul><li><strong>Colotomy (gongs).</strong> The large gong turns the cycle; kempur and kemong mark the inner phrase points; kempli and kajar keep the beat; ceng-ceng adds the cymbal accents. Each style (<code>Gilak</code>, <code>Bapang</code>, <code>Pengawak</code>, <code>Kebyar</code>) has its own cycle.</li><li><strong>Kendang.</strong> A pair of drums in the Balinese stroke language: lanang plays pak / dug / tep, wadon answers with ka / dag. The two parts interlock, and the strokes thin out or fill in with density and energy.</li><li><strong>Pokok and kotekan.</strong> A core melody (<code>pokok</code>) is chosen per phrase and played an octave down by the jegogan. The gangsa elaborate it as interlocking kotekan: nyog cag (alternating), ubit telu (three shared tones) or ubit empat (four tones, outer tones struck together). Reyong doubles the elaboration an octave up.</li><li><strong>Ombak.</strong> Paired instruments are deliberately detuned a few cents apart, so polos and sangsih shimmer against each other, as in a real gamelan.</li><li><strong>Angsel.</strong> At phrase ends the ensemble can accent together and stop abruptly, then pick the cycle up again.</li></ul>
+<h2>In a track (panel helper)</h2>
+<p>Press <strong>ADD COMPLEX INSTRUMENT</strong> in the TONE column and choose <strong>Bali Drummer</strong> to insert a ready <code>$: baliDrummer({...})</code> lane with every option wrapped in <code>slider(...)</code>. The controls appear under <strong>TONE → Bali Drummer</strong> (Gamelan Brain, Kendang, Gongs, Gangsa), and the <code>vol</code> row joins the MIXER with mute/solo and a level meter.</p>
+<p>The helper follows the panel tempo. In an eight-beat gongan (as in the demo track) the track runs at half the quarter-note rate, <code>setcpm(BPM / 8)</code>; in an ordinary 4/4 track the same pattern becomes a faster, half-length gongan.</p>
+<h2>Voices</h2>
+<ul><li><strong>Gongs</strong> — gong agung, kempur, kemong, kempli, kajar, ceng-ceng.</li><li><strong>Kendang</strong> — lanang (higher, male drum) and wadon (lower, female drum), each with several strokes.</li><li><strong>Gangsa</strong> — the paired metallophones (pemade and kantilan) plus the reyong pot gongs and the low jegogan.</li></ul>
+<p>Every voice has its own <strong>vol</strong>, <strong>tune</strong> (0 = original) and <strong>dec</strong> (decay multiplier).</p>
+<h2>Controls</h2>
+<p>Gamelan Brain:</p>
+<ul><li><code>dens</code> — master density: how many secondary strokes and kotekan notes.</li><li><code>energy</code> — alus to keras: quieter and sparser versus loud and full.</li><li><code>style</code> — Gilak, Bapang, Pengawak (slow, half-speed melody) or Kebyar.</li><li><code>kotekan</code> — Nyog cag, Ubit telu or Ubit empat.</li><li><code>angsel</code> — how often the phrase-ending accent and stop happen.</li><li><code>chaos</code> — melodic variations, unexpected strokes and kebyar gaps.</li><li><code>ombak</code> — the detuning between paired instruments.</li><li><code>lilt</code> — how far the off-beat drum strokes sit behind the grid.</li><li><code>human</code> — stroke-to-stroke variation in level, pitch, decay and timbre (the same drum sounds different depending on where it is struck). It is centred on the nominal value, so accents stay accents. 0–2: past 1 the ensemble gets deliberately out of tune, like a village gamelan.</li><li><code>drift</code> — late-only micro-timing: accented strokes stay near the grid, weak strokes breathe more. 0–2: past 1 the drums lag noticeably behind the gongs.</li><li><code>width</code> — stereo spread.</li><li><code>seed</code> — the drummer's character; change it for another gongan.</li></ul>
+<p>Per family: <code>kendang</code>, <code>gangsa</code>, <code>reyong</code>, <code>gongs</code>, <code>ceng</code>. <code>rev_size</code> is the shared room size.</p>
+<h2>Things to try</h2>
+<ul><li><code>style</code> on Pengawak with low <code>energy</code> for a slow, ceremonial mood; then jump to Gilak for the fast ensemble.</li><li>Switch <code>kotekan</code> from Nyog cag to Ubit empat while the same pokok plays: the gangsa get busier without the melody changing.</li><li>Raise <code>ombak</code> to hear the paired tuning beat harder; drop it to 0 for a dry, Western-clean ring.</li><li>Lower <code>dens</code> and keep <code>energy</code> high to hear the gong cycle and the kendang skeleton alone.</li><li>Set <code>angsel</code> high and listen for the unison accent and the sudden stop every eight gongans.</li></ul>
+
+<div class="footer">
+  <a class="btn" href="/">← Back to home</a>
+  <span class="spacer"></span>
+  <a class="btn" href="https://strudel.cc/" target="_blank" rel="noreferrer">Strudel ↗</a>
+</div>
+
+  </div>
+</div>
+</body>
+</html>

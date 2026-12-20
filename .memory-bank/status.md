@@ -16,6 +16,9 @@ architecture. Do not rewrite dnb/02, breakcore/01, or idm/01 — new work = new 
 
 ## Roadmap
 ### ✅ Done
+- Bali Drummer complex instrument (colotomic gamelan ensemble, kendang pair,
+  kotekan, TONE viz, help, `tracks/gamelan/01-gilak.js`) -
+  `plans/done/bali-drummer.md`.
 - LIVE / STATIC layout switch: header switch, three equal TONE stacks with
   per-stack ADD, resizable code overlay, Tensions/Automation checkboxes -
   `plans/done/live-mode.md`.

@@ -27,6 +27,11 @@ knobs, with the code editor as an overlay.
 - [x] STATIC keeps the classic layout; the CODE section stays in the editor
   bar.
 - [x] `docs/PANEL.md` updated.
+- [x] Instrument groups are draggable by their summary between the three TONE
+  stacks and reorderable inside a stack (HTML5 drag & drop, insertion line,
+  `stackOrder` per stack). Switching LIVE -> STATIC keeps the live order and
+  puts stacks 2 and 3 after stack 1; switching back restores the saved live
+  layout.
 - [x] Headless probe at 1440x900: switch flips modes, three TONE stacks are
   equal width, code overlay hidden/shown, left-edge drag widens it, × closes,
   automation checkbox works, an instrument added from stack 2 lands in

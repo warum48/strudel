@@ -34,6 +34,8 @@ export function clearBuses() {
 export function readBus(name, time) {
   const pat = getBus(name)
   if (!pat || typeof pat.queryArc !== 'function') return null
-  const haps = pat.queryArc(time, time + 1e-6)
+  // A 1e-6 span hits a pathological slow path in Strudel's cycle splitter
+  // (~1.6 ms per query); 1e-4 is still far below a 16th step and ~100x faster.
+  const haps = pat.queryArc(time, time + 1e-4)
   return haps.length ? haps[haps.length - 1].value : null
 }

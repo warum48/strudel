@@ -64,6 +64,18 @@ export const BUS_FIELDS = ['mood', 'dens', 'swing', 'half', 'form', 'root', 'voi
 export function publishJazzBus(core, grid, acc, bus, resolve) {
   const { pure } = core
   if (!bus) return
+  // One object-valued bus for fast follower reads (one query per bar), plus
+  // the flat per-field buses for the panel Bus tab / external subscribers.
+  const statePat = grid.fmap(() => (P) => {
+    const PP = resolve ? resolve(P) : P
+    const out = {}
+    for (const field of BUS_FIELDS) {
+      const v = Number(PP[field] ?? P[field])
+      out[field] = Number.isFinite(v) ? v : 0
+    }
+    return pure(out)
+  }).appLeft(acc).squeezeJoin()
+  publishBus(`${bus}.state`, statePat)
   for (const field of BUS_FIELDS) {
     const pat = grid.fmap(() => (P) => {
       const PP = resolve ? resolve(P) : P
@@ -76,6 +88,9 @@ export function publishJazzBus(core, grid, acc, bus, resolve) {
 
 export function readJazzBus(bar, busName) {
   if (!busName) return null
+  const state = readBus(`${busName}.state`, bar)
+  if (state && typeof state === 'object') return { ...state }
+  // Fallback for a bus that only publishes flat fields.
   const out = {}
   let hit = false
   for (const field of BUS_FIELDS) {
@@ -86,6 +101,17 @@ export function readJazzBus(bar, busName) {
     }
   }
   return hit ? out : null
+}
+
+// Only the half-time flag for the `.slow()` factor pattern: read the compact
+// state object once instead of the whole harmony bus.
+export function effectiveHalfFactor(P, bar, detected, busName) {
+  let half = Number(P.half)
+  if (Number(P.link) >= 0.5 && busName) {
+    const state = readBus(`${busName}.state`, bar)
+    if (state && typeof state === 'object' && state.half != null) half = Number(state.half)
+  }
+  return half >= 0.5 ? 2 : 1
 }
 
 // Effective params for a follower instrument: read the Pad's bus when linked,

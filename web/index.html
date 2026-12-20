@@ -1265,6 +1265,13 @@
     border-radius: 4px;
     background: #0f120d;
   }
+  .bali-viz {
+    margin: 6px 0 8px 2px;
+    padding: 5px 5px 4px;
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    background: #0f120d;
+  }
   .iv-head {
     color: var(--dim);
     font-size: 9px;
@@ -1469,6 +1476,22 @@
   }
   details[open] > summary::before { content: '▾'; }
   details.grp > summary .n { margin-left: auto; color: var(--dim); letter-spacing: 0; font-weight: 400; }
+  .grp-del {
+    margin-left: auto; flex: none; border: 0; background: none; padding: 0 2px;
+    color: var(--dim); font: inherit; font-size: 13px; line-height: 1; cursor: pointer;
+  }
+  .grp-del:hover { color: #ff6b4a; }
+  .preset-select {
+    width: 100%; margin: 2px 0 6px; padding: 3px 4px;
+    background: var(--panel); color: var(--text);
+    border: 1px solid var(--line); font: inherit; font-size: 10px;
+  }
+  /* drag & drop of TONE groups between the live stacks */
+  details.grp > summary { cursor: grab; }
+  details.grp.dragging { opacity: 0.4; }
+  details.grp.drop-before { box-shadow: inset 0 2px 0 var(--accent); }
+  details.grp.drop-after { box-shadow: inset 0 -2px 0 var(--accent); }
+  #tonelist.drop-end, #tonelist2.drop-end, #tonelist3.drop-end { box-shadow: inset 0 -2px 0 var(--accent); }
   details.grp > .body { padding: 0 8px 8px; }
   details.inst { border-left: 1px solid var(--line); padding-left: 6px; margin: 4px 0 2px; }
   details.inst > summary {

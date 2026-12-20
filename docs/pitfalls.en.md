@@ -82,6 +82,11 @@ writing a track. Every item is a real breakage, not theory.
   (post-shaper volume) and/or the hit's gain, add a gentle
   `.compressor('-14:6:8:.003:.12')` on the distorted chain if needed, and trim
   the hot sustained mix layers (drone/pad) instead of deleting the effect.
+- `shape` is a waveshaper too, with the same (even larger) make-up gain:
+  uncompensated, drive 1 measured ≈ **+21 dB RMS** on the amen loop. Compensate
+  with `shapevol` — the shape node's own postgain — not `postgain` (that is a
+  separate post-node gain). Measure the curve instead of guessing: render the
+  same material at drive 0 / 0.5 / 1 and match the RMS.
 - Verify on audio: `npm run render -- <file> <begin> <cycles> /tmp/x.wav`. The
   rendered peak must be **≤ -1 dBFS with 0 clipped samples**. The tool's reported
   peak is the mono downmix — a hard-panned/wide layer can hit 0 dBFS on one
@@ -138,6 +143,12 @@ writing a track. Every item is a real breakage, not theory.
 
 - `lpf` and `cutoff` are **the same control**; if you call both, the last one
   wins. Do not “stack” cutoff with them.
+- **Event objects use the raw engine control names.** `lpf`/`hpf` are pattern
+  methods: `.lpf(x)` writes `cutoff`, `.hpf(x)` writes `hcutoff`. A helper that
+  returns `pure({ s, lpf: 500 })` is silently ignored — write `cutoff: 500` and
+  `hcutoff: 500`. Same family: `shapevol` (shape postgain) vs `postgain` (post
+  node), `distortvol` (distort postgain). If a knob does nothing, check the
+  control param map before blaming the slider.
 - `lpenv` is the filter envelope depth **in octaves** (can be < 0), while
   `lpa`/`lpd`/`lpr` are seconds. It is not an LFO.
 - LFO on cutoff, if you need it slow: `sine.slow(n)` (n — bars per cycle),

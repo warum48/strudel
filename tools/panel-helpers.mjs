@@ -3,8 +3,10 @@
 // windchimes(...) / idmDrummer(...) / technoRiff(...) / aetherPads(...) run outside the browser too.
 import { makeWindchimes } from '../web/windchimes.js';
 import { makeIdmDrummer } from '../web/idm-drummer.js';
+import { makeBaliDrummer } from '../web/bali-drummer.js';
 import { makeDnbDrummer } from '../web/dnb-drummer.js';
 import { makeJungleDrummer } from '../web/jungle-drummer.js';
+import { makeBreaksDrummer } from '../web/breaks-drummer.js';
 import { makeTechnoRiff } from '../web/techno-riff.js';
 import { makeAetherPads } from '../web/complex-pads.js';
 import { makeGrids } from '../web/grids.js';
@@ -21,8 +23,10 @@ export function panelHelpers(core, mini) {
   return {
     windchimes: makeWindchimes({ core, mini }),
     idmDrummer: makeIdmDrummer({ core, mini }),
+    baliDrummer: makeBaliDrummer({ core, mini }),
     dnbDrummer: makeDnbDrummer({ core, mini }),
     jungleDrummer: makeJungleDrummer({ core, mini }),
+    breaksDrummer: makeBreaksDrummer({ core, mini }),
     technoRiff: makeTechnoRiff({ core, mini }),
     aetherPads: makeAetherPads({ core, mini }),
     grids: makeGrids({ core, mini }),

@@ -681,6 +681,11 @@ writing a track. Every item is a real breakage, not theory.
   (post-shaper volume) and/or the hit's gain, add a gentle
   `.compressor('-14:6:8:.003:.12')` on the distorted chain if needed, and trim
   the hot sustained mix layers (drone/pad) instead of deleting the effect.
+- `shape` is a waveshaper too, with the same (even larger) make-up gain:
+  uncompensated, drive 1 measured ≈ **+21 dB RMS** on the amen loop. Compensate
+  with `shapevol` — the shape node's own postgain — not `postgain` (that is a
+  separate post-node gain). Measure the curve instead of guessing: render the
+  same material at drive 0 / 0.5 / 1 and match the RMS.
 - Verify on audio: `npm run render -- <file> <begin> <cycles> /tmp/x.wav`. The
   rendered peak must be **≤ -1 dBFS with 0 clipped samples**. The tool's reported
   peak is the mono downmix — a hard-panned/wide layer can hit 0 dBFS on one
@@ -737,6 +742,12 @@ writing a track. Every item is a real breakage, not theory.
 
 - `lpf` and `cutoff` are **the same control**; if you call both, the last one
   wins. Do not “stack” cutoff with them.
+- **Event objects use the raw engine control names.** `lpf`/`hpf` are pattern
+  methods: `.lpf(x)` writes `cutoff`, `.hpf(x)` writes `hcutoff`. A helper that
+  returns `pure({ s, lpf: 500 })` is silently ignored — write `cutoff: 500` and
+  `hcutoff: 500`. Same family: `shapevol` (shape postgain) vs `postgain` (post
+  node), `distortvol` (distort postgain). If a knob does nothing, check the
+  control param map before blaming the slider.
 - `lpenv` is the filter envelope depth **in octaves** (can be < 0), while
   `lpa`/`lpd`/`lpr` are seconds. It is not an LFO.
 - LFO on cutoff, if you need it slow: `sine.slow(n)` (n — bars per cycle),
@@ -1039,24 +1050,33 @@ on `test_clouds.py` or `test_braids.py` and add it to `test/run_all.sh`.
 ## Effects (SFX) wiring
 
 - Add the key to `const EFFECTS = [...]` in `web/wasm-sfx.js`. Current:
-  `['clouds', 'monsoon', 'glitch']`.
-- Panel routing is shared: master inserts between `preEq` and `eqIn`; an
-  instrument assignment rewrites its haps to a private orbit and taps that
-  orbit's output through the effect before the master bus.
-- Track assignment syntax (params are manifest names):
+  `['clouds', 'monsoon', 'glitch', 'superverb', 'shimmer', 'warps', 'beads']`.
+- Panel routing is shared: master inserts a chain between `preEq` and `eqIn`;
+  an instrument assignment rewrites its haps to a private orbit and taps that
+  orbit's output through the instrument's chain before the master bus (so
+  instrument SFX run before master SFX). A target can have one effect or a
+  serial chain (e.g. `glitch` → `shimmer`).
+- Track assignment syntax (params are manifest names). One effect per target,
+  or an array for an ordered chain:
 
   ```js
   const UI = {
     sfx: {
-      master: { effect: 'superreverb', mode: 2, decay: 6, mix: 0.4, out_gain: 0.9 },
-      'pad.pad': { effect: 'superreverb', bypass: false, mix: 0.5 },
+      master: [
+        { effect: 'glitch', drywet: 0.5 },
+        { effect: 'shimmer', decay: 3, drywet: 0.4 },
+      ],
+      'pad.pad': { effect: 'clouds', bypass: false, drywet: 0.5 },
     },
   };
   ```
 
-  `AUTOMATION` paths are `sfx.<target>.<param>`; MOD LFOs are available per
-  non-switch param from the SFX UI. `bypass` routes dry without destroying the
-  assignment.
+  The first effect of a target has slot id `<target>` (`master`, `pad.pad`),
+  later effects are `<target>.2`, `<target>.3`, ... in array order.
+  `AUTOMATION` paths are `sfx.<slot>.<param>` (e.g. `sfx.master.drywet`,
+  `sfx.master.2.drywet`); MOD LFOs are available per non-switch param from the
+  SFX UI. `bypass` routes that slot dry without destroying it; the SFX panel
+  lists the chain in order with ↑/↓ to reorder slots.
 - **Tempo sync metadata**: if an effect has a BPM-sensitive clock, add
   `tempo: { switch: 'tempo', bpm: 'bpm', beatsPerCycle: 4 }` to its manifest
   entry and expose:

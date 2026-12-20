@@ -127,6 +127,12 @@ Style notes: `docs/darkwave/README.en.md`.
 
 Style notes: `docs/experimental/README.en.md`.
 
+## Gamelan — `tracks/gamelan/`
+
+| File | BPM | Bars | Layers | Sliders | Transport | Description |
+|---|---:|---:|---:|---:|---|---|
+| `01-gilak.js` | 120 | — | 1 | 50 | loop | Bali Drummer demo: gong cycle, kendang pair, gangsa kotekan, reyong, jegogan, ceng-ceng; one cycle = one 8-beat gongan. |
+
 ## Video-derived study material — `tracks/refs/`
 
 Files here were copied or reconstructed from other people's live-coding
@@ -162,6 +168,7 @@ per-video Switch Angel docs; method in `docs/VIDEO-RECOVERY-PLAYBOOK.md`.
 | `02-splinter-v2.js` | 136 | 96 | 20 | 103 | play | Composed Splinter, 9 sections. |
 | `03-splinter-v3.js` | 136 | 144 | 26 | 136 | play | Larger IDM form, 13 sections, more automation. |
 | `04-modulo-core.js` | 140 | 112 | 16 | 69 | play | Aggressive sibling of MODULO: same computed degrees / LCG / Thue-Morse / chord permutation, but Amen-slice breakcore drumming, three distinct low layers (glide sub, ladder-wobble growl, metallic FM shredder) and echoed rootless dub stabs instead of a continuous pad. |
+| `05-odd-comfort.js` | 126 | 72 | 10 | 39 | play | Warm melodic IDM: Eb maj9 pads, a 7-note bell motif drifting over 4/4, 5-against-4 ticks, broken swung drums, melodic FM bass and dub delay. |
 
 Style notes: `docs/idm/README.en.md`.
 
