@@ -1069,7 +1069,7 @@
     --sl-thumb: var(--kind);
   }
   body[data-slider-theme="colorful"] :is(#tone, #tone2, #tone3, .flyout-window) .row[data-kind="level"] { --kind: #b3d80d; }
-  body[data-slider-theme="colorful"] :is(#tone, #tone2, #tone3, .flyout-window) .row[data-kind="pattern"] { --kind: #d1d124; }
+  body[data-slider-theme="colorful"] :is(#tone, #tone2, #tone3, .flyout-window) .row[data-kind="pattern"] { --kind: #d8c02b; }
   body[data-slider-theme="colorful"] :is(#tone, #tone2, #tone3, .flyout-window) .row[data-kind="motion"] { --kind: #e3b533; }
   body[data-slider-theme="colorful"] :is(#tone, #tone2, #tone3, .flyout-window) .row[data-kind="pitch"] { --kind: #e8863a; }
   body[data-slider-theme="colorful"] :is(#tone, #tone2, #tone3, .flyout-window) .row[data-kind="envelope"] { --kind: #e3664d; }
@@ -1091,7 +1091,7 @@
     height: 6px;
     border-radius: 3px;
     border: 1px solid var(--sl-border);
-    background: linear-gradient(to right, var(--sl-fill) 0 var(--fill, 0%), var(--sl-bg) var(--fill, 0%) 100%);
+    background: linear-gradient(to right, color-mix(in srgb, var(--sl-fill) 70%, transparent) 0 var(--fill, 0%), var(--sl-bg) var(--fill, 0%) 100%);
   }
   body.sl-themed :is(#tone, #tone2, #tone3, .flyout-window) .row input[type=range]::-webkit-slider-thumb {
     -webkit-appearance: none;
@@ -1146,15 +1146,15 @@
   #tonelist select, #tonelist2 select, #tonelist3 select {
     appearance: none;
     -webkit-appearance: none;
-    border: 1px solid #2fd6d6;
+    border: 1px solid rgba(47, 214, 214, 0.5);
     padding: 3px 22px 3px 7px;
-    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'><path d='M1 1l4 4 4-4' fill='none' stroke='%2389e6e6' stroke-width='1.5'/></svg>");
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'><path d='M1 1l4 4 4-4' fill='none' stroke='%2389e6e6' stroke-opacity='0.7' stroke-width='1.5'/></svg>");
     background-repeat: no-repeat;
     background-position: right 7px center;
   }
   #tonelist select:focus, #tonelist2 select:focus, #tonelist3 select:focus {
     outline: none;
-    border-color: #7ff;
+    border-color: rgba(47, 214, 214, 0.85);
   }
   .rk-cell {
     position: relative;
