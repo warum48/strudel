@@ -96,7 +96,9 @@
   html[data-ui-mode="live"] .code-close { display: inline-flex; }
   html[data-ui-mode="live"] .code-resize { display: block; position: absolute; left: 0; top: 0; bottom: 0; width: 9px; cursor: ew-resize; z-index: 5; }
   html[data-ui-mode="live"] .code-resize:hover { background: rgba(179, 216, 13, .18); }
-  html[data-ui-mode="live"] .tl-chk { display: inline-flex; }
+  html[data-ui-mode="live"] .tl-chk { display: none; }
+  html[data-ui-mode="live"] #timeline.has-tl .tl-chk-tensions { display: inline-flex; }
+  html[data-ui-mode="live"] #timeline.has-auto .tl-chk-automation { display: inline-flex; }
   html[data-ui-mode="live"] #arcStrip:not(.force-show), html[data-ui-mode="live"] #automation:not(.force-show) { display: none; }
   /* desktop: the menu container melts into the header row; mobile turns it
      into a dropdown under the hamburger */
@@ -147,7 +149,7 @@
   .sw .btns { display: flex; flex-wrap: wrap; gap: 3px; }
   .sw .btns button { flex: 1 1 72px; min-width: 0; }
   /* voice-owned switches live inside the instrument's TONE card */
-  .voice-switches { display: grid; gap: 5px; padding: 5px 0 7px; margin: 2px 0 4px; border-bottom: 1px solid var(--line); }
+  .inst-switches { display: grid; gap: 5px; padding: 7px 0 2px; margin-top: 4px; border-top: 1px solid var(--line); }
   .sw .btns button {
     height: 22px; padding: 0 6px; font-size: 10px; letter-spacing: 0.04em;
     background: transparent; border: 1px solid var(--line); border-radius: 3px;
@@ -800,6 +802,14 @@
   #timeline > summary::before { content: '▸'; color: var(--accent); font-size: 11px; }
   #timeline[open] > summary::before { content: '▾'; }
   #timeline .tl-cap { color: var(--text); }
+  #timeline .tl-bpm {
+    width: 58px; padding: 3px 6px; text-align: center;
+    background: #0b0d0a; color: var(--accent);
+    border: 1px solid #39402f; border-radius: 7px;
+    font: inherit; font-size: 11px; letter-spacing: 0.08em;
+  }
+  #timeline .tl-bpm:focus { outline: none; border-color: var(--accent); }
+  #timeline .tl-bpm::placeholder { color: var(--dim); letter-spacing: 0.12em; }
   #timeline .sp { flex: 1; }
   #timeline #tlLoop { width: 26px; height: 22px; padding: 0; display: inline-flex; align-items: center; justify-content: center; }
   #timeline #tlLoop.on { background: var(--accent); border-color: var(--accent); color: #0d0f0c; font-weight: 700; }
@@ -1413,6 +1423,13 @@
   }
   /* ── idm drummer step view in TONE ── */
   .idm-viz {
+    margin: 6px 0 8px 2px;
+    padding: 5px 5px 4px;
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    background: #0f120d;
+  }
+  .gabber-viz {
     margin: 6px 0 8px 2px;
     padding: 5px 5px 4px;
     border: 1px solid var(--line);
@@ -2360,11 +2377,7 @@
 <details id="timeline" open>
   <summary>
     <span class="tl-cap">Timeline</span>
-    <span class="tl-group" id="playModeGroup">
-      <span class="cap">mode</span>
-      <span id="playMode"></span>
-    </span>
-    <span class="sp"></span>
+    <input id="tlBpm" class="tl-bpm" type="text" inputmode="decimal" spellcheck="false" placeholder="BPM" aria-label="tempo in BPM" title="tempo in BPM — Ctrl+Enter applies it to the code" />
     <button id="play" class="tl-transport" title="play (Ctrl+Enter)">▶</button>
     <button id="pause" class="tl-transport" title="pause">❚❚</button>
     <button id="stop" class="tl-transport" title="stop">■</button>
@@ -2376,8 +2389,13 @@
         <path d="M21 13v2a4 4 0 0 1-4 4H3"></path>
       </svg>
     </button>
-    <label class="tl-chk" title="show the tension arc"><input type="checkbox" id="showTensions" /> tensions</label>
-    <label class="tl-chk" title="show the automation panel"><input type="checkbox" id="showAutomation" /> automation</label>
+    <span class="tl-group" id="playModeGroup">
+      <span class="cap">mode</span>
+      <span id="playMode"></span>
+    </span>
+    <span class="sp"></span>
+    <label class="tl-chk tl-chk-tensions" title="show the tension arc"><input type="checkbox" id="showTensions" /> tensions</label>
+    <label class="tl-chk tl-chk-automation" title="show the automation panel"><input type="checkbox" id="showAutomation" /> automation</label>
   </summary>
   <div class="tl-body">
     <div class="tl-track" id="tlTrack" title="click to seek">

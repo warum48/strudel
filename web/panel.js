@@ -70,6 +70,7 @@ import { createKhmerDrummerViz } from '/web/khmer-drummer-viz.js';
 import { createKoreanDrummerViz } from '/web/korean-drummer-viz.js';
 import { createEweDrummerViz } from '/web/ewe-drummer-viz.js';
 import { createThaiDrummerViz } from '/web/thai-drummer-viz.js';
+import { createGabberViz } from '/web/gabber-viz.js';
 import { createDnbDrummerViz } from '/web/dnb-drummer-viz.js';
 import { createJungleDrummerViz } from '/web/jungle-drummer-viz.js';
 import { attachFlyoutControl, beginFlyoutRender, collapseAllFlyouts, endFlyoutRender, expandAllFlyouts, getFlyoutPrefs, resetFlyouts, setFlyoutScope } from '/web/flyout.js';
@@ -2724,6 +2725,28 @@ function scanTimelineSwitches(src) {
   return out;
 }
 
+// Which TONE card owns a switch. UI.switchTargets wins; the legacy
+// `// @switchTargets a=group.inst b=group.inst` line is the fallback.
+function scanSwitchTargets(src, ui) {
+  const out = new Map();
+  const line = /^[ \t]*\/\/[ \t]*@switchTargets[ \t]+(.+)$/m.exec(src);
+  if (line) {
+    for (const part of line[1].trim().split(/\s+/)) {
+      const eq = part.indexOf('=');
+      if (eq <= 0) continue;
+      const name = part.slice(0, eq);
+      const target = part.slice(eq + 1);
+      if (name && target.includes('.')) out.set(name, target);
+    }
+  }
+  if (ui?.switchTargets && typeof ui.switchTargets === 'object') {
+    for (const [name, target] of Object.entries(ui.switchTargets)) {
+      if (typeof target === 'string' && target.includes('.')) out.set(name, target);
+    }
+  }
+  return out;
+}
+
 function scanSwitchCaps(src) {
   const caps = {};
   const line = /^[ \t]*\/\/[ \t]*@switches[ \t]+(.+)$/m.exec(src);
@@ -2944,7 +2967,7 @@ function initRiffVoiceState(src) {
   const vknobs = [{
     virtual: true,
     voiceSelect: true,
-    path: ['riff', 'brain', 'voice'],
+    path: ['riff', 'voice', 'voice'],
     name: 'voice',
     label: 'Voice',
     value: Math.max(0, kits.findIndex((k) => k.id === kit.id)),
@@ -2977,6 +3000,7 @@ function initRiffVoiceState(src) {
 }
 
 let switchCaps = {};
+let switchTargets = new Map(); // switch name → TONE card key `group.inst`
 let timelineSwitches = new Set(); // свитчи, которыми в SONG/HOLD ведёт TIMELINE
 // VOICES — `UI.voice` hides every TONE param that is neither common nor part of
 // the voice selected by the voice switch. null = no manifest, show everything.
@@ -3027,6 +3051,7 @@ let khmerVizInstances = [];
 let koreanVizInstances = [];
 let eweVizInstances = [];
 let thaiVizInstances = [];
+let gabberVizInstances = [];
 let dnbVizInstances = [];
 let jungleVizInstances = [];
 
@@ -3389,6 +3414,7 @@ function buildKnobs() {
   }
   if (ui?.transport?.labels) switchCaps[transportName] = ui.transport.labels.map(String);
   timelineSwitches = scanTimelineSwitches(src);
+  switchTargets = scanSwitchTargets(src, ui);
   padNames = scanPadNames(src, ui);
   muteNames = scanMuteNames(src, ui);
   instrumentMutes = scanInstrumentMutes(src);
@@ -3508,6 +3534,7 @@ function render() {
   const switches = [];
   const pads = [];
   const internalSwitches = new Map(); // instrument path → voice-owned switches
+  const targeted = []; // { k, target } resolved after the groups are known
   const groups = new Map(); // group → Map(instrument → knobs[])
   for (const k of knobs) {
     if (k.path.length === 0) {
@@ -3531,7 +3558,12 @@ function render() {
         // Свитчи, привязанные к TIMELINE, интерактивны только в LOOP:
         // в SONG/HOLD их значение берётся из секции, кнопки ничего не меняют.
         const timelineDriven = timelineSwitches.has(k.name) && playState() !== 0;
-        if (hasVariants && !timelineDriven) switches.push(k);
+        if (hasVariants && !timelineDriven) {
+          // An explicit target moves the switch into that instrument card.
+          const target = switchTargets.get(k.name);
+          if (target) targeted.push({ k, target });
+          else switches.push(k);
+        }
       } else globals.push(k);
       continue;
     }
@@ -3541,6 +3573,21 @@ function render() {
     const m = groups.get(g);
     if (!m.has(inst)) m.set(inst, []);
     m.get(inst).push(k);
+  }
+  // Bind switches only to cards that will actually render; otherwise fall back
+  // to the global Switches panel so a switch never disappears.
+  for (const { k, target } of targeted) {
+    const [g, inst] = target.split('.');
+    const params = groups.get(g)?.get(inst) || [];
+    const renderable = params.some(
+      (p) => p.path[2] !== 'vol' && (!voiceFilter || voiceFilter.has(p.name)),
+    );
+    if (!renderable) {
+      switches.push(k);
+      continue;
+    }
+    if (!internalSwitches.has(target)) internalSwitches.set(target, []);
+    internalSwitches.get(target).push(k);
   }
 
   renderGlobals(globals);
@@ -3608,6 +3655,7 @@ function renderModeSwitch(k, root) {
 function buildSwitchBox(k) {
   const box = document.createElement('span');
   box.className = 'sw';
+  box.dataset.switch = k.name;
   const cap = document.createElement('span');
   cap.className = 'cap';
   cap.textContent = k.name;
@@ -3877,6 +3925,8 @@ function syncDetailDefaults() {
   const hasTimeline = timeline.length > 0;
   const hasAutomation = automation.length > 0;
   if (tl) {
+    tl.classList.toggle('has-tl', hasTimeline);
+    tl.classList.toggle('has-auto', hasAutomation);
     if (!hasTimeline) tl.open = false;
     else if (lastTimelinePresent === false) tl.open = true;
   }
@@ -4273,6 +4323,7 @@ function renderAutomation() {
   if (!root || !status) return;
   root.innerHTML = '';
   status.textContent = automation.length ? `${automation.length} lanes` : 'no AUTOMATION';
+  $('timeline')?.classList.toggle('has-auto', automation.length > 0);
   const total = Math.max(1, tlTotal());
   automation.forEach((a, i) => {
     const row = document.createElement('div');
@@ -5176,6 +5227,8 @@ function renderTone(groups, internalSwitches = new Map()) {
   eweVizInstances = [];
   for (const viz of thaiVizInstances) viz.destroy();
   thaiVizInstances = [];
+  for (const viz of gabberVizInstances) viz.destroy();
+  gabberVizInstances = [];
   for (const viz of dnbVizInstances) viz.destroy();
   dnbVizInstances = [];
   for (const viz of jungleVizInstances) viz.destroy();
@@ -5440,6 +5493,22 @@ function renderTone(groups, internalSwitches = new Map()) {
       thaiVizInstances.push(viz);
     }
 
+    if (g === 'gab') {
+      const controls = () => {
+        const out = {};
+        for (const params of insts.values()) for (const p of params) out[p.name] = p.value;
+        return out;
+      };
+      const viz = createGabberViz({
+        getNow: () => mirror?.repl?.scheduler?.now?.() ?? 0,
+        getCps: () => mirror?.repl?.scheduler?.cps ?? 1,
+        isPlaying: () => playing,
+        controls,
+      });
+      gbody.appendChild(viz.el);
+      gabberVizInstances.push(viz);
+    }
+
     if (g === 'dnb') {
       const controls = () => {
         const out = {};
@@ -5509,13 +5578,6 @@ function renderTone(groups, internalSwitches = new Map()) {
         is.appendChild(ms);
       }
       id.appendChild(is);
-      const inner = internalSwitches.get(key);
-      if (inner?.length) {
-        const box = document.createElement('div');
-        box.className = 'voice-switches';
-        for (const k of inner) box.appendChild(buildSwitchBox(k));
-        id.appendChild(box);
-      }
       const lane = useGrain ? grainLane(g, inst, own) : null;
       if (lane) {
         const label = lane.label || null;
@@ -5573,6 +5635,15 @@ function renderTone(groups, internalSwitches = new Map()) {
         body.appendChild(sel);
       }
       for (const p of own) body.appendChild(makeRow(p, p.virtual && p.label ? p.label : paramLabel(p.name), { round: useKnobs }));
+      // Instrument-owned switches sit at the bottom of the card, so collapsing
+      // the card (or moving it between stacks / into a flyout) carries them.
+      const inner = internalSwitches.get(key);
+      if (inner?.length) {
+        const box = document.createElement('div');
+        box.className = 'inst-switches';
+        for (const k of inner) box.appendChild(buildSwitchBox(k));
+        body.appendChild(box);
+      }
       id.appendChild(body);
       gbody.appendChild(id);
       attachFlyoutControl(is, {
@@ -7184,6 +7255,32 @@ function bpmFromCode(src) {
   return null;
 }
 
+// The BPM field in the timeline header edits the tempo line in the code; the
+// change is applied only on Ctrl+Enter (the usual evaluate), never on blur.
+function applyTempoInput() {
+  const el = $('tlBpm');
+  if (!el) return;
+  const bpm = Number(el.value);
+  if (!(bpm > 0)) { setStatus('BPM must be a positive number', true); return; }
+  const src = editorCode();
+  let next = src;
+  if (/(?:const|let|var)\s+BPM\s*=\s*\d+(?:\.\d+)?/.test(next)) {
+    next = next.replace(/((?:const|let|var)\s+BPM\s*=\s*)\d+(?:\.\d+)?/, `$1${bpm}`);
+  } else if (/\bsetcpm\(/.test(next)) {
+    next = next.replace(/(\bsetcpm\(\s*)[^)]*(\))/, `$1${bpm} / 4$2`);
+  } else if (/\bsetcps\(/.test(next)) {
+    next = next.replace(/(\bsetcps\(\s*)[^)]*(\))/, `$1${bpm} / 240$2`);
+  } else {
+    next = `setcpm(${bpm} / 4)\n` + next;
+  }
+  if (next === src) return;
+  const ed = mirror?.editor;
+  if (!ed) return;
+  ed.dispatch({ changes: { from: 0, to: ed.state.doc.length, insert: next } });
+  setStatus(`tempo: ${bpm} BPM`);
+  mirror.evaluate?.().catch((err) => setStatus(err.message, true));
+}
+
 // Заголовок и подпись — из самого файла: BPM берём из кода, а не из константы
 // в панели, иначе при смене трека шапка врёт. Время — после BPM.
 const TITLE_MAX = 30;
@@ -7203,6 +7300,8 @@ function showTrackInfo(p, src) {
   const commentBpm = info.bpm ? info.bpm.match(/\d+(?:\.\d+)?/) : null;
   const importedBpm = !parsedBpm && !commentBpm ? parseArrangeTrack(src)?.bpm : null;
   const bpm = parsedBpm ? parsedBpm.bpm : (commentBpm ? Number(commentBpm[0]) : (importedBpm || 0));
+  const bpmEl = $('tlBpm');
+  if (bpmEl && document.activeElement !== bpmEl) bpmEl.value = bpm ? String(Math.round(bpm * 10) / 10) : '';
   const parts = [];
   if (info.style) parts.push(info.style);
   if (parsedBpm) parts.push(`${Math.round(bpm * 10) / 10} BPM`);
@@ -8761,6 +8860,15 @@ $('codeBtn')?.addEventListener('click', () => $('right')?.classList.add('code-op
 $('codeClose')?.addEventListener('click', () => $('right')?.classList.remove('code-open'));
 $('showTensions')?.addEventListener('change', (e) => $('arcStrip')?.classList.toggle('force-show', e.target.checked));
 $('showAutomation')?.addEventListener('change', (e) => $('automation')?.classList.toggle('force-show', e.target.checked));
+$('tlBpm')?.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
+    e.preventDefault();
+    applyTempoInput();
+  } else if (e.key === 'Escape') {
+    e.currentTarget.blur();
+    showTrackInfo(track, editorCode());
+  }
+});
 $('codeResize')?.addEventListener('pointerdown', (e) => {
   e.preventDefault();
   const grip = e.currentTarget;
