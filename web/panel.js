@@ -5453,6 +5453,8 @@ function renderTone(groups, internalSwitches = new Map()) {
       let own = params.filter((p) => p.path[2] !== 'vol');
       if (voiceFilter) own = own.filter((p) => voiceFilter.has(p.name));
       if (sliderTheme === 'colorful') own = [...own].sort((a, b) => kindIndex(a.kind) - kindIndex(b.kind));
+      // selects first in every TONE list (stable: keeps the kind order inside each class)
+      own = [...own].sort((a, b) => (b.options?.length ? 1 : 0) - (a.options?.length ? 1 : 0));
       if (!own.length) continue;
       const key = `${g}.${inst}`;
       const pref = getFlyoutPrefs(key);

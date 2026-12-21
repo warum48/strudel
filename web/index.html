@@ -1142,6 +1142,20 @@
   .rows.knobs .row.is-select .param-select,
   .rows.knobs .row.is-voice .voice-select { width: 100%; min-width: 0; }
   .rows.knobs .preset-select { flex: 1 0 100%; }
+  /* TONE selects: thin cyan border, a real gap before the arrow */
+  #tonelist select, #tonelist2 select, #tonelist3 select {
+    appearance: none;
+    -webkit-appearance: none;
+    border: 1px solid #2fd6d6;
+    padding: 3px 22px 3px 7px;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'><path d='M1 1l4 4 4-4' fill='none' stroke='%2389e6e6' stroke-width='1.5'/></svg>");
+    background-repeat: no-repeat;
+    background-position: right 7px center;
+  }
+  #tonelist select:focus, #tonelist2 select:focus, #tonelist3 select:focus {
+    outline: none;
+    border-color: #7ff;
+  }
   .rk-cell {
     position: relative;
     display: flex;
