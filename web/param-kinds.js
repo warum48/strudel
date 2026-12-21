@@ -9,7 +9,7 @@
 // Order is the colour gradient order: level (lime) → pattern → motion → pitch
 // → envelope → timbre → space → switch → route → source (blue).
 export const KINDS = [
-  { id: 'level', label: 'Level', color: '#b3d80d' },
+  { id: 'level', label: 'Level', color: '#7cb342' },
   { id: 'pattern', label: 'Pattern', color: '#d1d124' },
   { id: 'motion', label: 'Motion', color: '#e3b533' },
   { id: 'pitch', label: 'Pitch', color: '#e8863a' },
