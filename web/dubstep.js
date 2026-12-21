@@ -32,7 +32,7 @@
 // All randomness is a seeded hash: the same sliders replay the same track.
 
 import { clamp, hash5 } from './pure.js'
-import { HARMONY_BUS, ROLE_OPTIONS, followRootScale, mod12, publishKeyHarmony, initialNum } from './harmony-bus.js'
+import { HARMONY_BUS, ROLE_OPTIONS, followRootScale, followDepth, mod12, publishKeyHarmony, initialNum } from './harmony-bus.js'
 
 const GRID = 16
 const HEAD = 0.55 // drum headroom; the final peak is checked with `npm run render`
@@ -613,7 +613,7 @@ export function makeDubstep({ core, mini }) {
     const fr = followRootScale(info.bar, P.harmonyRole, harmonyBus, SCALES, {
       root: clamp(Math.round(P.key), 0, 11),
       scale: clamp(Math.round(P.scale), 0, SCALES.length - 1),
-    })
+    }, { depth: followDepth('dubstep') })
     const PP = fr.followed ? { ...P, key: fr.root, scale: fr.scale } : P
     const { hits } = planBar(PP, info.bar, v, salt, stepS, orbits).steps[info.i]
     const parts = []

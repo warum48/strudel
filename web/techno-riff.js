@@ -25,7 +25,7 @@
 import { canonicalMode, detectKey, parseKeyText, pcOf, readTrackSource } from './key-detect.js'
 import { clamp, clampInt, hash4 } from './pure.js'
 import { VOICE_KITS, voiceKit } from './voice-kits/index.js'
-import { HARMONY_BUS, ROLE_OPTIONS, roleName, followRootScale, mod12, publishKeyHarmony, initialNum } from './harmony-bus.js'
+import { HARMONY_BUS, ROLE_OPTIONS, roleName, followRootScale, followDepth, mod12, publishKeyHarmony, initialNum } from './harmony-bus.js'
 
 export const RIFF_BRAIN_PARAMS = [
   { key: 'dens', def: 0.62, min: 0, max: 1, step: 0.005 },
@@ -350,7 +350,7 @@ export function makeTechnoRiff({ core, mini, live = null }) {
     const fr = followRootScale(info.bar, P.harmonyRole, harmonyBus, SCALES, {
       root: clampInt(Number(P.root) || 0, 0, 11),
       scale: clampInt(Number(P.mode) || 0, 0, SCALES.length - 1),
-    })
+    }, { depth: followDepth('technoRiff') })
     const busKey = fr.followed ? { root: fr.root, mode: fr.scale } : null
     const key = busKey || (follow >= 0.5 ? detected : null)
     const PP = busKey ? { ...P, root: fr.root, mode: fr.scale } : P

@@ -13,6 +13,7 @@ import './viz-stub.mjs';
 import { panelHelpers } from './panel-helpers.mjs';
 import { wrapLabels, wrapLabeled } from './strudel-env.mjs';
 import { loudVolumes } from './loud.mjs';
+import { publishTrackHarmony } from '../web/harmony-bus.js';
 
 mini.miniAllStrings();
 
@@ -51,6 +52,9 @@ export function makeContext(pats, extra = {}) {
 }
 
 export function execute(ctx, code, filename = 'probe') {
+  // Track-level harmony (const HARMONY = {...}) becomes a Harmony Bus leader
+  // before the track's own lanes and helpers are evaluated.
+  publishTrackHarmony({ core, mini, src: code });
   vm.createContext(ctx);
   return vm.runInContext(code, ctx, { filename: path.basename(filename) });
 }

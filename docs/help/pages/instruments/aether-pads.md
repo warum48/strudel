@@ -109,9 +109,11 @@ from a `switch` instead.
 
 ## Harmony role
 
-The **harmony role** select in **Pad Harmony** defaults to **Lead**: Aether
-publishes its bar-level key, scale and chord on the **Harmony** bus for other
-composers to follow. **Free** keeps its harmony independent. In **Follow**
-mode Aether reads the active leader's key/scale instead of publishing. The
-optional `harmonyBus` helper option changes the bus name (default `Harmony`).
-See the **Harmony Bus** guide.
+The **harmony role** select in **Pad Harmony** defaults to **Auto**: if a
+leader exists (track `HARMONY` or another `Lead`) Aether follows its key/scale
+and chord; otherwise Aether leads and publishes its bar-level key, scale and
+chord on the **Harmony** bus for other composers to follow. Set **Lead** to
+override the track harmony explicitly; **Free** keeps its harmony independent;
+**Follow** reads the active leader (or falls back to its own composer if there
+is none). The optional `harmonyBus` helper option changes the bus name
+(default `Harmony`). See the **Harmony Bus** guide.

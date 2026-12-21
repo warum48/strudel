@@ -76,7 +76,7 @@ import { createJungleDrummerViz } from '/web/jungle-drummer-viz.js';
 import { attachFlyoutControl, beginFlyoutRender, collapseAllFlyouts, endFlyoutRender, expandAllFlyouts, getFlyoutPrefs, resetFlyouts, setFlyoutScope } from '/web/flyout.js';
 import { $, cap, clamp, clamp01, EPS } from '/web/dom.js';
 import { clearBuses, listBuses, readBus } from '/web/cv-bus.js';
-import { readHarmonyState, readHarmonyLeader, readActiveHarmony, roleName, ROLE_OPTIONS, mod12 } from '/web/harmony-bus.js';
+import { readHarmonyState, readHarmonyLeader, readActiveHarmony, roleName, ROLE_OPTIONS, mod12, publishTrackHarmony, parseTrackHarmony, normalizeTrackHarmony, trackHarmonyAt, isTrackHarmonyStale } from '/web/harmony-bus.js';
 
 const V = await import('/web/vendor/strudel.js');
 const cm = V.cm;
@@ -1334,7 +1334,7 @@ const HELPER_INSTRUMENTS = {
   aetherPads: {
     group: 'aether',
     inst: 'pads',
-    harmony: { roleKey: 'harmonyRole', roleDefault: 'lead', bus: 'Harmony', outBus: 'Harmony' },
+    harmony: { roleKey: 'harmonyRole', roleDefault: 'auto', bus: 'Harmony', outBus: 'Harmony' },
     instFor: (key) => {
       if (key === 'vol') return 'pads';
       if (/^(preset|bright|motion|att|rel|cut|hp|width|dyn|room|size)$/.test(key)) return 'voice';
@@ -3544,6 +3544,7 @@ function render() {
   knobByAnchor.clear();
   virtualKnobUI.clear();
   harmonyInfoCache.clear();
+  updateTrackHarmony();
 
   const globals = [];
   const switches = [];
@@ -5219,6 +5220,40 @@ function overlayLanes(lane) {
 const HARMONY_ROOT_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
 const harmonyInfoCache = new Map();
 let lastHarmonyPaint = 0;
+let trackHarmonyInfo = null;
+
+function updateTrackHarmony() {
+  const src = mirror?.editor?.state?.doc?.toString?.() ?? code ?? '';
+  const raw = parseTrackHarmony(src);
+  const norm = raw ? normalizeTrackHarmony(raw) : null;
+  trackHarmonyInfo = norm && norm.segments.length
+    ? { harmony: norm, stale: isTrackHarmonyStale(src, raw) }
+    : null;
+  paintTrackHarmony();
+}
+
+function paintTrackHarmony() {
+  const el = $('trackHarmony');
+  if (!el) return;
+  const info = trackHarmonyInfo;
+  if (!info) {
+    el.hidden = true;
+    el.textContent = '';
+    return;
+  }
+  const now = mirror?.repl?.scheduler?.now?.() ?? 0;
+  const bar = Math.floor(now);
+  const st = trackHarmonyAt(info.harmony, bar);
+  const key = fmtHarmonyState(st);
+  const leader = readHarmonyState('Harmony', bar);
+  const over = leader && leader.leader !== false && leader.source !== 'track'
+    ? ` · led by ${leader.owner || leader.source}`
+    : '';
+  const stale = info.stale ? ' · stale — notes changed since scan' : '';
+  el.hidden = false;
+  el.classList.toggle('stale', !!info.stale);
+  el.textContent = `TRACK · ${key} · bar ${bar + 1} · ${info.harmony.bars} bars${over}${stale}`;
+}
 
 function harmonyBusOption(src, callName, def) {
   const call = findHelperCallObject(src, callName);
@@ -5307,6 +5342,7 @@ function paintHarmonyUi(force = false) {
   const nowMs = performance.now();
   if (!force && nowMs - lastHarmonyPaint < 400) return;
   lastHarmonyPaint = nowMs;
+  paintTrackHarmony();
   for (const el of document.querySelectorAll('[data-harmony-group]')) {
     const info = harmonyInfoCache.get(el.dataset.harmonyGroup);
     if (!info) continue;
@@ -7775,6 +7811,7 @@ async function boot() {
     beforeEval: () => {
       clearBuses();
       const src = mirror?.editor?.state?.doc?.toString();
+      if (src) publishTrackHarmony({ core, mini, src });
       initOverrides = src ? computeInitOverrides(src) : new Map();
       if (src) {
         holdBarInitOverride(src, initOverrides);

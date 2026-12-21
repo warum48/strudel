@@ -30,7 +30,13 @@ HARMONY  AUTO · follows aether · D dorian · Dm9
 
 ## Defaults
 
-- **Aether Pads** defaults to `Lead` and publishes `Harmony.state`.
+- **Track harmony** (`const HARMONY = {...}` at the bottom of a track) is the
+  default leader when present: the panel and Node checkers publish it on
+  `Harmony.state` before the track runs. Aether Pads, Jazz Pad and the generic
+  composers are `Auto`, so they follow the track instead of overwriting it.
+- **Aether Pads** defaults to `Auto`: if a leader already exists (track harmony
+  or another `Lead`), it follows it; otherwise it leads and publishes
+  `Harmony.state`. Set it to `Lead` explicitly to override the track harmony.
 - **Jazz Pad** defaults to `Auto`:
   - if `Harmony.state` exists (for example Aether Pads is present), it follows
     that harmony, voices the incoming chord, and publishes the effective
@@ -38,19 +44,97 @@ HARMONY  AUTO · follows aether · D dorian · Dm9
   - if there is no `Harmony` leader, Jazz Pad becomes the leader and publishes
     `Jazz.state` itself.
 - **Jazz Bass / Jazz Solo / Jazz Drummer** keep their `link` select
-  (`Free` / `Follow Pad`). With `Follow Pad` they read `Jazz.state`, so the
-  chain works whether Jazz Pad leads or follows Aether.
+  (`Free` / `Follow Pad`). With `Follow Pad` they read `Jazz.state`; if there
+  is no Jazz Pad they fall back to the active `Harmony` leader (track or
+  Aether), so a lone Bass/Solo still plays over the track.
 - **Techno Riff, Gabber, Dubstep Machine, Windchimes, Rings, Marbles,
   Benjolin, Morph Table** default to `Auto`: they follow the active
-  `Harmony` leader (or a leading Jazz Pad) for key/scale, and otherwise keep
-  their own composer (host-key detection / manual root/scale).
+  `Harmony` leader (or a leading Jazz Pad), and otherwise keep their own
+  composer (host-key detection / manual root/scale).
 - If no leader exists, nothing waits for a bus: every `Auto` instrument falls
   back to its own key/scale/root behaviour.
+
+## Track harmony (`const HARMONY`)
+
+A track can carry its own computed harmony as a normal JavaScript object at the
+bottom of the file — no comment markers, so it stays readable and stock
+strudel.cc ignores it:
+
+```js
+const HARMONY = {
+  // Track harmony for the Harmony Bus: key + per-bar chord segments.
+  version: 1,
+  hash: '9ebddb6d',
+  key: { root: 2, mode: 'aeolian' },
+  bars: 112,
+  segments: [
+    { bar: 0, bars: 4, root: 2, quality: 'm9', pcs: [0, 2, 4, 5, 9], scalePcs: [2, 4, 5, 7, 9, 10, 0], conf: 0.94 },
+    // ...
+  ],
+};
+```
+
+- `key` is the global tonic/mode; `segments` are contiguous bar ranges with a
+  chord (`root`, `quality`, `pcs`, optional `scalePcs`, `conf`).
+- `bars` is the form length (from `TIMELINE`, or 16 when the track has none).
+- `hash` covers the track source without comments and without the `HARMONY`
+  block; editing notes marks the annotation stale in the TONE panel. Editing
+  comments does not.
+- The panel publishes it on `Harmony.state` before evaluating the track, so
+  `Auto` helpers follow it; an explicit `Lead` on a helper overrides it.
+- TONE shows a compact line above the instrument list:
+  `TRACK · D aeolian · bar 12 · Dm9 · 112 bars`, plus `led by <owner>` when a
+  helper overrides it or `stale` when notes changed after the scan.
+
+### Follow depth
+
+How deeply each composer follows a Harmony leader lives in one table in
+`web/harmony-bus.js` (`FOLLOW_DEPTH`); add a helper name there and pass
+`{ depth: followDepth('<name>') }` to `followRootScale` (or use `followState`
+directly for key/mode-only generators):
+
+| Helper | Depth | What it uses |
+|---|---|---|
+| Aether Pads | `chord` | chord `pcs`/root for voicing; key/scale otherwise |
+| Jazz Pad / Bass / Solo | `chord` | incoming chord + next chord, key/scale, jazz feel |
+| Jazz Drummer | `feel` | jazz feel from the Jazz bus (no pitch) |
+| Techno Riff / Gabber / Dubstep | `root` | chord root as the local root + leader key/scale |
+| Windchimes | `key` | key root + mode (7-note mapping; pentatonic/blues alias) |
+| Rings / Marbles / Benjolin / Morph Table | `key` | key root + mode/scale |
+| Drum-only helpers | free | no harmony input |
+
+`FOLLOW_DEPTH` is the single place to extend or tune this; the generic
+composers call `followRootScale` with their entry.
+
+### Scanning tracks
+
+`tools/harmony-scan.mjs` evaluates a track in Node through the real Strudel
+engine, collects pitched notes per bar (sustained pads count in every bar they
+sound in), infers the key and chord segments, and writes the `HARMONY` object:
+
+```bash
+npm run harmony -- --write tracks/_selected/03-cold-rooms.js
+npm run harmony -- --check tracks/_selected
+npm run harmony -- tracks/foo.js --json
+```
+
+`--write` appends or replaces the object at the bottom of the file; `--check`
+fails when a track is missing it or when the source code changed since the scan.
+The six curated `_selected` tracks are already scanned. For the other active
+tracks listed in `web/intro.js`, follow [`docs/HARMONY-SCAN.en.md`](HARMONY-SCAN.en.md).
 
 ## Chains
 
 ```text
-Aether Pads (Lead)
+Track HARMONY (Auto leader)
+  └── Harmony.state: key, scale, chord per bar
+        ├── Aether Pads (Auto -> follows; Lead overrides)
+        ├── Jazz Pad (Auto -> follows and forwards to Jazz.state)
+        ├── Jazz Bass / Solo (Follow Pad, or direct fallback)
+        └── Techno Riff / Gabber / Dubstep / Windchimes / Rings / Marbles /
+            Benjolin / Morph Table (Auto -> follow)
+
+Aether Pads (Lead, no track harmony)
   └── Harmony.state: key, scale, chord per bar
         └── Jazz Pad (Auto/Follow)
               ├── comps the incoming chord

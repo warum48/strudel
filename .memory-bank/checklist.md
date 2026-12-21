@@ -46,6 +46,10 @@
 - ✅ Grids complex instrument (helper + visualizer + panel TONE/MIXER + help) —
   plan: `plans/done/grids-instrument.md`
 
+- ✅ Track Harmony (`const HARMONY` object + analyzer + `npm run harmony`,
+  Aether default Auto, follow-depth table, `_selected` scanned, scan hand-off
+  doc) — plan: `plans/track-harmony.md`
+
 ## Active
 - 🔄 Arrange migration — plan: `plans/arrange-migration.md` (backlog I-005)
   - ✅ merge feature/tension-arc → main, branch `arrange-migration`

@@ -312,7 +312,6 @@ const pluckBreak = arrange(
   [2, var4Bar],
 )
 
-
 const pluckLift = note(m('<[f#5 ~ ~ ~ ~ ~ ~ ~ a5 ~ c#6 ~ ~ ~ ~ ~] [~ ~ ~ ~ f#5 ~ ~ ~ ~ ~ a5 ~ ~ ~ f#5 ~] [c#6 ~ a5 ~ f#5 ~ ~ ~ ~ ~ ~ ~ a5 ~ ~ ~] [~ ~ ~ ~ ~ ~ g#5 ~ a5 ~ c#6 ~ ~ ~ ~ ~]>'))
 
 const pluckLine = pluckAuto.pick([pluckArp, pluckLift, pluckBreak])
@@ -339,7 +338,6 @@ const grooves = {
   ],
 }
 const groove = (part) => modeAuto.pick(grooves[part])
-
 
 $: s('sbd').struct(m('x*4'))
   .gain(drums.kick.vol.mul(tlOr('kick')))
@@ -494,3 +492,23 @@ $: s('cr').rev().slow(2)
   .decay(atmos.reverse.decay).sustain(0)
   .room(verb.mul(0.6)).roomsize(fx.reverb.size)
   .mask(gateOf('reverse', pure(0))).filter(audible)
+const HARMONY = {
+  // Track harmony for the Harmony Bus: key + per-bar chord segments.
+  version: 1,
+  hash: '2ecbc52c',
+  key: { root: 6, mode: 'aeolian' },
+  bars: 168,
+  segments: [
+    { bar: 0, bars: 55, root: 6, quality: 'm7', pcs: [1, 4, 6, 9], scalePcs: [6, 8, 9, 11, 1, 2, 4], conf: 0.75 },
+    { bar: 55, bars: 1, root: 6, quality: 'm9', pcs: [1, 4, 6, 8, 9], scalePcs: [6, 8, 9, 11, 1, 2, 4], conf: 0.78 },
+    { bar: 56, bars: 6, root: 6, quality: 'm', pcs: [1, 6, 9], scalePcs: [6, 8, 9, 11, 1, 2, 4], conf: 0.79 },
+    { bar: 62, bars: 2, root: 6, quality: 'm9', pcs: [1, 4, 6, 8, 9], scalePcs: [6, 8, 9, 11, 1, 2, 4], conf: 0.75 },
+    { bar: 64, bars: 6, root: 6, quality: 'm', pcs: [1, 6, 9], scalePcs: [6, 8, 9, 11, 1, 2, 4], conf: 0.79 },
+    { bar: 70, bars: 2, root: 6, quality: 'm9', pcs: [1, 4, 6, 8, 9], scalePcs: [6, 8, 9, 11, 1, 2, 4], conf: 0.75 },
+    { bar: 72, bars: 16, root: 6, quality: 'm7', pcs: [1, 4, 6, 9], scalePcs: [6, 8, 9, 11, 1, 2, 4], conf: 0.74 },
+    { bar: 88, bars: 16, root: 6, quality: 'm9', pcs: [1, 4, 6, 8, 9], scalePcs: [6, 8, 9, 11, 1, 2, 4], conf: 0.75 },
+    { bar: 104, bars: 16, root: 6, quality: 'm7', pcs: [1, 4, 6, 9], scalePcs: [6, 8, 9, 11, 1, 2, 4], conf: 0.74 },
+    { bar: 120, bars: 16, root: 6, quality: 'm9', pcs: [1, 4, 6, 8, 9], scalePcs: [6, 8, 9, 11, 1, 2, 4], conf: 0.75 },
+    { bar: 136, bars: 32, root: 6, quality: 'm', pcs: [1, 6, 9], scalePcs: [6, 8, 9, 11, 1, 2, 4], conf: 0.79 },
+  ],
+};

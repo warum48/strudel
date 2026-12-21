@@ -5,7 +5,10 @@ import assert from 'node:assert/strict';
 import * as core from '@strudel/core';
 import * as mini from '@strudel/mini';
 import { clearBuses, readBus, getBus, getBusMeta } from '../web/cv-bus.js';
-import { readHarmonyLeader, readHarmonyState } from '../web/harmony-bus.js';
+import {
+  readHarmonyLeader, readHarmonyState, publishTrackHarmony, parseTrackHarmony,
+  upsertTrackHarmony, isTrackHarmonyStale, harmonySourceHash, followRootScale, FOLLOW_DEPTH,
+} from '../web/harmony-bus.js';
 import { makeAetherPads, harmonyAt } from '../web/complex-pads.js';
 import { makeJazzPad } from '../web/jazz-pad.js';
 import { makeJazzBass } from '../web/jazz-bass.js';
@@ -135,5 +138,107 @@ test('explicit generic lead publishes Harmony key/scale', () => {
   assert.ok(gs);
   assert.equal(gs.source, 'gabber');
   assert.equal(gs.key.root, 5);
+  clearBuses();
+});
+
+
+const trackHarmonySrc = (segments, key = { root: 5, mode: 'aeolian' }) => `// test track
+const BPM = 120
+$: note(m('c4 e4 g4'))
+const HARMONY = ${JSON.stringify({ version: 1, key, bars: 4, segments }, null, 2)};
+`;
+
+test('track HARMONY literal parses, round-trips and detects stale code', () => {
+  const src = trackHarmonySrc([
+    { bar: 0, bars: 2, root: 5, quality: 'm9', pcs: [5, 8, 0, 3, 7], scalePcs: [5, 7, 8, 10, 0, 1, 3], conf: 0.9 },
+    { bar: 2, bars: 2, root: 10, quality: 'maj9', pcs: [10, 2, 5, 9, 0], scalePcs: [5, 7, 8, 10, 0, 1, 3], conf: 0.85 },
+  ]);
+  const parsed = parseTrackHarmony(src);
+  assert.equal(parsed.key.root, 5);
+  assert.equal(parsed.segments.length, 2);
+  const upserted = upsertTrackHarmony(src.replace(/\nconst HARMONY = [\s\S]*$/, ''), parsed);
+  const reparsed = parseTrackHarmony(upserted);
+  assert.equal(reparsed.segments[0].quality, 'm9');
+  assert.ok(reparsed.hash);
+  assert.equal(isTrackHarmonyStale(upserted, reparsed), false);
+  // A prose edit or an added complex-instrument block does not stale it; a
+  // note edit does.
+  assert.equal(isTrackHarmonyStale(upserted.replace('// test track', '// renamed'), reparsed), false);
+  assert.equal(isTrackHarmonyStale(upserted + "\n$: aetherPads({\n  label: 'aether.pads',\n  harmonyRole: slider(0, 0, 3, 1),\n})\n", reparsed), false);
+  assert.equal(isTrackHarmonyStale(upserted.replace("m('c4 e4 g4')", "m('d4 f4 a4')"), reparsed), true);
+  assert.equal(harmonySourceHash(upserted), harmonySourceHash(upserted.replace(/\/\/[^\n]*/g, '')));
+});
+
+test('Aether Auto follows a track harmony leader; explicit Lead overrides it', () => {
+  clearBuses();
+  const src = trackHarmonySrc([
+    { bar: 0, bars: 4, root: 5, quality: 'm7', pcs: [5, 8, 0, 3], scalePcs: [5, 7, 8, 10, 0, 1, 3], conf: 0.9 },
+  ]);
+  assert.ok(publishTrackHarmony({ core, mini, src }));
+  assert.equal(readHarmonyLeader('Harmony', 0).source, 'track');
+  // Default Aether is Auto -> follows the track chord instead of overwriting it.
+  const auto = pads({ label: 'aether.pads', mode: 0, root: 0, scale: 1, hold: 4, seed: 7 });
+  const pcs = (pat) => new Set(pat.queryArc(0, 1).filter((h) => h.hasOnset()).map((h) => ((Math.round(Number(h.value.note)) % 12) + 12) % 12));
+  const apcs = pcs(auto);
+  assert.ok(apcs.size > 0);
+  for (const pc of apcs) assert.ok([5, 8, 0, 3].includes(pc), `Aether follows track chord (pc ${pc})`);
+  assert.equal(readHarmonyLeader('Harmony', 0).source, 'track');
+  // Explicit Lead overrides the track bus.
+  const lead = pads({ label: 'aether.lead', mode: 0, root: 7, scale: 1, hold: 4, seed: 7, harmonyRole: 1 });
+  assert.ok(lead.queryArc(0, 1).length > 0);
+  assert.equal(readHarmonyLeader('Harmony', 0).source, 'aether');
+  assert.equal(readHarmonyLeader('Harmony', 0).key.root, 7);
+  clearBuses();
+});
+
+test('track harmony -> Jazz Pad Auto -> Bass follows the track chord', () => {
+  clearBuses();
+  const src = trackHarmonySrc([
+    { bar: 0, bars: 4, root: 5, quality: 'm9', pcs: [5, 8, 0, 3, 7], scalePcs: [5, 7, 8, 10, 0, 1, 3], conf: 0.9 },
+  ]);
+  publishTrackHarmony({ core, mini, src });
+  const jp = jazzPad({ label: 'jazzpad.pad', bpm: 120, harmonyRole: 0, root: 0, form: 2, seed: 3 });
+  assert.ok(jp.queryArc(0, 1).length > 0);
+  const js = readHarmonyState('Jazz', 0);
+  assert.ok(js);
+  assert.equal(js.leader, false);
+  assert.equal(js.follows, 'track');
+  assert.equal(js.key.root, 5);
+  assert.equal(js.chord.root, 5);
+  const b = bass({ label: 'jazzbass.bass', bpm: 120, link: 1, seed: 3 });
+  const first = b.queryArc(0, 1).filter((h) => h.hasOnset() && h.value.s === 'gm_acoustic_bass')[0];
+  assert.ok(first);
+  assert.equal(((Math.round(first.value.note) % 12) + 12) % 12, 5);
+  clearBuses();
+});
+
+test('follow depth: root-follow uses the chord root, key-follow uses the key root', () => {
+  clearBuses();
+  const src = trackHarmonySrc([
+    { bar: 0, bars: 4, root: 5, quality: 'm7', pcs: [5, 8, 0, 3], scalePcs: [5, 7, 8, 10, 0, 1, 3], conf: 0.9 },
+  ], { root: 2, mode: 'aeolian' });
+  publishTrackHarmony({ core, mini, src });
+  const scales = [{ id: 'aeolian', steps: [0, 2, 3, 5, 7, 8, 10] }];
+  const rootFollow = followRootScale(0, 0, 'Harmony', scales, { root: 0, scale: 0 }, { depth: FOLLOW_DEPTH.technoRiff });
+  assert.equal(rootFollow.root, 5);
+  assert.equal(rootFollow.followed, true);
+  const keyFollow = followRootScale(0, 0, 'Harmony', scales, { root: 0, scale: 0 }, { depth: FOLLOW_DEPTH.windchimes });
+  assert.equal(keyFollow.root, 2);
+  assert.equal(FOLLOW_DEPTH.windchimes, 'key');
+  assert.equal(FOLLOW_DEPTH.technoRiff, 'root');
+  clearBuses();
+});
+
+
+test('a lone Jazz Bass follows track harmony even without Jazz Pad', () => {
+  clearBuses();
+  const src = trackHarmonySrc([
+    { bar: 0, bars: 4, root: 7, quality: 'm7', pcs: [7, 10, 2, 5], scalePcs: [7, 9, 10, 0, 2, 3, 5], conf: 0.9 },
+  ], { root: 7, mode: 'aeolian' });
+  publishTrackHarmony({ core, mini, src });
+  const b = bass({ label: 'jazzbass.bass', bpm: 120, link: 1, seed: 5, form: 2 });
+  const first = b.queryArc(0, 1).filter((h) => h.hasOnset() && h.value.s === 'gm_acoustic_bass')[0];
+  assert.ok(first);
+  assert.equal(((Math.round(first.value.note) % 12) + 12) % 12, 7);
   clearBuses();
 });

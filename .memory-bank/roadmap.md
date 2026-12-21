@@ -40,6 +40,10 @@
 - Grids complex instrument: `web/grids.js` + `web/grids-viz.js` +
   `web/grids-data.js` (MI Grids port, stock bd/sd/hh), panel TONE/MIXER
   integration, help page; `plans/done/grids-instrument.md`.
+- Track Harmony: `const HARMONY` object at the bottom of a track +
+  `tools/harmony-scan.mjs` analyzer + `npm run harmony`, `publishTrackHarmony`
+  in panel/harness, Aether default `Auto`, `FOLLOW_DEPTH` table,
+  `docs/HARMONY-SCAN.en.md` hand-off; `plans/track-harmony.md`.
 - Techno series 01–17, including 16-minimal-dub, 17-halfstep-dub and 17-halfstep-dub-v2.
 - dnb/01-atmospheric-jungle — Bukem-style atmospheric jungle with an Aphrodite jump-up mode.
 - dnb/02-dark-techstep — dark techstep / IDM with FM grinder bass, Apache and breaks165.

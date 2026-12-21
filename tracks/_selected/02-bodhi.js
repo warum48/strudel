@@ -507,3 +507,43 @@ $: note(MOOG_ARP_CHORDS)
   .pan(sine.slow(16).range(0.35, 0.65))
   .mask(gateOf('moogArp')).filter(audible)
   ._pianoroll()
+const HARMONY = {
+  // Track harmony for the Harmony Bus: key + per-bar chord segments.
+  version: 1,
+  hash: '9ebddb6d',
+  key: { root: 2, mode: 'aeolian' },
+  bars: 112,
+  segments: [
+    { bar: 0, bars: 4, root: 2, quality: 'm9', pcs: [0, 2, 4, 5, 9], scalePcs: [2, 4, 5, 7, 9, 10, 0], conf: 0.99 },
+    { bar: 4, bars: 4, root: 10, quality: 'maj9', pcs: [0, 2, 5, 9, 10], scalePcs: [2, 4, 5, 7, 9, 10, 0], conf: 0.99 },
+    { bar: 8, bars: 4, root: 2, quality: 'm9', pcs: [0, 2, 4, 5, 9], scalePcs: [2, 4, 5, 7, 9, 10, 0], conf: 0.99 },
+    { bar: 12, bars: 4, root: 10, quality: 'maj9', pcs: [0, 2, 5, 9, 10], scalePcs: [2, 4, 5, 7, 9, 10, 0], conf: 0.99 },
+    { bar: 16, bars: 4, root: 2, quality: 'm9', pcs: [0, 2, 4, 5, 9], scalePcs: [2, 4, 5, 7, 9, 10, 0], conf: 0.99 },
+    { bar: 20, bars: 4, root: 10, quality: 'maj9', pcs: [0, 2, 5, 9, 10], scalePcs: [2, 4, 5, 7, 9, 10, 0], conf: 0.99 },
+    { bar: 24, bars: 4, root: 2, quality: 'm9', pcs: [0, 2, 4, 5, 9], scalePcs: [2, 4, 5, 7, 9, 10, 0], conf: 0.99 },
+    { bar: 28, bars: 4, root: 10, quality: 'maj9', pcs: [0, 2, 5, 9, 10], scalePcs: [2, 4, 5, 7, 9, 10, 0], conf: 0.99 },
+    { bar: 32, bars: 4, root: 2, quality: 'm9', pcs: [0, 2, 4, 5, 9], scalePcs: [2, 4, 5, 7, 9, 10, 0], conf: 0.95 },
+    { bar: 36, bars: 4, root: 10, quality: 'maj9', pcs: [0, 2, 5, 9, 10], scalePcs: [2, 4, 5, 7, 9, 10, 0], conf: 0.96 },
+    { bar: 40, bars: 4, root: 2, quality: 'm9', pcs: [0, 2, 4, 5, 9], scalePcs: [2, 4, 5, 7, 9, 10, 0], conf: 0.95 },
+    { bar: 44, bars: 4, root: 10, quality: 'maj9', pcs: [0, 2, 5, 9, 10], scalePcs: [2, 4, 5, 7, 9, 10, 0], conf: 0.96 },
+    { bar: 48, bars: 4, root: 2, quality: 'm9', pcs: [0, 2, 4, 5, 9], scalePcs: [2, 4, 5, 7, 9, 10, 0], conf: 0.96 },
+    { bar: 52, bars: 4, root: 10, quality: 'maj9', pcs: [0, 2, 5, 9, 10], scalePcs: [2, 4, 5, 7, 9, 10, 0], conf: 0.96 },
+    { bar: 56, bars: 4, root: 2, quality: 'm9', pcs: [0, 2, 4, 5, 9], scalePcs: [2, 4, 5, 7, 9, 10, 0], conf: 0.81 },
+    { bar: 60, bars: 4, root: 10, quality: 'maj9', pcs: [0, 2, 5, 9, 10], scalePcs: [2, 4, 5, 7, 9, 10, 0], conf: 0.81 },
+    { bar: 64, bars: 4, root: 2, quality: 'm9', pcs: [0, 2, 4, 5, 9], scalePcs: [2, 4, 5, 7, 9, 10, 0], conf: 0.84 },
+    { bar: 68, bars: 3, root: 10, quality: 'maj9', pcs: [0, 2, 5, 9, 10], scalePcs: [2, 4, 5, 7, 9, 10, 0], conf: 0.85 },
+    { bar: 71, bars: 1, root: 10, quality: 'sus2', pcs: [0, 5, 10], scalePcs: [2, 4, 5, 7, 9, 10, 0], conf: 0.73 },
+    { bar: 72, bars: 4, root: 2, quality: 'm9', pcs: [0, 2, 4, 5, 9], scalePcs: [2, 4, 5, 7, 9, 10, 0], conf: 0.95 },
+    { bar: 76, bars: 4, root: 10, quality: 'maj9', pcs: [0, 2, 5, 9, 10], scalePcs: [2, 4, 5, 7, 9, 10, 0], conf: 0.96 },
+    { bar: 80, bars: 4, root: 2, quality: 'm9', pcs: [0, 2, 4, 5, 9], scalePcs: [2, 4, 5, 7, 9, 10, 0], conf: 0.95 },
+    { bar: 84, bars: 4, root: 10, quality: 'maj9', pcs: [0, 2, 5, 9, 10], scalePcs: [2, 4, 5, 7, 9, 10, 0], conf: 0.96 },
+    { bar: 88, bars: 4, root: 2, quality: 'm9', pcs: [0, 2, 4, 5, 9], scalePcs: [2, 4, 5, 7, 9, 10, 0], conf: 0.96 },
+    { bar: 92, bars: 4, root: 10, quality: 'maj9', pcs: [0, 2, 5, 9, 10], scalePcs: [2, 4, 5, 7, 9, 10, 0], conf: 0.96 },
+    { bar: 96, bars: 4, root: 2, quality: 'm9', pcs: [0, 2, 4, 5, 9], scalePcs: [2, 4, 5, 7, 9, 10, 0], conf: 0.86 },
+    { bar: 100, bars: 3, root: 10, quality: 'maj9', pcs: [0, 2, 5, 9, 10], scalePcs: [2, 4, 5, 7, 9, 10, 0], conf: 0.88 },
+    { bar: 103, bars: 1, root: 5, quality: 'sus4', pcs: [0, 5, 10], scalePcs: [2, 4, 5, 7, 9, 10, 0], conf: 0.79 },
+    { bar: 104, bars: 4, root: 2, quality: 'm9', pcs: [0, 2, 4, 5, 9], scalePcs: [2, 4, 5, 7, 9, 10, 0], conf: 0.86 },
+    { bar: 108, bars: 3, root: 10, quality: 'maj9', pcs: [0, 2, 5, 9, 10], scalePcs: [2, 4, 5, 7, 9, 10, 0], conf: 0.88 },
+    { bar: 111, bars: 1, root: 5, quality: 'sus4', pcs: [0, 5, 10], scalePcs: [2, 4, 5, 7, 9, 10, 0], conf: 0.79 },
+  ],
+};

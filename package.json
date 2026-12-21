@@ -36,7 +36,8 @@
     "test:gabber": "node --test tools/gabber.test.mjs",
     "postinstall": "node tools/patch-strudel.mjs",
     "test:breaks": "node --test tools/breaks-drummer.test.mjs",
-    "test:harmony": "node --test tools/harmony-bus.test.mjs"
+    "test:harmony": "node --test tools/harmony-bus.test.mjs tools/harmony-scan.test.mjs",
+    "harmony": "node tools/harmony-scan.mjs"
   },
   "dependencies": {
     "@strudel/core": "^1.2.6",

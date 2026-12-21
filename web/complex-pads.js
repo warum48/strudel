@@ -30,7 +30,8 @@
 
 import { planBar as riffPlanBar } from './techno-riff.js'
 import { canonicalMode, detectKey, parseKeyText, readTrackSource } from './key-detect.js'
-import { HARMONY_BUS, ROLE_OPTIONS, roleName, mod12, scaleIndexFor, readActiveHarmony, publishHarmonyState } from './harmony-bus.js'
+import { HARMONY_BUS, ROLE_OPTIONS, roleName, mod12, scaleIndexFor, readActiveHarmony, publishHarmonyState, initialNum } from './harmony-bus.js'
+import { getBus } from './cv-bus.js'
 
 export const MODE_NAMES = ['Blocks', 'Blocks Led', 'Drift', 'Pedal Drift', 'Riff Chords']
 export const PRESET_NAMES = ['Juno Warm', 'Ice FM', 'Rhodes', 'Glass Organ', 'String Machine', 'Tape Haze', 'Air']
@@ -52,7 +53,7 @@ export const AETHER_PADS_PARAMS = [
   { key: 'root', def: 2, min: 0, max: 11, step: 1 },
   { key: 'scale', def: 1, min: 0, max: 7, step: 1, options: SCALES.map((s) => s.name) },
   { key: 'follow', def: 0, min: 0, max: 1, step: 1 },
-  { key: 'harmonyRole', def: 1, min: 0, max: 3, step: 1, options: ROLE_OPTIONS },
+  { key: 'harmonyRole', def: 0, min: 0, max: 3, step: 1, options: ROLE_OPTIONS },
   { key: 'oct', def: 0, min: -1, max: 1, step: 1 },
   { key: 'voices', def: 5, min: 3, max: 6, step: 1 },
   { key: 'hold', def: 4, min: 1, max: 16, step: 1 },
@@ -590,11 +591,51 @@ const labelAt = (sim, bar) => {
   return text
 }
 
+function chordVoicingFor(H, chord, bar) {
+  const raw = Array.isArray(chord?.pcs) ? chord.pcs : []
+  const pcs = [...new Set(raw.map((x) => pcOf(x)).filter((x) => Number.isFinite(x)))]
+  if (!pcs.length) return null
+  const rootPc = Number.isFinite(Number(chord.root)) ? pcOf(chord.root) : pcs[0]
+  if (!pcs.includes(rootPc)) pcs.unshift(rootPc)
+  const ranges = rangesFor(H)
+  const out = []
+  for (let v = 0; v < H.nv; v++) {
+    const [lo, hi] = ranges[v]
+    const pc = v === 0 ? rootPc : pcs[(v + Math.max(0, Math.floor(num(bar)))) % pcs.length]
+    const center = (lo + hi) / 2
+    let best = null
+    let bd = Infinity
+    for (let m = lo; m <= hi; m++) {
+      if (pcOf(m) !== pc) continue
+      const d = Math.abs(m - center)
+      if (d < bd) { bd = d; best = m }
+    }
+    out.push(best == null ? Math.round(center) : best)
+  }
+  return out
+}
+
 // One bar of the plan: the onsets that start in this bar plus the harmonic state.
 export function planPad(P, bar) {
   const H = normalizePads(P)
-  const sim = getSim(H)
   const b = Math.max(0, Math.floor(num(bar)))
+  if (P?._chord && Array.isArray(P._chord.pcs) && P._chord.pcs.length) {
+    const midis = chordVoicingFor(H, P._chord, b)
+    if (midis) {
+      const events = midis.map((midi, v) => ({ v, midi, bar: b, slot: 0, dur: 1, endBar: b + 1, ref: pcOf(P._chord.root ?? midi) }))
+      const snd = midis.slice().sort((x, y) => x - y)
+      const ten = chordTension(snd)
+      const cap = tensionCaps(H.tens, H.nv)
+      return {
+        bar: b, mode: H.mode, modeName: MODE_NAMES[H.mode], square: true,
+        root: H.root, rootName: PC_NAMES[H.root], scale: H.scale, scaleName: SCALES[H.scale].name,
+        following: H.following, nv: H.nv, hold: H.hold, tens: H.tens, seed: H.seed,
+        events, sounding: snd, tension: ten.total, tensionMax: ten.max, cap,
+        chord: P._chord.quality || 'follow', fallbacks: 0,
+      }
+    }
+  }
+  const sim = getSim(H)
   ensure(sim, b + LOOK)
   const events = (sim.events.get(b) || []).slice().sort((x, y) => x.slot - y.slot || x.v - y.v)
   const snd = soundingAt(sim, b + (GRID - 1) / GRID).map((e) => e.midi).sort((x, y) => x - y)
@@ -822,13 +863,15 @@ export function makeAetherPads({ core, mini }) {
     return pure(Number(v))
   }
 
-  const slotPattern = (info, P, hostKey, harmonyBus) => {
+  const slotPattern = (info, P, hostKey, harmonyBus, followsBus) => {
     let PP = P
-    if (roleName(P.harmonyRole, 'lead') === 'follow') {
+    if (followsBus) {
       const st = readActiveHarmony(info.bar, harmonyBus)
       if (st && st.key && Number.isFinite(Number(st.key.root))) {
+        const chordRoot = st.chord && Number.isFinite(Number(st.chord.root)) ? mod12(st.chord.root) : null
         const scale = scaleIndexFor(st.key.mode, st.scale && st.scale.steps, SCALES)
-        PP = { ...P, root: mod12(st.key.root), scale: scale >= 0 ? scale : P.scale }
+        PP = { ...P, root: chordRoot != null ? chordRoot : mod12(st.key.root), scale: scale >= 0 ? scale : P.scale }
+        if (st.chord && Array.isArray(st.chord.pcs) && st.chord.pcs.length) PP = { ...PP, _chord: st.chord }
       }
     }
     const P2 = { ...PP, _hostKey: hostKey }
@@ -846,6 +889,10 @@ export function makeAetherPads({ core, mini }) {
     HOST_KEY = hostKey
     const harmonyBus = typeof o.harmonyBus === 'string' && o.harmonyBus ? o.harmonyBus : HARMONY_BUS
     const owner = String(o.label || 'aether.pads')
+    const role0 = initialNum(o.harmonyRole, DEFAULTS.harmonyRole)
+    const hasLeader = !!getBus(harmonyBus + '.state')
+    const publishOwn = role0 === 1 || (role0 === 0 && !hasLeader)
+    const followsBus = role0 === 2 || (role0 === 0 && hasLeader)
     const keys = {}
     for (const k of Object.keys(DEFAULTS)) keys[k] = asPat(o, k, DEFAULTS[k])
     let acc = signal(() => ({}))
@@ -861,14 +908,14 @@ export function makeAetherPads({ core, mini }) {
       const b = h.whole.begin.valueOf()
       return h.withValue(() => ({ bar: Math.floor(b + 1e-9) }))
     })
-    const statePat = stateGrid.fmap((info) => (P) => {
-      const role = roleName(P.harmonyRole, 'lead')
-      if (role === 'free' || role === 'follow') return pure(null)
-      const h = harmonyAt({ ...P, _hostKey: hostKey }, info.bar)
-      return pure({ ...h, owner, leader: true })
-    }).appLeft(acc).squeezeJoin()
-    publishHarmonyState(harmonyBus, statePat, { owner, role: 'lead', source: 'aether' })
-    return grid.fmap((info) => (P) => slotPattern(info, P, hostKey, harmonyBus)).appLeft(acc).squeezeJoin()
+    if (publishOwn) {
+      const statePat = stateGrid.fmap((info) => (P) => {
+        const h = harmonyAt({ ...P, _hostKey: hostKey }, info.bar)
+        return pure({ ...h, owner, leader: true })
+      }).appLeft(acc).squeezeJoin()
+      publishHarmonyState(harmonyBus, statePat, { owner, role: 'lead', source: 'aether' })
+    }
+    return grid.fmap((info) => (P) => slotPattern(info, P, hostKey, harmonyBus, followsBus)).appLeft(acc).squeezeJoin()
       .label(owner)
   }
   aetherPads.defaults = DEFAULTS

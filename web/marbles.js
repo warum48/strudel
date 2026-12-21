@@ -19,7 +19,7 @@
 import { SCALES, degreeToMidi } from './techno-riff.js'
 import { clamp, clampInt, hash4 } from './pure.js'
 import { publishBus } from './cv-bus.js'
-import { HARMONY_BUS, ROLE_OPTIONS, followRootScale, mod12, publishKeyHarmony, initialNum } from './harmony-bus.js'
+import { HARMONY_BUS, ROLE_OPTIONS, followRootScale, followDepth, mod12, publishKeyHarmony, initialNum } from './harmony-bus.js'
 
 export const MARBLES_PARAMS = [
   { key: 'vol', def: 0.7, min: 0, max: 1.5, step: 0.01 },
@@ -209,7 +209,7 @@ export function makeMarbles({ core, mini }) {
     const fr = followRootScale(info.bar, P.harmonyRole, harmonyBus, SCALES, {
       root: clampInt(Number(P.root) || 0, 0, 11),
       scale: clampInt(Number(P.mode) || 0, 0, SCALES.length - 1),
-    })
+    }, { depth: followDepth('marbles') })
     const PP = fr.followed ? { ...P, root: fr.root, mode: fr.scale } : P
     const plan = planBar(PP, info.bar)
     const st = plan.steps[info.i]
@@ -252,7 +252,7 @@ export function makeMarbles({ core, mini }) {
         const fr = followRootScale(info.bar, P.harmonyRole, harmonyBus, SCALES, {
           root: clampInt(Number(P.root) || 0, 0, 11),
           scale: clampInt(Number(P.mode) || 0, 0, SCALES.length - 1),
-        })
+        }, { depth: followDepth('marbles') })
         const PP = fr.followed ? { ...P, root: fr.root, mode: fr.scale } : P
         const st = planBar(PP, info.bar).steps[info.i]
         return pure({ x: st.x, y: st.y, gate: st.gate ? 1 : 0, gain: 0 })

@@ -18,6 +18,7 @@ import vm from 'node:vm';
 import { wrapLabeled } from './strudel-env.mjs';
 import { panelHelpers } from './panel-helpers.mjs';
 import { loudVolumes } from './loud.mjs';
+import { publishTrackHarmony } from '../web/harmony-bus.js';
 import {
   midiOf,
   parseTimeline,
@@ -96,6 +97,7 @@ async function loadSource(original, filename, rawVols) {
     setcps: () => {},
     console,
   };
+  publishTrackHarmony({ core, mini, src: original });
   vm.createContext(ctx);
   vm.runInContext(code, ctx, { filename });
   return { original, pats, labels };

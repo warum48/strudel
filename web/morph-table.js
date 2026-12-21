@@ -22,7 +22,7 @@
 // so the demo is music, not a sweep generator.
 
 import { clamp, hash5 } from './pure.js'
-import { HARMONY_BUS, ROLE_OPTIONS, followRootScale, mod12, publishKeyHarmony, initialNum } from './harmony-bus.js'
+import { HARMONY_BUS, ROLE_OPTIONS, followRootScale, followDepth, mod12, publishKeyHarmony, initialNum } from './harmony-bus.js'
 
 const N = 16 // partials per wave
 const GRID = 8 // waves per axis
@@ -146,7 +146,7 @@ export function makeMorphTable({ core, mini }) {
     const fr = followRootScale(bar, P.harmonyRole, harmonyBus, SCALES, {
       root: clamp(Math.round(P.root), 0, 11),
       scale: clamp(Math.round(P.scale), 0, SCALES.length - 1),
-    })
+    }, { depth: followDepth('morphTable') })
     const iv = SCALES[fr.followed ? fr.scale : clamp(Math.round(P.scale), 0, SCALES.length - 1)]
     const root = fr.followed ? fr.root : clamp(Math.round(P.root), 0, 11)
     const oct = (clamp(Math.round(P.oct), 0, 2) - 1) * 12

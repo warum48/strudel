@@ -152,12 +152,32 @@
 <p>A badge on the instrument group (<code>LEAD</code>, <code>AUTO</code>, <code>FOLLOW</code>, <code>FREE</code>) and a live line in the harmony card show what is happening, for example:</p>
 <pre><code>HARMONY  AUTO · follows aether · D dorian · Dm9</code></pre>
 <h2>Default behaviour</h2>
-<ul><li><strong>Aether Pads</strong> is a <code>Lead</code> by default. It publishes its key, scale and chord (or just key/scale in <code>Drift</code> / <code>Pedal Drift</code> modes) to <code>Harmony</code>.</li><li><strong>Jazz Pad</strong> is <code>Auto</code> by default. If Aether is present it follows Aether's chord and forwards the effective harmony and jazz feel to the <strong>Jazz</strong> bus. If there is no Aether, Jazz Pad becomes the leader itself.</li><li><strong>Jazz Bass / Jazz Solo / Jazz Drummer</strong> follow Jazz Pad with their <strong>link: Follow Pad</strong> setting, as before.</li><li>**Techno Riff, Gabber, Dubstep, Windchimes, Rings, Marbles, Benjolin and Morph Table** are <code>Auto</code>: they follow the active leader's key/scale when one exists, and otherwise use their own composer (track-key detection or manual root/scale).</li></ul>
+<ul><li><strong>Track harmony</strong> (<code>const HARMONY = {...}</code> at the bottom of a track) is the default leader when present. The panel publishes it on <code>Harmony.state</code> before the track runs, so <code>Auto</code> helpers follow the track's key and chords.</li><li><strong>Aether Pads</strong> is <code>Auto</code> by default: it follows an existing leader (track harmony or another <code>Lead</code>), otherwise it leads and publishes its key, scale and chord (or just key/scale in <code>Drift</code> / <code>Pedal Drift</code> modes) to <code>Harmony</code>. Set it to <strong>Lead</strong> to override the track harmony.</li><li><strong>Jazz Pad</strong> is <code>Auto</code> by default. If a leader is present (track harmony or Aether) it follows that chord and forwards the effective harmony and jazz feel to the <strong>Jazz</strong> bus. If there is no leader, Jazz Pad becomes the leader itself.</li><li><strong>Jazz Bass / Jazz Solo / Jazz Drummer</strong> follow Jazz Pad with their <strong>link: Follow Pad</strong> setting; without a Jazz Pad, Bass/Solo fall back to the active <code>Harmony</code> leader, so a lone Bass/Solo still plays over the track.</li><li>**Techno Riff, Gabber, Dubstep, Windchimes, Rings, Marbles, Benjolin and Morph Table** are <code>Auto</code>: they follow the active leader when one exists, and otherwise use their own composer (track-key detection or manual root/scale). Follow depth: Aether/Jazz/Bass/Solo use chords; Riff/Gabber/Dubstep use the chord root; Windchimes/Rings/Marbles/Benjolin/Morph Table use key/scale.</li></ul>
 <p>So the usual chain is:</p>
-<pre><code>Aether Pads  →  Jazz Pad  →  Jazz Bass / Jazz Solo / Jazz Drummer</code></pre>
+<pre><code>Track HARMONY (or Aether Pads Lead)
+  →  Jazz Pad  →  Jazz Bass / Jazz Solo / Jazz Drummer
+  →  Techno Riff / Gabber / Dubstep / Windchimes / Rings / Marbles /
+     Benjolin / Morph Table</code></pre>
 <p>and a pure jazz track is:</p>
 <pre><code>Jazz Pad  →  Jazz Bass / Jazz Solo / Jazz Drummer</code></pre>
-<p>If neither Aether nor Jazz is in the track, the other composers are independent unless you set one of them to <strong>Lead</strong> and the others to <strong>Auto</strong> or <strong>Follow</strong>.</p>
+<p>If there is no track harmony and neither Aether nor Jazz is in the track, the other composers are independent unless you set one of them to <strong>Lead</strong> and the others to <strong>Auto</strong> or <strong>Follow</strong>.</p>
+<h2>Track harmony</h2>
+<p>A track can carry its own computed harmony as a normal object at the bottom:</p>
+<pre><code>const HARMONY = {
+  // Track harmony for the Harmony Bus: key + per-bar chord segments.
+  version: 1,
+  hash: '...',
+  key: { root: 2, mode: 'aeolian' },
+  bars: 112,
+  segments: [
+    { bar: 0, bars: 4, root: 2, quality: 'm9', pcs: [0, 2, 4, 5, 9], scalePcs: [2, 4, 5, 7, 9, 10, 0], conf: 0.94 },
+  ],
+};</code></pre>
+<p>The panel shows a compact line in TONE: <code>TRACK · D aeolian · bar 12 · Dm9 · 112 bars</code>; when a helper is set to <strong>Lead</strong> it adds <code>led by …</code>, and when the notes changed since the scan it shows <code>stale</code>.</p>
+<p>To compute or refresh it:</p>
+<pre><code>npm run harmony -- --write tracks/your-track.js
+npm run harmony -- --check tracks/your-track.js</code></pre>
+<p>The analyzer runs the track headlessly, reads the pitched notes per bar (including sustained pads), infers key and chord segments, and writes the object with a code hash. The six <code>_selected</code> tracks already have it; see <code>docs/HARMONY-SCAN.en.md</code> for scanning the rest of the active list.</p>
 <h2>What the bus carries</h2>
 <p>Per bar: <code>key</code> (root + mode), <code>scale</code> (steps), <code>chord</code> (<code>root</code>, <code>quality</code>, <code>pcs</code>, <code>bass</code>) and optional <code>feel</code> fields. Aether's square modes provide an explicit chord; <code>Drift</code> and <code>Pedal Drift</code> provide <code>chord: null</code>, so Jazz Pad plays its own form in Aether's key. Followers never copy the leader's MIDI notes — they re-voice the harmony in their own register.</p>
 <p>The <strong>harmony role</strong> select is saved as a normal <code>slider(...)</code> in the track, so the same code still runs in stock strudel.cc. The optional <code>harmonyBus</code> helper option (default <code>Harmony</code>) lets you use another bus name; Jazz Pad's existing <code>bus</code> option (default <code>Jazz</code>) names its output bus for Bass/Solo/ Drummer.</p>

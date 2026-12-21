@@ -18,7 +18,7 @@
 import { SCALES, degreeToMidi } from './techno-riff.js'
 import { clamp, clampInt, hash4 } from './pure.js'
 import { readBus } from './cv-bus.js'
-import { HARMONY_BUS, ROLE_OPTIONS, followRootScale, mod12, publishKeyHarmony, initialNum } from './harmony-bus.js'
+import { HARMONY_BUS, ROLE_OPTIONS, followRootScale, followDepth, mod12, publishKeyHarmony, initialNum } from './harmony-bus.js'
 
 export const RINGS_PARAMS = [
   { key: 'vol', def: 0.7, min: 0, max: 1.5, step: 0.01 },
@@ -201,7 +201,7 @@ export function makeRings({ core, mini }) {
     const fr = followRootScale(info.bar, P.harmonyRole, harmonyBus, SCALES, {
       root: clamp(Number(P.root) || 0, 0, 11),
       scale: clamp(Number(P.mode) || 0, 0, SCALES.length - 1),
-    })
+    }, { depth: followDepth('rings') })
     let PP = fr.followed ? { ...P, root: fr.root, mode: fr.scale } : P
     if (cv) {
       const yy = Number(cv.y) || 0

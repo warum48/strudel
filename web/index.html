@@ -1710,6 +1710,13 @@
   .harmony-line::before { content: 'HARMONY  '; color: var(--dim); font-size: 8px; letter-spacing: 0.08em; }
   .rows.knobs .harmony-line,
   .rows.knobs .inst-switches { flex: 1 0 100%; }
+  .track-harmony {
+    margin: 4px 0 6px; padding: 4px 6px; font-size: 10px; line-height: 1.35;
+    color: var(--text); border: 1px solid var(--line); border-radius: 3px;
+    background: rgba(255,255,255,0.02); overflow: hidden; text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .track-harmony.stale { color: var(--warn); border-color: #6b5a2c; }
   .preset-select {
     width: 100%; margin: 2px 0 6px; padding: 3px 4px;
     background: var(--panel); color: var(--text);
@@ -2498,6 +2505,7 @@
       </span>
     </div>
     <button id="addComplex" class="add-complex" type="button" title="insert a complex instrument block into the track">ADD COMPLEX INSTRUMENT</button>
+    <div id="trackHarmony" class="track-harmony" hidden></div>
     <div id="tonelist"></div>
     <details id="switchPanel">
       <summary>

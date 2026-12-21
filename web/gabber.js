@@ -4,7 +4,7 @@
 // scene 0 = Manual (layer knobs only), 1..8 = sections, 9 = Auto (whole track).
 // Slider changes are applied on the next bar. Seeded hash: same knobs, same music.
 import { clamp, hash5 } from './pure.js'
-import { HARMONY_BUS, ROLE_OPTIONS, followRootScale, mod12, publishKeyHarmony, initialNum } from './harmony-bus.js'
+import { HARMONY_BUS, ROLE_OPTIONS, followRootScale, followDepth, mod12, publishKeyHarmony, initialNum } from './harmony-bus.js'
 
 const GRID = 16
 export const SCENES = ['Manual', 'Intro', 'Build', 'Groove', 'Gabber', 'Stop', 'Break', 'Relax', 'Peak', 'Auto']
@@ -256,7 +256,7 @@ export function makeGabber({ core, mini }) {
       const fr = followRootScale(bar, P.harmonyRole, harmonyBus, SCALES, {
         root: clamp(Math.round(P.key), 0, 11),
         scale: clamp(Math.round(P.scale), 0, SCALES.length - 1),
-      })
+      }, { depth: followDepth('gabber') })
       const PP = fr.followed ? { ...P, key: fr.root, scale: fr.scale } : P
       const evs = planBar(PP, bar).steps[i].map(({ at: off, ...ev }) => {
         const p = pure(ev)

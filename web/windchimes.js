@@ -74,7 +74,10 @@ const DEFAULTS = Object.fromEntries(WINDCHIMES_PARAMS.map((p) => [p.key, p.def])
 
 // Windchimes speaks the 7 standard modes; extended comment keys collapse to
 // the nearest standard mode (pentatonic -> aeolian/ionian).
-const WIND_ALIAS_MODES = { pentatonic: 'aeolian', 'major-pentatonic': 'ionian' }
+const WIND_ALIAS_MODES = {
+  pentatonic: 'aeolian', 'minor-pentatonic': 'aeolian', 'major-pentatonic': 'ionian',
+  harmonic: 'aeolian', blues: 'aeolian',
+}
 const windMode = (mode) => {
   const id = canonicalMode(mode)
   return MODE_STEPS[id] ? id : (WIND_ALIAS_MODES[id] || null)

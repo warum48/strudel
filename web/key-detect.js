@@ -171,13 +171,41 @@ const corr = (a, b) => {
   return da > 0 && db > 0 ? num / Math.sqrt(da * db) : 0
 }
 
-// Krumhansl-style histogram; always returns one of the 7 standard modes.
-export const analyzeTrackSource = (src) => {
-  const notes = parseNotesFromSource(src)
-  if (notes.length < 6) return null
+// Best standard mode for a fixed tonic: same scale-fit scoring as key detection.
+export const bestModeForRoot = (histIn, root) => {
   const hist = new Array(12).fill(0)
   let total = 0
-  for (const n of notes) { hist[n.pc] += n.weight; total += n.weight }
+  for (let i = 0; i < 12; i++) {
+    const v = Number(histIn?.[i]) || 0
+    hist[i] = v
+    total += v
+  }
+  if (total <= 1e-9) return null
+  let mode = MODE_IDS[0]
+  let bestScore = -Infinity
+  for (const cand of MODE_IDS) {
+    const scale = new Set(STANDARD_RESULT[MODE_IDS.indexOf(cand)])
+    let score = 0
+    for (let rel = 0; rel < 12; rel++) {
+      const h = hist[((root + rel) % 12 + 12) % 12] / total
+      if (scale.has(rel)) score += h * (rel === 0 ? 1.6 : rel === 7 ? 1.25 : (rel === 2 || rel === 3 || rel === 4) ? 1.12 : 1)
+      else score -= h * 0.8
+    }
+    if (score > bestScore) { bestScore = score; mode = cand }
+  }
+  return { root: ((Math.round(root) % 12) + 12) % 12, mode }
+}
+
+// Krumhansl-style pitch-class histogram; always returns one of the 7 standard modes.
+export const analyzeHistogram = (histIn) => {
+  const hist = new Array(12).fill(0)
+  let total = 0
+  for (let i = 0; i < 12; i++) {
+    const v = Number(histIn?.[i]) || 0
+    hist[i] = v
+    total += v
+  }
+  if (total <= 1e-9) return null
   let best = { score: -2, root: 0, kind: 'major' }
   for (let r = 0; r < 12; r++) {
     const maj = Array.from({ length: 12 }, (_, i) => KS_MAJOR[((i - r) % 12 + 12) % 12])
@@ -200,6 +228,14 @@ export const analyzeTrackSource = (src) => {
     if (score > bestModeScore) { bestModeScore = score; mode = cand }
   }
   return { root: best.root, mode }
+}
+
+export const analyzeTrackSource = (src) => {
+  const notes = parseNotesFromSource(src)
+  if (notes.length < 6) return null
+  const hist = new Array(12).fill(0)
+  for (const n of notes) hist[n.pc] += n.weight
+  return analyzeHistogram(hist)
 }
 
 let cacheSrc = null

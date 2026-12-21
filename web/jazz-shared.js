@@ -6,6 +6,7 @@ import { clamp } from './pure.js'
 import { publishBus, readBus } from './cv-bus.js'
 import { canonicalMode, detectKey, parseKeyText, pcOf, readTrackSource } from './key-detect.js'
 import { JAZZ_FORMS } from './jazz-core.js'
+import { readActiveHarmony } from './harmony-bus.js'
 
 // Sixteen step weights per bar for a swing eighths ratio r in [0.5, 0.78]:
 // each beat splits into [e, &, a] at r/2, r, r + (1-r)/2 of the beat.
@@ -138,6 +139,22 @@ export function effectiveParams(P, bar, detected, busName) {
         ...P,
         ...ov,
         chord: ov.chord ? { ...ov.chord, bar: b } : null,
+        nextChord: next?.chord ? { ...next.chord, bar: b + 1 } : null,
+      }
+    }
+    // No Jazz Pad in the track: still follow an active Harmony leader (track
+    // harmony or Aether Pads) so a lone Bass/Solo plays over the track.
+    const h = readActiveHarmony(bar)
+    if (h && h.key && Number.isFinite(Number(h.key.root))) {
+      const b = Math.floor(Number(bar) || 0)
+      const next = readActiveHarmony(b + 1)
+      return {
+        ...P,
+        root: ((Math.round(Number(h.key.root)) % 12) + 12) % 12,
+        keyMode: h.key.mode,
+        key: h.key,
+        scale: h.scale || null,
+        chord: h.chord ? { ...h.chord, bar: b } : null,
         nextChord: next?.chord ? { ...next.chord, bar: b + 1 } : null,
       }
     }
