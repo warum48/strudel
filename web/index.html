@@ -83,6 +83,7 @@
   .tl-chk input { accent-color: var(--accent); }
   /* ── LIVE mode: three equal TONE stacks, code as an overlay ── */
   #tone2, #tone3 { display: none; flex-direction: column; min-height: 0; overflow: hidden; border-right: 1px solid var(--line); }
+  html[data-ui-mode="live"] .tone-stack { background: #000; }
   html[data-ui-mode="live"] main { grid-template-columns: var(--mix-w) repeat(3, minmax(var(--tone-w), 1fr)); overflow-x: auto; }
   html[data-ui-mode="live"] #tone2, html[data-ui-mode="live"] #tone3 { display: flex; }
   html[data-ui-mode="live"] #right {
@@ -2442,7 +2443,7 @@
   </aside>
 
   <!-- ── столбец 2: ТОНКИЕ НАСТРОЙКИ. Группы и инструменты сворачиваются ── -->
-  <aside id="tone">
+  <aside id="tone" class="tone-stack">
     <div class="colhead">
       Tone <span class="n" id="toneCount"></span>
       <span class="tone-toggles">
