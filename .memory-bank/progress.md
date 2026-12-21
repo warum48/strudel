@@ -681,3 +681,15 @@
   generator are disabled on a layered bar. Tests 18/18 in `test:phrase`,
   static checks green. Browser probe still blocked by the flaky headless Chrome
   on this machine (network service crash, not a port conflict).
+- 2026-12-21: Browser probe recovered (the monolithic awaitPromise evaluation
+  was the flaky part; a step-by-step CDP probe works). Phrase generator verified
+  end-to-end in headless Chrome: four generator options, Generate writes the
+  draft, dirty count updates, Apply enables, A/B switches variants, no console
+  errors. The probe also exposed a UX bug: a 16-step pattern was resampled into
+  1-step bars and collapsed. Fixed: the generator now generates at each target
+  bar's own length. Re-probed on BASS (8 steps/bar): 10 lit cells, A/B, Apply,
+  no console errors.
+- 2026-12-21: Intro can be skipped for testing/agents: `?intro=0` (or
+  `?nointro`) in the URL, or `localStorage['strudex:intro'] = '0'`. Deep links
+  already skipped it. Verified in headless Chrome: overlay absent with the
+  param, present without it. Herb slider theme fill changed to #4f762d.

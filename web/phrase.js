@@ -649,25 +649,18 @@ function phGenOpts() {
   };
 }
 
-function phGenApply(tokens, label) {
-  const i = phActiveIndex();
-  if (i < 0 || !tokens) return;
-  const all = !!$('phGenAll')?.checked;
-  if (!all && phLockedBar(i)) { phSetStatus('layered bar is read-only', true); return; }
-  phPushUndo();
-  if (all) {
-    for (let b = 0; b < phBarCount(); b++) {
-      if (phLockedBar(b)) continue;
-      phWorkingBars[b] = phResample(tokens, phBarSteps[b] || tokens.length);
-    }
-  } else {
-    phWorkingBars[i] = phResample(tokens, phBarSteps[i] || tokens.length);
-  }
+// The pattern is generated at the target bar's own length, so a 1-step bar
+// stays a 1-step bar instead of silently collapsing a 16-step pattern.
+const phGenAt = (kind, opts, barIndex) =>
+  generateBar(kind, { ...opts, steps: phBarSteps[barIndex] || opts.steps });
+
+function phGenCommit(label) {
   phSaveWorking();
   phSaveDraft();
   phRenderGrid();
   phSetStatus(`${label} — Apply to code`);
   const info = $('phGenInfo');
+  const all = !!$('phGenAll')?.checked;
   if (info) info.textContent = `${label} · seed ${phGenOpts().seed}${all ? ' · all bars' : ''}`;
 }
 
@@ -676,23 +669,35 @@ function phGenMake() {
   if (i < 0) return;
   const kind = $('phGenKind')?.value || 'euclid';
   const opts = phGenOpts();
+  const all = !!$('phGenAll')?.checked;
+  if (!all && phLockedBar(i)) { phSetStatus('layered bar is read-only', true); return; }
   if (phGenPair.bar !== i) phGenPair = { bar: i, side: 'A', A: null, B: null };
-  phGenPair[phGenPair.side] = generateBar(kind, opts);
-  phGenApply(phGenPair[phGenPair.side], `${GEN_LABELS[kind] || kind} ${phGenPair.side}`);
+  phPushUndo();
+  if (all) {
+    for (let b = 0; b < phBarCount(); b++) {
+      if (phLockedBar(b)) continue;
+      phWorkingBars[b] = phGenAt(kind, opts, b);
+    }
+  } else {
+    phGenPair[phGenPair.side] = phGenAt(kind, opts, i);
+    phWorkingBars[i] = phGenPair[phGenPair.side];
+  }
+  phGenCommit(`${GEN_LABELS[kind] || kind} ${all ? 'all' : phGenPair.side}`);
 }
 
 function phGenAB() {
   const i = phActiveIndex();
-  if (i < 0) return;
-  if (phGenPair.bar !== i) return;
+  if (i < 0 || phGenPair.bar !== i || phLockedBar(i)) return;
   const other = phGenPair.side === 'A' ? 'B' : 'A';
   if (!phGenPair[other]) {
     const kind = $('phGenKind')?.value || 'euclid';
     const opts = phGenOpts();
-    phGenPair[other] = generateBar(kind, { ...opts, seed: opts.seed + 1 });
+    phGenPair[other] = phGenAt(kind, { ...opts, seed: opts.seed + 1 }, i);
   }
   phGenPair.side = other;
-  phGenApply(phGenPair[other], `variant ${other}`);
+  phPushUndo();
+  phWorkingBars[i] = phGenPair[other];
+  phGenCommit(`variant ${other}`);
 }
 
 function phBarCopy() {

@@ -884,6 +884,12 @@ function mount() {
   // Deep links go straight to the panel; the welcome overlay would cover the
   // track the user explicitly asked for. Press PLAY to start (no autoplay).
   if (location.hash.startsWith("#/tracks/") || location.hash.startsWith("#/instruments/")) return;
+  // `?intro=0` (or `?nointro`) skips the welcome overlay for testing and for
+  // agent-driven sessions; `localStorage['strudex:intro'] = '0'` keeps it off.
+  const params = new URLSearchParams(location.search);
+  let introPref = "";
+  try { introPref = localStorage.getItem("strudex:intro") || ""; } catch {}
+  if (params.get("intro") === "0" || params.has("nointro") || introPref === "0") return;
 
   const style = document.createElement("style");
   style.textContent = STYLE;
