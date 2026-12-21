@@ -1045,9 +1045,9 @@
   }
   body[data-slider-theme="lime"] :is(#tone, #tone2, #tone3, .flyout-window) .row input[type=range] {
     --sl-bg: #3b3b3b;
-    --sl-fill: #7cb342;
+    --sl-fill: #5d8632;
     --sl-border: transparent;
-    --sl-thumb: #7cb342;
+    --sl-thumb: #5d8632;
   }
   body[data-slider-theme="herb"] :is(#tone, #tone2, #tone3, .flyout-window) .row input[type=range] {
     --sl-bg: #2b2f28;
@@ -1068,16 +1068,16 @@
     --sl-border: #262b22;
     --sl-thumb: var(--kind);
   }
-  body[data-slider-theme="colorful"] :is(#tone, #tone2, #tone3, .flyout-window) .row[data-kind="level"] { --kind: #7cb342; }
-  body[data-slider-theme="colorful"] :is(#tone, #tone2, #tone3, .flyout-window) .row[data-kind="pattern"] { --kind: #d8c02b; }
-  body[data-slider-theme="colorful"] :is(#tone, #tone2, #tone3, .flyout-window) .row[data-kind="motion"] { --kind: #e3b533; }
-  body[data-slider-theme="colorful"] :is(#tone, #tone2, #tone3, .flyout-window) .row[data-kind="pitch"] { --kind: #e8863a; }
-  body[data-slider-theme="colorful"] :is(#tone, #tone2, #tone3, .flyout-window) .row[data-kind="envelope"] { --kind: #e3664d; }
-  body[data-slider-theme="colorful"] :is(#tone, #tone2, #tone3, .flyout-window) .row[data-kind="timbre"] { --kind: #e2576f; }
-  body[data-slider-theme="colorful"] :is(#tone, #tone2, #tone3, .flyout-window) .row[data-kind="space"] { --kind: #e65aa0; }
-  body[data-slider-theme="colorful"] :is(#tone, #tone2, #tone3, .flyout-window) .row[data-kind="switch"] { --kind: #b565cf; }
-  body[data-slider-theme="colorful"] :is(#tone, #tone2, #tone3, .flyout-window) .row[data-kind="route"] { --kind: #846aee; }
-  body[data-slider-theme="colorful"] :is(#tone, #tone2, #tone3, .flyout-window) .row[data-kind="source"] { --kind: #5268ff; }
+  body[data-slider-theme="colorful"] :is(#tone, #tone2, #tone3, .flyout-window) .row[data-kind="level"] { --kind: #5d8632; }
+  body[data-slider-theme="colorful"] :is(#tone, #tone2, #tone3, .flyout-window) .row[data-kind="pattern"] { --kind: #a29020; }
+  body[data-slider-theme="colorful"] :is(#tone, #tone2, #tone3, .flyout-window) .row[data-kind="motion"] { --kind: #aa8826; }
+  body[data-slider-theme="colorful"] :is(#tone, #tone2, #tone3, .flyout-window) .row[data-kind="pitch"] { --kind: #ae652c; }
+  body[data-slider-theme="colorful"] :is(#tone, #tone2, #tone3, .flyout-window) .row[data-kind="envelope"] { --kind: #aa4d3a; }
+  body[data-slider-theme="colorful"] :is(#tone, #tone2, #tone3, .flyout-window) .row[data-kind="timbre"] { --kind: #aa4153; }
+  body[data-slider-theme="colorful"] :is(#tone, #tone2, #tone3, .flyout-window) .row[data-kind="space"] { --kind: #ad4378; }
+  body[data-slider-theme="colorful"] :is(#tone, #tone2, #tone3, .flyout-window) .row[data-kind="switch"] { --kind: #884c9b; }
+  body[data-slider-theme="colorful"] :is(#tone, #tone2, #tone3, .flyout-window) .row[data-kind="route"] { --kind: #634fb3; }
+  body[data-slider-theme="colorful"] :is(#tone, #tone2, #tone3, .flyout-window) .row[data-kind="source"] { --kind: #3d4ebf; }
   body.sl-themed :is(#tone, #tone2, #tone3, .flyout-window) .row.is-cut input[type=range] {
     --sl-fill: #7fb0ff;
     --sl-thumb: #7fb0ff;
@@ -1091,7 +1091,7 @@
     height: 6px;
     border-radius: 3px;
     border: 1px solid var(--sl-border);
-    background: linear-gradient(to right, color-mix(in srgb, var(--sl-fill) 50%, transparent) 0 var(--fill, 0%), var(--sl-bg) var(--fill, 0%) 100%);
+    background: linear-gradient(to right, var(--sl-fill) 0 var(--fill, 0%), var(--sl-bg) var(--fill, 0%) 100%);
   }
   body.sl-themed :is(#tone, #tone2, #tone3, .flyout-window) .row input[type=range]::-webkit-slider-thumb {
     -webkit-appearance: none;
@@ -1237,10 +1237,10 @@
     border-radius: 2px;
     cursor: pointer;
   }
-  .sl-sw[data-slider-theme="lime"] { background: linear-gradient(to right, #7cb342 50%, #3b3b3b 50%); }
+  .sl-sw[data-slider-theme="lime"] { background: linear-gradient(to right, #5d8632 50%, #3b3b3b 50%); }
   .sl-sw[data-slider-theme="herb"] { background: linear-gradient(to right, #65762d 50%, #2b2f28 50%); }
   .sl-sw[data-slider-theme="mono"] { background: linear-gradient(to right, #7d8776 50%, #000 50%); }
-  .sl-sw[data-slider-theme="colorful"] { background: linear-gradient(90deg, #7cb342, #d8c02b, #e3b533, #e3664d, #e65aa0, #846aee, #5268ff); }
+  .sl-sw[data-slider-theme="colorful"] { background: linear-gradient(90deg, #5d8632, #a29020, #aa8826, #aa4d3a, #ad4378, #634fb3, #3d4ebf); }
   .sl-sw[aria-pressed="true"] { border-color: var(--text); box-shadow: 0 0 0 1px var(--text); }
   /* ── sample / grain waveform in TONE ── */
   .grain-viz {

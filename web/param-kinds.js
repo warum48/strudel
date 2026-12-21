@@ -9,16 +9,16 @@
 // Order is the colour gradient order: level (lime) → pattern → motion → pitch
 // → envelope → timbre → space → switch → route → source (blue).
 export const KINDS = [
-  { id: 'level', label: 'Level', color: '#7cb342' },
+  { id: 'level', label: 'Level', color: '#5d8632' },
   { id: 'pattern', label: 'Pattern', color: '#d1d124' },
-  { id: 'motion', label: 'Motion', color: '#e3b533' },
-  { id: 'pitch', label: 'Pitch', color: '#e8863a' },
-  { id: 'envelope', label: 'Envelope', color: '#e3664d' },
-  { id: 'timbre', label: 'Timbre', color: '#e2576f' },
-  { id: 'space', label: 'Space', color: '#e65aa0' },
-  { id: 'switch', label: 'Switch', color: '#b565cf' },
-  { id: 'route', label: 'Route', color: '#846aee' },
-  { id: 'source', label: 'Source', color: '#5268ff' },
+  { id: 'motion', label: 'Motion', color: '#aa8826' },
+  { id: 'pitch', label: 'Pitch', color: '#ae652c' },
+  { id: 'envelope', label: 'Envelope', color: '#aa4d3a' },
+  { id: 'timbre', label: 'Timbre', color: '#aa4153' },
+  { id: 'space', label: 'Space', color: '#ad4378' },
+  { id: 'switch', label: 'Switch', color: '#884c9b' },
+  { id: 'route', label: 'Route', color: '#634fb3' },
+  { id: 'source', label: 'Source', color: '#3d4ebf' },
 ];
 
 export const KIND_ORDER = KINDS.map((k) => k.id);
