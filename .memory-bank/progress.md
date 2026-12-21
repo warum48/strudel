@@ -693,3 +693,20 @@
   `?nointro`) in the URL, or `localStorage['strudex:intro'] = '0'`. Deep links
   already skipped it. Verified in headless Chrome: overlay absent with the
   param, present without it. Herb slider theme fill changed to #4f762d.
+- 2026-12-21: Hakken Machine TONE visualizer. New `web/gabber-viz.js`
+  (KICK / DRM / SYN / FX rows from the shared `planBar`, gain height, planned
+  micro-offset, eight-bar phrase strip, scene header/footer), wired in
+  `web/panel.js` for the `gab` group with `.gabber-viz` CSS. The help page
+  already existed and was built; added a "The visualization" section and
+  rebuilt it. Headless probe on `tracks/gabber/hakken-machine-01.js`: 38 knobs,
+  MIXER row, `gab.machine` label, menu insert + duplicate guard, evalError
+  null; the only console output is superdough "cannot schedule sounds in the
+  past" timing warnings from the engine, not the visualizer.
+- 2026-12-21: Hakken visualizer colour themes. `web/gabber-viz.js` now has
+  `THEMES.warm` (the original palette, kept for later) and `THEMES.cold`,
+  which is the default (no switch UI yet). Cold copies Aether Pads literally:
+  flat #0b0f12 background, #10171c row lanes, #14202a grid, #506672 text,
+  #d6f1ff playhead, and the VOICE_HUES ladder ordered top-down as pink (310),
+  purple (280), blue (245), cyan (198); blocks get the same light attack edge.
+  Re-probed the gabber demo in headless Chrome: eval 0, 38 knobs, gab.machine
+  label; only the engine's scheduling warnings.

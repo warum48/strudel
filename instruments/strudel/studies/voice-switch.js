@@ -37,6 +37,9 @@ const UI = {
     biaMode: ['skin', 'liquid', 'metal'],
     biaRange: ['bass', 'alto', 'treble'],
   },
+  switchTargets: {
+    voice: 'lead.voice',
+  },
   voice: {
     switch: 'voice',
     labels: ['bia', 'saw', 'fm'],

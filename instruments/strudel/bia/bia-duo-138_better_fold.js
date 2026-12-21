@@ -105,6 +105,7 @@ const instruments = {
 const { low, perc } = instruments
 
 // @switches song=loop,song bassMode=skin,liquid,metal bassRange=bass,alto,treble drumMode=lock,skin,liquid,metal drumRange=bass,alto,treble quality=full,lite
+// @switchTargets bassMode=low.bia bassRange=low.bia drumMode=perc.bia drumRange=perc.bia
 const song = slider(1, 0, 1, 1)
 const bassMode = slider(1, 0, 2, 1)
 const bassRange = slider(0, 0, 2, 1)

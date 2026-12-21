@@ -21,6 +21,7 @@ const CPS = 0.5
 setcps(CPS)
 
 // @switches src1=padlong,space,wind,sitar,sax,sheffield,pad,world rev1=fwd,rev,alt gate1=free,half,tres,5of8,7of16,burst,sparse src2=breaks125,breaks165,jungle,tabla,metal,industrial,glitch,breaks152 rev2=fwd,rev,alt gate2=free,half,tres,5of8,7of16,burst,sparse src3=speech,speechless,mouth,numbers,voodoo,rave,birds3,crow rev3=fwd,rev,alt gate3=free,half,tres,5of8,7of16,burst,sparse
+// @switchTargets src1=grain.g1 rev1=grain.g1 gate1=grain.g1 src2=grain.g2 rev2=grain.g2 gate2=grain.g2 src3=grain.g3 rev3=grain.g3 gate3=grain.g3
 // @mutes mute1,mute2,mute3
 // @scenes {"cloud":{"rev1":0,"gate1":0,"grain.g1.pos":0.35,"grain.g1.win":0.6,"grain.g1.dens":6,"grain.g1.ovl":4,"grain.g1.jit":0.35,"grain.g1.scan":0.1,"grain.g1.soft":0.6,"grain.g1.spread":1},"microloop":{"rev2":0,"gate2":0,"grain.g2.win":0.12,"grain.g2.dens":3,"grain.g2.ovl":1,"grain.g2.jit":0,"grain.g2.scan":0,"grain.g2.soft":0.05,"grain.g2.pitch":0},"buzz":{"rev2":0,"gate2":0,"grain.g2.win":0.03,"grain.g2.dens":7,"grain.g2.ovl":1,"grain.g2.jit":0,"grain.g2.scan":0,"grain.g2.soft":0.1,"grain.g2.pitch":0},"reverse wash":{"rev1":2,"rev3":1,"gate1":0,"gate3":1,"grain.g1.dens":5,"grain.g1.ovl":5,"grain.g1.soft":0.8,"grain.g3.dens":4,"grain.g3.ovl":2,"grain.g3.pitch":-12},"scatter":{"gate1":6,"gate2":3,"gate3":4,"grain.g1.jit":0.8,"grain.g2.jit":0.5,"grain.g3.jit":0.9,"grain.g1.dens":6.5,"grain.g2.dens":5.5,"grain.g3.dens":6}}
 

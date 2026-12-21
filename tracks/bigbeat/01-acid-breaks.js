@@ -26,6 +26,9 @@ const UI = {
     mode: ['straight', 'broken', 'roll'],
     breakSel: ['apache', 'amen', 'think', 'movement', 'b125:1', 'eeloil', 'n.orl', 'squib', 'b125:0'],
   },
+  switchTargets: {
+    breakSel: 'drums.break',
+  },
 }
 const play = slider(1, 0, 2, 1)
 const mode = slider(1, 0, 2, 1)

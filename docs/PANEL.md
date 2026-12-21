@@ -158,6 +158,9 @@ const UI = {
     mode: ['jazz', 'break', 'half', 'roll'],
     harmony: ['quartal', 'ninth'],
   },
+  switchTargets: {
+    harmony: 'keys.pad', // this switch renders inside the keys.pad card
+  },
   scenes: {
     intro: { 'drums.kick.vol': 0, mode: 1 },
     theme: { 'drums.kick.vol': 0.6, mode: 2 },
@@ -190,6 +193,16 @@ const UI = {
 - `holdBar` is the bar used as the HOLD snapshot.
 - `switches` lists slider names and their variants. A switch is drawn only if
   it has two or more variants.
+- `switchTargets` binds a switch to one TONE instrument card: the key is the
+  switch slider name, the value the exact card path `group.inst` (the same
+  string as `details.inst[data-inst]`, e.g. `atmos.voice`, never a group alone).
+  A bound switch renders at the **bottom** of that card's body, after its
+  parameter rows, so collapsing the card or moving it between stacks / into a
+  flyout carries the switch along. Unbound switches stay in the global
+  **Switches** panel. If the target card does not render (unknown group or
+  instrument, only `vol`, or filtered out by `voice`), the switch falls back to
+  the global panel instead of disappearing. The legacy fallback is
+  `// @switchTargets key=group.inst ...` (same pair syntax as `@switches`).
 - `switchPanelOpen: true` forces the Switches/Scenes panel open on track load,
   even when the mixer-fit heuristic would collapse it (`switchesOpen` is an
   alias). After load a manual toggle is kept.

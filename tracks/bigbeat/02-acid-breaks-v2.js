@@ -24,6 +24,9 @@ const UI = {
     wave: ['sine', 'tri', 'square'],
     octave: ['0', '+1', '-1', '-2'],
   },
+  switchTargets: {
+    breakSel: 'drums.break',
+  },
 }
 const play = slider(1, 0, 2, 1)
 const mode = slider(1, 0, 2, 1)

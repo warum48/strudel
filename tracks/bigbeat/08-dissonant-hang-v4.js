@@ -28,6 +28,10 @@ const UI = {
     // A/B/C the MLK voice: 16 short slices, 8 long slices, or the full phrase.
     voiceCut: ['short', 'long', 'full'],
   },
+  switchTargets: {
+    breakSel: 'drums.break',
+    voiceCut: 'atmos.voice',
+  },
 }
 const play = slider(2, 0, 2, 1)
 const breakSel = slider(4, 0, 8, 1)

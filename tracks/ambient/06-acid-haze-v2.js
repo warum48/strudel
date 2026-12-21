@@ -66,6 +66,9 @@ const UI = {
     figure: ['broken', 'rising', 'wide'],
     colour: ['aeolian', 'dorian', 'quartal'],
   },
+  switchTargets: {
+    colour: 'body.halo',
+  },
 }
 // @switches figure=broken,rising,wide colour=aeolian,dorian,quartal
 const play = slider(1, 0, 2, 1) // 0 LOOP, 1 SONG, 2 HOLD

@@ -39,6 +39,12 @@ const UI = {
     quality: ['16 st', '16 mono', '8 st', '8 mono'],
     freeze: ['live', 'freeze'],
   },
+  switchTargets: {
+    src: 'clouds.cl',
+    mode: 'clouds.cl',
+    quality: 'clouds.cl',
+    freeze: 'clouds.cl',
+  },
   scenes: {
     cloud: { mode: 0, 'clouds.cl.dens': 0.78, 'clouds.cl.size': 0.45, 'clouds.cl.tex': 0.55, 'clouds.cl.blend': 0.7, 'clouds.cl.fb': 0.25, freeze: 0 },
     shimmer: { mode: 1, 'clouds.cl.dens': 0.9, 'clouds.cl.size': 0.6, 'clouds.cl.pitch': 36, 'clouds.cl.tex': 0.4, 'clouds.cl.blend': 0.6, 'clouds.cl.fb': 0.55, freeze: 0 },

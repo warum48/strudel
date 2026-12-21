@@ -41,6 +41,11 @@ const UI = {
     mod_wave: ['sine', 'triangle', 'square', 'saw'],
     lpg_mode: ['off (drone)', 'vca', 'low pass', 'vca + low pass'],
   },
+  switchTargets: {
+    mod_track: 'buchla.p259',
+    mod_wave: 'buchla.p259',
+    lpg_mode: 'buchla.p259',
+  },
   scenes: {
     fmbell: { mod_track: 1, mod_wave: 0, lpg_mode: 3, 'buchla.p259.mod_ratio': 3.5, 'buchla.p259.fm_index': 3, 'buchla.p259.timbre': 0.15, 'buchla.p259.lpg_decay': 1.4, 'buchla.p259.lpg_attack': 0.002, 'buchla.p259.release': 1.2 },
     foldlead: { mod_track: 1, mod_wave: 0, lpg_mode: 3, 'buchla.p259.mod_ratio': 1, 'buchla.p259.fm_index': 0.4, 'buchla.p259.timbre': 0.6, 'buchla.p259.symmetry': 0.3, 'buchla.p259.order': 0.6, 'buchla.p259.lpg_attack': 0.01, 'buchla.p259.lpg_decay': 0.5, 'buchla.p259.release': 0.3 },

@@ -9,6 +9,10 @@ const UI = {
     arpVar: ['low', 'high'],
     leadVar: ['verse', 'chorus'],
   },
+  switchTargets: {
+    arpVar: 'keys.arp',
+    leadVar: 'keys.lead',
+  },
 }
 
 const play = slider(1, 0, 2, 1)

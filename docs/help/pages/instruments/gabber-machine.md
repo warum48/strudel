@@ -57,6 +57,18 @@ replay the same track.
 - **Arrange** - scene, energy, chaos, seed, key, scale, stop.
 - **Drums + FX** - clap / hat / break / FX levels.
 
+## The visualization
+
+Opening the Hakken Machine group shows a live 16th-note display of the bar:
+
+- **KICK / DRM / SYN / FX** - one row per layer. A block's height is the event
+  gain, and its horizontal nudge is the micro-offset the plan already uses.
+- **PHR** - the eight-bar phrase strip; the current bar is lit.
+- **Header** - scene name, energy and seed; **footer** - bar, step and scene.
+
+The picture is computed from the same `planBar()` the audio uses, so it follows
+every knob move and scene change.
+
 ## In a track (panel helper)
 
 Use **ADD COMPLEX INSTRUMENT -> Hakken Machine**, or:

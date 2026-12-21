@@ -80,6 +80,7 @@ const instruments = {
 const { low, lead } = instruments
 
 // @switches song=loop,song droneAlgo=vo,ss,pm leadAlgo=vo,ss,pm quality=full,lite
+// @switchTargets droneAlgo=low.li leadAlgo=lead.li
 const song = slider(1, 0, 1, 1)
 const droneAlgo = slider(1, 0, 2, 1)
 const leadAlgo = slider(2, 0, 2, 1)

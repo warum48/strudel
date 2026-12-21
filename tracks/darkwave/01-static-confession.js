@@ -17,6 +17,10 @@ const UI = {
     arpVar: ['low', 'high'],
     leadVar: ['verse', 'chorus'],
   },
+  switchTargets: {
+    arpVar: 'keys.arp',
+    leadVar: 'keys.lead',
+  },
 }
 
 // ── переключатели ────────────────────────────────────────────────

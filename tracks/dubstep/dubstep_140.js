@@ -150,6 +150,7 @@ const { drums, low, hi } = instruments
 // ---------------------------------------------------------------- globals
 const verb = slider(1, 0, 2, 0.01)
 // @switches hatMode=8ths,16ths
+// @switchTargets hatMode=drums.hats
 const hatMode = slider(0, 0, 1, 1)
 // @scenes {"classic":{"low.wob.drive":1.1,"low.wob.q":9,"low.wob.depth":4.4,"low.growl.fm":5},"tight":{"low.wob.drive":0.6,"low.wob.q":6,"low.wob.depth":3.4,"low.growl.fm":3},"filthy":{"low.wob.drive":2.6,"low.wob.q":14,"low.wob.depth":5.4,"low.growl.fm":9,"low.growl.drive":2.4}}
 

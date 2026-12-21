@@ -34,6 +34,9 @@ const UI = {
   switches: {
     model: ['morph', 'tri saw', 'swarm', 'fm', 'fb fm', 'bell', 'additive', 'vowel', 'noise', 'dust', 'kick', 'pluck', 'lofi'],
   },
+  switchTargets: {
+    model: 'braids.br',
+  },
   scenes: {
     sawpad: { model: 1, 'braids.br.timbre': 0.35, 'braids.br.color': 0.7, 'braids.br.atk': 0.15, 'braids.br.dec': 1, 'braids.br.sus': 0.8, 'braids.br.rel': 0.8 },
     fmbass: { model: 3, 'braids.br.timbre': 0.4, 'braids.br.color': 0.15, 'braids.br.trans': 12, 'braids.br.atk': 0.003, 'braids.br.dec': 0.35, 'braids.br.sus': 0.3, 'braids.br.rel': 0.2 },

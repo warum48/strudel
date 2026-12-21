@@ -42,6 +42,10 @@ const UI = {
     lead: ['sparks', 'smooth', 'theme'],
     vibes: ['off', 'sparse', 'dense'],
   },
+  switchTargets: {
+    lead: 'moog.lead',
+    vibes: 'keys.vibes',
+  },
 }
 
 const play = slider(1, 0, 2, 1)

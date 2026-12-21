@@ -30,6 +30,11 @@ const UI = {
     quality: ['16 st', '16 mono', '8 st', '8 mono'],
     freeze: ['live', 'freeze'],
   },
+  switchTargets: {
+    mode: 'monsoon.ms',
+    quality: 'monsoon.ms',
+    freeze: 'monsoon.ms',
+  },
   voice: {
     target: 'cs80.v',
     switches: ['preset'],

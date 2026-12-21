@@ -1,16 +1,11 @@
 // AMBIENT · AETHER PADS DEMO · 84 BPM
 // A pad bed from the Aether Pads complex instrument over a quiet sub drone.
-// The preset and the harmony mode are track-level switches (a switch lives in
-// the track, not in the module): try Drift with Ice FM, then Blocks Led with
-// Juno Warm or Rhodes. Raise `tens` in TONE > Pad Harmony for more bite.
+// The preset and the harmony mode are helper options, so they render as
+// selects inside the Pad Voice / Pad Harmony cards: try Drift with Ice FM,
+// then Blocks Led with Juno Warm or Rhodes. Raise `tens` for more bite.
 
 const BPM = 84
 setcpm(BPM / 4) // one cycle = one 4/4 bar
-
-// @switches preset=juno,ice,rhodes,glass,strings,tape,air
-const preset = slider(1, 0, 6, 1)
-// @switches mode=blocks,led,drift,pedal,riff
-const mode = slider(2, 0, 4, 1)
 
 const instruments = {
   drone: {
@@ -30,8 +25,8 @@ $: note('d1').s('sine').slow(4)
 $: aetherPads({
   label: 'aether.pads',
   vol: slider(0.7, 0, 1.5, 0.01),
-  mode: mode,
-  preset: preset,
+  mode: slider(2, 0, 4, 1),
+  preset: slider(1, 0, 6, 1),
   root: slider(2, 0, 11, 1),
   scale: slider(1, 0, 7, 1),
   follow: slider(0, 0, 1, 1),

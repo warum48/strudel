@@ -32,6 +32,11 @@ const UI = {
     mwave: ['sine', 'square'],
     shaper: ['sine fold', 'hard fold', 'chebyshev'],
   },
+  switchTargets: {
+    mrange: 'buchla.p259',
+    mwave: 'buchla.p259',
+    shaper: 'buchla.p259',
+  },
   scenes: {
     fmbell: { mrange: 0, mwave: 0, 'buchla.p259.mratio': 3.5, 'buchla.p259.fmidx': 3, 'buchla.p259.timbre': 0.15, 'buchla.p259.atk': 0.002, 'buchla.p259.dec': 1.4, 'buchla.p259.sus': 0, 'buchla.p259.rel': 1.2, 'buchla.p259.lpg': 0.3 },
     foldlead: { mrange: 0, mwave: 0, 'buchla.p259.mratio': 1, 'buchla.p259.fmidx': 0.4, 'buchla.p259.timbre': 0.6, 'buchla.p259.sym': 0.3, 'buchla.p259.order': 0.6, 'buchla.p259.atk': 0.01, 'buchla.p259.dec': 0.5, 'buchla.p259.sus': 0.7, 'buchla.p259.rel': 0.3 },
