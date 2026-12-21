@@ -19,9 +19,11 @@
 import { SCALES, degreeToMidi } from './techno-riff.js'
 import { clamp, clampInt, hash4 } from './pure.js'
 import { publishBus } from './cv-bus.js'
+import { HARMONY_BUS, ROLE_OPTIONS, followRootScale, mod12, publishKeyHarmony, initialNum } from './harmony-bus.js'
 
 export const MARBLES_PARAMS = [
   { key: 'vol', def: 0.7, min: 0, max: 1.5, step: 0.01 },
+  { key: 'harmonyRole', def: 0, min: 0, max: 3, step: 1, options: ROLE_OPTIONS },
   { key: 'rate', def: 0.5, min: 0, max: 1, step: 0.005 },
   { key: 'bias', def: 0.5, min: 0, max: 1, step: 0.005 },
   { key: 'gateLen', def: 0.25, min: 0, max: 1, step: 0.005 },
@@ -203,8 +205,13 @@ export function makeMarbles({ core, mini }) {
     return pure(Number(v))
   }
 
-  const slotPattern = (info, P) => {
-    const plan = planBar(P, info.bar)
+  const slotPattern = (info, P, harmonyBus) => {
+    const fr = followRootScale(info.bar, P.harmonyRole, harmonyBus, SCALES, {
+      root: clampInt(Number(P.root) || 0, 0, 11),
+      scale: clampInt(Number(P.mode) || 0, 0, SCALES.length - 1),
+    })
+    const PP = fr.followed ? { ...P, root: fr.root, mode: fr.scale } : P
+    const plan = planBar(PP, info.bar)
     const st = plan.steps[info.i]
     if (!st || !st.events.length) return silence
     return stack(...st.events.map((e) => pure(e)))
@@ -212,6 +219,7 @@ export function makeMarbles({ core, mini }) {
 
   const marbles = (opts = {}) => {
     const o = opts.vol === undefined && opts.master !== undefined ? { ...opts, vol: opts.master } : opts
+    const harmonyBus = typeof o.harmonyBus === 'string' && o.harmonyBus ? o.harmonyBus : HARMONY_BUS
     const keys = {}
     for (const k of Object.keys(DEFAULTS)) keys[k] = asPat(o, k, DEFAULTS[k])
     let acc = signal(() => ({}))
@@ -221,12 +229,32 @@ export function makeMarbles({ core, mini }) {
       const bar = Math.floor(b + 1e-9)
       return h.withValue(() => ({ bar, i: Math.round((b - bar) * GRID) }))
     })
-    const pat = grid.fmap((info) => (P) => slotPattern(info, P)).appLeft(acc).squeezeJoin()
+    if (initialNum(o.harmonyRole, DEFAULTS.harmonyRole) === 1) {
+      const stateGrid = m('1').withHap((h) => {
+        const b = h.whole.begin.valueOf()
+        return h.withValue(() => ({ bar: Math.floor(b + 1e-9) }))
+      })
+      publishKeyHarmony({
+        core, grid: stateGrid, acc, bus: harmonyBus, owner: String(o.label || 'marbles.machine'), source: 'marbles',
+        keyAt: (P) => {
+          const mode = clampInt(Number(P.mode) || 0, 0, SCALES.length - 1)
+          const root = mod12(P.root)
+          const sc = SCALES[mode]
+          return { key: { root, mode: sc.id }, scale: { id: sc.id, root, steps: sc.steps.slice() }, chord: null }
+        },
+      })
+    }
+    const pat = grid.fmap((info) => (P) => slotPattern(info, P, harmonyBus)).appLeft(acc).squeezeJoin()
       .label(String(o.label || 'marbles.machine'))
     const bus = o.bus === undefined ? 'Marbles' : (o.bus ? String(o.bus) : null)
     if (bus) {
       const cvPat = grid.fmap((info) => (P) => {
-        const st = planBar(P, info.bar).steps[info.i]
+        const fr = followRootScale(info.bar, P.harmonyRole, harmonyBus, SCALES, {
+          root: clampInt(Number(P.root) || 0, 0, 11),
+          scale: clampInt(Number(P.mode) || 0, 0, SCALES.length - 1),
+        })
+        const PP = fr.followed ? { ...P, root: fr.root, mode: fr.scale } : P
+        const st = planBar(PP, info.bar).steps[info.i]
         return pure({ x: st.x, y: st.y, gate: st.gate ? 1 : 0, gain: 0 })
       }).appLeft(acc).squeezeJoin()
       publishCvBus(cvPat, bus)

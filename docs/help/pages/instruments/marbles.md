@@ -139,3 +139,10 @@ Opening the Marbles group shows a live display:
 - `xSteps` low gives a stark two-note pattern; high gives a glissando-like range.
 - `rate` low with `bias` high gives sparse, punchy gates; `rate` 1 with `bias` low is a busy scatter.
 - Change `seed` until you like the run, then move `dejaVu` to lock part of it in.
+
+## Harmony Bus
+
+The **harmony role** select in **Marbles Brain** defaults to **Auto**:
+root/mode follow the active Harmony leader (or leading Jazz Pad), otherwise
+the `root`/`mode` sliders are used. **Lead** publishes key/scale on `Harmony`;
+**Free** ignores the bus. See the **Harmony Bus** guide.

@@ -122,6 +122,10 @@
       <a class="nav-link" href="/web/help/jazz-solo.html">Jazz Solo</a>
       <a class="nav-link" href="/web/help/jazz-drummer.html">Jazz Drummer</a>
     </div>
+    <div class="nav-section">GUIDES</div>
+    <div class="nav-sub">
+      <a class="nav-link" href="/web/help/harmony.html">Harmony Bus</a>
+    </div>
     <div class="nav-section">COMPLEX EFFECTS</div>
     <div class="nav-sub">
       <a class="nav-link" href="/web/help/clouds-strudel.html">Clouds · Strudel</a>
@@ -190,6 +194,8 @@
 <ul><li><code>vol</code> — output level (MIXER row).</li></ul>
 <h2>Things to try</h2>
 <ul><li>Switch <code>model</code> while it plays: Modal is a bell, Sympathetic a long harp, String a dry pluck, FM a metallic knock.</li><li><code>damp = 0</code> with the Sympathetic model for overlapping, ringing clouds; <code>damp = 1</code> turns it into short ticks.</li><li>Sweep <code>pos</code> from 0 to 1 on the String model: the spectrum goes from hollow to bright as the "pluck" moves along the string.</li><li><code>struct = 1</code> breaks the harmonic series into bell-like tones; keep it low for string-like sounds.</li><li>Set <code>dens</code> low (0.15–0.25) and <code>span</code> high for sparse, wandering plucks.</li></ul>
+<h2>Harmony Bus</h2>
+<p>The <strong>harmony role</strong> select in <strong>Resonator</strong> defaults to <strong>Auto</strong>: root/mode follow the active Harmony leader (or leading Jazz Pad), otherwise the <code>root</code>/<code>mode</code> sliders are used. <strong>Lead</strong> publishes key/scale on <code>Harmony</code>; <strong>Free</strong> ignores the bus. See the <strong>Harmony Bus</strong> guide.</p>
 
 <div class="footer">
   <a class="btn" href="/">← Back to home</a>

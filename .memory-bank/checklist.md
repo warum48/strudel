@@ -1,6 +1,11 @@
 # Checklist
 
 ## Done (recent)
+- ✅ Harmony Bus: passive bar-level harmony registry with roles Auto/Lead/
+  Follow/Free; Aether Pads leads `Harmony`, Jazz Pad auto-follows and forwards
+  `Jazz` to Bass/Solo/Drummer, generic composers follow key/scale; TONE role
+  selects, status badges/lines, docs + help guide, tests (`test:harmony`) —
+  plan: `plans/harmony-bus.md`
 - ✅ Thai Drummer complex instrument (piphat helper + TONE viz + panel + help +
   demo track) — plan: `plans/done/thai-drummer.md`
 - ✅ Ewe Drummer complex instrument (Ewe helper + TONE viz + panel + help +

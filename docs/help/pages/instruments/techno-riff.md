@@ -169,3 +169,12 @@ Full voice notes and clean-sound recipes: [Acid 303](/web/help/acid-303.html).
   detected key and use `root`/`mode` manually.
 - Keep the same `seed`/brain and switch `voice`: compare Stock, Acid 303 and
   BIA lite on the same riff; each voice remembers its own knob values.
+
+## Harmony Bus
+
+The **harmony role** select in **Riff Brain** defaults to **Auto**: the riff
+follows the active Harmony leader (or a leading Jazz Pad) for key/scale, and
+falls back to its own `follow` / `root` / `mode` when there is no leader.
+**Lead** publishes the riff's key/scale on `Harmony`; **Free** ignores the
+bus. The optional `harmonyBus` option changes the input bus. See the
+**Harmony Bus** guide.

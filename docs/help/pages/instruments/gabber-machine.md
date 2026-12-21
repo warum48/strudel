@@ -95,3 +95,10 @@ Scene and automation paths are `gab.<group>.<key>`, for example
 - `kick_pat` Gallop with `kick_len` 1.4: a wall of kick.
 - Hoover + Screech with `mix_b` 0.8 and `bend` 1.
 - Scene 5 (Stop) on the last bar before a drop, then back to 4.
+
+## Harmony Bus
+
+The **harmony role** select in **Arrange** defaults to **Auto**: key/scale
+follow the active Harmony leader (or leading Jazz Pad), otherwise the
+`key`/`scale` sliders are used. **Lead** publishes key/scale on `Harmony`;
+**Free** ignores the bus. See the **Harmony Bus** guide.

@@ -126,3 +126,10 @@ Scene and automation paths are `dub.<group>.<key>`, for example
 - Drop 2: `alt` 0.5 with Wobble and Growl.
 - Riddim: style Riddim, bass Riddim, `gap` 1, `duck` 0.9.
 - Wide and dirty: Reese in `bass_b` with `mix_b` 0.6.
+
+## Harmony Bus
+
+The **harmony role** select in **Rhythm Brain** defaults to **Auto**: key and
+scale follow the active Harmony leader (or leading Jazz Pad), otherwise the
+`key`/`scale` sliders are used. **Lead** publishes key/scale on `Harmony`;
+**Free** ignores the bus. See the **Harmony Bus** guide.

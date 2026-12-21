@@ -60,3 +60,10 @@ Scene and automation paths are `morph.<group>.<key>`, for example
 - Bank B with `y` sweeping: a vowel-like pad.
 - Bank C, low cutoff and high drift: glassy, slightly unstable bells.
 - `rate` 8 and `hold` 1: a staccato pointillist texture where each note is a different spectrum.
+
+## Harmony Bus
+
+The **harmony role** select in **Sequence** defaults to **Auto**: root/scale
+follow the active Harmony leader (or leading Jazz Pad), otherwise the
+`root`/`scale` sliders are used. **Lead** publishes key/scale on `Harmony`;
+**Free** ignores the bus. See the **Harmony Bus** guide.

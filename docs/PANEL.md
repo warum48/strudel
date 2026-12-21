@@ -416,6 +416,19 @@ lengths stay aligned to the same ruler (missing bars are disabled).
   like the phrase editor. Close only via the drum button or the popup's Close
   button; a click outside or Escape leaves it open.
 
+### Harmony roles and bus
+
+Composer helpers expose a **harmony role** select in TONE (`Auto`, `Lead`,
+`Follow`, `Free`). A group badge (`LEAD`/`AUTO`/`FOLLOW`/`FREE`) and a live
+status line in the harmony card show the role, bus and effective key/chord.
+Defaults: Aether Pads `Lead` publishes `Harmony`; Jazz Pad `Auto` follows
+`Harmony` when Aether is present, otherwise leads `Jazz`; Jazz Bass/Solo/
+Drummer keep `link: Follow Pad`; Techno Riff/Gabber/Dubstep/Windchimes/Rings/
+Marbles/Benjolin/Morph Table are `Auto` and fall back to their own composer
+when no leader exists. `harmonyBus` is an optional helper option (default
+`Harmony`); Jazz Pad's `bus` names its output bus (default `Jazz`). Full guide:
+[`docs/HARMONY.en.md`](HARMONY.en.md).
+
 ### Scenes, mutes, pads
 
 Declare them in the `UI` manifest (see above):

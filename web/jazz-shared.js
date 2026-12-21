@@ -25,12 +25,13 @@ export const normKey = (k) => {
   if (!k) return null
   if (typeof k === 'string') {
     const parsed = parseKeyText(k)
-    return parsed ? { root: parsed.root, minor: isMinorMode(parsed.mode) } : null
+    return parsed ? { root: parsed.root, minor: isMinorMode(parsed.mode), mode: canonicalMode(parsed.mode) } : null
   }
   if (typeof k !== 'object') return null
   const root = typeof k.root === 'string' ? pcOf(k.root) : Number(k.root)
   if (root == null || !Number.isFinite(root)) return null
-  return { root: ((Math.round(root) % 12) + 12) % 12, minor: isMinorMode(k.mode || 'ionian') }
+  const mode = canonicalMode(k.mode || 'ionian')
+  return { root: ((Math.round(root) % 12) + 12) % 12, minor: isMinorMode(mode), mode }
 }
 
 export const detectHostKey = () => {
@@ -54,7 +55,13 @@ export function resolveHarmony(P, detected) {
   const turn = JAZZ_FORMS.findIndex((f) => f.id === 'turnaround')
   const minor = JAZZ_FORMS.findIndex((f) => f.id === 'minor-ii-v-i')
   const form = key.minor && (formIdx === iiVI || formIdx === turn) ? minor : formIdx
-  return { ...P, root: key.root, form: form >= 0 ? form : formIdx }
+  return {
+    ...P,
+    root: key.root,
+    form: form >= 0 ? form : formIdx,
+    keyRoot: key.root,
+    keyMode: key.mode || (key.minor ? 'aeolian' : 'ionian'),
+  }
 }
 
 // Fields carried by the Jazz bus. Pad publishes them; Bass / Solo / Drummer
@@ -66,23 +73,28 @@ export function publishJazzBus(core, grid, acc, bus, resolve) {
   if (!bus) return
   // One object-valued bus for fast follower reads (one query per bar), plus
   // the flat per-field buses for the panel Bus tab / external subscribers.
-  const statePat = grid.fmap(() => (P) => {
-    const PP = resolve ? resolve(P) : P
-    const out = {}
+  const statePat = grid.fmap((info) => (P) => {
+    const res = resolve ? resolve(P, info.bar) : { PP: P }
+    const PP = res && res.PP ? res.PP : res
+    const out = {
+      bar: info.bar,
+      leader: res && res.leader === false ? false : true,
+      source: (res && res.source) || 'jazzpad',
+    }
     for (const field of BUS_FIELDS) {
       const v = Number(PP[field] ?? P[field])
       out[field] = Number.isFinite(v) ? v : 0
     }
+    if (res?.key) out.key = res.key
+    if (res?.scale) out.scale = res.scale
+    if (res?.chord) out.chord = res.chord
+    if (res?.nextChord) out.nextChord = res.nextChord
+    if (res?.follows) out.follows = res.follows
     return pure(out)
   }).appLeft(acc).squeezeJoin()
-  publishBus(`${bus}.state`, statePat)
+  publishBus(`${bus}.state`, statePat, { kind: 'harmony', owner: 'jazzpad', role: 'jazzpad', source: 'jazzpad' })
   for (const field of BUS_FIELDS) {
-    const pat = grid.fmap(() => (P) => {
-      const PP = resolve ? resolve(P) : P
-      const v = Number(PP[field] ?? P[field])
-      return pure(Number.isFinite(v) ? v : 0)
-    }).appLeft(acc).squeezeJoin()
-    publishBus(`${bus}.${field}`, pat)
+    publishBus(`${bus}.${field}`, statePat.fmap((s) => (Number.isFinite(Number(s?.[field])) ? Number(s[field]) : 0)))
   }
 }
 
@@ -119,7 +131,16 @@ export function effectiveHalfFactor(P, bar, detected, busName) {
 export function effectiveParams(P, bar, detected, busName) {
   if (Number(P.link) >= 0.5 && busName) {
     const ov = readJazzBus(bar, busName)
-    if (ov) return { ...P, ...ov }
+    if (ov) {
+      const b = Math.floor(Number(bar) || 0)
+      const next = readJazzBus(b + 1, busName)
+      return {
+        ...P,
+        ...ov,
+        chord: ov.chord ? { ...ov.chord, bar: b } : null,
+        nextChord: next?.chord ? { ...next.chord, bar: b + 1 } : null,
+      }
+    }
   }
   return resolveHarmony(P, detected)
 }

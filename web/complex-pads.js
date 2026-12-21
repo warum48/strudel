@@ -30,6 +30,7 @@
 
 import { planBar as riffPlanBar } from './techno-riff.js'
 import { canonicalMode, detectKey, parseKeyText, readTrackSource } from './key-detect.js'
+import { HARMONY_BUS, ROLE_OPTIONS, roleName, mod12, scaleIndexFor, readActiveHarmony, publishHarmonyState } from './harmony-bus.js'
 
 export const MODE_NAMES = ['Blocks', 'Blocks Led', 'Drift', 'Pedal Drift', 'Riff Chords']
 export const PRESET_NAMES = ['Juno Warm', 'Ice FM', 'Rhodes', 'Glass Organ', 'String Machine', 'Tape Haze', 'Air']
@@ -51,6 +52,7 @@ export const AETHER_PADS_PARAMS = [
   { key: 'root', def: 2, min: 0, max: 11, step: 1 },
   { key: 'scale', def: 1, min: 0, max: 7, step: 1, options: SCALES.map((s) => s.name) },
   { key: 'follow', def: 0, min: 0, max: 1, step: 1 },
+  { key: 'harmonyRole', def: 1, min: 0, max: 3, step: 1, options: ROLE_OPTIONS },
   { key: 'oct', def: 0, min: -1, max: 1, step: 1 },
   { key: 'voices', def: 5, min: 3, max: 6, step: 1 },
   { key: 'hold', def: 4, min: 1, max: 16, step: 1 },
@@ -85,7 +87,11 @@ export const GRID = 8 // onset slots per bar (eighth notes)
 const LOOK = 66 // bars simulated ahead of any query (ties need the next change)
 
 // host-track key (shared key detection, same as Windchimes / Techno Riff) -> scale index
-const HOST_SCALE = { aeolian: 0, dorian: 1, lydian: 2, ionian: 3, mixolydian: 4, phrygian: 7, locrian: 0 }
+const HOST_SCALE = {
+  aeolian: 0, dorian: 1, lydian: 2, ionian: 3, mixolydian: 4, phrygian: 7, locrian: 0,
+  pentatonic: 5, 'minor-pentatonic': 5, 'major-pentatonic': 6, harmonic: 0, blues: 5,
+}
+const SCALE_KEY_MODE = { minpent: 'pentatonic', majpent: 'major-pentatonic' }
 
 const PC_NAMES = ['c', 'c#', 'd', 'd#', 'e', 'f', 'f#', 'g', 'g#', 'a', 'a#', 'b']
 
@@ -145,10 +151,11 @@ export function normalizePads(P) {
   const p = { ...DEFAULTS, ...(P || {}) }
   let root = clampInt(num(p.root), 0, 11)
   let scale = clampInt(num(p.scale), 0, SCALES.length - 1)
-  const following = num(p.follow) >= 0.5 && !!HOST_KEY
+  const hostKey = p._hostKey ?? HOST_KEY
+  const following = num(p.follow) >= 0.5 && !!hostKey
   if (following) {
-    root = ((Math.round(HOST_KEY.root) % 12) + 12) % 12
-    scale = HOST_SCALE[canonicalMode(HOST_KEY.mode)] ?? scale
+    root = ((Math.round(hostKey.root) % 12) + 12) % 12
+    scale = HOST_SCALE[canonicalMode(hostKey.mode)] ?? scale
   }
   return {
     mode: clampInt(num(p.mode), 0, 4),
@@ -260,6 +267,7 @@ function createSim(H) {
     events: new Map(),
     voices: Array.from({ length: H.nv }, () => []),
     labels: [], // [{ bar, text }] square modes
+    chords: [], // [{ bar, root, quality, pcs }] square modes
     done: -1,
     k: 0,
     prevRoot: 0,
@@ -435,7 +443,13 @@ function stepBlocks(sim, upto) {
       const slot = Math.round(H.stagger * 4 * (v / Math.max(1, H.nv - 1)))
       addEvent(sim, { v, midi: ch.notes[v], bar, slot, dur: H.hold - slot / GRID, endBar: bar + H.hold, ref })
     }
-    sim.labels.push({ bar, text: `${PC_NAMES[pcOf(degMidi(H, root))]} ${ch.tpl}` })
+    const chordRoot = pcOf(degMidi(H, root))
+    const tpl = TEMPLATES.find((t) => t.id === ch.tpl)
+    const pcs = tpl
+      ? [...new Set(tpl.deg.map((o) => pcOf(degMidi(H, root + o))))]
+      : [chordRoot]
+    sim.labels.push({ bar, text: `${PC_NAMES[chordRoot]} ${ch.tpl}` })
+    sim.chords.push({ bar, root: chordRoot, quality: ch.tpl, pcs, bass: chordRoot })
     sim.prevRoot = root
     sim.prevNotes = ch.notes
     sim.lastTpl = ch.tpl
@@ -609,6 +623,28 @@ export function planPad(P, bar) {
     chord: square ? labelAt(sim, b) : snd.map(noteName).join(' '),
     fallbacks: sim.fallbacks,
   }
+}
+
+// Abstract harmony state for the Harmony Bus (no audio, same simulation).
+export function harmonyAt(P, bar) {
+  const H = normalizePads(P)
+  const sim = getSim(H)
+  const b = Math.max(0, Math.floor(num(bar)))
+  ensure(sim, b + LOOK)
+  const scaleId = SCALE_KEY_MODE[SCALES[H.scale].id] || SCALES[H.scale].id
+  const key = { root: H.root, mode: scaleId }
+  const scale = { id: scaleId, root: H.root, steps: SCALES[H.scale].steps.slice() }
+  const square = H.mode <= 1 || H.mode === 4
+  const scalePcs = [...new Set(scale.steps.map((iv) => mod12(H.root + iv)))]
+  let chord = null
+  if (square) {
+    for (const c of sim.chords) {
+      if (c.bar <= b) chord = c
+      else break
+    }
+    if (chord) chord = { ...chord, bar: b, pcs: chord.pcs.slice(), scalePcs: scalePcs.slice(), bass: chord.root }
+  }
+  return { bar: b, key, scale, chord, source: 'aether' }
 }
 
 // Events overlapping [from, to) bars, same simulation as planPad (ribbon view).
@@ -786,18 +822,30 @@ export function makeAetherPads({ core, mini }) {
     return pure(Number(v))
   }
 
-  const slotPattern = (info, P) => {
-    const plan = planPad(P, info.bar)
+  const slotPattern = (info, P, hostKey, harmonyBus) => {
+    let PP = P
+    if (roleName(P.harmonyRole, 'lead') === 'follow') {
+      const st = readActiveHarmony(info.bar, harmonyBus)
+      if (st && st.key && Number.isFinite(Number(st.key.root))) {
+        const scale = scaleIndexFor(st.key.mode, st.scale && st.scale.steps, SCALES)
+        PP = { ...P, root: mod12(st.key.root), scale: scale >= 0 ? scale : P.scale }
+      }
+    }
+    const P2 = { ...PP, _hostKey: hostKey }
+    const plan = planPad(P2, info.bar)
     const hits = plan.events.filter((e) => e.slot === info.i)
     if (!hits.length) return silence
     const layers = []
-    for (const ev of hits) layers.push(...padLayers(P, ev))
+    for (const ev of hits) layers.push(...padLayers(P2, ev))
     return stack(...layers.map((o) => pure(o)))
   }
 
   const aetherPads = (opts = {}) => {
     const o = opts.vol === undefined && opts.master !== undefined ? { ...opts, vol: opts.master } : opts
-    HOST_KEY = resolveHostKey(o.key)
+    const hostKey = resolveHostKey(o.key)
+    HOST_KEY = hostKey
+    const harmonyBus = typeof o.harmonyBus === 'string' && o.harmonyBus ? o.harmonyBus : HARMONY_BUS
+    const owner = String(o.label || 'aether.pads')
     const keys = {}
     for (const k of Object.keys(DEFAULTS)) keys[k] = asPat(o, k, DEFAULTS[k])
     let acc = signal(() => ({}))
@@ -807,8 +855,21 @@ export function makeAetherPads({ core, mini }) {
       const bar = Math.floor(b + 1e-9)
       return h.withValue(() => ({ bar, i: Math.round((b - bar) * GRID) }))
     })
-    return grid.fmap((info) => (P) => slotPattern(info, P)).appLeft(acc).squeezeJoin()
-      .label(String(o.label || 'aether.pads'))
+    // Publish bar-level harmony state; Free/Follow roles emit null so they do
+    // not claim leadership on the bus.
+    const stateGrid = m('1').withHap((h) => {
+      const b = h.whole.begin.valueOf()
+      return h.withValue(() => ({ bar: Math.floor(b + 1e-9) }))
+    })
+    const statePat = stateGrid.fmap((info) => (P) => {
+      const role = roleName(P.harmonyRole, 'lead')
+      if (role === 'free' || role === 'follow') return pure(null)
+      const h = harmonyAt({ ...P, _hostKey: hostKey }, info.bar)
+      return pure({ ...h, owner, leader: true })
+    }).appLeft(acc).squeezeJoin()
+    publishHarmonyState(harmonyBus, statePat, { owner, role: 'lead', source: 'aether' })
+    return grid.fmap((info) => (P) => slotPattern(info, P, hostKey, harmonyBus)).appLeft(acc).squeezeJoin()
+      .label(owner)
   }
   aetherPads.defaults = DEFAULTS
   aetherPads.params = AETHER_PADS_PARAMS

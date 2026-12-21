@@ -122,6 +122,10 @@
       <a class="nav-link" href="/web/help/jazz-solo.html">Jazz Solo</a>
       <a class="nav-link active" href="/web/help/jazz-drummer.html">Jazz Drummer</a>
     </div>
+    <div class="nav-section">GUIDES</div>
+    <div class="nav-sub">
+      <a class="nav-link" href="/web/help/harmony.html">Harmony Bus</a>
+    </div>
     <div class="nav-section">COMPLEX EFFECTS</div>
     <div class="nav-sub">
       <a class="nav-link" href="/web/help/clouds-strudel.html">Clouds · Strudel</a>
@@ -171,6 +175,8 @@
 })</code></pre>
 <h2>Things to try</h2>
 <ul><li>Play it over a breakbeat or DnB lane with <code>link: Free</code> and its own <code>mood</code>: the swing ride sits on top as a separate jazz layer.</li><li>With <strong>Jazz Pad</strong> present, automate <code>jazz.brain.mood</code> from <code>0.15</code> to <code>0.9</code>: the ride gets louder, ghost notes multiply and fills appear.</li><li>Use <code>half: Half-time</code> for a relaxed swing under 160 BPM DnB; linked to a combo it follows the combo's <code>half</code> switch automatically.</li><li>Raise <code>fill</code> to 0.8 for a fill at almost every eight-bar phrase end; set it to 0 for an even ride.</li><li>Add any WASM SFX to the <strong>Jazz Drummer Brain</strong> or <strong>Rhodes Tone</strong> row with its SFX button: a complex-instrument lane routes effects added to any of its TONE sub-instruments.</li></ul>
+<h2>Harmony Bus</h2>
+<p>With <code>link: Follow Pad</code> the drummer reads the feel fields (<code>mood</code>, <code>dens</code>, <code>swing</code>, <code>half</code>) from <strong>Jazz.state</strong>. It does not need chord data, so it works the same whether Jazz Pad leads or follows Aether Pads. See the <strong>Harmony Bus</strong> guide.</p>
 
 <div class="footer">
   <a class="btn" href="/">← Back to home</a>

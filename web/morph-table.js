@@ -22,6 +22,7 @@
 // so the demo is music, not a sweep generator.
 
 import { clamp, hash5 } from './pure.js'
+import { HARMONY_BUS, ROLE_OPTIONS, followRootScale, mod12, publishKeyHarmony, initialNum } from './harmony-bus.js'
 
 const N = 16 // partials per wave
 const GRID = 8 // waves per axis
@@ -91,6 +92,7 @@ export function spectrumAt(bank, x, y, tilt = 0.5) {
 
 export const MORPH_PARAMS = [
   { key: 'vol', def: 0.7, min: 0, max: 1.5, step: 0.01 },
+  { key: 'harmonyRole', def: 0, min: 0, max: 3, step: 1, options: ROLE_OPTIONS },
   // morph
   { key: 'x', def: 0.3, min: 0, max: 1, step: 0.005 },
   { key: 'y', def: 0.5, min: 0, max: 1, step: 0.005 },
@@ -137,12 +139,16 @@ export function makeMorphTable({ core, mini }) {
     return pure(Number(v))
   }
 
-  const slotPattern = (info, P) => {
+  const slotPattern = (info, P, harmonyBus) => {
     const { bar, i } = info
     const rate = clamp(Math.round(P.rate), 1, 8)
     if (i % rate !== 0) return silence
-    const iv = SCALES[clamp(Math.round(P.scale), 0, SCALES.length - 1)]
-    const root = clamp(Math.round(P.root), 0, 11)
+    const fr = followRootScale(bar, P.harmonyRole, harmonyBus, SCALES, {
+      root: clamp(Math.round(P.root), 0, 11),
+      scale: clamp(Math.round(P.scale), 0, SCALES.length - 1),
+    })
+    const iv = SCALES[fr.followed ? fr.scale : clamp(Math.round(P.scale), 0, SCALES.length - 1)]
+    const root = fr.followed ? fr.root : clamp(Math.round(P.root), 0, 11)
     const oct = (clamp(Math.round(P.oct), 0, 2) - 1) * 12
     const deg = ROOTS[Math.floor(bar / 4) % ROOTS.length] + ARP[i % ARP.length]
       + (hash5(P.seed, 1, bar, i, 0) < 0.12 ? 7 : 0)
@@ -171,6 +177,7 @@ export function makeMorphTable({ core, mini }) {
 
   const morphTable = (opts = {}) => {
     const o = opts.vol === undefined && opts.master !== undefined ? { ...opts, vol: opts.master } : opts
+    const harmonyBus = typeof o.harmonyBus === 'string' && o.harmonyBus ? o.harmonyBus : HARMONY_BUS
     const keys = {}
     for (const k of Object.keys(DEFAULTS)) keys[k] = asPat(o, k, DEFAULTS[k])
     let acc = signal(() => ({}))
@@ -180,7 +187,22 @@ export function makeMorphTable({ core, mini }) {
       const bar = Math.floor(b + 1e-9)
       return h.withValue(() => ({ bar, i: Math.round((b - bar) * 16) }))
     })
-    return grid.fmap((info) => (P) => slotPattern(info, P)).appLeft(acc).squeezeJoin()
+    if (initialNum(o.harmonyRole, DEFAULTS.harmonyRole) === 1) {
+      const stateGrid = m('1').withHap((h) => {
+        const b = h.whole.begin.valueOf()
+        return h.withValue(() => ({ bar: Math.floor(b + 1e-9) }))
+      })
+      const ids = ['pentatonic', 'aeolian', 'dorian', 'phrygian']
+      publishKeyHarmony({
+        core, grid: stateGrid, acc, bus: harmonyBus, owner: String(o.label || 'morph.table'), source: 'morphTable',
+        keyAt: (P) => {
+          const mode = clamp(Math.round(Number(P.scale) || 0), 0, SCALES.length - 1)
+          const root = mod12(P.root)
+          return { key: { root, mode: ids[mode] || 'aeolian' }, scale: { id: ids[mode] || 'aeolian', root, steps: SCALES[mode].slice() }, chord: null }
+        },
+      })
+    }
+    return grid.fmap((info) => (P) => slotPattern(info, P, harmonyBus)).appLeft(acc).squeezeJoin()
       .label(String(o.label || 'morph.table'))
   }
   morphTable.defaults = DEFAULTS

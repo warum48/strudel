@@ -21,6 +21,7 @@
 
 import { analyzeTrackSource, canonicalMode, detectKey, pcOf, parseKeyText, readTrackSource } from './key-detect.js'
 import { clamp, hash5, smooth } from './pure.js'
+import { HARMONY_BUS, ROLE_OPTIONS, followState, mod12, publishKeyHarmony, initialNum } from './harmony-bus.js'
 
 const MODE_STEPS = {
   ionian: [0, 2, 4, 5, 7, 9, 11],
@@ -34,6 +35,7 @@ const MODE_STEPS = {
 
 export const WINDCHIMES_PARAMS = [
   { key: 'vol', def: 0.85, min: 0, max: 1.5, step: 0.01 },
+  { key: 'harmonyRole', def: 0, min: 0, max: 3, step: 1, options: ROLE_OPTIONS },
   { key: 'dens', def: 0.55, min: 0, max: 1, step: 0.005 },
   { key: 'low', def: 0.8, min: 0, max: 1.5, step: 0.01 },
   { key: 'mid', def: 0.8, min: 0, max: 1.5, step: 0.01 },
@@ -224,14 +226,18 @@ export function makeWindchimes({ core, mini }) {
     for (const [deg, w] of pool) { a -= w; if (a <= 0) return deg }
     return pool[0][0]
   }
-  const slotPattern = (info, P, key, bpm) => {
+  const slotPattern = (info, P, key, bpm, harmonyBus) => {
     const { bar, i } = info
     const step16 = i >> 1, half = i & 1
     const eff = clamp(P.dens, 0, 1)
     const parts = []
     const wide = P.width
-    const SCALE = MODE_STEPS[key.mode]
-    const midiAt = (degree, octave) => 12 * (octave + 1) + key.root + SCALE[((degree % 7) + 7) % 7] + 12 * Math.floor(degree / 7)
+    const st = followState(bar, P.harmonyRole, harmonyBus)
+    const useKey = st && st.key && Number.isFinite(Number(st.key.root))
+      ? { root: mod12(st.key.root), mode: windMode(st.key.mode) || key.mode }
+      : key
+    const SCALE = MODE_STEPS[useKey.mode]
+    const midiAt = (degree, octave) => 12 * (octave + 1) + useKey.root + SCALE[((degree % 7) + 7) % 7] + 12 * Math.floor(degree / 7)
     const STEP_S = 240 / bpm / GRID
     const make = (kind, hit) => {
       const L = hit.layer
@@ -301,6 +307,7 @@ export function makeWindchimes({ core, mini }) {
     const o = opts.vol === undefined && opts.master !== undefined ? { ...opts, vol: opts.master } : opts
     const src = readTrackSource()
     const key = normKey(o.key) || keyFromTrack(src)
+    const harmonyBus = typeof o.harmonyBus === 'string' && o.harmonyBus ? o.harmonyBus : HARMONY_BUS
     const srcBpm = globalThis.strudelMirror?.repl?.scheduler?.cps
     const bpm = Number(o.bpm) || (srcBpm > 0 ? srcBpm * 240 : 100)
     const keys = {}
@@ -312,7 +319,17 @@ export function makeWindchimes({ core, mini }) {
       const bar = Math.floor(b + 1e-9)
       return h.withValue(() => ({ bar, i: Math.round((b - bar) * GRID) }))
     })
-    return GRIDT.fmap((info) => (P) => slotPattern(info, P, key, bpm)).appLeft(acc).squeezeJoin()
+    if (initialNum(o.harmonyRole, DEFAULTS.harmonyRole) === 1) {
+      const stateGrid = m('1').withHap((h) => {
+        const b = h.whole.begin.valueOf()
+        return h.withValue(() => ({ bar: Math.floor(b + 1e-9) }))
+      })
+      publishKeyHarmony({
+        core, grid: stateGrid, acc, bus: harmonyBus, owner: String(o.label || 'windchimes.bells'), source: 'windchimes',
+        keyAt: () => ({ key: { root: key.root, mode: key.mode }, scale: { id: key.mode, root: key.root, steps: MODE_STEPS[key.mode].slice() }, chord: null }),
+      })
+    }
+    return GRIDT.fmap((info) => (P) => slotPattern(info, P, key, bpm, harmonyBus)).appLeft(acc).squeezeJoin()
       .roomsize(asPat(o, 'rev_size', DEFAULTS.rev_size))
       .delaytime(asPat(o, 'dlytime', DEFAULTS.dlytime))
       .delayfeedback(asPat(o, 'dlyfb', DEFAULTS.dlyfb))

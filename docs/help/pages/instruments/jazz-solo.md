@@ -59,3 +59,10 @@ $: jazzSolo({
   seed: slider(34, 0, 64, 1),
 })
 ```
+
+## Harmony Bus
+
+With `link: Follow Pad` the solo reads **Jazz.state** (chord scale, guide
+tones, feel). If Jazz Pad follows Aether Pads, the solo follows the
+Aether-derived chord; without a leader it uses its own form. See the
+**Harmony Bus** guide.

@@ -25,8 +25,10 @@ import { makeJazzPad } from '../web/jazz-pad.js';
 import { makeJazzBass } from '../web/jazz-bass.js';
 import { makeJazzSolo } from '../web/jazz-solo.js';
 import { makeJazzDrummer } from '../web/jazz-drummer.js';
+import { clearBuses } from '../web/cv-bus.js';
 
 export function panelHelpers(core, mini) {
+  clearBuses();
   return {
     windchimes: makeWindchimes({ core, mini }),
     idmDrummer: makeIdmDrummer({ core, mini }),

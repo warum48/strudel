@@ -122,6 +122,10 @@
       <a class="nav-link" href="/web/help/jazz-solo.html">Jazz Solo</a>
       <a class="nav-link" href="/web/help/jazz-drummer.html">Jazz Drummer</a>
     </div>
+    <div class="nav-section">GUIDES</div>
+    <div class="nav-sub">
+      <a class="nav-link" href="/web/help/harmony.html">Harmony Bus</a>
+    </div>
     <div class="nav-section">COMPLEX EFFECTS</div>
     <div class="nav-sub">
       <a class="nav-link" href="/web/help/clouds-strudel.html">Clouds · Strudel</a>
@@ -165,6 +169,8 @@
 <p><code>mode</code> and <code>preset</code> are plain numeric sliders. In a track you can drive them from a <code>switch</code> instead.</p>
 <h2>Things to know</h2>
 <ul><li>Notes are long. If you seek into the middle of a song, a voice that started earlier stays silent until its next change; start at a chord boundary or at bar 1 for the full chord.</li><li>The plan is deterministic: the same sliders and <code>seed</code> replay the same harmony. Changing a harmony slider re-simulates from bar 1, so earlier bars follow the current settings too.</li><li><code>follow</code> reads the key when the track is evaluated; re-evaluate after you change the notes of the track.</li></ul>
+<h2>Harmony role</h2>
+<p>The <strong>harmony role</strong> select in <strong>Pad Harmony</strong> defaults to <strong>Lead</strong>: Aether publishes its bar-level key, scale and chord on the <strong>Harmony</strong> bus for other composers to follow. <strong>Free</strong> keeps its harmony independent. In <strong>Follow</strong> mode Aether reads the active leader's key/scale instead of publishing. The optional <code>harmonyBus</code> helper option changes the bus name (default <code>Harmony</code>). See the <strong>Harmony Bus</strong> guide.</p>
 
 <div class="footer">
   <a class="btn" href="/">← Back to home</a>

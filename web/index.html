@@ -1692,6 +1692,24 @@
   }
   .tone-ms button.on.m { background: var(--bad); border-color: var(--bad); color: #0d0f0c; font-weight: 700; }
   .tone-ms button.on.s { background: var(--warn); border-color: var(--warn); color: #0d0f0c; font-weight: 700; }
+  /* harmony role badge + live status line inside composer cards */
+  .harmony-badge {
+    flex: none; font-size: 8px; line-height: 1.3; letter-spacing: 0.06em;
+    padding: 1px 4px; border: 1px solid var(--line); border-radius: 3px;
+    color: var(--dim); white-space: nowrap;
+  }
+  .harmony-badge.lead { color: var(--accent); border-color: #4a5a24; }
+  .harmony-badge.auto { color: var(--warn); border-color: #6b5a2c; }
+  .harmony-badge.follow { color: #7fb0ff; border-color: #3d5878; }
+  .harmony-badge.free { color: var(--dim); }
+  .harmony-line {
+    font-size: 10px; line-height: 1.35; color: var(--text); padding: 3px 0 5px;
+    margin-bottom: 2px; border-bottom: 1px dashed var(--line);
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .harmony-line::before { content: 'HARMONY  '; color: var(--dim); font-size: 8px; letter-spacing: 0.08em; }
+  .rows.knobs .harmony-line,
+  .rows.knobs .inst-switches { flex: 1 0 100%; }
   .preset-select {
     width: 100%; margin: 2px 0 6px; padding: 3px 4px;
     background: var(--panel); color: var(--text);

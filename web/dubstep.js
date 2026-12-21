@@ -32,6 +32,7 @@
 // All randomness is a seeded hash: the same sliders replay the same track.
 
 import { clamp, hash5 } from './pure.js'
+import { HARMONY_BUS, ROLE_OPTIONS, followRootScale, mod12, publishKeyHarmony, initialNum } from './harmony-bus.js'
 
 const GRID = 16
 const HEAD = 0.55 // drum headroom; the final peak is checked with `npm run render`
@@ -608,8 +609,13 @@ export function makeDubstep({ core, mini }) {
     } catch (e) { return def }
   }
 
-  const slotPattern = (info, P, v, salt, stepS, orbits) => {
-    const { hits } = planBar(P, info.bar, v, salt, stepS, orbits).steps[info.i]
+  const slotPattern = (info, P, v, salt, stepS, orbits, harmonyBus) => {
+    const fr = followRootScale(info.bar, P.harmonyRole, harmonyBus, SCALES, {
+      root: clamp(Math.round(P.key), 0, 11),
+      scale: clamp(Math.round(P.scale), 0, SCALES.length - 1),
+    })
+    const PP = fr.followed ? { ...P, key: fr.root, scale: fr.scale } : P
+    const { hits } = planBar(PP, info.bar, v, salt, stepS, orbits).steps[info.i]
     const parts = []
     for (const hit of hits) {
       const hs = hit.events.map((evs) => stack(...evs.map((o) => pure(o))))
@@ -634,12 +640,29 @@ export function makeDubstep({ core, mini }) {
     const v = { k: 1, s: 1, h: 1, p: 1, b: 1, u: 1 }
     const salt = Number(o.salt) || 0
     const sample = (k, bar) => sampleAt(keys[k], bar, DEFAULTS[k])
+    const harmonyBus = typeof o.harmonyBus === 'string' && o.harmonyBus ? o.harmonyBus : HARMONY_BUS
     const GRIDT = m('1*16').withHap((h) => {
       const b = h.whole.begin.valueOf()
       const bar = Math.floor(b + 1e-9)
       return h.withValue(() => ({ bar, i: Math.round((b - bar) * GRID) }))
     })
-    return GRIDT.fmap((info) => (P) => slotPattern(info, applyMuteMode(P, info.bar, sample), v, salt, stepS, orbits)).appLeft(acc).squeezeJoin()
+    if (initialNum(o.harmonyRole, DEFAULTS.harmonyRole) === 1) {
+      const stateGrid = m('1').withHap((h) => {
+        const b = h.whole.begin.valueOf()
+        return h.withValue(() => ({ bar: Math.floor(b + 1e-9) }))
+      })
+      publishKeyHarmony({
+        core, grid: stateGrid, acc, bus: harmonyBus, owner: String(o.label || 'dub.machine'), source: 'dubstep',
+        keyAt: (P) => {
+          const mode = clamp(Math.round(Number(P.scale) || 0), 0, SCALES.length - 1)
+          const root = mod12(P.key)
+          const sc = SCALES[mode]
+          const steps = (sc.steps || sc.iv || []).slice()
+          return { key: { root, mode: sc.id || sc.name }, scale: { id: sc.id || sc.name, root, steps }, chord: null }
+        },
+      })
+    }
+    return GRIDT.fmap((info) => (P) => slotPattern(info, applyMuteMode(P, info.bar, sample), v, salt, stepS, orbits, harmonyBus)).appLeft(acc).squeezeJoin()
       .roomsize(asPat(o, 'rev_size', 2))
       .label(String(o.label || 'dub.machine'))
   }

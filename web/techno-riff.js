@@ -25,12 +25,14 @@
 import { canonicalMode, detectKey, parseKeyText, pcOf, readTrackSource } from './key-detect.js'
 import { clamp, clampInt, hash4 } from './pure.js'
 import { VOICE_KITS, voiceKit } from './voice-kits/index.js'
+import { HARMONY_BUS, ROLE_OPTIONS, roleName, followRootScale, mod12, publishKeyHarmony, initialNum } from './harmony-bus.js'
 
 export const RIFF_BRAIN_PARAMS = [
   { key: 'dens', def: 0.62, min: 0, max: 1, step: 0.005 },
   { key: 'euclid', def: 0.7, min: 0, max: 1, step: 0.005 },
   { key: 'len', def: 16, min: 4, max: 16, step: 1 },
   { key: 'follow', def: 1, min: 0, max: 1, step: 1 },
+  { key: 'harmonyRole', def: 0, min: 0, max: 3, step: 1, options: ROLE_OPTIONS },
   { key: 'mode', def: 1, min: 0, max: 10, step: 1 },
   { key: 'root', def: 0, min: 0, max: 11, step: 1 },
   { key: 'oct', def: 0, min: -2, max: 2, step: 1 },
@@ -343,10 +345,16 @@ export function makeTechnoRiff({ core, mini, live = null }) {
     return out
   }
 
-  const slotPattern = (info, P, stepS, detected, opts) => {
+  const slotPattern = (info, P, stepS, detected, opts, harmonyBus) => {
     const follow = P.follow == null ? DEFAULTS.follow : Number(P.follow)
-    const key = follow >= 0.5 ? detected : null
-    const plan = planBar(P, info.bar, key)
+    const fr = followRootScale(info.bar, P.harmonyRole, harmonyBus, SCALES, {
+      root: clampInt(Number(P.root) || 0, 0, 11),
+      scale: clampInt(Number(P.mode) || 0, 0, SCALES.length - 1),
+    })
+    const busKey = fr.followed ? { root: fr.root, mode: fr.scale } : null
+    const key = busKey || (follow >= 0.5 ? detected : null)
+    const PP = busKey ? { ...P, root: fr.root, mode: fr.scale } : P
+    const plan = planBar(PP, info.bar, key)
     const note = plan.notes[info.i]
     if (!note || !note.on) return silence
     const kit = activeKit(opts)
@@ -369,6 +377,7 @@ export function makeTechnoRiff({ core, mini, live = null }) {
     const bpm = Number(o.bpm) || (cps > 0 ? cps * 240 : 130)
     const stepS = 240 / bpm / GRID
     const detected = hostKey(o)
+    const harmonyBus = typeof o.harmonyBus === 'string' && o.harmonyBus ? o.harmonyBus : HARMONY_BUS
     const keys = {}
     for (const k of Object.keys(DEFAULTS)) keys[k] = asPat(o, k, DEFAULTS[k])
     let acc = signal(() => ({}))
@@ -378,7 +387,24 @@ export function makeTechnoRiff({ core, mini, live = null }) {
       const bar = Math.floor(b + 1e-9)
       return h.withValue(() => ({ bar, i: Math.round((b - bar) * GRID) }))
     })
-    return grid.fmap((info) => (P) => slotPattern(info, P, stepS, detected, o)).appLeft(acc).squeezeJoin()
+    if (initialNum(o.harmonyRole, DEFAULTS.harmonyRole) === 1) {
+      const stateGrid = m('1').withHap((h) => {
+        const b = h.whole.begin.valueOf()
+        return h.withValue(() => ({ bar: Math.floor(b + 1e-9) }))
+      })
+      publishKeyHarmony({
+        core, grid: stateGrid, acc, bus: harmonyBus, owner: String(o.label || 'riff.riff'), source: 'technoRiff',
+        keyAt: (P, bar) => {
+          const follow = P.follow == null ? DEFAULTS.follow : Number(P.follow)
+          const useHost = follow >= 0.5 && detected
+          const mode = useHost ? detected.mode : clampInt(Number(P.mode) || 0, 0, SCALES.length - 1)
+          const root = useHost ? detected.root : mod12(P.root)
+          const sc = SCALES[mode]
+          return { key: { root, mode: sc.id }, scale: { id: sc.id, root, steps: sc.steps.slice() }, chord: null }
+        },
+      })
+    }
+    return grid.fmap((info) => (P) => slotPattern(info, P, stepS, detected, o, harmonyBus)).appLeft(acc).squeezeJoin()
       .label(String(o.label || 'riff.riff'))
   }
   technoRiff.defaults = DEFAULTS

@@ -122,6 +122,10 @@
       <a class="nav-link" href="/web/help/jazz-solo.html">Jazz Solo</a>
       <a class="nav-link" href="/web/help/jazz-drummer.html">Jazz Drummer</a>
     </div>
+    <div class="nav-section">GUIDES</div>
+    <div class="nav-sub">
+      <a class="nav-link" href="/web/help/harmony.html">Harmony Bus</a>
+    </div>
     <div class="nav-section">COMPLEX EFFECTS</div>
     <div class="nav-sub">
       <a class="nav-link" href="/web/help/clouds-strudel.html">Clouds · Strudel</a>
@@ -175,6 +179,8 @@
   seed: slider(34, 0, 64, 1),
 })</code></pre>
 <p>Named choices are selects in TONE; the code keeps numeric <code>slider(...)</code> literals for stock strudel.cc compatibility.</p>
+<h2>Harmony role and Harmony Bus</h2>
+<p>The <strong>harmony role</strong> select in <strong>Pad Brain</strong> defaults to <strong>Auto</strong>. If <code>Harmony.state</code> exists (for example Aether Pads is in the track), Jazz Pad follows that key/chord, voices the incoming chord, and forwards the effective harmony and jazz feel on the <strong>Jazz</strong> bus for Bass/Solo/Drummer. Without a Harmony leader, Jazz Pad leads itself as before. <strong>Lead</strong> always ignores an incoming leader; <strong>Follow</strong> reads the active bus; <strong>Free</strong> keeps the old standalone composer. The optional <code>harmonyBus</code> option changes the input bus (default <code>Harmony</code>). See the <strong>Harmony Bus</strong> guide.</p>
 
 <div class="footer">
   <a class="btn" href="/">← Back to home</a>

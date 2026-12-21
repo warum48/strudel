@@ -80,3 +80,14 @@ $: jazzPad({
 
 Named choices are selects in TONE; the code keeps numeric `slider(...)`
 literals for stock strudel.cc compatibility.
+
+## Harmony role and Harmony Bus
+
+The **harmony role** select in **Pad Brain** defaults to **Auto**. If
+`Harmony.state` exists (for example Aether Pads is in the track), Jazz Pad
+follows that key/chord, voices the incoming chord, and forwards the effective
+harmony and jazz feel on the **Jazz** bus for Bass/Solo/Drummer. Without a
+Harmony leader, Jazz Pad leads itself as before. **Lead** always ignores an
+incoming leader; **Follow** reads the active bus; **Free** keeps the old
+standalone composer. The optional `harmonyBus` option changes the input bus
+(default `Harmony`). See the **Harmony Bus** guide.

@@ -106,3 +106,12 @@ from a `switch` instead.
   current settings too.
 - `follow` reads the key when the track is evaluated; re-evaluate after you
   change the notes of the track.
+
+## Harmony role
+
+The **harmony role** select in **Pad Harmony** defaults to **Lead**: Aether
+publishes its bar-level key, scale and chord on the **Harmony** bus for other
+composers to follow. **Free** keeps its harmony independent. In **Follow**
+mode Aether reads the active leader's key/scale instead of publishing. The
+optional `harmonyBus` helper option changes the bus name (default `Harmony`).
+See the **Harmony Bus** guide.

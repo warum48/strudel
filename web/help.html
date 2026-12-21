@@ -122,6 +122,10 @@
       <a class="nav-link" href="/web/help/jazz-solo.html">Jazz Solo</a>
       <a class="nav-link" href="/web/help/jazz-drummer.html">Jazz Drummer</a>
     </div>
+    <div class="nav-section">GUIDES</div>
+    <div class="nav-sub">
+      <a class="nav-link" href="/web/help/harmony.html">Harmony Bus</a>
+    </div>
     <div class="nav-section">COMPLEX EFFECTS</div>
     <div class="nav-sub">
       <a class="nav-link" href="/web/help/clouds-strudel.html">Clouds · Strudel</a>
@@ -156,6 +160,7 @@
 <h2>Tone and sound panels</h2>
 <p>The middle column holds the sound controls, grouped by instrument. Click a group or instrument name to collapse it. The Tone header has three switches:</p>
 <ul><li><strong>round knobs</strong> — draw parameters as circular knobs. Drag vertically, hold <code>Shift</code> for fine control, use the wheel to step.</li><li><strong>viz</strong> — animate sample-slicing lanes, or turn the extra canvases off.</li><li><strong>slider theme</strong> — recolour the sliders: lime, herb green, monochrome, or colourful (one hue per parameter kind, ordered as a gradient).</li></ul>
+<p>Composer instruments show a <strong>harmony role</strong> select and a group badge (<code>LEAD</code>, <code>AUTO</code>, <code>FOLLOW</code>, <code>FREE</code>); the harmony card's status line shows the active leader and effective key/chord. See the <strong>Harmony Bus</strong> guide in the help navigation for how Aether Pads, Jazz Pad, Bass/Solo/Drummer and the other composers follow each other.</p>
 <p>Complex instruments show <strong>M</strong> and <strong>S</strong> buttons on their group header and on every sub-instrument card. Mute silences that layer and solo isolates it; sub-instrument mute/solo changes only its own gain sliders — the track code keeps the original values. Control-only cards without separate audio follow the parent instrument.</p>
 <p>The <strong>SFX</strong> button on an instrument (or master) opens the WASM effects menu. If the chosen effect already exists somewhere else, a small popup asks whether to <strong>connect this instrument to the existing instance</strong> (one DSP node, no extra CPU) or <strong>create a second copy</strong>. A shared instance shows its controls on the owner and appears as <code>shared with …</code> in the SFX panel; <code>×</code> disconnects the link.</p>
 <p>Lanes that slice a sample show a compact waveform panel: the played window, slice grid, live grain heads and a short trail. Lanes using <code>slice</code> or breakbeat labels show the played slice order instead. These panels only draw while the tab is visible and playback is running.</p>

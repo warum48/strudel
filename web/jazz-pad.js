@@ -16,7 +16,8 @@
 // mood/dens/swing/half), so Bass, Solo and Drummer follow it.
 
 import { clamp, clamp01 } from './pure.js'
-import { JAZZ_FORMS, planKeys } from './jazz-core.js'
+import { JAZZ_FORMS, planKeys, chordAt, qualityOf } from './jazz-core.js'
+import { HARMONY_BUS, ROLE_OPTIONS, roleName, mod12, stepsForMode, readHarmonyLeader } from './harmony-bus.js'
 import {
   stepWeights, detectedInfo, resolveHarmony, publishJazzBus,
   FORM_PARAM, FOLLOW_PARAM, ROOT_PARAM, SWING_PARAM, HALF_PARAM, SEED_PARAM,
@@ -31,6 +32,7 @@ export const JAZZ_PAD_PARAMS = [
   { key: 'voicing', def: 4, min: 0, max: 4, step: 1, options: ['Auto', 'Rootless', 'Quartal', 'Open', 'Wide'] },
   { ...SPICE_PARAM },
   { ...FOLLOW_PARAM },
+  { key: 'harmonyRole', def: 0, min: 0, max: 3, step: 1, options: ROLE_OPTIONS },
   { ...ROOT_PARAM },
   { ...SWING_PARAM },
   { key: 'keys_oct', def: -1, min: -2, max: 2, step: 1 },
@@ -54,8 +56,59 @@ export function makeJazzPad({ core, mini }) {
     return pure(Number(v))
   }
 
-  const barPattern = (info, P, bpm, detected) => {
+  const scaleInfo = (mode, root) => ({ id: mode, root, steps: stepsForMode(mode) })
+  const chordState = (chord, bar) => {
+    if (!chord) return null
+    const root = mod12(chord.root)
+    const q = qualityOf(chord)
+    const pcs = Array.isArray(chord.pcs) && chord.pcs.length ? chord.pcs.slice() : q.tones.map((iv) => mod12(root + iv))
+    const scalePcs = Array.isArray(chord.scalePcs) && chord.scalePcs.length ? chord.scalePcs.slice() : q.scale.map((iv) => mod12(root + iv))
+    return { root, quality: chord.quality, pcs, scalePcs, bass: root, bar, form: chord.form }
+  }
+  const resolvePad = (P, bar, detected, harmonyBus) => {
+    const role = roleName(P.harmonyRole, 'auto')
+    const incoming = role === 'auto' || role === 'follow'
+      ? readHarmonyLeader(harmonyBus, bar)
+      : null
+    if (incoming && incoming.key && Number.isFinite(Number(incoming.key.root))) {
+      const keyRoot = mod12(incoming.key.root)
+      const chord = incoming.chord ? { ...incoming.chord, bar } : null
+      const nextIn = readHarmonyLeader(harmonyBus, bar + 1)
+      const nextChord = nextIn?.chord ? { ...nextIn.chord, bar: bar + 1 } : null
+      const PP = { ...P, root: keyRoot, chord, nextChord, key: incoming.key, scale: incoming.scale || null }
+      const own = chord || chordAt(PP, bar)
+      const key = incoming.key
+      const scale = incoming.scale || scaleInfo(key.mode, keyRoot)
+      return {
+        PP,
+        leader: false,
+        source: 'jazzpad',
+        follows: incoming.owner || incoming.source || 'harmony',
+        key,
+        scale,
+        chord: chordState(own, bar),
+      }
+    }
     const PP = resolveHarmony(P, detected)
+    const keyRoot = mod12(PP.root ?? 0)
+    const keyMode = PP.keyMode
+      || (Number(P.follow) >= 0.5 ? detected?.host?.mode : null)
+      || detected?.explicit?.mode
+      || 'aeolian'
+    const key = { root: keyRoot, mode: keyMode }
+    const scale = scaleInfo(keyMode, keyRoot)
+    return {
+      PP,
+      leader: true,
+      source: 'jazzpad',
+      key,
+      scale,
+      chord: chordState(chordAt(PP, bar), bar),
+    }
+  }
+
+  const barPattern = (info, P, bpm, detected, harmonyBus) => {
+    const PP = resolvePad(P, info.bar, detected, harmonyBus).PP
     const slowFactor = Number(PP.half) >= 0.5 ? 2 : 1
     const effBpm = bpm / slowFactor
     const plan = planKeys(PP, info.bar, effBpm)
@@ -126,10 +179,11 @@ export function makeJazzPad({ core, mini }) {
     })
     const detected = detectedInfo(o)
     const bus = o.bus === undefined ? DEFAULT_BUS : (o.bus ? String(o.bus) : '')
-    publishJazzBus(core, grid, acc, bus, (P) => resolveHarmony(P, detected))
+    const harmonyBus = typeof o.harmonyBus === 'string' && o.harmonyBus ? o.harmonyBus : HARMONY_BUS
+    publishJazzBus(core, grid, acc, bus, (P, bar) => resolvePad(P, bar, detected, harmonyBus))
     const factor = grid.fmap(() => (P) => pure(Number(P.half) >= 0.5 ? 2 : 1))
       .appLeft(acc).squeezeJoin()
-    return grid.fmap((info) => (P) => barPattern(info, P, bpm, detected)).appLeft(acc).squeezeJoin()
+    return grid.fmap((info) => (P) => barPattern(info, P, bpm, detected, harmonyBus)).appLeft(acc).squeezeJoin()
       .label(String(o.label || 'jazzpad.pad'))
       .slow(factor)
   }

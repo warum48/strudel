@@ -76,6 +76,7 @@ import { createJungleDrummerViz } from '/web/jungle-drummer-viz.js';
 import { attachFlyoutControl, beginFlyoutRender, collapseAllFlyouts, endFlyoutRender, expandAllFlyouts, getFlyoutPrefs, resetFlyouts, setFlyoutScope } from '/web/flyout.js';
 import { $, cap, clamp, clamp01, EPS } from '/web/dom.js';
 import { clearBuses, listBuses, readBus } from '/web/cv-bus.js';
+import { readHarmonyState, readHarmonyLeader, readActiveHarmony, roleName, ROLE_OPTIONS, mod12 } from '/web/harmony-bus.js';
 
 const V = await import('/web/vendor/strudel.js');
 const cm = V.cm;
@@ -1045,6 +1046,7 @@ const HELPER_INSTRUMENTS = {
   windchimes: {
     group: 'windchimes',
     inst: 'bells',
+    harmony: { roleKey: 'harmonyRole', roleDefault: 'auto', bus: 'Harmony', outBus: 'Harmony' },
     labels: { windchimes: 'Windchimes', 'windchimes.bells': 'Windchimes' },
   },
   idmDrummer: {
@@ -1221,9 +1223,10 @@ const HELPER_INSTRUMENTS = {
   dubstep: {
     group: 'dub',
     inst: 'machine',
+    harmony: { roleKey: 'harmonyRole', roleDefault: 'auto', bus: 'Harmony', outBus: 'Harmony' },
     instFor: (key) => {
       if (key === 'vol') return 'machine';
-      if (/^(style|dens|cplx|chaos|fill|swing|gap|key|scale|oct|seed)$/.test(key)) return 'brain';
+      if (/^(style|dens|cplx|chaos|fill|swing|gap|key|scale|oct|seed|harmonyRole)$/.test(key)) return 'brain';
       if (/^(bass|bass_b|alt|mix_b|rate|shape|bass_vol|sub_vol|sub_cut|cut|res|depth|fm|drive|width|vowel|dive|bass_hpf)$/.test(key)) return 'bass';
       if (/^(duck|duck_rel|duck_on|duck_snare)$/.test(key)) return 'duck';
       return 'kit';
@@ -1240,10 +1243,11 @@ const HELPER_INSTRUMENTS = {
   morphTable: {
     group: 'morph',
     inst: 'table',
+    harmony: { roleKey: 'harmonyRole', roleDefault: 'auto', bus: 'Harmony', outBus: 'Harmony' },
     instFor: (key) => {
       if (key === 'vol') return 'table';
       if (/^(x|y|bank|tilt|drift)$/.test(key)) return 'morph';
-      if (/^(rate|hold|root|scale|oct|seed)$/.test(key)) return 'seq';
+      if (/^(rate|hold|root|scale|oct|seed|harmonyRole)$/.test(key)) return 'seq';
       return 'voice';
     },
     labels: {
@@ -1257,9 +1261,10 @@ const HELPER_INSTRUMENTS = {
   gabber: {
     group: 'gab',
     inst: 'machine',
+    harmony: { roleKey: 'harmonyRole', roleDefault: 'auto', bus: 'Harmony', outBus: 'Harmony' },
     instFor: (key) => {
       if (key === 'vol') return 'machine';
-      if (/^(scene|energy|chaos|seed|key|scale|stop)$/.test(key)) return 'arrange';
+      if (/^(scene|energy|chaos|seed|key|scale|stop|harmonyRole)$/.test(key)) return 'arrange';
       if (/^kick_/.test(key)) return 'kick';
       if (/^(clap|hat|brk|fx)_vol$/.test(key)) return 'drums';
       if (/^(rbass_|pad_|duck)/.test(key)) return 'bed';
@@ -1273,6 +1278,7 @@ const HELPER_INSTRUMENTS = {
   technoRiff: {
     group: 'riff',
     inst: 'riff',
+    harmony: { roleKey: 'harmonyRole', roleDefault: 'auto', bus: 'Harmony', outBus: 'Harmony' },
     instFor: (key) => (key === 'vol' ? 'riff' : 'brain'),
     labels: {
       riff: 'Techno Riff',
@@ -1294,6 +1300,7 @@ const HELPER_INSTRUMENTS = {
   benjolin: {
     group: 'benjolin',
     inst: 'machine',
+    harmony: { roleKey: 'harmonyRole', roleDefault: 'auto', bus: 'Harmony', outBus: 'Harmony' },
     instFor: (key) => {
       if (key === 'vol') return 'machine';
       if (/^(cut|res|dec)$/.test(key)) return 'voice';
@@ -1309,6 +1316,7 @@ const HELPER_INSTRUMENTS = {
   rings: {
     group: 'rings',
     inst: 'pluck',
+    harmony: { roleKey: 'harmonyRole', roleDefault: 'auto', bus: 'Harmony', outBus: 'Harmony' },
     instFor: (key) => {
       if (key === 'vol') return 'pluck';
       if (/^(cut|res)$/.test(key)) return 'exciter';
@@ -1326,6 +1334,7 @@ const HELPER_INSTRUMENTS = {
   aetherPads: {
     group: 'aether',
     inst: 'pads',
+    harmony: { roleKey: 'harmonyRole', roleDefault: 'lead', bus: 'Harmony', outBus: 'Harmony' },
     instFor: (key) => {
       if (key === 'vol') return 'pads';
       if (/^(preset|bright|motion|att|rel|cut|hp|width|dyn|room|size)$/.test(key)) return 'voice';
@@ -1341,6 +1350,7 @@ const HELPER_INSTRUMENTS = {
   marbles: {
     group: 'marbles',
     inst: 'machine',
+    harmony: { roleKey: 'harmonyRole', roleDefault: 'auto', bus: 'Harmony', outBus: 'Harmony' },
     instFor: (key) => {
       if (key === 'vol') return 'machine';
       if (/^(rate|bias|gateLen)$/.test(key)) return 't';
@@ -1363,6 +1373,7 @@ const HELPER_INSTRUMENTS = {
   jazzPad: {
     group: 'jazzpad',
     inst: 'pad',
+    harmony: { roleKey: 'harmonyRole', roleDefault: 'auto', bus: 'Harmony', outBus: 'Jazz' },
     instFor: (key) => {
       if (key === 'vol') return 'pad';
       if (/^(cut|verb)$/.test(key)) return 'tone';
@@ -1378,6 +1389,7 @@ const HELPER_INSTRUMENTS = {
   jazzBass: {
     group: 'jazzbass',
     inst: 'bass',
+    harmony: { linkKey: 'link', roleDefault: 'follow', bus: 'Jazz', outBus: '' },
     instFor: (key) => (key === 'vol' ? 'bass' : 'brain'),
     labels: {
       jazzbass: 'Jazz Bass',
@@ -1388,6 +1400,7 @@ const HELPER_INSTRUMENTS = {
   jazzSolo: {
     group: 'jazzsolo',
     inst: 'solo',
+    harmony: { linkKey: 'link', roleDefault: 'follow', bus: 'Jazz', outBus: '' },
     instFor: (key) => {
       if (key === 'vol') return 'solo';
       if (/^(cut|verb)$/.test(key)) return 'tone';
@@ -1403,6 +1416,7 @@ const HELPER_INSTRUMENTS = {
   jazzDrummer: {
     group: 'jazzdr',
     inst: 'drums',
+    harmony: { linkKey: 'link', roleDefault: 'follow', bus: 'Jazz', outBus: '' },
     instFor: (key) => (key === 'vol' ? 'drums' : 'brain'),
     labels: {
       jazzdr: 'Jazz Drummer',
@@ -3529,6 +3543,7 @@ function buildKnobs() {
 function render() {
   knobByAnchor.clear();
   virtualKnobUI.clear();
+  harmonyInfoCache.clear();
 
   const globals = [];
   const switches = [];
@@ -3611,6 +3626,7 @@ function render() {
   syncLiveCutFromKnobs();
   applyMixerState();
   refreshSfxUi();
+  paintHarmonyUi(true);
 }
 
 function renderGlobals(list) {
@@ -4905,6 +4921,7 @@ function activityTick() {
     for (const inst of matchHapInsts(h)) actSeen.set(inst, t);
   }
   paintActivity(t);
+  paintHarmonyUi();
 }
 function startActivity() {
   stopActivity();
@@ -5199,6 +5216,111 @@ function overlayLanes(lane) {
     .map((other) => ({ label: other.label, color: '#7fb0ff' }));
 }
 
+const HARMONY_ROOT_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+const harmonyInfoCache = new Map();
+let lastHarmonyPaint = 0;
+
+function harmonyBusOption(src, callName, def) {
+  const call = findHelperCallObject(src, callName);
+  if (!call) return def;
+  const region = src.slice(call.open, call.close + 1);
+  const m = /(?:^|[,{\s])harmonyBus\s*:\s*(['"])([^'"]*)\1/.exec(region);
+  return m && m[2] ? m[2] : def;
+}
+
+const HARMONY_QUALITY_NAMES = {
+  open5: 'open 5', triad: 'triad', sus2: 'sus2', sus4: 'sus4', add9: 'add9',
+  '7th': '7th', '6/9': '6/9', quartal: 'quartal', fifths: 'fifths',
+};
+function fmtHarmonyState(st) {
+  if (!st || !st.key || !Number.isFinite(Number(st.key.root))) return '';
+  const root = HARMONY_ROOT_NAMES[mod12(st.key.root)] || String(st.key.root);
+  const mode = String(st.key.mode || '').replace(/-/g, ' ');
+  let out = `${root}${mode ? ' ' + mode : ''}`;
+  if (st.chord && Number.isFinite(Number(st.chord.root))) {
+    const cr = HARMONY_ROOT_NAMES[mod12(st.chord.root)] || String(st.chord.root);
+    const q = st.chord.quality ? String(st.chord.quality) : '';
+    const label = HARMONY_QUALITY_NAMES[q];
+    out += label ? ` · ${cr} ${label}` : ` · ${cr}${q}`;
+  }
+  return out;
+}
+
+function harmonyGroupInfo(g) {
+  const helperCall = Object.keys(HELPER_INSTRUMENTS).find((c) => HELPER_INSTRUMENTS[c].group === g);
+  if (!helperCall) return null;
+  const spec = HELPER_INSTRUMENTS[helperCall];
+  const hm = spec?.harmony;
+  if (!hm) return null;
+  const roleKnob = hm.roleKey ? knobs.find((k) => k.path.length >= 3 && k.path[0] === g && k.name === hm.roleKey) : null;
+  const linkKnob = hm.linkKey ? knobs.find((k) => k.path.length >= 3 && k.path[0] === g && k.name === hm.linkKey) : null;
+  let role = hm.roleDefault || 'lead';
+  if (hm.linkKey) role = linkKnob ? (Number(linkKnob.value) >= 0.5 ? 'follow' : 'free') : role;
+  else if (roleKnob) {
+    const idx = clamp(Math.round(Number(roleKnob.value) || 0), 0, ROLE_OPTIONS.length - 1);
+    role = roleName(ROLE_OPTIONS[idx], hm.roleDefault || 'auto');
+  }
+  const src = mirror?.editor?.state?.doc?.toString?.() ?? '';
+  const bus = harmonyBusOption(src, helperCall, hm.bus);
+  const outBus = hm.outBus || bus;
+  const targetKnob = roleKnob || linkKnob || knobs.find((k) => k.path.length >= 3 && k.path[0] === g);
+  const inst = targetKnob ? `${targetKnob.path[0]}.${targetKnob.path[1]}` : null;
+  return { group: g, helperCall, inst, role, bus, outBus, hm };
+}
+
+function harmonyStatusText(info) {
+  if (!info) return '';
+  const now = mirror?.repl?.scheduler?.now?.() ?? 0;
+  const bar = Math.floor(now);
+  if (info.hm.linkKey) {
+    const st = readHarmonyState(info.bus, bar);
+    if (info.role === 'follow') return `FOLLOW ← ${info.bus}${st ? ' · ' + fmtHarmonyState(st) : ' (no leader)'}`;
+    return 'FREE';
+  }
+  const roleTxt = info.role.toUpperCase();
+  if (info.role === 'free') return 'FREE';
+  if (info.group === 'jazzpad') {
+    const st = readHarmonyState(info.outBus, bar);
+    const followed = st && st.leader === false;
+    const rel = followed
+      ? `follows ${st.follows || 'Harmony'}`
+      : (st ? 'leads Jazz' : 'free (no leader)');
+    return `${roleTxt} · ${rel}${st ? ' · ' + fmtHarmonyState(st) : ''}`;
+  }
+  if (info.role === 'lead') {
+    const st = readHarmonyLeader(info.outBus, bar) || readActiveHarmony(bar, info.bus);
+    return `LEAD → ${info.outBus}${st ? ' · ' + fmtHarmonyState(st) : ''}`;
+  }
+  if (info.role === 'follow') {
+    const st = readActiveHarmony(bar, info.bus);
+    return `FOLLOW ← ${info.bus}${st ? ' · ' + fmtHarmonyState(st) : ' (no leader)'}`;
+  }
+  const st = readActiveHarmony(bar, info.bus);
+  if (st) {
+    const who = st.owner || st.source || 'leader';
+    return `AUTO · follows ${who} · ${fmtHarmonyState(st)}`;
+  }
+  return 'AUTO · free (no leader)';
+}
+
+function paintHarmonyUi(force = false) {
+  const nowMs = performance.now();
+  if (!force && nowMs - lastHarmonyPaint < 400) return;
+  lastHarmonyPaint = nowMs;
+  for (const el of document.querySelectorAll('[data-harmony-group]')) {
+    const info = harmonyInfoCache.get(el.dataset.harmonyGroup);
+    if (!info) continue;
+    const text = harmonyStatusText(info);
+    if (el.classList.contains('harmony-badge')) {
+      el.textContent = info.role.toUpperCase();
+      el.className = `harmony-badge ${info.role}`;
+      el.title = text;
+    } else if (el.textContent !== text) {
+      el.textContent = text;
+    }
+  }
+}
+
 function renderTone(groups, internalSwitches = new Map()) {
   const roots = [$('tonelist'), $('tonelist2'), $('tonelist3')].filter(Boolean);
   for (const viz of grainVizInstances) viz.destroy();
@@ -5270,6 +5392,15 @@ function renderTone(groups, internalSwitches = new Map()) {
     gs.appendChild(gsLabel);
     const helperCall = Object.keys(HELPER_INSTRUMENTS).find((c) => HELPER_INSTRUMENTS[c].group === g);
     const groupSpec = helperSpecForGroup(g);
+    const hInfo = harmonyGroupInfo(g);
+    if (hInfo) {
+      harmonyInfoCache.set(g, hInfo);
+      const badge = document.createElement('span');
+      badge.className = `harmony-badge ${hInfo.role}`;
+      badge.dataset.harmonyGroup = g;
+      badge.textContent = hInfo.role.toUpperCase();
+      gs.appendChild(badge);
+    }
     if (groupSpec) {
       const ms = document.createElement('span');
       ms.className = 'tone-ms';
@@ -5605,6 +5736,12 @@ function renderTone(groups, internalSwitches = new Map()) {
       }
       const body = document.createElement('div');
       body.className = 'rows' + (useKnobs ? ' knobs' : '');
+      if (hInfo && hInfo.inst === key) {
+        const line = document.createElement('div');
+        line.className = 'harmony-line';
+        line.dataset.harmonyGroup = g;
+        body.appendChild(line);
+      }
       const helperSpec = Object.values(HELPER_INSTRUMENTS).find((spec) => spec.group === g);
       const presets = inst === helperSpec?.presetInst ? helperSpec?.presets?.() || {} : {};
       const presetNames = Object.keys(presets);
@@ -6550,6 +6687,9 @@ function makeRow(k, label, opts = {}) {
       const v = Number(input.value);
       out.textContent = k.options[v] ?? fmt(v);
       setKnob(k, v);
+      if (k.name === 'harmonyRole') {
+        mirror?.evaluate?.().catch((err) => setStatus(err.message, true));
+      }
     });
   } else {
     input = document.createElement('input');

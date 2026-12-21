@@ -62,6 +62,12 @@ const PUBLIC_NAV = [
     ],
   },
   {
+    section: 'GUIDES',
+    items: [
+      { slug: 'harmony', label: 'Harmony Bus', src: 'pages/guides/harmony.md' },
+    ],
+  },
+  {
     section: 'COMPLEX EFFECTS',
     items: [
       { slug: 'clouds-strudel', label: 'Clouds · Strudel', src: 'pages/effects/clouds-strudel.md' },

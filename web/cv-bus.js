@@ -11,14 +11,26 @@
 // between tracks. Values are read by querying the published pattern at a time.
 
 const buses = new Map()
+const metas = new Map()
 
-export function publishBus(name, pattern) {
+export function publishBus(name, pattern, meta) {
   if (!name || !pattern) return
-  buses.set(String(name), pattern)
+  const key = String(name)
+  buses.set(key, pattern)
+  if (meta && typeof meta === 'object') metas.set(key, { ...meta })
+  else if (!metas.has(key)) metas.delete(key)
 }
 
 export function getBus(name) {
   return buses.get(String(name)) || null
+}
+
+export function getBusMeta(name) {
+  return metas.get(String(name)) || null
+}
+
+export function listBusMetas() {
+  return [...metas.entries()].map(([name, meta]) => ({ name, ...meta }))
 }
 
 export function listBuses() {
@@ -27,6 +39,7 @@ export function listBuses() {
 
 export function clearBuses() {
   buses.clear()
+  metas.clear()
 }
 
 // Sample a bus at `time` (in cycles). Returns null when the bus is missing or

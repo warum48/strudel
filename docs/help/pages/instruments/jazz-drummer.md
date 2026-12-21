@@ -92,3 +92,10 @@ $: jazzDrummer({
 - Add any WASM SFX to the **Jazz Drummer Brain** or **Rhodes Tone** row with
   its SFX button: a complex-instrument lane routes effects added to any of
   its TONE sub-instruments.
+
+## Harmony Bus
+
+With `link: Follow Pad` the drummer reads the feel fields (`mood`, `dens`,
+`swing`, `half`) from **Jazz.state**. It does not need chord data, so it works
+the same whether Jazz Pad leads or follows Aether Pads. See the **Harmony
+Bus** guide.

@@ -18,10 +18,12 @@
 import { SCALES, degreeToMidi } from './techno-riff.js'
 import { clamp, clampInt, hash4 } from './pure.js'
 import { readBus } from './cv-bus.js'
+import { HARMONY_BUS, ROLE_OPTIONS, followRootScale, mod12, publishKeyHarmony, initialNum } from './harmony-bus.js'
 
 export const RINGS_PARAMS = [
   { key: 'vol', def: 0.7, min: 0, max: 1.5, step: 0.01 },
   { key: 'dens', def: 0.5, min: 0, max: 1, step: 0.005 },
+  { key: 'harmonyRole', def: 0, min: 0, max: 3, step: 1, options: ROLE_OPTIONS },
   { key: 'model', def: 0, min: 0, max: 3, step: 1 },
   { key: 'struct', def: 0.35, min: 0, max: 1, step: 0.005 },
   { key: 'bright', def: 0.6, min: 0, max: 1, step: 0.005 },
@@ -189,15 +191,18 @@ export function makeRings({ core, mini }) {
     return null
   }
 
-  const slotPattern = (info, P, cvCtx) => {
+  const slotPattern = (info, P, cvCtx, harmonyBus) => {
     const t = info.bar + info.i / GRID
     const cvPitch = Number(P.cvPitch) || 0
     const cvMod = Number(P.cvMod) || 0
     const cvGate = Number(P.cvGate) || 0
     const cvMode = Number(P.cvMode) || 0
     const cv = cvAt(cvCtx, t, Number(P.cvIn) || 0)
-
-    let PP = P
+    const fr = followRootScale(info.bar, P.harmonyRole, harmonyBus, SCALES, {
+      root: clamp(Number(P.root) || 0, 0, 11),
+      scale: clamp(Number(P.mode) || 0, 0, SCALES.length - 1),
+    })
+    let PP = fr.followed ? { ...P, root: fr.root, mode: fr.scale } : P
     if (cv) {
       const yy = Number(cv.y) || 0
       PP = {
@@ -258,6 +263,7 @@ export function makeRings({ core, mini }) {
 
   const rings = (opts = {}) => {
     const o = opts.vol === undefined && opts.master !== undefined ? { ...opts, vol: opts.master } : opts
+    const harmonyBus = typeof o.harmonyBus === 'string' && o.harmonyBus ? o.harmonyBus : HARMONY_BUS
     const keys = {}
     for (const k of Object.keys(DEFAULTS)) keys[k] = asPat(o, k, DEFAULTS[k])
     let acc = signal(() => ({}))
@@ -271,7 +277,22 @@ export function makeRings({ core, mini }) {
       const bar = Math.floor(b + 1e-9)
       return h.withValue(() => ({ bar, i: Math.round((b - bar) * GRID) }))
     })
-    return grid.fmap((info) => (P) => slotPattern(info, P, cvCtx)).appLeft(acc).squeezeJoin()
+    if (initialNum(o.harmonyRole, DEFAULTS.harmonyRole) === 1) {
+      const stateGrid = m('1').withHap((h) => {
+        const b = h.whole.begin.valueOf()
+        return h.withValue(() => ({ bar: Math.floor(b + 1e-9) }))
+      })
+      publishKeyHarmony({
+        core, grid: stateGrid, acc, bus: harmonyBus, owner: String(o.label || 'rings.pluck'), source: 'rings',
+        keyAt: (P) => {
+          const mode = clamp(Math.round(Number(P.mode) || 0), 0, SCALES.length - 1)
+          const root = mod12(P.root)
+          const sc = SCALES[mode]
+          return { key: { root, mode: sc.id }, scale: { id: sc.id, root, steps: sc.steps.slice() }, chord: null }
+        },
+      })
+    }
+    return grid.fmap((info) => (P) => slotPattern(info, P, cvCtx, harmonyBus)).appLeft(acc).squeezeJoin()
       .label(String(o.label || 'rings.pluck'))
   }
   rings.defaults = DEFAULTS

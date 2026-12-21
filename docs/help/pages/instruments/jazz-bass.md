@@ -44,3 +44,10 @@ $: jazzBass({
   seed: slider(34, 0, 64, 1),
 })
 ```
+
+## Harmony Bus
+
+With `link: Follow Pad` the bass reads **Jazz.state** (chord, key, feel). If
+Jazz Pad is following Aether Pads, the bass automatically walks the
+Aether-derived chord; in a pure jazz track it follows Jazz Pad's own form.
+See the **Harmony Bus** guide.

@@ -35,7 +35,8 @@
     "test:morph": "node --test tools/morph-table.test.mjs",
     "test:gabber": "node --test tools/gabber.test.mjs",
     "postinstall": "node tools/patch-strudel.mjs",
-    "test:breaks": "node --test tools/breaks-drummer.test.mjs"
+    "test:breaks": "node --test tools/breaks-drummer.test.mjs",
+    "test:harmony": "node --test tools/harmony-bus.test.mjs"
   },
   "dependencies": {
     "@strudel/core": "^1.2.6",

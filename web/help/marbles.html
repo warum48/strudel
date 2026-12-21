@@ -122,6 +122,10 @@
       <a class="nav-link" href="/web/help/jazz-solo.html">Jazz Solo</a>
       <a class="nav-link" href="/web/help/jazz-drummer.html">Jazz Drummer</a>
     </div>
+    <div class="nav-section">GUIDES</div>
+    <div class="nav-sub">
+      <a class="nav-link" href="/web/help/harmony.html">Harmony Bus</a>
+    </div>
     <div class="nav-section">COMPLEX EFFECTS</div>
     <div class="nav-sub">
       <a class="nav-link" href="/web/help/clouds-strudel.html">Clouds · Strudel</a>
@@ -189,6 +193,8 @@ $: rings({ cvIn: slider(1, 0, 1, 1), cvMode: slider(1, 0, 1, 1), /* ... */ })</c
 <ul><li><code>vol</code> — output level (MIXER row).</li></ul>
 <h2>Things to try</h2>
 <ul><li><code>dejaVu = 0</code> is pure randomness; push it to 1 and the machine starts looping its own past in a shifting way.</li><li><code>yRel = 1</code> makes X and Y move together (parallel melodies); <code>0</code> splits them into independent voices.</li><li><code>xSteps</code> low gives a stark two-note pattern; high gives a glissando-like range.</li><li><code>rate</code> low with <code>bias</code> high gives sparse, punchy gates; <code>rate</code> 1 with <code>bias</code> low is a busy scatter.</li><li>Change <code>seed</code> until you like the run, then move <code>dejaVu</code> to lock part of it in.</li></ul>
+<h2>Harmony Bus</h2>
+<p>The <strong>harmony role</strong> select in <strong>Marbles Brain</strong> defaults to <strong>Auto</strong>: root/mode follow the active Harmony leader (or leading Jazz Pad), otherwise the <code>root</code>/<code>mode</code> sliders are used. <strong>Lead</strong> publishes key/scale on <code>Harmony</code>; <strong>Free</strong> ignores the bus. See the <strong>Harmony Bus</strong> guide.</p>
 
 <div class="footer">
   <a class="btn" href="/">← Back to home</a>

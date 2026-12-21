@@ -99,3 +99,10 @@ To use it over pads: paste the windchime brain/lane above your pad lane(s) in a
 track; key detection will read the pad notes first, so you do not need to
 touch the `KEY:` line. Lower `high`/`mid` densities for sparse bell accents, or
 raise `rich` for more upper-partial sparkle.
+
+## Harmony Bus
+
+The **harmony role** select in **Windchimes** defaults to **Auto**: the bells
+follow the active Harmony leader (or leading Jazz Pad) for key, otherwise the
+track key detection / `key` option is used. **Lead** publishes its key on
+`Harmony`; **Free** ignores the bus. See the **Harmony Bus** guide.

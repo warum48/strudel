@@ -9,6 +9,12 @@ group or instrument name to collapse it. The Tone header has three switches:
 - **slider theme** — recolour the sliders: lime, herb green, monochrome, or
   colourful (one hue per parameter kind, ordered as a gradient).
 
+Composer instruments show a **harmony role** select and a group badge
+(`LEAD`, `AUTO`, `FOLLOW`, `FREE`); the harmony card's status line shows the
+active leader and effective key/chord. See the **Harmony Bus** guide in the
+help navigation for how Aether Pads, Jazz Pad, Bass/Solo/Drummer and the other
+composers follow each other.
+
 Complex instruments show **M** and **S** buttons on their group header and on
 every sub-instrument card. Mute silences that layer and solo isolates it;
 sub-instrument mute/solo changes only its own gain sliders — the track code

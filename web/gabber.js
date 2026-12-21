@@ -4,6 +4,7 @@
 // scene 0 = Manual (layer knobs only), 1..8 = sections, 9 = Auto (whole track).
 // Slider changes are applied on the next bar. Seeded hash: same knobs, same music.
 import { clamp, hash5 } from './pure.js'
+import { HARMONY_BUS, ROLE_OPTIONS, followRootScale, mod12, publishKeyHarmony, initialNum } from './harmony-bus.js'
 
 const GRID = 16
 export const SCENES = ['Manual', 'Intro', 'Build', 'Groove', 'Gabber', 'Stop', 'Break', 'Relax', 'Peak', 'Auto']
@@ -52,6 +53,7 @@ const MOTIF = [0, 0, 0, 0, 1, 2, 4, -1, 7, 7]
 const P_ = (key, def, min = 0, max = 1.5, step = 0.01, options) => ({ key, def, min, max, step, ...(options && { options }) })
 export const GABBER_PARAMS = [
   P_('vol', 0.7),
+  P_('harmonyRole', 0, 0, 3, 1, ROLE_OPTIONS),
   P_('scene', 9, 0, 9, 1, SCENES), P_('energy', 0.7, 0, 1), P_('chaos', 0.3, 0, 1), P_('seed', 3, 0, 64, 1),
   P_('key', 5, 0, 11, 1), P_('scale', 0, 0, 3, 1, ['Phrygian', 'Minor', 'Harm. minor', 'Locrian']), P_('stop', 0, 0, 1),
   P_('kick_kit', 0, 0, 6, 1, KICKS), P_('kick_n', 0, 0, 3, 1), P_('kick_vol', 1), P_('kick_tune', 0, -5, 7, 1),
@@ -222,6 +224,7 @@ export function makeGabber({ core, mini }) {
   }
   const gabber = (opts = {}) => {
     const keys = Object.fromEntries(Object.keys(DEFAULTS).map((k) => [k, asPat(opts, k)]))
+    const harmonyBus = typeof opts.harmonyBus === 'string' && opts.harmonyBus ? opts.harmonyBus : HARMONY_BUS
     const at = (k, t) => {
       const x = Number(keys[k].queryArc(t, t + 1e-6)[0]?.value)
       return Number.isFinite(x) ? x : DEFAULTS[k]
@@ -231,9 +234,31 @@ export function makeGabber({ core, mini }) {
       const bar = Math.floor(b + 1e-9)
       return h.withValue(() => ({ bar, i: Math.round((b - bar) * GRID) }))
     })
+    let acc = signal(() => ({}))
+    for (const k of Object.keys(keys)) acc = acc.fmap((x) => (y) => ({ ...x, [k]: y })).appLeft(keys[k])
+    if (initialNum(opts.harmonyRole, DEFAULTS.harmonyRole) === 1) {
+      const stateGrid = m('1').withHap((h) => {
+        const b = h.whole.begin.valueOf()
+        return h.withValue(() => ({ bar: Math.floor(b + 1e-9) }))
+      })
+      const ids = ['phrygian', 'aeolian', 'harmonic', 'locrian']
+      publishKeyHarmony({
+        core, grid: stateGrid, acc, bus: harmonyBus, owner: String(opts.label || 'gab.machine'), source: 'gabber',
+        keyAt: (P) => {
+          const mode = clamp(Math.round(Number(P.scale) || 0), 0, SCALES.length - 1)
+          const root = mod12(P.key)
+          return { key: { root, mode: ids[mode] || 'phrygian' }, scale: { id: ids[mode] || 'phrygian', root, steps: SCALES[mode].slice() }, chord: null }
+        },
+      })
+    }
     const slot = ({ bar, i }) => {
       const P = Object.fromEntries(Object.keys(DEFAULTS).map((k) => [k, at(k, bar)]))
-      const evs = planBar(P, bar).steps[i].map(({ at: off, ...ev }) => {
+      const fr = followRootScale(bar, P.harmonyRole, harmonyBus, SCALES, {
+        root: clamp(Math.round(P.key), 0, 11),
+        scale: clamp(Math.round(P.scale), 0, SCALES.length - 1),
+      })
+      const PP = fr.followed ? { ...P, key: fr.root, scale: fr.scale } : P
+      const evs = planBar(PP, bar).steps[i].map(({ at: off, ...ev }) => {
         const p = pure(ev)
         return off > 0.001 ? p.compress(off, 1) : p
       })

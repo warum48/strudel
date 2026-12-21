@@ -147,3 +147,10 @@ with `cv: CV` instead of a bus.
 - `struct = 1` breaks the harmonic series into bell-like tones; keep it low
   for string-like sounds.
 - Set `dens` low (0.15–0.25) and `span` high for sparse, wandering plucks.
+
+## Harmony Bus
+
+The **harmony role** select in **Resonator** defaults to **Auto**: root/mode
+follow the active Harmony leader (or leading Jazz Pad), otherwise the
+`root`/`mode` sliders are used. **Lead** publishes key/scale on `Harmony`;
+**Free** ignores the bus. See the **Harmony Bus** guide.

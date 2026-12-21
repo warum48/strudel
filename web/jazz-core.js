@@ -102,6 +102,32 @@ export const QUALITIES = {
   },
 }
 
+const qualityCache = new Map()
+
+// Quality for either a named jazz chord or a Harmony Bus chord carrying pcs.
+export function qualityOf(chord) {
+  if (chord && QUALITIES[chord.quality]) return QUALITIES[chord.quality]
+  const raw = Array.isArray(chord?.pcs) && chord.pcs.length ? chord.pcs : null
+  if (!raw) return QUALITIES.maj7
+  const root = mod(Math.round(num(chord.root, 0)), 12)
+  const tones = [...new Set(raw.map((pc) => mod(Math.round(num(pc, 0)) - root, 12)))].sort((a, b) => a - b)
+  if (!tones.includes(0)) tones.unshift(0)
+  const scale = Array.isArray(chord.scalePcs) && chord.scalePcs.length
+    ? [...new Set(chord.scalePcs.map((pc) => mod(Math.round(num(pc, 0)) - root, 12)))].sort((a, b) => a - b)
+    : tones.slice()
+  if (!scale.includes(0)) scale.unshift(0)
+  const key = tones.join(',') + '|' + scale.join(',')
+  let q = qualityCache.get(key)
+  if (!q) {
+    const guide = tones.filter((iv) => iv !== 0).slice(-2)
+    const A = tones.slice(0, 4)
+    const B = tones.slice(1, 4).concat([12 + (tones[0] || 0)])
+    q = { tones, scale, guide: guide.length ? guide : [7], A, B }
+    qualityCache.set(key, q)
+  }
+  return q
+}
+
 // Built-in forms: bars of [semitone offset above the key root, quality].
 // Acid/Corea forms come first: chromatic-mediant and modal vamps without
 // dominant-seventh cadences; the functional standards remain available.
@@ -187,6 +213,20 @@ const COLOR_QUARTAL = new Set(['m9', 'm11', '13sus4', '7sus4'])
 const COLOR_OPEN = new Set(['maj9', 'maj7#11'])
 
 export function chordAt(P, bar) {
+  const b = Math.floor(num(bar, 0))
+  const forBar = (c) => c && (c.bar == null || Math.floor(num(c.bar, 0)) === b)
+  const ov = forBar(P?.chord) ? P.chord : (forBar(P?.nextChord) ? P.nextChord : null)
+  if (ov && Number.isFinite(Number(ov.root))) {
+    const root = mod(Math.round(num(ov.root, 0)), 12)
+    const quality = typeof ov.quality === 'string' && ov.quality ? ov.quality : 'maj7'
+    const pcs = Array.isArray(ov.pcs) && ov.pcs.length ? ov.pcs.map((x) => mod(Math.round(num(x, 0)), 12)) : null
+    let scalePcs = Array.isArray(ov.scalePcs) && ov.scalePcs.length ? ov.scalePcs.map((x) => mod(Math.round(num(x, 0)), 12)) : null
+    if (!scalePcs && P?.scale && Array.isArray(P.scale.steps)) {
+      const sr = mod(Math.round(num(P.scale.root ?? P.key?.root ?? root, 0)), 12)
+      scalePcs = [...new Set(P.scale.steps.map((iv) => mod(sr + Math.round(num(iv, 0)), 12)))]
+    }
+    return { root, quality, symbol: PC_NAMES[root] + quality, form: ov.form || 'bus', bar: b, pcs, scalePcs }
+  }
   const formIdx = clamp(Math.round(num(P.form, 0)), 0, JAZZ_FORMS.length - 1)
   const form = JAZZ_FORMS[formIdx]
   const root = mod(Math.round(num(P.root, 0)), 12)
@@ -374,6 +414,12 @@ function wideCandidates(chord) {
 
 
 export function voicingCandidates(chord, style = 0) {
+  if (!QUALITIES[chord.quality] && Array.isArray(chord.pcs) && chord.pcs.length) {
+    const ivs = [...new Set(chord.pcs.map((pc) => mod(Math.round(num(pc, 0)) - chord.root, 12)))].sort((a, b) => a - b)
+    if (!ivs.includes(0)) ivs.unshift(0)
+    const custom = placeTemplate(chord.root, ivs, 48, 84, 28).map((pitches) => ({ label: 'B', pitches }))
+    if (custom.length) return custom
+  }
   const q = QUALITIES[chord.quality] || QUALITIES.maj7
   let list
   if (style === 1) list = rootlessCandidates(chord)
@@ -393,7 +439,7 @@ export function voicingCandidates(chord, style = 0) {
 export function voicingForChord(chord, previous = [60, 62, 64, 66], style = 0) {
   const list = voicingCandidates(chord, style)
   if (!list.length) {
-    const q = QUALITIES[chord.quality] || QUALITIES.maj7
+    const q = qualityOf(chord)
     const pitches = q.A.map((iv) => 48 + mod(chord.root + iv, 12))
     return { pitches: pitches.sort((a, b) => a - b), label: 'A' }
   }
@@ -545,9 +591,9 @@ export function planBass(P, bar, bpm = 120) {
   const seed = Math.round(num(P.seed, 7))
   const chord = chordAt(P, bar)
   const next = chordAt(P, bar + 1)
-  const q = QUALITIES[chord.quality]
-  const chordPcs = pitchClassesOf(chord.root, q.tones)
-  const scalePcs = pitchClassesOf(chord.root, q.scale)
+  const q = qualityOf(chord)
+  const chordPcs = chord.pcs ? new Set(chord.pcs) : pitchClassesOf(chord.root, q.tones)
+  const scalePcs = chord.scalePcs ? new Set(chord.scalePcs) : pitchClassesOf(chord.root, q.scale)
 
   const dir = mod(Math.floor(bar / 2) + seed, 2) === 0 ? 1 : -1
   const center = 39 + dir * 3
@@ -640,9 +686,17 @@ export function planKeys(P, bar, bpm = 120) {
   const feel = feelOf(P, bpm)
   const seed = Math.round(num(P.seed, 7))
   const chord = chordAt(P, bar)
-  const cycle = voicingsForForm(P)
-  const idx = mod(Math.floor(num(bar, 0)), JAZZ_FORMS[clamp(Math.round(num(P.form, 0)), 0, JAZZ_FORMS.length - 1)].bars.length)
-  const voicing = cycle[idx].pitches
+  const b = Math.floor(num(bar, 0))
+  const hasOverride = P?.chord && (P.chord.bar == null || Math.floor(num(P.chord.bar, 0)) === b)
+  let voicing
+  if (hasOverride) {
+    const style = clamp(Math.round(num(P.voicing, 4)), 0, 4)
+    voicing = voicingForChord(chord, [60, 62, 64, 66], style).pitches
+  } else {
+    const cycle = voicingsForForm(P)
+    const idx = mod(b, JAZZ_FORMS[clamp(Math.round(num(P.form, 0)), 0, JAZZ_FORMS.length - 1)].bars.length)
+    voicing = cycle[idx].pitches
+  }
   const rhythm = chooseRhythm(P, bar, feel)
   const jitter = 0.88 + 0.24 * hash4(seed, 12, bar, 1)
   const hits = rhythm.hits.map(([beat, durBeats], k) => {
@@ -686,8 +740,8 @@ const SOLO_RHYTHMS = {
 }
 
 function scalePitches(chord, lo = 57, hi = 86) {
-  const q = QUALITIES[chord.quality] || QUALITIES.maj7
-  const pcs = new Set(q.scale.map((iv) => mod(chord.root + iv, 12)))
+  const q = qualityOf(chord)
+  const pcs = chord.scalePcs ? new Set(chord.scalePcs) : new Set(q.scale.map((iv) => mod(chord.root + iv, 12)))
   const out = []
   for (let m = lo; m <= hi; m++) if (pcs.has(mod(m, 12))) out.push(m)
   return out
@@ -699,7 +753,7 @@ export function planSolo(P, bar, bpm = 120) {
   if (soloGate <= 0.001) return { notes: [], chord: chordAt(P, bar), feel }
   const seed = Math.round(num(P.seed, 7))
   const chord = chordAt(P, bar)
-  const q = QUALITIES[chord.quality]
+  const q = qualityOf(chord)
   const prob = clamp01(0.14 + 0.62 * feel.mood + 0.2 * feel.dens) * soloGate
   if (hash4(seed, 71, bar, 0) > prob) return { notes: [], chord, feel }
 

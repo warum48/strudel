@@ -109,3 +109,10 @@ every knob move.
   melodic color while the rhythm stays the same.
 - Roll `seed` until you find a run you like, then nudge `feedback` by a few
   hundredths to explore its neighborhood.
+
+## Harmony Bus
+
+The **harmony role** select in **Rungler** defaults to **Auto**: root/mode
+follow the active Harmony leader (or leading Jazz Pad), otherwise the
+`root`/`mode` sliders are used. **Lead** publishes key/scale on `Harmony`;
+**Free** ignores the bus. See the **Harmony Bus** guide.
