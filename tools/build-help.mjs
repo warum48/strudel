@@ -52,6 +52,7 @@ const PUBLIC_NAV = [
       { slug: 'dnb-drummer', label: 'DnB Drummer', src: 'pages/instruments/dnb-drummer.md' },
       { slug: 'jungle-drummer', label: 'Jungle Drummer', src: 'pages/instruments/jungle-drummer.md' },
       { slug: 'dubstep-machine', label: 'Dubstep Machine', src: 'pages/instruments/dubstep-machine.md' },
+      { slug: 'gabber-machine', label: 'Hakken Machine', src: 'pages/instruments/gabber-machine.md' },
       { slug: 'morph-table', label: 'Morph Table', src: 'pages/instruments/morph-table.md' },
       { slug: 'breaks-drummer', label: 'Breaks Drummer', src: 'pages/instruments/breaks-drummer.md' },
       { slug: 'jazz-pad', label: 'Jazz Pad', src: 'pages/instruments/jazz-pad.md' },

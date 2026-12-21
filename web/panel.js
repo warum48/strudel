@@ -167,6 +167,13 @@ try {
 } catch (err) {
   console.warn('[morphTable] setup failed', err);
 }
+let gabber = null;
+try {
+  const { makeGabber } = await import('/web/gabber.js');
+  gabber = makeGabber({ core, mini });
+} catch (err) {
+  console.warn('[gabber] setup failed', err);
+}
 let jazzPad = null;
 try {
   const { makeJazzPad } = await import('/web/jazz-pad.js');
@@ -1246,6 +1253,22 @@ const HELPER_INSTRUMENTS = {
       'morph.voice': 'Voice',
     },
   },
+  gabber: {
+    group: 'gab',
+    inst: 'machine',
+    instFor: (key) => {
+      if (key === 'vol') return 'machine';
+      if (/^(scene|energy|chaos|seed|key|scale|stop)$/.test(key)) return 'arrange';
+      if (/^kick_/.test(key)) return 'kick';
+      if (/^(clap|hat|brk|fx)_vol$/.test(key)) return 'drums';
+      if (/^(rbass_|pad_|duck)/.test(key)) return 'bed';
+      return 'synth';
+    },
+    labels: {
+      gab: 'Hakken Machine', 'gab.machine': 'Hakken Machine', 'gab.arrange': 'Arrange',
+      'gab.kick': 'Kick', 'gab.drums': 'Drums + FX', 'gab.synth': 'Riff Synth', 'gab.bed': 'Bass + Pad',
+    },
+  },
   technoRiff: {
     group: 'riff',
     inst: 'riff',
@@ -1394,7 +1417,7 @@ function helperParamDef(path, key) {
   if (!Array.isArray(path) || path.length < 3) return null;
   const [group, inst] = path;
   const factories = {
-    windchimes, idmDrummer, baliDrummer, khmerDrummer, koreanDrummer, eweDrummer, thaiDrummer, dnbDrummer, jungleDrummer, dubstep, morphTable, technoRiff, grids,
+    windchimes, idmDrummer, baliDrummer, khmerDrummer, koreanDrummer, eweDrummer, thaiDrummer, dnbDrummer, jungleDrummer, dubstep, gabber, morphTable, technoRiff, grids,
     benjolin, rings, marbles, aetherPads, jazzPad, jazzBass, jazzSolo, jazzDrummer,
   };
   for (const [call, spec] of Object.entries(HELPER_INSTRUMENTS)) {
@@ -7462,7 +7485,7 @@ async function boot() {
   showTrackInfo(track, code);
 
   // like loadModules() in strudel.cc: everything that must be visible in eval
-  await core.evalScope(core, mini, tonal, wa, cm, { sliderWithID, slider, windchimes, idmDrummer, baliDrummer, khmerDrummer, koreanDrummer, eweDrummer, thaiDrummer, dnbDrummer, jungleDrummer, dubstep, morphTable, breaksDrummer, jazzPad, jazzBass, jazzSolo, jazzDrummer, technoRiff, grids, benjolin, rings, marbles, marblesCv, aetherPads });
+  await core.evalScope(core, mini, tonal, wa, cm, { sliderWithID, slider, windchimes, idmDrummer, baliDrummer, khmerDrummer, koreanDrummer, eweDrummer, thaiDrummer, dnbDrummer, jungleDrummer, dubstep, gabber, morphTable, breaksDrummer, jazzPad, jazzBass, jazzSolo, jazzDrummer, technoRiff, grids, benjolin, rings, marbles, marblesCv, aetherPads });
   registerInlineViz(); // _pianoroll / _spiral / ... на нашем Pattern.prototype
 
   const CDN = 'https://strudel.b-cdn.net';
@@ -8077,6 +8100,14 @@ function morphTableBlock() {
   return lines.join('\n');
 }
 
+function gabberBlock() {
+  const params = gabber?.params || [];
+  const lines = ["if (typeof samples === 'function') samples('github:tidalcycles/dirt-samples')", '$: gabber({', "  label: 'gab.machine',"];
+  for (const p of params) lines.push(`  ${p.key}: slider(${p.def}, ${p.min}, ${p.max}, ${p.step}),`);
+  lines.push('})');
+  return lines.join('\n');
+}
+
 function aetherPadsBlock() {
   const params = aetherPads?.params || [];
   const lines = ['$: aetherPads({', "  label: 'aether.pads',"];
@@ -8189,6 +8220,12 @@ const COMPLEX_INSTRUMENTS = {
     call: 'morphTable',
     available: () => !!morphTable?.params?.length,
     block: () => morphTableBlock(),
+  },
+  gabber: {
+    title: 'Hakken Machine',
+    call: 'gabber',
+    available: () => !!gabber?.params?.length,
+    block: () => gabberBlock(),
   },
   technoriff: {
     title: 'Techno Riff',

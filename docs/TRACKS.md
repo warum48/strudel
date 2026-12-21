@@ -142,6 +142,12 @@ Style notes: `docs/experimental/README.en.md`.
 |---|---:|---:|---:|---:|---|---|
 | `01-agbekor.js` | 108 | — | 1 | 33 | loop | Ewe Drummer helper: gankogui timeline, axatse, kagan/kidi/sogo, atsimevu calls; 12 pulses placed exactly on the 32-step grid. |
 
+## Gabber — `tracks/gabber/`
+
+| File | BPM | Bars | Layers | Sliders | Transport | Description |
+|---|---:|---:|---:|---:|---|---|
+| `hakken-machine-01.js` | 180 | — | 1 | 38 | loop | Hakken Machine helper demo: kick, clap, hats, breaks, FX, riff synth, off-beat bass and pad from one seeded plan; nine scenes including the full Auto form. |
+
 ## Gamelan — `tracks/gamelan/`
 
 | File | BPM | Bars | Layers | Sliders | Transport | Description |

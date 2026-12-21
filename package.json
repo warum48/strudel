@@ -8,7 +8,7 @@
     "verify": "node tools/verify.mjs",
     "test:arrange": "node --test tools/arrange-parse.test.mjs",
     "test:phrase": "node --test tools/phrase-parse.test.mjs tools/phrase-gen.test.mjs",
-    "test:helpers": "node --test tools/key-detect.test.mjs tools/techno-riff.test.mjs tools/grids.test.mjs tools/benjolin.test.mjs tools/rings.test.mjs tools/marbles.test.mjs tools/idm-drummer.test.mjs tools/bali-drummer.test.mjs tools/khmer-drummer.test.mjs tools/korean-drummer.test.mjs tools/ewe-drummer.test.mjs tools/thai-drummer.test.mjs tools/glitch-viz.test.mjs tools/warps-viz.test.mjs tools/clouds-viz.test.mjs tools/voice-kits.test.mjs tools/dnb-drummer.test.mjs tools/jungle-drummer.test.mjs tools/dubstep.test.mjs tools/morph-table.test.mjs tools/breaks-drummer.test.mjs tools/jazz-core.test.mjs tools/jazz-combo.test.mjs",
+    "test:helpers": "node --test tools/key-detect.test.mjs tools/techno-riff.test.mjs tools/grids.test.mjs tools/benjolin.test.mjs tools/rings.test.mjs tools/marbles.test.mjs tools/idm-drummer.test.mjs tools/bali-drummer.test.mjs tools/khmer-drummer.test.mjs tools/korean-drummer.test.mjs tools/ewe-drummer.test.mjs tools/thai-drummer.test.mjs tools/glitch-viz.test.mjs tools/warps-viz.test.mjs tools/clouds-viz.test.mjs tools/voice-kits.test.mjs tools/dnb-drummer.test.mjs tools/jungle-drummer.test.mjs tools/dubstep.test.mjs tools/morph-table.test.mjs tools/gabber.test.mjs tools/breaks-drummer.test.mjs tools/jazz-core.test.mjs tools/jazz-combo.test.mjs",
     "migrate:timeline": "node tools/migrate-timeline.mjs",
     "doubles": "node tools/doubles.mjs",
     "tension": "node tools/tension.mjs",
@@ -33,6 +33,7 @@
     "test:jungle": "node --test tools/jungle-drummer.test.mjs",
     "test:dubstep": "node --test tools/dubstep.test.mjs",
     "test:morph": "node --test tools/morph-table.test.mjs",
+    "test:gabber": "node --test tools/gabber.test.mjs",
     "postinstall": "node tools/patch-strudel.mjs",
     "test:breaks": "node --test tools/breaks-drummer.test.mjs"
   },
