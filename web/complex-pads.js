@@ -31,12 +31,25 @@
 import { planBar as riffPlanBar } from './techno-riff.js'
 import { canonicalMode, detectKey, parseKeyText, readTrackSource } from './key-detect.js'
 
+export const MODE_NAMES = ['Blocks', 'Blocks Led', 'Drift', 'Pedal Drift', 'Riff Chords']
+export const PRESET_NAMES = ['Juno Warm', 'Ice FM', 'Rhodes', 'Glass Organ', 'String Machine', 'Tape Haze', 'Air']
+export const SCALES = [
+  { id: 'aeolian', name: 'Aeolian', steps: [0, 2, 3, 5, 7, 8, 10] },
+  { id: 'dorian', name: 'Dorian', steps: [0, 2, 3, 5, 7, 9, 10] },
+  { id: 'lydian', name: 'Lydian', steps: [0, 2, 4, 6, 7, 9, 11] },
+  { id: 'ionian', name: 'Ionian', steps: [0, 2, 4, 5, 7, 9, 11] },
+  { id: 'mixolydian', name: 'Mixolydian', steps: [0, 2, 4, 5, 7, 9, 10] },
+  { id: 'minpent', name: 'Minor pentatonic', steps: [0, 3, 5, 7, 10] },
+  { id: 'majpent', name: 'Major pentatonic', steps: [0, 2, 4, 7, 9] },
+  { id: 'phrygian', name: 'Phrygian', steps: [0, 1, 3, 5, 7, 8, 10] },
+]
+
 export const AETHER_PADS_PARAMS = [
   { key: 'vol', def: 0.7, min: 0, max: 1.5, step: 0.01 },
   // harmony
-  { key: 'mode', def: 2, min: 0, max: 4, step: 1 },
+  { key: 'mode', def: 2, min: 0, max: 4, step: 1, options: MODE_NAMES },
   { key: 'root', def: 2, min: 0, max: 11, step: 1 },
-  { key: 'scale', def: 1, min: 0, max: 7, step: 1 },
+  { key: 'scale', def: 1, min: 0, max: 7, step: 1, options: SCALES.map((s) => s.name) },
   { key: 'follow', def: 0, min: 0, max: 1, step: 1 },
   { key: 'oct', def: 0, min: -1, max: 1, step: 1 },
   { key: 'voices', def: 5, min: 3, max: 6, step: 1 },
@@ -49,7 +62,7 @@ export const AETHER_PADS_PARAMS = [
   { key: 'stagger', def: 0.25, min: 0, max: 1, step: 0.005 },
   { key: 'seed', def: 7, min: 0, max: 64, step: 1 },
   // voice
-  { key: 'preset', def: 0, min: 0, max: 6, step: 1 },
+  { key: 'preset', def: 0, min: 0, max: 6, step: 1, options: PRESET_NAMES },
   { key: 'bright', def: 0.5, min: 0, max: 1, step: 0.005 },
   { key: 'motion', def: 0.4, min: 0, max: 1, step: 0.005 },
   { key: 'att', def: 1.2, min: 0.02, max: 8, step: 0.02 },
@@ -71,19 +84,6 @@ export const VOICE_KEYS = new Set(['preset', 'bright', 'motion', 'att', 'rel', '
 export const GRID = 8 // onset slots per bar (eighth notes)
 const LOOK = 66 // bars simulated ahead of any query (ties need the next change)
 
-export const MODE_NAMES = ['Blocks', 'Blocks Led', 'Drift', 'Pedal Drift', 'Riff Chords']
-export const PRESET_NAMES = ['Juno Warm', 'Ice FM', 'Rhodes', 'Glass Organ', 'String Machine', 'Tape Haze', 'Air']
-
-export const SCALES = [
-  { id: 'aeolian', name: 'Aeolian', steps: [0, 2, 3, 5, 7, 8, 10] },
-  { id: 'dorian', name: 'Dorian', steps: [0, 2, 3, 5, 7, 9, 10] },
-  { id: 'lydian', name: 'Lydian', steps: [0, 2, 4, 6, 7, 9, 11] },
-  { id: 'ionian', name: 'Ionian', steps: [0, 2, 4, 5, 7, 9, 11] },
-  { id: 'mixolydian', name: 'Mixolydian', steps: [0, 2, 4, 5, 7, 9, 10] },
-  { id: 'minpent', name: 'Minor pentatonic', steps: [0, 3, 5, 7, 10] },
-  { id: 'majpent', name: 'Major pentatonic', steps: [0, 2, 4, 7, 9] },
-  { id: 'phrygian', name: 'Phrygian', steps: [0, 1, 3, 5, 7, 8, 10] },
-]
 // host-track key (shared key detection, same as Windchimes / Techno Riff) -> scale index
 const HOST_SCALE = { aeolian: 0, dorian: 1, lydian: 2, ionian: 3, mixolydian: 4, phrygian: 7, locrian: 0 }
 
