@@ -18,7 +18,7 @@ const ctx = {
 vm.createContext(ctx);
 vm.runInContext(fs.readFileSync(path.join(dist, 'strudex-dsp-worklet.js'), 'utf8'), ctx);
 const manifest = JSON.parse(fs.readFileSync(path.join(dist, 'manifest.json'), 'utf8'));
-check('three processors registered', ['strudex-clouds', 'strudex-braids', 'strudex-buchla259'].every((n) => registry[n]), Object.keys(registry).join(','));
+check('processors registered', ['strudex-clouds', 'strudex-braids', 'strudex-buchla259', 'strudex-morph'].every((n) => registry[n]), Object.keys(registry).join(','));
 
 const mods = {};
 for (const n of Object.keys(manifest)) mods[n] = await WebAssembly.compile(fs.readFileSync(path.join(dist, n + '.wasm')));
@@ -134,6 +134,29 @@ const rms = (a, s = 0, e = a.length) => { let t = 0; for (let i = s; i < e; i++)
   const modsrc = Float32Array.from({ length: 48000 }, (_, i) => Math.sin(2 * Math.PI * 100 * i / 48000));
   const oe = e.run(48000 / 128, { input: [modsrc, modsrc] });
   check('buchla: audio input reaches the external modulation path', rms(oe[0], 20000, 30000) > 0.1);
+}
+
+// morph: gate + continuous morph of a note that is already sounding
+{
+  const b = make('morph');
+  b.state.attack = 0.0005; b.state.decay = 0.2; b.state.sustain = 0.8; b.state.cutoff = 12000;
+  const silent = b.run(10);
+  b.msg({ type: 'noteOn', note: 57, vel: 1, time: b.frame / 48000 });
+  const on = b.run(60);
+  check('morph: silent before gate, sounds on noteOn', rms(silent[0]) < 1e-5 && rms(on[0], 4000, 7000) > 0.05, `gate rms ${rms(on[0], 4000, 7000).toFixed(3)}`);
+  const before = b.run(30);
+  b.state.x = 0.95; b.state.y = 0.1;
+  const after = b.run(30);
+  let diff = 0; for (let i = 1000; i < 3500; i++) diff += Math.abs(before[0][i] - after[0][i]);
+  check('morph: x/y moves a note that is already sounding', diff > 5, `sum abs diff ${diff.toFixed(1)}`);
+  b.state.bank = 2;
+  const banked = b.run(30);
+  let bdiff = 0; for (let i = 1000; i < 3500; i++) bdiff += Math.abs(after[0][i] - banked[0][i]);
+  check('morph: bank switch moves a sounding note', bdiff > 5, `sum abs diff ${bdiff.toFixed(1)}`);
+  b.msg({ type: 'noteOff', time: b.frame / 48000 });
+  b.state.release = 0.02;
+  const off = b.run(60);
+  check('morph: noteOff releases to silence', rms(off[0], 5000, 7000) < 1e-4 && rms(off[0], 0, 100) > 0.01);
 }
 // glitch: AssemblyScript effect (setParam / static buffers)
 {

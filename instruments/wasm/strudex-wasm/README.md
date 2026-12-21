@@ -1,4 +1,4 @@
-# Strudex DSP - WASM effects and voices (Clouds, Monsoon, Glitch Master, Superverb, Shimmer, Warps, Beads, Braids, Buchla 259)
+# Strudex DSP - WASM effects and voices (Clouds, Monsoon, Glitch Master, Superverb, Shimmer, Warps, Beads, Braids, Buchla 259, Morph Table)
 
 > **AI agents adding a new `.wasm` effect or voice:** start with
 > [`docs/WASM-PLUGINS.en.md`](../../../docs/WASM-PLUGINS.en.md) — the playbook
@@ -90,8 +90,8 @@ Both are in the SFX menu; tests are `test/test_warps.py` and
 
 ## Files
 
-    dist/clouds.wasm  monsoon.wasm  glitch.wasm  superverb.wasm  shimmer.wasm  warps.wasm  beads.wasm  braids.wasm  buchla259.wasm  the DSP
-    dist/strudex-dsp-worklet.js                       AudioWorklet (registers strudex-clouds / -monsoon / -glitch / -superverb / -shimmer / -warps / -beads / -braids / -buchla259)
+    dist/clouds.wasm  monsoon.wasm  glitch.wasm  superverb.wasm  shimmer.wasm  warps.wasm  beads.wasm  braids.wasm  buchla259.wasm  morph.wasm  the DSP
+    dist/strudex-dsp-worklet.js                       AudioWorklet (registers strudex-clouds / -monsoon / -glitch / -superverb / -shimmer / -warps / -beads / -braids / -buchla259 / -morph)
     dist/strudex-dsp.js                               main-thread loader: createModule(ctx, name)
     dist/manifest.json                                parameter schema (build the panel sliders from this)
     demo.html                                         Braids / Buchla 259 -> Clouds playground
@@ -106,7 +106,7 @@ Serve the folder over http (ES modules + fetch do not work from file://):
 
     import { createModule } from './dist/strudex-dsp.js';
     const ctx = new AudioContext();
-    const braids = await createModule(ctx, 'braids');     // 'clouds' | 'monsoon' | 'glitch' | 'superverb' | 'shimmer' | 'warps' | 'beads' | 'braids' | 'buchla259'
+    const braids = await createModule(ctx, 'braids');     // 'clouds' | 'monsoon' | 'glitch' | 'superverb' | 'shimmer' | 'warps' | 'beads' | 'braids' | 'buchla259' | 'morph'
     const clouds = await createModule(ctx, 'clouds');
     braids.connect(clouds.node);  clouds.connect(ctx.destination);
 
@@ -168,7 +168,7 @@ position, size (grain length), pitch, density, window, spread, feedback, freeze,
 
 ## What was verified (and what was not)
 
-Run: `cd test && sh run_all.sh` (clouds, monsoon, braids, buchla, superverb, shimmer, warps, beads, worklet glue)
+Run: `cd test && sh run_all.sh` (clouds, monsoon, braids, buchla, morph, superverb, shimmer, warps, beads, worklet glue)
 (needs `pip install wasmtime numpy`). The suites render audio through the real `.wasm`
 and measure it: pitch accuracy by spectrum / autocorrelation (grains, WSOLA, spectral
 shift, all 14 pitched Braids models), FM sidebands against Bessel functions, ring-mod

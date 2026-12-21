@@ -2206,6 +2206,249 @@ const MANIFEST = {
     "group": "CV inputs"
    }
   ]
+ },
+ "morph": {
+  "title": "Morph Table",
+  "kind": "synth",
+  "description": "Morphing wavetable oscillator: an 8x8 grid of harmonic spectra per bank, bilinear X/Y morph (continuous while a note sounds), tilt, ADSR and a resonant low pass. Monophonic.",
+  "actions": [
+   "noteOn",
+   "noteOff"
+  ],
+  "params": [
+   {
+    "id": 0,
+    "name": "x",
+    "label": "X",
+    "min": 0,
+    "max": 1,
+    "default": 0.3,
+    "type": "knob",
+    "rate": "k",
+    "step": 0.001,
+    "group": "Morph"
+   },
+   {
+    "id": 1,
+    "name": "y",
+    "label": "Y",
+    "min": 0,
+    "max": 1,
+    "default": 0.5,
+    "type": "knob",
+    "rate": "k",
+    "step": 0.001,
+    "group": "Morph"
+   },
+   {
+    "id": 2,
+    "name": "bank",
+    "label": "Bank",
+    "min": 0,
+    "max": 2,
+    "default": 0,
+    "type": "switch",
+    "options": [
+     "A · Clean",
+     "B · Formant",
+     "C · Metal"
+    ],
+    "rate": "k",
+    "group": "Morph"
+   },
+   {
+    "id": 3,
+    "name": "tilt",
+    "label": "Tilt",
+    "min": 0,
+    "max": 1,
+    "default": 0.5,
+    "type": "knob",
+    "rate": "k",
+    "step": 0.001,
+    "group": "Morph"
+   },
+   {
+    "id": 4,
+    "name": "coarse",
+    "label": "Coarse",
+    "min": -24,
+    "max": 24,
+    "default": 0,
+    "type": "knob",
+    "rate": "k",
+    "step": 1,
+    "unit": "st",
+    "group": "Pitch"
+   },
+   {
+    "id": 5,
+    "name": "fine",
+    "label": "Fine",
+    "min": -50,
+    "max": 50,
+    "default": 0,
+    "type": "knob",
+    "rate": "k",
+    "step": 0.1,
+    "unit": "cents",
+    "group": "Pitch"
+   },
+   {
+    "id": 6,
+    "name": "glide",
+    "label": "Glide",
+    "min": 0,
+    "max": 2,
+    "default": 0,
+    "type": "knob",
+    "rate": "k",
+    "step": 0.001,
+    "unit": "s",
+    "group": "Pitch"
+   },
+   {
+    "id": 7,
+    "name": "attack",
+    "label": "Attack",
+    "min": 0.0005,
+    "max": 4,
+    "default": 0.01,
+    "type": "knob",
+    "rate": "k",
+    "step": 0.0005,
+    "unit": "s",
+    "scale": "log",
+    "group": "Envelope"
+   },
+   {
+    "id": 8,
+    "name": "decay",
+    "label": "Decay",
+    "min": 0.001,
+    "max": 4,
+    "default": 0.4,
+    "type": "knob",
+    "rate": "k",
+    "step": 0.001,
+    "unit": "s",
+    "scale": "log",
+    "group": "Envelope"
+   },
+   {
+    "id": 9,
+    "name": "sustain",
+    "label": "Sustain",
+    "min": 0,
+    "max": 1,
+    "default": 0.7,
+    "type": "knob",
+    "rate": "k",
+    "step": 0.001,
+    "group": "Envelope"
+   },
+   {
+    "id": 10,
+    "name": "release",
+    "label": "Release",
+    "min": 0.001,
+    "max": 8,
+    "default": 0.6,
+    "type": "knob",
+    "rate": "k",
+    "step": 0.001,
+    "unit": "s",
+    "scale": "log",
+    "group": "Envelope"
+   },
+   {
+    "id": 11,
+    "name": "level",
+    "label": "Level",
+    "min": 0,
+    "max": 1.5,
+    "default": 0.8,
+    "type": "knob",
+    "rate": "k",
+    "step": 0.01,
+    "group": "Output"
+   },
+   {
+    "id": 12,
+    "name": "cutoff",
+    "label": "Cutoff",
+    "min": 50,
+    "max": 12000,
+    "default": 6000,
+    "type": "knob",
+    "rate": "k",
+    "step": 10,
+    "unit": "Hz",
+    "scale": "log",
+    "group": "Output"
+   },
+   {
+    "id": 13,
+    "name": "resonance",
+    "label": "Resonance",
+    "min": 0,
+    "max": 1,
+    "default": 0.2,
+    "type": "knob",
+    "rate": "k",
+    "step": 0.001,
+    "group": "Output"
+   },
+   {
+    "id": 14,
+    "name": "pitch_cv",
+    "label": "Pitch CV depth",
+    "min": 0,
+    "max": 48,
+    "default": 12,
+    "type": "knob",
+    "rate": "k",
+    "step": 0.1,
+    "unit": "st per 1.0",
+    "group": "Output"
+   },
+   {
+    "id": -1,
+    "name": "cv_x",
+    "label": "X CV",
+    "min": -16,
+    "max": 16,
+    "default": 0,
+    "type": "cv",
+    "rate": "a",
+    "mod": 0,
+    "group": "CV inputs"
+   },
+   {
+    "id": -1,
+    "name": "cv_y",
+    "label": "Y CV",
+    "min": -16,
+    "max": 16,
+    "default": 0,
+    "type": "cv",
+    "rate": "a",
+    "mod": 1,
+    "group": "CV inputs"
+   },
+   {
+    "id": -1,
+    "name": "cv_pitch",
+    "label": "Pitch CV",
+    "min": -16,
+    "max": 16,
+    "default": 0,
+    "type": "cv",
+    "rate": "a",
+    "mod": 2,
+    "group": "CV inputs"
+   }
+  ]
  }
 };
 const WASM_BLOCK = 512;

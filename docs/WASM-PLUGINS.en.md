@@ -9,7 +9,7 @@ Repository layout: `instruments/strudel/` holds stock-Strudel / Kabel
 instruments (plaits, braids, clouds, cs80, acid, ...); `instruments/wasm/` holds
 the shared WASM system `strudex-wasm/`, effect/voice drops (`strudex-reverbs/`,
 `glitch-master/`), and the WASM voice templates (`braids/`, `buchla/`,
-`plaits/`).
+`plaits/`, `morph/`).
 
 The system has one shared AudioWorklet, one manifest as the schema source of
 truth, and the panel wires effects into the SFX menu and voices into `s(...)`.
@@ -65,7 +65,7 @@ Do not build a second parallel loader or worklet.
 | `instruments/wasm/strudex-reverbs/` | Source drop for Superverb + Shimmer (reverb_core.h, C, wasmtime tests, audition renders); integrated copies live in `strudex-wasm/`. |
 | `web/wasm-sfx.js` | SFX registry (`EFFECTS`), routing (master preEq / per-instrument orbit tap), track `UI.sfx`, `AUTOMATION`, MOD LFO, **tempo sync** (`tempoTarget`/`syncSfxTempo`), SFX UI. |
 | `web/strudex-voices.js` | Voice registry (`VOICES`), per-note module instance, `s('<name>')` trigger, `w_<param>` controls, note/velocity/noteOff/tail handling. |
-| `instruments/wasm/braids/braids-wasm-100.js`, `instruments/wasm/buchla/buchla-259-wasm-100.js` | Voice instrument templates (sliders, scenes, FORM/arrange, automation, level calibration). |
+| `instruments/wasm/braids/braids-wasm-100.js`, `instruments/wasm/buchla/buchla-259-wasm-100.js`, `instruments/wasm/morph/morph-wasm-100.js` | Voice instrument templates (sliders, scenes, FORM/arrange, automation, level calibration). |
 
 ## Native C ABI (preferred)
 
@@ -323,8 +323,9 @@ Before saying a plugin is done:
   both, no `tempo` block.
 - AssemblyScript effect: `instruments/wasm/glitch-master/` → `dist/glitch.wasm`;
   manifest `glitch`; worklet legacy branch; tempo sync + `UI.sfx` example.
-- Native C voices: `src/braids.c`, `src/buchla259.c`; templates
+- Native C voices: `src/braids.c`, `src/buchla259.c`, `src/morph.c`; templates
   `instruments/wasm/braids/braids-wasm-100.js`,
-  `instruments/wasm/buchla/buchla-259-wasm-100.js`; registration `web/strudex-voices.js`.
+  `instruments/wasm/buchla/buchla-259-wasm-100.js`,
+  `instruments/wasm/morph/morph-wasm-100.js`; registration `web/strudex-voices.js`.
 - Tempo-synced effect metadata: `glitch` entry in `js/manifest.mjs` and
   `tempoTarget` / `syncSfxTempo` in `web/wasm-sfx.js`.

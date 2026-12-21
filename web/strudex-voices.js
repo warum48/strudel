@@ -7,7 +7,7 @@
 // has its own release. Overlapping notes therefore never steal or cut a shared
 // voice (the old shared-tap trigger clicked whenever notes overlapped).
 const LOADER_URL = '/instruments/wasm/strudex-wasm/dist/strudex-dsp.js';
-const VOICES = ['braids', 'buchla259'];
+const VOICES = ['braids', 'buchla259', 'morph'];
 const FADE = 0.006;
 
 let coreRef = null;
