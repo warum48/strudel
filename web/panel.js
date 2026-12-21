@@ -8862,7 +8862,6 @@ if (panelFeature('phraseEditor')) {
     getMirror: () => mirror,
     status: (t, e) => setStatus(t, e),
     getTrack: () => track,
-    mini: mini.m || mini.mini,
   });
 }
 if (panelFeature('drumEditor')) {

@@ -710,3 +710,13 @@
   purple (280), blue (245), cyan (198); blocks get the same light attack edge.
   Re-probed the gabber demo in headless Chrome: eval 0, 38 knobs, gab.machine
   label; only the engine's scheduling warnings.
+- 2026-12-21: Phrase layer editing completed. Layers are first-class in the
+  roll: L buttons promote a layer, +/− add/remove, the active layer is edited,
+  the rest stay ghosts. Dirty detection compares canonical layer signatures
+  (sorted), so promoting a layer never rewrites a bar; Apply now writes layered
+  bars (`[l0, l1]`) and is enabled whenever every bar round-trips. Drafts, undo
+  snapshots, clipboard and duplicating carry all layers; regrid resamples them.
+  The mini parser is resolved from the eval scope's global `m` (the panel's
+  `mini.m` member turned out not to be the parser). Browser probe: layered bar
+  shows L1/L2, switching, generating into the promoted layer and Apply all work,
+  no console errors. `test:phrase` 18/18.

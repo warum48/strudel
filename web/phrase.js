@@ -18,7 +18,9 @@ import {
 import { GEN_KINDS, GEN_LABELS, generateBar } from '/web/phrase-gen.js';
 let getMirror = () => null;
 let getTrack = () => '';
-let getMini = () => null;
+// Mini parser: the panel passes the namespace member when it is callable;
+// otherwise the eval scope's global `m` (same parser) is used.
+let getMini = () => (typeof globalThis.m === 'function' ? globalThis.m : null);
 let onStatus = () => {};
 
 // ── PHRASE EDITOR: piano-roll for note phrases ──────────────────
@@ -102,16 +104,38 @@ function phSourceKey() {
   return phSel ? phSel.bars.join('\u0000') : '';
 }
 
-const phLockedBar = (i) => !!phSel && phSel.tokens?.[i] === null;
+// A bar is a list of layers: the active one (phWorkingBars) is edited by the
+// roll, the others (phExtraView) are shown as ghosts and can be promoted with
+// the L buttons. Layers are serialized as a chord `[l0, l1, ...]`.
+const phLayersOf = (i) => [phWorkingBars[i] || [], ...(phExtraView[i] || [])];
+const phSignature = (layers) => layers.map((t) => phSerializeTokens(t)).sort().join(' | ');
+
+function phOrigLayers(i) {
+  if (!phSel) return null;
+  if (phSel.tokens[i] !== null) return [phSel.tokens[i] || []];
+  const ev = phSel.events?.[i];
+  if (!ev) return null;
+  return layersFromEvents(ev, phBarSteps[i] || 16);
+}
+
+// Canonical text of the original bar, or null when it cannot round-trip
+// (fractional mini-notation positions, non-note tokens).
+function phOrigSignature(i) {
+  const layers = phOrigLayers(i);
+  return layers ? phSignature(layers) : null;
+}
+
+const phLockedBar = (i) => phOrigSignature(i) === null;
+const phCanApply = () => !!phSel && phWorkingBars.length === phSel.bars.length
+  && phSel.bars.every((_, i) => phOrigSignature(i) !== null);
 
 function phDirtyBars() {
   if (!phSel) return [];
   const out = [];
   for (let i = 0; i < phSel.bars.length; i++) {
-    if (phSel.tokens[i] === null) continue; // rich bar: read-only, never a draft edit
-    const orig = phSel.tokens[i] || [];
-    const cur = phWorkingBars[i] || [];
-    if (orig.length !== cur.length || orig.some((t, j) => t !== cur[j])) out.push(i);
+    const orig = phOrigSignature(i);
+    if (orig === null) continue; // not round-trippable: read-only
+    if (orig !== phSignature(phLayersOf(i))) out.push(i);
   }
   return out;
 }
@@ -143,16 +167,20 @@ function phWriteDraftStore(store) {
 
 function phReadDraft(name) {
   if (!phSel) return null;
-  if (phSel.tokens.some((t) => t === null)) return null; // layered phrases are read-only
   const store = phReadDraftStore();
   const draft = store[phTrackKey()]?.[name];
   if (!draft || !Array.isArray(draft.bars) || !Array.isArray(draft.steps)) return null;
   if (draft.source !== phSourceKey()) return null;
   if (draft.bars.length !== phSel.bars.length || draft.steps.length !== phSel.bars.length) return null;
   if (draft.bars.some((b, i) => !Array.isArray(b) || b.length !== draft.steps[i])) return null;
+  if (draft.extra !== undefined) {
+    if (!Array.isArray(draft.extra) || draft.extra.length !== phSel.bars.length) return null;
+    if (draft.extra.some((layers, i) => !Array.isArray(layers)
+      || layers.some((l) => !Array.isArray(l) || l.length !== draft.steps[i]))) return null;
+  }
   const grid = draft.grid === 'auto' ? 'auto' : Number(draft.grid);
   if (grid !== 'auto' && !(grid > 0)) return null;
-  return { ...draft, grid };
+  return { ...draft, grid, extra: draft.extra || [] };
 }
 
 function phSaveDraft() {
@@ -167,6 +195,7 @@ function phSaveDraft() {
     store[track][phSel.name] = {
       grid: phGrid,
       bars: phWorkingBars.map((b) => b.slice()),
+      extra: phExtraView.map((layers) => layers.map((l) => l.slice())),
       steps: phBarSteps.slice(),
       source: phSourceKey(),
       at: Date.now(),
@@ -193,7 +222,11 @@ function phResetHistory() {
 }
 
 function phSnapshot() {
-  return { bars: phWorkingBars.map((b) => b.slice()), steps: phBarSteps.slice() };
+  return {
+    bars: phWorkingBars.map((b) => b.slice()),
+    extra: phExtraView.map((layers) => layers.map((l) => l.slice())),
+    steps: phBarSteps.slice(),
+  };
 }
 
 function phPushUndo() {
@@ -205,6 +238,7 @@ function phPushUndo() {
 
 function phRestoreSnapshot(snap, label = 'undo') {
   phWorkingBars = snap.bars.map((b) => b.slice());
+  phExtraView = (snap.extra || []).map((layers) => layers.map((l) => l.slice()));
   phBarSteps = snap.steps.slice();
   phSaveWorking();
   phSaveDraft();
@@ -256,6 +290,80 @@ function phUpdateBarTools() {
   if (gen) gen.disabled = locked;
   set('phUndo', !phUndoStack.length);
   set('phRedo', !phRedoStack.length);
+  phRenderLayerTools();
+}
+
+// ── layers ─────────────────────────────────────────────────────────────
+// The active layer is the one the roll edits; the others are ghosts. L buttons
+// promote a layer, + appends an empty one, − removes the last extra one.
+function phSetLayer(k) {
+  if (k <= 0) return;
+  let changed = false;
+  for (let b = 0; b < phWorkingBars.length; b++) {
+    const list = [phWorkingBars[b], ...(phExtraView[b] || [])];
+    if (k >= list.length) continue;
+    phWorkingBars[b] = list[k];
+    phExtraView[b] = list.filter((_, j) => j !== k);
+    changed = true;
+  }
+  if (!changed) return;
+  phSaveWorking();
+  phSaveDraft();
+  phRenderGrid();
+  phCenterScroll();
+  phSetStatus(`layer ${k + 1} active`);
+}
+
+function phLayerAdd() {
+  const i = phActiveIndex();
+  if (i < 0 || phLockedBar(i)) return;
+  phPushUndo();
+  phExtraView[i] = [...(phExtraView[i] || []), new Array(phBarSteps[i] || 1).fill('~')];
+  phSaveWorking();
+  phSaveDraft();
+  phRenderGrid();
+  phSetStatus(`layer ${phLayersOf(i).length} added`);
+}
+
+function phLayerDrop() {
+  const i = phActiveIndex();
+  if (i < 0 || !phExtraView[i]?.length) return;
+  phPushUndo();
+  phExtraView[i] = phExtraView[i].slice(0, -1);
+  phSaveWorking();
+  phSaveDraft();
+  phRenderGrid();
+  phSetStatus('layer removed');
+}
+
+function phRenderLayerTools() {
+  const wrap = $('phLayers');
+  if (!wrap) return;
+  const i = phActiveIndex();
+  if (i < 0) { wrap.replaceChildren(); return; }
+  const layers = phLayersOf(i);
+  const btns = layers.map((_, k) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = 'L' + (k + 1);
+    b.className = k === 0 ? 'on' : '';
+    b.title = k === 0 ? 'active layer' : 'edit this layer';
+    if (k > 0) b.addEventListener('click', () => phSetLayer(k));
+    return b;
+  });
+  const add = document.createElement('button');
+  add.type = 'button';
+  add.textContent = '+';
+  add.title = 'add a layer to this bar';
+  add.disabled = phLockedBar(i);
+  add.addEventListener('click', phLayerAdd);
+  const drop = document.createElement('button');
+  drop.type = 'button';
+  drop.textContent = '−';
+  drop.title = 'remove the last extra layer';
+  drop.disabled = layers.length < 2;
+  drop.addEventListener('click', phLayerDrop);
+  wrap.replaceChildren(...btns, add, drop);
 }
 
 function phNoteOwner(bar, step) {
@@ -375,6 +483,7 @@ function phLoad(name) {
   if (draft) {
     phGrid = draft.grid;
     phWorkingBars = draft.bars.map((b) => b.slice());
+    phExtraView = draft.extra.map((layers) => layers.map((l) => l.slice()));
     phBarSteps = draft.steps.slice();
     phKey = `${phSel.name}#${phGridKey()}`;
     phSaveWorking();
@@ -480,6 +589,14 @@ function phPhraseRange() {
     for (const t of bar) {
       const midi = phNoteMidi(t);
       if (midi !== null) set.add(midi);
+    }
+  }
+  for (const layers of phExtraView) {
+    for (const bar of layers) {
+      for (const t of bar) {
+        const midi = phNoteMidi(t);
+        if (midi !== null) set.add(midi);
+      }
     }
   }
   if (!set.size) return null;
@@ -631,6 +748,7 @@ function phBarClear() {
   if (i < 0 || phLockedBar(i)) return;
   phPushUndo();
   phWorkingBars[i] = new Array(phBarSteps[i] || 1).fill('~');
+  phExtraView[i] = [];
   phSaveWorking();
   phSaveDraft();
   phRenderGrid();
@@ -703,7 +821,7 @@ function phGenAB() {
 function phBarCopy() {
   const i = phActiveIndex();
   if (i < 0 || phLockedBar(i)) return;
-  phClipboard = (phWorkingBars[i] || []).slice();
+  phClipboard = phLayersOf(i).map((t) => t.slice());
   phSetStatus(`bar ${i + 1} copied`);
   phUpdateBarTools();
 }
@@ -712,7 +830,9 @@ function phBarPaste() {
   const i = phActiveIndex();
   if (i < 0 || !phClipboard || phLockedBar(i)) return;
   phPushUndo();
-  phWorkingBars[i] = phResample(phClipboard, phBarSteps[i] || 1);
+  const pasteSteps = phBarSteps[i] || 1;
+  phWorkingBars[i] = phResample(phClipboard[0] || [], pasteSteps);
+  phExtraView[i] = phClipboard.slice(1).map((t) => phResample(t, pasteSteps));
   phSaveWorking();
   phSaveDraft();
   phRenderGrid();
@@ -723,7 +843,9 @@ function phBarDup() {
   const i = phActiveIndex();
   if (i < 0 || i + 1 >= phBarCount() || phLockedBar(i)) return;
   phPushUndo();
-  phWorkingBars[i + 1] = phResample(phWorkingBars[i] || [], phBarSteps[i + 1] || 1);
+  const dupSteps = phBarSteps[i + 1] || 1;
+  phWorkingBars[i + 1] = phResample(phWorkingBars[i] || [], dupSteps);
+  phExtraView[i + 1] = (phExtraView[i] || []).map((t) => phResample(t, dupSteps));
   phActiveBar = i + 1;
   phSaveWorking();
   phSaveDraft();
@@ -881,7 +1003,7 @@ function phRenderGrid() {
   body.innerHTML = '';
   body.appendChild(table);
   body.scrollTop = keptScroll;
-  $('phHint').textContent = `${phSel.name} · ${bars} bar${bars === 1 ? '' : 's'} · ${phStepsText()}${layered ? ' · layered (read-only)' : ''}`;
+  $('phHint').textContent = `${phSel.name} · ${bars} bar${bars === 1 ? '' : 's'} · ${phStepsText()}${layered ? ' · layered' : ''}`;
   const range = phPhraseRange();
   const outside = !!range && (range.lo < phViewBase || range.hi > phViewBase + PH_VIEW_SPAN - 1);
   const oct = $('phRange');
@@ -890,7 +1012,7 @@ function phRenderGrid() {
     oct.classList.toggle('off-screen', outside);
     oct.title = outside ? 'some notes are outside the visible three octaves — use oct − / +' : '';
   }
-  $('phApply').disabled = phSel.unsupported;
+  $('phApply').disabled = !phCanApply();
   phPlace();
   phUpdatePager();
   phUpdateBarTools();
@@ -934,7 +1056,7 @@ function phCenterScroll() {
 }
 
 async function phApply() {
-  if (!getMirror()?.editor || !phSel || phSel.unsupported) return;
+  if (!getMirror()?.editor || !phSel || !phCanApply()) return;
   const src = getMirror().editor.state.doc.toString();
   const info = phScanPhrases(src, getMini()).find((p) => p.name === phSel.name);
   if (!info || !info.strings.length) {
@@ -944,7 +1066,10 @@ async function phApply() {
   const changes = [];
   const n = Math.min(info.bars.length, phWorkingBars.length);
   for (let i = 0; i < n; i++) {
-    const text = phComposeBar(info.bars[i], phSerializeTokens(phWorkingBars[i]));
+    // Canonical: layers sorted, so promoting a layer does not rewrite the bar.
+    const layers = phLayersOf(i).map((t) => phSerializeTokens(t)).sort();
+    const inner = layers.length <= 1 ? (layers[0] || '') : `[${layers.join(', ')}]`;
+    const text = phComposeBar(info.bars[i], inner);
     if (text === info.bars[i]) continue;
     const s = info.strings[i];
     if (!s) continue;
@@ -1033,6 +1158,7 @@ function ensurePhrasePop() {
         <button type="button" id="phUndo" title="undo">undo</button>
         <button type="button" id="phRedo" title="redo">redo</button>
       </span>
+      <span class="ph-layers" id="phLayers"></span>
       <span class="ph-status" id="phStatus"></span>
       <button type="button" class="save" id="phApply" title="apply to code">Apply</button>
       <button type="button" id="phClose">Close</button>
@@ -1137,6 +1263,7 @@ function ensurePhrasePop() {
         phWorkingBars = saved.map((b) => b.slice());
       } else {
         phWorkingBars = phWorkingBars.map((b) => phResample(b, n));
+        phExtraView = phExtraView.map((layers) => layers.map((b) => phResample(b, n)));
       }
       phBarSteps = phWorkingBars.map((b) => b.length || n);
       phKey = `${phSel.name}#${n}`;
