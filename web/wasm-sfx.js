@@ -122,7 +122,7 @@ function fmt(p, v) {
 
 function targetLabel(key) {
   if (key === 'master') return 'Master';
-  const row = document.querySelector(`#tonelist details.inst[data-inst="${CSS.escape(key)}"]`);
+  const row = document.querySelector(`details.inst[data-inst="${CSS.escape(key)}"]`);
   return row?.dataset?.label || assignments.get(key)?.label || key;
 }
 
@@ -281,18 +281,24 @@ function orbitForTarget(target) {
   return orbit;
 }
 
-function activeNodes(target) {
-  const out = [];
-  for (const ass of slotsOfTarget(target)) {
-    if (ass.bypass || !EFFECTS.includes(ass.effect)) continue;
-    const inst = instances.get(ass.key);
-    if (inst?.api?.node && inst.ctx === chain?.ctx) out.push(inst.api.node);
-  }
-  return out;
+const ownerOfAss = (ass) => (ass?.shareKey ? assignments.get(ass.shareKey) : ass);
+
+// A slot may reference another slot's instance (`shareKey`): one DSP node and
+// one set of controls, fed by several targets. The owner owns the node output
+// (it follows the owner's downstream chain); shared targets only feed its input.
+function activeNodeFor(ass) {
+  if (!ass) return null;
+  const owner = ownerOfAss(ass);
+  if (!owner || ass.bypass || owner.bypass) return null;
+  if (!EFFECTS.includes(owner.effect)) return null;
+  const inst = instances.get(owner.key);
+  if (!inst?.api?.node || inst.ctx !== chain?.ctx) return null;
+  return { ass, owner, node: inst.api.node, shared: !!ass.shareKey };
 }
 
-function disconnectInstances(target) {
+function disconnectOwnedNodes(target) {
   for (const ass of slotsOfTarget(target)) {
+    if (ass.shareKey) continue;
     const inst = instances.get(ass.key);
     if (inst?.api?.node) safe(() => inst.api.node.disconnect());
   }
@@ -302,8 +308,12 @@ function routeTarget(target) {
   if (!chain) return;
   if (isMaster(target)) {
     safe(() => chain.preEq.disconnect());
-    disconnectInstances('master');
-    const nodes = activeNodes('master');
+    disconnectOwnedNodes('master');
+    const nodes = [];
+    for (const ass of slotsOfTarget('master')) {
+      const ent = activeNodeFor(ass);
+      if (ent && !ent.shared) nodes.push(ent.node);
+    }
     if (!nodes.length) {
       safe(() => chain.preEq.connect(chain.eqIn));
       return;
@@ -321,15 +331,23 @@ function routeTarget(target) {
   const dest = ctrl.output?.destinationGain;
   if (!node || !dest) return;
   safe(() => node.output.disconnect());
-  disconnectInstances(target);
-  const nodes = activeNodes(target);
-  if (!nodes.length) {
-    safe(() => node.output.connect(dest));
-    return;
+  disconnectOwnedNodes(target);
+  let tail = node.output;
+  let terminalShared = false;
+  for (const ass of slotsOfTarget(target)) {
+    const ent = activeNodeFor(ass);
+    if (!ent) continue;
+    safe(() => tail.connect(ent.node));
+    if (ent.shared) { terminalShared = true; break; }
+    tail = ent.node;
   }
-  safe(() => node.output.connect(nodes[0]));
-  for (let i = 0; i < nodes.length - 1; i++) safe(() => nodes[i].connect(nodes[i + 1]));
-  safe(() => nodes[nodes.length - 1].connect(dest));
+  if (!terminalShared) safe(() => tail.connect(dest));
+}
+
+function routeAllTargets() {
+  const targets = new Set(['master']);
+  for (const ass of assignments.values()) targets.add(ass.target);
+  for (const target of targets) routeTarget(target);
 }
 
 function routeOrbit(orbit) {
@@ -375,7 +393,7 @@ async function ensureModuleFor(key) {
     instances.set(key, inst);
     applyValues(cur, api);
     applyMods(cur);
-    routeTarget(cur.target);
+    routeAllTargets();
     return inst;
   } catch (e) {
     console.warn('[sfx] init failed', e);
@@ -395,9 +413,8 @@ export function bindWasmSfxAudio(chainArg) {
     instances.clear();
   }
   // keep every target chain consistent with the new audio chain (bypass when empty)
-  const targets = new Set(['master', ...[...assignments.values()].map((a) => a.target)]);
-  for (const target of targets) routeTarget(target);
-  for (const ass of assignments.values()) void ensureModuleFor(ass.key);
+  routeAllTargets();
+  for (const ass of assignments.values()) if (!ass.shareKey) void ensureModuleFor(ass.key);
 }
 
 export function sfxOrbitFor(ids) {
@@ -497,6 +514,9 @@ function applyTrackSpecs() {
     } else {
       if (ass.effect !== effect) {
         clearMods(ass);
+        for (const [k, a] of [...assignments]) {
+          if (a.shareKey === key) { assignments.delete(k); affected.add(a.target); }
+        }
         const inst = instances.get(key);
         if (inst) {
           safe(() => inst.api.node.disconnect());
@@ -597,7 +617,17 @@ async function activate(target, effect) {
   if (!EFFECTS.includes(effect)) return;
   const slots = slotsOfTarget(target);
   if (slots.some((a) => a.effect === effect)) return;
-  const order = slots.length ? Math.max(...slots.map((a) => a.order)) + 1 : 0;
+  const linked = slots.find((a) => a.shareKey);
+  let order;
+  if (linked) {
+    // Own effects run before a shared tail (the shared node's output belongs to
+    // its owner, so it has to be the last hop of this target).
+    const ownMax = slots.filter((a) => a !== linked).reduce((m, a) => Math.max(m, a.order), -1);
+    order = ownMax + 1;
+    linked.order = Math.max(linked.order, order + 1);
+  } else {
+    order = slots.length ? Math.max(...slots.map((a) => a.order)) + 1 : 0;
+  }
   let key = slotIdFor(target, order);
   for (let n = order + 2; assignments.has(key); n++) key = `${target}.${n}`;
   const ass = {
@@ -624,7 +654,7 @@ async function activate(target, effect) {
       patchController(controller);
     }
     await ensureModuleFor(key);
-    routeTarget(target);
+    routeAllTargets();
     sysBanner('');
   } catch (e) {
     sysBanner('audio error: ' + e.message);
@@ -632,10 +662,67 @@ async function activate(target, effect) {
   }
 }
 
+// Connect `target` to an existing effect instance instead of creating a second
+// WASM node. The linked slot has no instance of its own: it feeds the owner's
+// node input and follows the owner's downstream chain.
+function linkSfx(target, ownerKey) {
+  if (isMaster(target)) return;
+  const owner = assignments.get(ownerKey);
+  if (!owner || owner.shareKey) return;
+  for (const [k, a] of [...assignments]) {
+    if (a.target === target && a.shareKey) {
+      assignments.delete(k);
+      if (popupKey === k) closeSfxPopup();
+    }
+  }
+  const slots = slotsOfTarget(target);
+  if (slots.some((a) => a.effect === owner.effect)) return;
+  const order = slots.length ? Math.max(...slots.map((a) => a.order)) + 1 : 0;
+  let key = slotIdFor(target, order);
+  for (let n = order + 2; assignments.has(key); n++) key = `${target}.${n}`;
+  const ass = {
+    key,
+    target,
+    order,
+    effect: owner.effect,
+    shareKey: owner.key,
+    orbit: orbitForTarget(target),
+    bypass: false,
+    values: owner.values,
+    label: targetLabel(target),
+    source: 'manual',
+  };
+  assignments.set(key, ass);
+  listDirty = true;
+  sysBanner('starting audio…');
+  void ensureModuleFor(owner.key).then(() => {
+    routeAllTargets();
+    sysBanner('');
+  }).catch((e) => {
+    sysBanner('audio error: ' + e.message);
+    console.warn('[sfx] link failed', e);
+  });
+  refreshSfxUi();
+}
+
 function removeSfx(key) {
   const ass = assignments.get(key);
   if (!ass) return;
+  if (ass.shareKey) {
+    assignments.delete(key);
+    if (popupKey === key) closeSfxPopup();
+    routeAllTargets();
+    listDirty = true;
+    refreshSfxUi();
+    return;
+  }
   const target = ass.target || (key === 'master' ? 'master' : key);
+  // Unlink targets that shared this instance; they lose the effect with it.
+  for (const [k, a] of [...assignments]) {
+    if (a.shareKey !== key) continue;
+    assignments.delete(k);
+    if (popupKey === k) closeSfxPopup();
+  }
   clearMods(ass);
   assignments.delete(key);
   const inst = instances.get(key);
@@ -645,8 +732,8 @@ function removeSfx(key) {
     instances.delete(key);
   }
   if (popupKey === key) closeSfxPopup();
+  routeAllTargets();
   const remain = slotsOfTarget(target).length > 0;
-  routeTarget(target);
   if (!remain && !isMaster(target)) {
     const orbit = orbitByTarget.get(target);
     if (orbit != null) { orbitByTarget.delete(target); orbitOwners.delete(orbit); }
@@ -818,10 +905,12 @@ function buildControls(key, host) {
   }
 }
 
+const isAssBypassed = (a) => !!(a.bypass || ownerOfAss(a)?.bypass);
+
 function chainTitle(target) {
   return slotsOfTarget(target).map((a) => {
     const t = schema?.[a.effect]?.title || a.effect;
-    return a.bypass ? `${t} (bypass)` : t;
+    return isAssBypassed(a) ? `${t} (bypass)` : t;
   }).join(' + ');
 }
 
@@ -829,13 +918,13 @@ function syncBadges() {
   for (const btn of document.querySelectorAll('.sfx-btn[data-sfx-key]')) {
     const key = btn.dataset.sfxKey;
     const slots = slotsOfTarget(key);
-    btn.classList.toggle('on', slots.some((a) => !a.bypass));
+    btn.classList.toggle('on', slots.some((a) => !isAssBypassed(a)));
     btn.title = slots.length ? `SFX: ${chainTitle(key)}` : 'add a WASM SFX';
   }
   const mb = $('sfxMasterBtn');
   if (mb) {
     const slots = slotsOfTarget('master');
-    mb.classList.toggle('on', slots.some((a) => !a.bypass));
+    mb.classList.toggle('on', slots.some((a) => !isAssBypassed(a)));
     mb.title = slots.length ? `Master SFX: ${chainTitle('master')}` : 'add a WASM SFX to the master';
   }
   for (const b of document.querySelectorAll('.sfx-badge[data-sfx-key]')) {
@@ -853,7 +942,7 @@ function syncBadges() {
 }
 
 function decorateInstrumentButtons() {
-  for (const row of document.querySelectorAll('#tonelist details.inst[data-inst]')) {
+  for (const row of document.querySelectorAll('details.inst[data-inst]')) {
     const key = row.dataset.inst;
     const summary = row.querySelector(':scope > summary');
     if (!summary) continue;
@@ -876,15 +965,18 @@ function decorateInstrumentButtons() {
 
 function moveSlot(key, dir) {
   const ass = assignments.get(key);
-  if (!ass) return;
-  const slots = slotsOfTarget(ass.target);
+  if (!ass || ass.shareKey) return;
+  const all = slotsOfTarget(ass.target);
+  const slots = all.filter((a) => !a.shareKey);
   const i = slots.indexOf(ass);
   const j = i + dir;
   if (i < 0 || j < 0 || j >= slots.length) return;
   const tmp = slots[i].order;
   slots[i].order = slots[j].order;
   slots[j].order = tmp;
-  routeTarget(ass.target);
+  const linked = all.find((a) => a.shareKey);
+  if (linked) linked.order = Math.max(linked.order, slots.reduce((m, a) => Math.max(m, a.order), -1) + 1);
+  routeAllTargets();
   listDirty = true;
   refreshSfxUi();
 }
@@ -911,7 +1003,9 @@ function renderSfxList() {
       const nm = document.createElement('span');
       nm.className = 'sfx-nm';
       const prefix = slots.length > 1 ? `${idx + 1}. ` : '';
-      nm.textContent = `${prefix}${schema?.[ass.effect]?.title || ass.effect} → ${targetLabel(target)}`;
+      const owner = ownerOfAss(ass);
+      const sharedNote = ass.shareKey && owner ? ` · shared with ${targetLabel(owner.target)}` : '';
+      nm.textContent = `${prefix}${schema?.[ass.effect]?.title || ass.effect} → ${targetLabel(target)}${sharedNote}`;
       const bypassLab = document.createElement('label');
       bypassLab.className = 'sfx-bypass';
       const cb = document.createElement('input');
@@ -920,7 +1014,7 @@ function renderSfxList() {
       cb.addEventListener('change', (e) => {
         e.stopPropagation();
         ass.bypass = cb.checked;
-        routeTarget(target);
+        routeAllTargets();
         syncBadges();
       });
       cb.addEventListener('click', (e) => e.stopPropagation());
@@ -938,23 +1032,38 @@ function renderSfxList() {
       pop.type = 'button';
       pop.className = 'sfx-pop';
       pop.textContent = '↗';
-      pop.title = 'open in a popup';
-      pop.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); openSfxPopup(key); });
+      pop.title = ass.shareKey ? 'open shared controls' : 'open in a popup';
+      pop.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        openSfxPopup(ass.shareKey || key);
+      });
       const del = document.createElement('button');
       del.type = 'button';
       del.className = 'sfx-del';
       del.textContent = '×';
-      del.title = 'remove SFX';
+      del.title = ass.shareKey ? 'disconnect from shared SFX' : 'remove SFX';
       del.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); removeSfx(key); });
       sum.append(nm, bypassLab);
-      if (slots.length > 1) {
-        if (idx > 0) sum.append(move('↑', -1, 'move earlier in chain'));
-        if (idx < slots.length - 1) sum.append(move('↓', 1, 'move later in chain'));
+      const ownSlots = slots.filter((a) => !a.shareKey);
+      const ownIdx = ownSlots.indexOf(ass);
+      if (!ass.shareKey && ownSlots.length > 1) {
+        if (ownIdx > 0) sum.append(move('↑', -1, 'move earlier in chain'));
+        if (ownIdx < ownSlots.length - 1) sum.append(move('↓', 1, 'move later in chain'));
       }
       sum.append(pop, del);
       const ctl = document.createElement('div');
       ctl.className = 'sfx-ctl';
-      buildControls(key, ctl);
+      if (ass.shareKey) {
+        const note = document.createElement('div');
+        note.className = 'sfx-shared-note';
+        note.textContent = owner
+          ? `Shared instance — controls live on ${targetLabel(owner.target)} (open ↗ there).`
+          : 'Shared instance — waiting for the owning slot.';
+        ctl.appendChild(note);
+      } else {
+        buildControls(key, ctl);
+      }
       item.append(sum, ctl);
       list.append(item);
     });
@@ -976,6 +1085,77 @@ function closeMenu() {
   menuFor = null;
 }
 
+function closeSharePopup() {
+  const ov = $('sfxSharePopup');
+  if (ov) ov.hidden = true;
+}
+
+function openSharePopup(target, effect, chosen, existing) {
+  const ov = $('sfxSharePopup');
+  const title = $('sfxShareTitle');
+  const text = $('sfxShareText');
+  const actions = $('sfxShareActions');
+  if (!ov || !title || !text || !actions) return;
+  const titleStr = schema?.[effect]?.title || effect;
+  const ownerLabel = targetLabel(chosen.target);
+  const more = existing.length > 1 ? ` (and ${existing.length - 1} more cop${existing.length > 2 ? 'ies' : 'y'})` : '';
+  const linkedOnTarget = target !== 'master' ? slotsOfTarget(target).find((a) => a.shareKey) : null;
+  title.textContent = `${titleStr} already exists`;
+  text.innerHTML = '';
+  const addText = (chunk) => {
+    if (typeof chunk === 'string') text.append(document.createTextNode(chunk));
+    else text.append(chunk);
+  };
+  const strong = (t) => { const b = document.createElement('b'); b.textContent = t; return b; };
+  const addBtn = (label, fn, primary = false) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'sfx-share-btn' + (primary ? ' primary' : '');
+    b.textContent = label;
+    b.addEventListener('click', () => { closeSharePopup(); fn(); });
+    actions.append(b);
+  };
+  actions.innerHTML = '';
+  if (target === 'master') {
+    addText('An instance of ');
+    addText(strong(titleStr));
+    addText(' already exists on ');
+    addText(strong(ownerLabel));
+    addText(`${more}. A master effect cannot share an instrument instance — create a second copy for the master chain.`);
+    addBtn('Create a second copy', () => { void activate(target, effect); }, true);
+    addBtn('Cancel', () => {});
+  } else if (chosen.target === 'master') {
+    addText(strong(titleStr));
+    addText(' already exists on ');
+    addText(strong('Master'));
+    addText(`${more} and processes every instrument. Use the existing master effect, or add a second copy on this instrument.`);
+    addBtn('Use existing master SFX', () => {}, true);
+    addBtn('Create a second copy', () => { void activate(target, effect); });
+    addBtn('Cancel', () => {});
+  } else {
+    addText(strong(titleStr));
+    addText(' already exists on ');
+    addText(strong(ownerLabel));
+    addText(`${more}. Connect this instrument to the same instance (one DSP node, no extra CPU), or create a second copy.`);
+    if (linkedOnTarget && linkedOnTarget.effect !== effect) {
+      const oldTitle = schema?.[linkedOnTarget.effect]?.title || linkedOnTarget.effect;
+      addText(` Connecting replaces the current shared ${oldTitle} link on this instrument.`);
+    }
+    addBtn('Connect to existing (shared)', () => { linkSfx(target, chosen.key); }, true);
+    addBtn('Create a second copy', () => { void activate(target, effect); });
+    addBtn('Cancel', () => {});
+  }
+  ov.hidden = false;
+}
+
+function chooseEffect(target, effect) {
+  const existing = [...assignments.values()].filter((a) => !a.shareKey && a.effect === effect && a.target !== target);
+  if (!existing.length) { void activate(target, effect); return; }
+  let chosen = existing[0];
+  if (target !== 'master') chosen = existing.find((a) => a.target !== 'master') || existing[0];
+  openSharePopup(target, effect, chosen, existing);
+}
+
 function openSfxMenu(anchor, key) {
   menuFor = key;
   const menu = $('sfxMenu');
@@ -990,7 +1170,8 @@ function openSfxMenu(anchor, key) {
     head.className = 'sfx-menu-head';
     head.textContent = 'WASM effects';
     menu.append(head);
-    const used = new Set(slotsOfTarget(key).map((a) => a.effect));
+    const targetSlots = slotsOfTarget(key);
+    const used = new Set(targetSlots.map((a) => a.effect));
     for (const name of EFFECTS) {
       const def = schema?.[name];
       if (!def) continue;
@@ -998,11 +1179,12 @@ function openSfxMenu(anchor, key) {
       b.type = 'button';
       b.className = 'sfx-menu-item';
       const present = used.has(name);
+      const linked = present && targetSlots.some((a) => a.effect === name && a.shareKey);
       b.textContent = `${present ? '✓ ' : '+ '}${def.title || name}`;
-      b.title = present ? 'already in this chain' : (def.description || '');
+      b.title = present ? (linked ? 'already in this chain (shared instance)' : 'already in this chain') : (def.description || '');
       b.addEventListener('click', () => {
         closeMenu();
-        if (!present) activate(key, name);
+        if (!present) chooseEffect(key, name);
       });
       menu.append(b);
     }
@@ -1113,8 +1295,17 @@ function ensureShell() {
     popup.innerHTML = '<div class="sfx-pop-box" role="dialog" aria-modal="true"><div class="sfx-pop-head"><span id="sfxPopupTitle"></span><button type="button" id="sfxPopupClose" aria-label="close">×</button></div><div id="sfxPopupBody" class="sfx-pop-body"></div></div>';
     document.body.appendChild(popup);
   }
+  let sharePopup = $('sfxSharePopup');
+  if (!sharePopup) {
+    sharePopup = document.createElement('div');
+    sharePopup.id = 'sfxSharePopup';
+    sharePopup.hidden = true;
+    sharePopup.innerHTML = '<div class="sfx-share-box" role="dialog" aria-modal="true"><div class="sfx-share-title" id="sfxShareTitle"></div><div class="sfx-share-text" id="sfxShareText"></div><div class="sfx-share-actions" id="sfxShareActions"></div></div>';
+    document.body.appendChild(sharePopup);
+  }
   $('sfxPopupClose')?.addEventListener('click', closeSfxPopup);
   popup.addEventListener('click', (e) => { if (e.target === popup) closeSfxPopup(); });
+  sharePopup.addEventListener('click', (e) => { if (e.target === sharePopup) closeSharePopup(); });
   document.addEventListener('click', (e) => {
     const menu = $('sfxMenu');
     if (!menu || menu.hidden) return;
@@ -1123,6 +1314,8 @@ function ensureShell() {
   });
   document.addEventListener('keydown', (e) => {
     if (e.key !== 'Escape') return;
+    const share = $('sfxSharePopup');
+    if (share && !share.hidden) { closeSharePopup(); return; }
     const menu = $('sfxMenu');
     if (menu && !menu.hidden) { closeMenu(); return; }
     const popup = $('sfxPopup');

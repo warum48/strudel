@@ -132,6 +132,7 @@ Style notes: `docs/dubstep/README.en.md` and `docs/dubstep/01-generation.en.md`.
 | File | BPM | Bars | Layers | Sliders | Transport | Description |
 |---|---:|---:|---:|---:|---|---|
 | `01-complex-bass.js` | 160 | — | 18 | 206 | loop | Buchla/west-coast complex bass: waveshaping, FM/AM, five WT+FM pairs. |
+| `02-morph-table.js` | 96 | — | 1 | 16 | loop | Morph Table helper demo: morphing wavetable voice (8x8 harmonic spectra per bank, bilinear X/Y), D minor pentatonic arpeggio, long release. |
 
 Style notes: `docs/experimental/README.en.md`.
 

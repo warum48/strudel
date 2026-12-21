@@ -25,21 +25,28 @@ always `STRUDEL EXTENSION`.
   `localStorage`), laid out in wrapping rows with the parameter name below and
   the value inside; instrument sections are expanded by default and collapse on
   a click on the instrument name, groups stay collapsible;
-- every instrument TONE slider has a small **A** (automation) square on the same
-  line: an LFO preview (`from` / `to` / `cycle` / shape) that can be baked into
-  the track as native Strudel signal patterns, or saved as a panel-only “Save
-  anim” block that keeps the slider moving in this UI; numeric readouts round to
-  two decimals. See [`docs/MODULATION.md`](MODULATION.md);
+- the slider theme switcher recolours TONE sliders (lime, herb, monochrome or
+  **colourful**). Colourful assigns one hue per parameter kind and regroups the
+  rows in kind order, so the list reads as a gradient: level → pattern → motion
+  → pitch → envelope → timbre → space → switch → route → source. Kinds come from
+  `web/param-kinds.js`; a helper param can also declare `kind` explicitly;
+- every instrument TONE slider has a small **A** (automation) square: on a
+  slider row it sits on the same line, on a round knob it sits in the arc
+  opening under the readout. It opens an LFO preview (`from` / `to` / `cycle` /
+  shape) that can be baked into the track as native Strudel signal patterns, or
+  saved as a panel-only “Save anim” block that keeps the slider moving in this
+  UI; numeric readouts round to two decimals. See
+  [`docs/MODULATION.md`](MODULATION.md);
 - sample-slicing instruments get a compact canvas in TONE (`web/grain-viz.js`):
   waveform, `begin…end` window, slice grid, live grain heads, a short trail,
   coarse scan cursor and a grain-rain density strip, read from the actual
   pattern haps; shared samples should carry `.label('group.inst')`. The
-  **grain viz** checkbox in the TONE header disables the whole layer. If a lane
+  **viz** checkbox in the TONE header disables the whole layer. If a lane
   sets `.clip(...)`, Strudel plays the clip-scaled event duration instead of the
   slice duration, so the wide shaded grain can cover several slice cells and its
   width follows the `clip` knob — that is the heard span, not a drawing bug.
   All canvases share one 30fps loop; off-screen or collapsed ones stop querying
-  and drawing, and turning **grain viz** off removes the instances entirely.
+  and drawing, and turning **viz** off removes the instances entirely.
   Lanes with `.slice(...)` / `breaks.*` labels use a slice-sequencer ribbon
   (played indices, repeats, gaps) instead of grain rain. Full reference:
   `docs/GRANULAR.md`;
@@ -446,6 +453,21 @@ Agent API: `window.strudex.player.{on,off,isOn,order,next,prev}()`.
   (group mute from `mute:`). M/S stay panel state: the document keeps the base
   `vol`, and the effective value is pushed before the next eval starts, so
   PLAY / Ctrl+Enter does not begin with one unmuted burst.
+- TONE complex-instrument groups and their sub-instrument cards also carry M/S
+  buttons. A group button is the mixer channel's mute/solo; a sub-instrument
+  button overrides that sub-instrument's own gain sliders (`*_vol` and family
+  gain knobs such as Ewe `bell` or Thai `drums`) without editing the track.
+  Sub-instrument solo isolates the layer inside the complex and is combined with
+  normal mixer solos; control-only cards (e.g. Brain) follow the parent
+  instrument.
+- **SFX sharing:** choosing an effect that already exists on another target
+  opens a small popup instead of creating a module immediately. *Connect to
+  existing* links this instrument to the same DSP instance (its orbit feeds the
+  shared node input; only the owner has controls), while *Create a second copy*
+  makes another independent instance. A master instance is reported as already
+  processing every instrument. Shared links appear in the SFX panel with a
+  `shared with …` note and can be disconnected with `×`; removing the owner
+  unlinks every shared target.
 - Switches and scenes live in a collapsible **Switches** panel above the mixer
   (collapsed by default, the open state is remembered). They used to sit in the
   middle of the mixer and eat several rows.

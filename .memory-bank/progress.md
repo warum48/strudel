@@ -652,3 +652,32 @@
   play() promise and was re-run with per-step timeouts).
 - Earlier same day: committed the Bali/Khmer/Korean/Ewe work as 8f7c72c
   (Korean + Ewe drummers, pace and tempo notes).
+- 2026-12-21: Phrase parser extension (storage decision: keep `const NAME =
+  phrase([...])`, `phrases` stays an editor-side Map). `web/phrase-parse.js`
+  gained a rich bar model: `barEvents(text, mini)` parses nested groups,
+  subdivisions, weights and chords through the real @strudel/mini parser
+  (dependency injection keeps the module pure), `assignLayers` splits
+  polyphony, `serializeLayers` writes a canonical bar back. `scanPhrases(src,
+  parser)` now carries `events` + `playable` next to the simple `tokens`;
+  `web/phrase.js` receives the panel's mini parser and passes it to every scan.
+  The monophonic piano roll still edits only simple bars - rich bars are shown
+  read-only until it learns layers. Tests 12/12 in `test:phrase`, static checks
+  green. Browser probe of the panel was inconclusive (headless Chrome network
+  service crash), not a code failure.
+- 2026-12-21: Phrase generator panel. New pure `web/phrase-gen.js`
+  (Euclidean / Walk / Acid / Chaos, deterministic from seed) and a generator
+  row inside the phrase editor: kind, steps, hits, seed, all-bars, Generate,
+  A/B. Generated bars go through the normal draft pipeline (undo, working
+  bars, draft store, grid render, Apply to code), so nothing is auto-evaluated.
+  Tests: `tools/phrase-gen.test.mjs` 5/5, phrase parser 12/12, static checks
+  green. The layered piano roll is still the next step; the roll edits
+  monophonic bars only and shows rich bars read-only.
+- 2026-12-21: Layered phrase display. `layersFromEvents` in
+  `web/phrase-parse.js` turns rich events into per-layer token lines;
+  `serializeLayers` reuses it. The phrase editor now renders layered phrases
+  (nested groups, chords) instead of hiding them: the base layer stays
+  editable, extra layers are drawn as ghosts, Apply is disabled and drafts are
+  skipped for them, so nothing is written back silently. Bar tools and the
+  generator are disabled on a layered bar. Tests 18/18 in `test:phrase`,
+  static checks green. Browser probe still blocked by the flaky headless Chrome
+  on this machine (network service crash, not a port conflict).

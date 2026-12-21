@@ -114,6 +114,7 @@
       <a class="nav-link" href="/web/help/dnb-drummer.html">DnB Drummer</a>
       <a class="nav-link" href="/web/help/jungle-drummer.html">Jungle Drummer</a>
       <a class="nav-link" href="/web/help/dubstep-machine.html">Dubstep Machine</a>
+      <a class="nav-link" href="/web/help/morph-table.html">Morph Table</a>
       <a class="nav-link" href="/web/help/breaks-drummer.html">Breaks Drummer</a>
       <a class="nav-link" href="/web/help/jazz-pad.html">Jazz Pad</a>
       <a class="nav-link" href="/web/help/jazz-bass.html">Jazz Bass</a>
@@ -152,8 +153,10 @@
 <p>The left column is the mixer. <strong>Master</strong> sets the final level; each instrument with a <code>vol</code> gets a channel. <strong>M</strong> mutes a channel and <strong>S</strong> solos it; mute and solo keep the underlying volume, so switching them off restores the mix. A <strong>G</strong> button, when present, mutes a whole group.</p>
 <p>The editor toolbar has the <strong>VISUALIZATIONS</strong> checkbox, which turns the animated meters and canvases on or off.</p>
 <h2>Tone and sound panels</h2>
-<p>The middle column holds the sound controls, grouped by instrument. Click a group or instrument name to collapse it. The Tone header has two switches:</p>
-<ul><li><strong>round knobs</strong> — draw parameters as circular knobs. Drag vertically, hold <code>Shift</code> for fine control, use the wheel to step.</li><li><strong>grain viz</strong> — animate sample-slicing lanes, or turn the extra canvases off.</li></ul>
+<p>The middle column holds the sound controls, grouped by instrument. Click a group or instrument name to collapse it. The Tone header has three switches:</p>
+<ul><li><strong>round knobs</strong> — draw parameters as circular knobs. Drag vertically, hold <code>Shift</code> for fine control, use the wheel to step.</li><li><strong>viz</strong> — animate sample-slicing lanes, or turn the extra canvases off.</li><li><strong>slider theme</strong> — recolour the sliders: lime, herb green, monochrome, or colourful (one hue per parameter kind, ordered as a gradient).</li></ul>
+<p>Complex instruments show <strong>M</strong> and <strong>S</strong> buttons on their group header and on every sub-instrument card. Mute silences that layer and solo isolates it; sub-instrument mute/solo changes only its own gain sliders — the track code keeps the original values. Control-only cards without separate audio follow the parent instrument.</p>
+<p>The <strong>SFX</strong> button on an instrument (or master) opens the WASM effects menu. If the chosen effect already exists somewhere else, a small popup asks whether to <strong>connect this instrument to the existing instance</strong> (one DSP node, no extra CPU) or <strong>create a second copy</strong>. A shared instance shows its controls on the owner and appears as <code>shared with …</code> in the SFX panel; <code>×</code> disconnects the link.</p>
 <p>Lanes that slice a sample show a compact waveform panel: the played window, slice grid, live grain heads and a short trail. Lanes using <code>slice</code> or breakbeat labels show the played slice order instead. These panels only draw while the tab is visible and playback is running.</p>
 <h2>Switches and scenes</h2>
 <p>A switch row lists named variants. Click a button to choose the variant; the track changes pattern, mode or register immediately.</p>

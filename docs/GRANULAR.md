@@ -261,7 +261,7 @@ Performance:
 - `IntersectionObserver` stops the loop when no canvas is visible; a collapsed
   TONE group or an off-screen canvas does no query/drawing;
 - DPR is capped at 2; trail ≤32; grain rain ≤220; decoded buffer cache ≤8;
-- the **grain viz** checkbox in the TONE header destroys the whole layer.
+- the **viz** checkbox in the TONE header destroys the whole layer.
 
 ## 8. Pitfalls checklist
 
@@ -351,12 +351,12 @@ $: s('rilke')
    `begin/end`; switch to `chop`.
 7. If two lanes on one sample mix, add `.label(...)`.
 8. If the canvas is blank, check the sample map, the instrument's lane match,
-   and the **grain viz** toggle.
+   and the **viz** toggle.
 
 ## References
 
 - `web/grain-viz.js` — the canvas module.
-- `web/panel.js` — TONE integration, `grain viz` toggle, lane labels.
+- `web/panel.js` — TONE integration, `viz` toggle, lane labels.
 - `tracks/_selected/03-cold-rooms.js` — working `voice.grain` example.
 - `tracks/breakcore/01-rinse-slices.js` — break slice-sequencer example
   (Amen/Think/Apache/Amencutup, TIMELINE, 16/32-slice patterns).

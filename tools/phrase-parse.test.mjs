@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import * as miniPkg from '@strudel/mini';
 import {
   noteMidi,
   midiLabel,
@@ -7,11 +8,16 @@ import {
   composeBar,
   barTokens,
   serializeTokens,
+  barEvents,
+  serializeLayers,
+  layersFromEvents,
   scanPhrases,
   resample,
   barStepsFor,
   resampleForGrid,
 } from '../web/phrase-parse.js';
+
+const mp = (s) => miniPkg.mini(s);
 
 test('note names map to MIDI and back', () => {
   assert.equal(noteMidi('c4'), 60);
@@ -35,6 +41,51 @@ test('inner brackets and mini-notation accents stay unsupported', () => {
   assert.equal(barTokens('[a2 ~ c3*2]'), null);
   assert.equal(barTokens('a2 bd c3'), null);
   assert.deepEqual(barTokens(''), []);
+});
+
+test('sharp notes parse too', () => {
+  assert.equal(noteMidi('c#3'), 49);
+  assert.equal(noteMidi('fs4'), 66);
+});
+
+test('rich bars parse nested groups, subdivisions and chords', () => {
+  const a = barEvents('[a2 [c3 d3]]', mp);
+  assert.deepEqual(a.map((e) => e.value), ['a2', 'c3', 'd3']);
+  assert.deepEqual(a.map((e) => e.begin), [0, 8, 12]);
+  assert.deepEqual(a.map((e) => e.end), [8, 12, 16]);
+  const b = barEvents('[c3,e3 g3]', mp);
+  assert.equal(b.length, 3);
+  assert.equal(new Set(b.map((e) => e.layer)).size, 2);
+});
+
+test('rich bars serialize back canonically', () => {
+  assert.equal(serializeLayers(barEvents('[c3,e3]', mp), 16), '[c3@16, e3@16]');
+  assert.equal(serializeLayers(barEvents('c3 e3', mp), 16), 'c3@8 e3@8');
+  assert.equal(serializeLayers(barEvents('c3*2', mp), 16), 'c3@8 c3@8');
+});
+
+test('rich events split into per-layer token lines', () => {
+  // [c3,e3 g3] is a stack: layer 1 is c3 for the whole cycle, layer 0 is e3 g3.
+  const layers = layersFromEvents(barEvents('[c3,e3 g3]', mp), 16);
+  assert.equal(layers.length, 2);
+  assert.equal(layers[0][0], 'e3');
+  assert.equal(layers[0][8], 'g3');
+  assert.equal(layers[1][0], 'c3');
+  assert.equal(layers[1][8], '-');
+  assert.equal(layersFromEvents([{ begin: 0.5, end: 1, value: 'c3', layer: 0 }], 16), null);
+});
+
+test('scanner keeps rich events next to the simple tokens', () => {
+  const src = `
+    const A = phrase(['[a2 [c3 d3]]', '[c3,e3 g3]'])
+  `;
+  const [A] = scanPhrases(src, mp);
+  assert.equal(A.unsupported, true, 'the monophonic roll still cannot edit it');
+  assert.equal(A.playable, true, 'but the events are there');
+  assert.equal(A.events[0].length, 3);
+  assert.equal(A.events[1].length, 3);
+  const [B] = scanPhrases(src);
+  assert.equal(B.playable, false, 'without the parser only simple bars are known');
 });
 
 test('scanner finds phrase and solos constants', () => {

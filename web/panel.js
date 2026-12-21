@@ -56,6 +56,7 @@ import { introTrackOrder } from '/web/intro.js';
 import { parseArrangeTrack } from '/web/arrange-parse.js';
 import { scanPatternSources, scanInlinePatterns } from '/web/pattern-sources.js';
 import { attachRoundKnob } from '/web/round-knob.js';
+import { kindIndex, paramKind } from '/web/param-kinds.js';
 import { createGrainViz } from '/web/grain-viz.js';
 import { createRiffViz } from '/web/riff-viz.js';
 import { createPadsViz } from '/web/pads-viz.js';
@@ -158,6 +159,13 @@ try {
   dubstep = makeDubstep({ core, mini });
 } catch (err) {
   console.warn('[dubstep] setup failed', err);
+}
+let morphTable = null;
+try {
+  const { makeMorphTable } = await import('/web/morph-table.js');
+  morphTable = makeMorphTable({ core, mini });
+} catch (err) {
+  console.warn('[morphTable] setup failed', err);
 }
 let jazzPad = null;
 try {
@@ -714,13 +722,15 @@ window.addEventListener('message', (e) => {
   if (ui?.knob?.name === LIVE_CUT_NAME) applyLiveCut(liveInstOfPath(ui.knob.path), d.value);
   if (ui) {
     ui.input.value = d.value;
+    syncRangeFill(ui.input);
     ui.out.textContent = fmt(d.value);
     ui.rk?.sync();
     // Крутили виджет в редакторе — это и есть новая base-громкость.
     // Посты самой панели (mute/solo) помечены internal и base не трогают.
-    if (!d.internal && ui.knob && ui.knob.name === 'vol') {
+    if (!d.internal && ui.knob && isGainKnob(ui.knob)) {
       ui.knob.value = d.value;
       ui.knob.base = d.value;
+      values[d.id] = effectiveGain(ui.knob, d.value);
     }
   }
 });
@@ -957,7 +967,7 @@ function drawOutMeter(ts) {
 }
 
 // ── 3. spectrum ───────────────────────────────────────────────────
-// Канвас 440×132 в разметке, CSS 220×66: рисуем в двойном разрешении, браузер
+// Канвас 440×132 в разметке, CSS 220×26: рисуем в двойном разрешении, браузер
 // сжимает — так полосы не мылятся. Угол фиксированный, см. #scope в CSS.
 let spectrumBuf = null;
 let lastSpectrumPaint = 0;
@@ -1053,11 +1063,12 @@ const HELPER_INSTRUMENTS = {
     inst: 'drums',
     instFor: (key) => {
       if (key === 'vol') return 'drums';
-      if (/^(klanang|kwadon)_/.test(key)) return 'kendang';
-      if (/^(gong|kempur|kemong|kempli|kajar|ceng)_/.test(key)) return 'gongs';
-      if (/^(gangsa|reyong|jegogan)_/.test(key)) return 'gangsa';
+      if (key === 'kendang' || /^(klanang|kwadon)_/.test(key)) return 'kendang';
+      if (key === 'gongs' || key === 'ceng' || /^(gong|kempur|kemong|kempli|kajar|ceng)_/.test(key)) return 'gongs';
+      if (key === 'gangsa' || key === 'reyong' || /^(gangsa|reyong|jegogan)_/.test(key)) return 'gangsa';
       return 'brain';
     },
+    gainKeys: ['kendang', 'gangsa', 'reyong', 'gongs', 'ceng'],
     labels: {
       bali: 'Bali Drummer',
       'bali.drums': 'Bali Drummer',
@@ -1078,6 +1089,7 @@ const HELPER_INSTRUMENTS = {
       if (key === 'sampho' || key === 'skor' || /^(sampho|skor)/.test(key)) return 'drums';
       return 'brain';
     },
+    gainKeys: ['sampho', 'skor', 'chhing', 'kong', 'roneat'],
     labels: {
       pinpeat: 'Khmer Drummer',
       'pinpeat.drums': 'Khmer Drummer',
@@ -1098,6 +1110,7 @@ const HELPER_INSTRUMENTS = {
       if (/^sogo/.test(key) || key === 'sogo') return 'sogo';
       return 'brain';
     },
+    gainKeys: ['gong', 'janggu', 'buk', 'sogo'],
     labels: {
       korean: 'Korean Drummer',
       'korean.drums': 'Korean Drummer',
@@ -1118,6 +1131,7 @@ const HELPER_INSTRUMENTS = {
       if (key === 'drum' || /^(kagan|kidi|sogo|atsimevu)/.test(key)) return 'drums';
       return 'brain';
     },
+    gainKeys: ['bell', 'rattle', 'drum'],
     labels: {
       ewe: 'Ewe Drummer',
       'ewe.drums': 'Ewe Drummer',
@@ -1137,6 +1151,7 @@ const HELPER_INSTRUMENTS = {
       if (key === 'drums' || /^(taphon|klong)/.test(key)) return 'drums';
       return 'brain';
     },
+    gainKeys: ['drums', 'cymbals', 'gongs', 'ranat'],
     labels: {
       thai: 'Thai Drummer',
       'thai.drums': 'Thai Drummer',
@@ -1212,6 +1227,23 @@ const HELPER_INSTRUMENTS = {
       'dub.bass': 'Bass',
       'dub.duck': 'Sidechain',
       'dub.kit': 'Drum Kit',
+    },
+  },
+  morphTable: {
+    group: 'morph',
+    inst: 'table',
+    instFor: (key) => {
+      if (key === 'vol') return 'table';
+      if (/^(x|y|bank|tilt|drift)$/.test(key)) return 'morph';
+      if (/^(rate|hold|root|scale|oct|seed)$/.test(key)) return 'seq';
+      return 'voice';
+    },
+    labels: {
+      morph: 'Morph Table',
+      'morph.table': 'Morph Table',
+      'morph.morph': 'Morph XY',
+      'morph.seq': 'Sequence',
+      'morph.voice': 'Voice',
     },
   },
   technoRiff: {
@@ -1362,7 +1394,7 @@ function helperParamDef(path, key) {
   if (!Array.isArray(path) || path.length < 3) return null;
   const [group, inst] = path;
   const factories = {
-    windchimes, idmDrummer, baliDrummer, khmerDrummer, koreanDrummer, eweDrummer, thaiDrummer, dnbDrummer, jungleDrummer, dubstep, technoRiff, grids,
+    windchimes, idmDrummer, baliDrummer, khmerDrummer, koreanDrummer, eweDrummer, thaiDrummer, dnbDrummer, jungleDrummer, dubstep, morphTable, technoRiff, grids,
     benjolin, rings, marbles, aetherPads, jazzPad, jazzBass, jazzSolo, jazzDrummer,
   };
   for (const [call, spec] of Object.entries(HELPER_INSTRUMENTS)) {
@@ -1533,15 +1565,19 @@ function sliderVarName(src, pos) {
 // instruments begin at 0 instead of the document's base value.
 function computeInitOverrides(src) {
   const map = new Map();
-  if (!muted.size && !soloed.size) return map;
+  if (!muted.size && !soloed.size && !subMuted.size && !subSoloed.size) return map;
   const { sites } = scanSliders(src);
   for (const s of sites) {
     const p = s.path;
-    if (p.length < 3 || p[p.length - 1] !== 'vol') continue;
-    const id = `${p[0]}.${p[1]}`;
-    if (muted.has(id) || (soloed.size && !soloed.has(id))) {
+    if (p.length < 3) continue;
+    const k = { path: p, name: p[p.length - 1] };
+    if (!isGainKnob(k)) continue;
+    const nums = sliderNumbers(src, s.pos);
+    const base = nums.length ? nums[0] : 0;
+    const eff = effectiveGain(k, base);
+    if (eff !== base) {
       const start = sliderArgStart(src, s.pos);
-      if (start >= 0) map.set('slider_' + start, 0);
+      if (start >= 0) map.set('slider_' + start, eff);
     }
   }
   return map;
@@ -2893,6 +2929,7 @@ function initRiffVoiceState(src) {
     max: Math.max(0, kits.length - 1),
     step: 1,
     options: kits.map((k) => ({ value: k.id, label: k.title })),
+    kind: 'source',
     idx: -1,
     anchor: null,
   }];
@@ -2908,6 +2945,7 @@ function initRiffVoiceState(src) {
       min: p.min,
       max: p.max,
       step: p.step,
+      kind: paramKind('riff', p.key, p),
       idx: -1,
       anchor: null,
     });
@@ -2951,6 +2989,7 @@ function scanMuteNames(src, ui) {
 }
 let muteNames = new Set();
 let roundKnobs = false; // TONE panel: render parameters as round knobs
+let sliderTheme = 'lime'; // TONE sliders: lime | herb | mono | colorful
 let grainVizOn = true; // TONE panel: sample waveform / grain canvas
 let grainVizInstances = [];
 let riffVizInstances = [];
@@ -3061,6 +3100,10 @@ let automationLines = []; // line of each AUTOMATION entry
 let pendingSeek = null;
 const soloed = new Set();
 const muted = new Set();
+// Sub-instruments of complex helpers: mute/solo their own gain sliders without
+// touching the track code (the main `vol` stays the parent fader).
+const subSoloed = new Set();
+const subMuted = new Set();
 
 // ── PLAYER (dev only) ────────────────────────────────────────────
 // A playlist over the intro screen: the tracks load and start one after
@@ -3377,6 +3420,7 @@ function buildKnobs() {
     };
     if (Array.isArray(meta?.options) && meta.options.length) knob.options = meta.options.slice();
     knob.label = meta?.label || null;
+    knob.kind = paramKind(path[0], name, meta);
     knobs.push(knob);
   }
   const riffKnobs = initRiffVoiceState(src);
@@ -4989,25 +5033,7 @@ function renderMixer(groups) {
       row.querySelector('label')?.prepend(dot);
       const tools = document.createElement('span');
       tools.className = 'mx-tools';
-      for (const [label, set, cls] of [
-        ['M', muted, 'm'],
-        ['S', soloed, 's'],
-      ]) {
-        const b = document.createElement('button');
-        b.type = 'button';
-        b.textContent = label;
-        b.title = cls === 'm' ? 'mute instrument' : 'solo instrument';
-        b.classList.add(cls);
-        b.classList.toggle('on', set.has(id));
-        b.addEventListener('click', (e) => {
-          e.stopPropagation();
-          if (set.has(id)) set.delete(id);
-          else set.add(id);
-          b.classList.toggle('on', set.has(id));
-          applyMixerState();
-        });
-        tools.appendChild(b);
-      }
+      tools.append(makeMsButton('m', 'main', id), makeMsButton('s', 'main', id));
       const gm = instrumentMutes.get(inst);
       if (gm) {
         const gmKnob = knobs.find((k) => k.path.length === 0 && k.name === gm);
@@ -5167,6 +5193,14 @@ function renderTone(groups, internalSwitches = new Map()) {
     gsLabel.textContent = groupLabel(g);
     gs.appendChild(gsLabel);
     const helperCall = Object.keys(HELPER_INSTRUMENTS).find((c) => HELPER_INSTRUMENTS[c].group === g);
+    const groupSpec = helperSpecForGroup(g);
+    if (groupSpec) {
+      const ms = document.createElement('span');
+      ms.className = 'tone-ms';
+      const mainId = `${g}.${groupSpec.inst}`;
+      ms.append(makeMsButton('m', 'main', mainId), makeMsButton('s', 'main', mainId));
+      gs.appendChild(ms);
+    }
     if (helperCall) {
       const del = document.createElement('button');
       del.type = 'button';
@@ -5418,6 +5452,7 @@ function renderTone(groups, internalSwitches = new Map()) {
     for (const [inst, params] of insts) {
       let own = params.filter((p) => p.path[2] !== 'vol');
       if (voiceFilter) own = own.filter((p) => voiceFilter.has(p.name));
+      if (sliderTheme === 'colorful') own = [...own].sort((a, b) => kindIndex(a.kind) - kindIndex(b.kind));
       if (!own.length) continue;
       const key = `${g}.${inst}`;
       const pref = getFlyoutPrefs(key);
@@ -5435,6 +5470,19 @@ function renderTone(groups, internalSwitches = new Map()) {
       const isLabel = document.createElement('span');
       isLabel.textContent = label;
       is.appendChild(isLabel);
+      if (groupSpec) {
+        const ms = document.createElement('span');
+        ms.className = 'tone-ms';
+        const mainId = `${g}.${groupSpec.inst}`;
+        let scope = 'main';
+        let msId = mainId;
+        if (inst !== groupSpec.inst) {
+          const hasGain = knobs.some((k) => k.path.length >= 3 && k.path[0] === g && k.path[1] === inst && isGainKnob(k));
+          if (hasGain) { scope = 'sub'; msId = key; }
+        }
+        ms.append(makeMsButton('m', scope, msId), makeMsButton('s', scope, msId));
+        is.appendChild(ms);
+      }
       id.appendChild(is);
       const inner = internalSwitches.get(key);
       if (inner?.length) {
@@ -5559,10 +5607,22 @@ function modValue(k, m, nowMs) {
   return clamp(m.from + (m.to - m.from) * u, k.min, k.max);
 }
 
+function syncRangeFill(input) {
+  if (!input || input.type !== 'range') return;
+  const min = Number(input.min) || 0;
+  const max = Number(input.max);
+  const v = Number(input.value);
+  const f = Number.isFinite(max) && max !== min && Number.isFinite(v)
+    ? Math.min(1, Math.max(0, (v - min) / (max - min)))
+    : 0;
+  input.style.setProperty('--fill', `${(f * 100).toFixed(2)}%`);
+}
+
 function setKnobUIValue(k, v) {
   const ui = k.virtual ? virtualKnobUI.get(k.path.join('.')) : knobByAnchor.get('slider_' + k.anchor);
   if (!ui) return;
   if (ui.input) ui.input.value = v;
+  syncRangeFill(ui.input);
   if (ui.out) ui.out.textContent = fmt(v);
   ui.rk?.sync();
 }
@@ -6317,6 +6377,7 @@ async function modTurnOff() {
 function makeVoiceSelectRow(k) {
   const row = document.createElement('div');
   row.className = 'row is-voice';
+  if (k.kind) row.dataset.kind = k.kind;
   const lab = document.createElement('label');
   lab.textContent = k.label || 'Voice';
   lab.title = 'active voice kit (its controls appear below)';
@@ -6360,6 +6421,7 @@ function makeRow(k, label, opts = {}) {
   const modPath = canMod ? k.path.join('.') : '';
   const row = document.createElement('div');
   row.className = 'row' + (k.name === 'vol' ? ' is-vol' : '') + (k.name === 'cut' ? ' is-cut' : '') + (k.name === LIVE_CUT_NAME ? ' is-livecut' : '') + (!isSelect && opts.round ? ' is-knob' : '') + (isSelect ? ' is-select' : '');
+  if (k.kind) row.dataset.kind = k.kind;
   const lab = document.createElement('label');
   lab.textContent = label || k.label || k.name;
   lab.title = k.path.length >= 3
@@ -6400,9 +6462,11 @@ function makeRow(k, label, opts = {}) {
     input.max = k.max;
     input.step = k.step ?? (k.max - k.min) / 1000;
     input.value = k.value;
+    syncRangeFill(input);
     out.textContent = fmt(k.value);
     input.addEventListener('input', () => {
       const v = Number(input.value);
+      syncRangeFill(input);
       out.textContent = fmt(v);
       queueKnob(k, v);
     });
@@ -6443,21 +6507,104 @@ function makeRow(k, label, opts = {}) {
 
 const instId = (k) => (k.path.length >= 3 ? `${k.path[0]}.${k.path[1]}` : null);
 
+function helperSpecForGroup(g) {
+  for (const spec of Object.values(HELPER_INSTRUMENTS)) {
+    if (spec.group === g) return spec;
+  }
+  return null;
+}
+
+// A gain knob is the mixer fader, any per-voice `*_vol`, or a helper's
+// aggregate family gain (e.g. Thai `drums`/`gongs`, Ewe `bell`).
+function isGainKnob(k) {
+  if (!k?.path || k.path.length < 3) return false;
+  const key = k.name || k.path[k.path.length - 1];
+  if (key === 'vol' || /_vol$/.test(key)) return true;
+  const spec = helperSpecForGroup(k.path[0]);
+  return !!spec?.gainKeys?.includes(key);
+}
+
+function subSoloIdsInGroup(group) {
+  const out = new Set();
+  for (const id of subSoloed) if (id.startsWith(group + '.')) out.add(id);
+  return out;
+}
+
 // Mute/solo живут в панели, не в коде: в документе остаётся base-громкость,
 // движку уходит эффективная. Так solo не сбрасывает vol и снимается сразу.
-function effectiveVol(k, base = Number(k.base ?? k.value)) {
+function effectiveGain(k, base = Number(k.value ?? k.base)) {
   const id = instId(k);
-  if (!id) return base;
-  if (muted.has(id)) return 0;
-  if (soloed.size && !soloed.has(id)) return 0;
-  return base;
+  if (!id || !isGainKnob(k)) return base;
+  const g = k.path[0];
+  const inst = k.path[1];
+  const key = k.name || k.path[k.path.length - 1];
+  const spec = helperSpecForGroup(g);
+  const isMainInst = !!spec && inst === spec.inst;
+  const mainId = spec ? `${g}.${spec.inst}` : id;
+  if (muted.has(id) || muted.has(mainId)) return 0;
+  const mainVol = key === 'vol' && (isMainInst || !spec);
+  if (mainVol) {
+    if (!soloed.size && !subSoloed.size) return base;
+    if (soloed.has(id) || soloed.has(mainId)) return base;
+    if (isMainInst && subSoloed.size) {
+      for (const sid of subSoloed) if (sid.startsWith(g + '.')) return base;
+    }
+    return 0;
+  }
+  if (subMuted.has(id)) return 0;
+  if (!soloed.size && !subSoloed.size) return base;
+  const groupSubSolo = subSoloed.size ? subSoloIdsInGroup(g) : null;
+  if (groupSubSolo?.size) return groupSubSolo.has(id) ? base : 0;
+  return !soloed.size || soloed.has(id) || soloed.has(mainId) ? base : 0;
+}
+
+function msIsOn(scope, id, which) {
+  if (scope === 'sub') return which === 'm' ? subMuted.has(id) : subSoloed.has(id);
+  return which === 'm' ? muted.has(id) : soloed.has(id);
+}
+
+function paintMsButtons() {
+  for (const b of document.querySelectorAll('button[data-ms][data-ms-id]')) {
+    b.classList.toggle('on', msIsOn(b.dataset.msScope || 'main', b.dataset.msId, b.dataset.ms));
+  }
+}
+
+function toggleMs(scope, id, which) {
+  const set = scope === 'sub'
+    ? (which === 'm' ? subMuted : subSoloed)
+    : (which === 'm' ? muted : soloed);
+  if (set.has(id)) set.delete(id);
+  else set.add(id);
+  paintMsButtons();
+  applyMixerState();
+}
+
+function makeMsButton(which, scope, id) {
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.className = which;
+  b.textContent = which === 'm' ? 'M' : 'S';
+  b.title = which === 'm'
+    ? (scope === 'sub' ? 'mute sub-instrument' : 'mute instrument')
+    : (scope === 'sub' ? 'solo sub-instrument' : 'solo instrument');
+  b.dataset.ms = which;
+  b.dataset.msScope = scope;
+  b.dataset.msId = id;
+  b.classList.toggle('on', msIsOn(scope, id, which));
+  b.addEventListener('pointerdown', (e) => e.stopPropagation());
+  b.addEventListener('click', (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    toggleMs(scope, id, which);
+  });
+  return b;
 }
 
 function applyMixerState() {
   for (const k of knobs) {
-    if (k.name !== 'vol' || k.path.length < 3) continue;
+    if (!isGainKnob(k)) continue;
     window.postMessage(
-      { type: 'cm-slider', id: 'slider_' + k.anchor, value: effectiveVol(k), internal: true },
+      { type: 'cm-slider', id: 'slider_' + k.anchor, value: effectiveGain(k, Number(k.value ?? k.base)), internal: true },
       null,
     );
   }
@@ -6503,8 +6650,8 @@ function applyKnob(k, v) {
     }
     return;
   }
-  if (k.name === 'vol' && k.path.length >= 3) k.base = Number(v);
-  const out = k.name === 'vol' && k.path.length >= 3 ? effectiveVol(k, Number(v)) : Number(v);
+  if (isGainKnob(k)) k.base = Number(v);
+  const out = isGainKnob(k) ? effectiveGain(k, Number(v)) : Number(v);
   window.postMessage({ type: 'cm-slider', id: 'slider_' + k.anchor, value: out, internal: true }, null);
 }
 
@@ -7062,6 +7209,8 @@ async function loadTrack(p, opts = {}) {
   stop(); // старый паттерн глушим: иначе два трека играют разом
   soloed.clear();
   muted.clear();
+  subSoloed.clear();
+  subMuted.clear();
   defaultMutesApplied = false;
   switchPanelAutoToken += 1;
   switchPanelAutoDoneToken = -1;
@@ -7311,7 +7460,7 @@ async function boot() {
   showTrackInfo(track, code);
 
   // like loadModules() in strudel.cc: everything that must be visible in eval
-  await core.evalScope(core, mini, tonal, wa, cm, { sliderWithID, slider, windchimes, idmDrummer, baliDrummer, khmerDrummer, koreanDrummer, eweDrummer, thaiDrummer, dnbDrummer, jungleDrummer, dubstep, breaksDrummer, jazzPad, jazzBass, jazzSolo, jazzDrummer, technoRiff, grids, benjolin, rings, marbles, marblesCv, aetherPads });
+  await core.evalScope(core, mini, tonal, wa, cm, { sliderWithID, slider, windchimes, idmDrummer, baliDrummer, khmerDrummer, koreanDrummer, eweDrummer, thaiDrummer, dnbDrummer, jungleDrummer, dubstep, morphTable, breaksDrummer, jazzPad, jazzBass, jazzSolo, jazzDrummer, technoRiff, grids, benjolin, rings, marbles, marblesCv, aetherPads });
   registerInlineViz(); // _pianoroll / _spiral / ... на нашем Pattern.prototype
 
   const CDN = 'https://strudel.b-cdn.net';
@@ -7668,6 +7817,32 @@ function bindGrainVizToggle() {
   if (!grainVizOn) render();
 }
 
+const SLIDER_THEMES = new Set(['lime', 'herb', 'mono', 'colorful']);
+function applySliderTheme(theme) {
+  const t = SLIDER_THEMES.has(theme) ? theme : 'lime';
+  sliderTheme = t;
+  document.body.dataset.sliderTheme = t;
+  document.body.classList.add('sl-themed');
+  for (const b of document.querySelectorAll('#sliderTheme .sl-sw')) {
+    b.setAttribute('aria-pressed', String(b.dataset.sliderTheme === t));
+  }
+}
+
+function bindSliderTheme() {
+  let theme = 'lime';
+  try { theme = localStorage.getItem('strudex:slider-theme') || 'lime'; } catch {}
+  applySliderTheme(theme);
+  for (const b of document.querySelectorAll('#sliderTheme .sl-sw')) {
+    b.addEventListener('click', () => {
+      const wasColorful = sliderTheme === 'colorful';
+      applySliderTheme(b.dataset.sliderTheme);
+      try { localStorage.setItem('strudex:slider-theme', b.dataset.sliderTheme); } catch {}
+      // Colourful is the only theme that regroups rows by kind.
+      if (wasColorful || sliderTheme === 'colorful') render();
+    });
+  }
+}
+
 function bindHeaderMenu() {
   const btn = $('menuBtn');
   const headerEl = document.querySelector('header');
@@ -7892,6 +8067,14 @@ function dubstepBlock() {
   return lines.join('\n');
 }
 
+function morphTableBlock() {
+  const params = morphTable?.params || [];
+  const lines = ['$: morphTable({', "  label: 'morph.table',"];
+  for (const p of params) lines.push(`  ${p.key}: slider(${p.def}, ${p.min}, ${p.max}, ${p.step}),`);
+  lines.push('})');
+  return lines.join('\n');
+}
+
 function aetherPadsBlock() {
   const params = aetherPads?.params || [];
   const lines = ['$: aetherPads({', "  label: 'aether.pads',"];
@@ -7998,6 +8181,12 @@ const COMPLEX_INSTRUMENTS = {
     call: 'dubstep',
     available: () => !!dubstep?.params?.length,
     block: () => dubstepBlock(),
+  },
+  morphTable: {
+    title: 'Morph Table',
+    call: 'morphTable',
+    available: () => !!morphTable?.params?.length,
+    block: () => morphTableBlock(),
   },
   technoriff: {
     title: 'Techno Riff',
@@ -8249,6 +8438,7 @@ bindVizToggle();
 bindArcBake();
 bindRoundKnobs();
 bindGrainVizToggle();
+bindSliderTheme();
 bindFlyoutBar();
 bindHeaderMenu();
 bindCopyCode();
@@ -8357,6 +8547,7 @@ if (panelFeature('phraseEditor')) {
     getMirror: () => mirror,
     status: (t, e) => setStatus(t, e),
     getTrack: () => track,
+    mini: mini.m || mini.mini,
   });
 }
 if (panelFeature('drumEditor')) {

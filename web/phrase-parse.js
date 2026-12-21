@@ -10,10 +10,10 @@ export const PH_PC = { c: 0, d: 2, e: 4, f: 5, g: 7, a: 9, b: 11 };
 export const PH_FLAT = ['c', 'db', 'd', 'eb', 'e', 'f', 'gb', 'g', 'ab', 'a', 'bb', 'b'];
 
 export function noteMidi(tok) {
-  const m = /^([a-g])([bs]?)(-?\d+)$/.exec(String(tok).toLowerCase());
+  const m = /^([a-g])([bs#]?)(-?\d+)$/.exec(String(tok).toLowerCase());
   if (!m) return null;
   let pc = PH_PC[m[1]];
-  if (m[2] === 's') pc = (pc + 1) % 12;
+  if (m[2] === 's' || m[2] === '#') pc = (pc + 1) % 12;
   if (m[2] === 'b') pc = (pc + 11) % 12;
   return (Number(m[3]) + 1) * 12 + pc;
 }
@@ -84,6 +84,90 @@ export function serializeTokens(tokens) {
   return out.join(' ');
 }
 
+// ── rich bar model ───────────────────────────────────────────────────────
+// Bars can hold nested groups, subdivisions, weights and chords. When the
+// real mini-notation parser is passed in (dependency injection keeps this
+// module pure and Node-testable), each onset becomes an event on the bar's
+// own timeline; polyphony is split into layers. Without a parser the simple
+// monophonic token grammar is used.
+const round6 = (x) => Math.round(x * 1e6) / 1e6;
+
+export function assignLayers(events) {
+  const sorted = events.slice().sort((a, b) => a.begin - b.begin || a.end - b.end);
+  const lastEnd = [];
+  for (const ev of sorted) {
+    let layer = 0;
+    while (layer < lastEnd.length && lastEnd[layer] > ev.begin + 1e-9) layer++;
+    if (layer === lastEnd.length) lastEnd.push(ev.end);
+    else lastEnd[layer] = ev.end;
+    ev.layer = layer;
+  }
+  return events;
+}
+
+export function barEvents(text, m, steps = 16) {
+  const { inner } = unwrapBar(text);
+  if (!inner) return [];
+  if (typeof m !== 'function') {
+    const toks = barTokens(text);
+    if (!toks) return null;
+    const out = [];
+    for (let i = 0; i < toks.length; i++) {
+      const tok = toks[i];
+      if (tok === '~' || tok === '-') continue;
+      let end = i + 1;
+      while (end < toks.length && toks[end] === '-') end++;
+      out.push({ begin: i, end, value: tok, midi: noteMidi(tok), layer: 0 });
+    }
+    return out;
+  }
+  let haps;
+  try {
+    haps = m(inner).queryArc(0, 1);
+  } catch {
+    return null;
+  }
+  const out = [];
+  for (const h of haps) {
+    if (!h.hasOnset()) continue;
+    const raw = h.value?.note ?? h.value;
+    const value = typeof raw === 'string' ? raw.trim() : String(raw ?? '');
+    const midi = noteMidi(value);
+    if (midi === null) continue;
+    const begin = round6(Number(h.whole.begin.valueOf()) * steps);
+    const end = round6(Number(h.whole.end.valueOf()) * steps);
+    if (!(end > begin)) continue;
+    out.push({ begin, end, value, midi, layer: 0 });
+  }
+  return assignLayers(out);
+}
+
+// Layered token view of a rich bar: one token array per layer, at a fixed
+// integer step resolution. Returns null when the events do not sit on it.
+export function layersFromEvents(events, steps = 16) {
+  const layers = [];
+  for (const ev of events || []) {
+    const b = Math.round(ev.begin);
+    const e = Math.round(ev.end);
+    if (Math.abs(ev.begin - b) > 1e-6 || Math.abs(ev.end - e) > 1e-6) return null;
+    if (b < 0 || e > steps || b >= e) return null;
+    if (!layers[ev.layer]) layers[ev.layer] = new Array(steps).fill('~');
+    layers[ev.layer][b] = ev.value;
+    for (let i = b + 1; i < e; i++) layers[ev.layer][i] = '-';
+  }
+  return layers.filter(Boolean);
+}
+
+// Canonical serialization of a layered bar: each layer becomes a token line
+// with sustains and rest weights, layers are joined as a chord.
+export function serializeLayers(events, steps = 16) {
+  const layers = layersFromEvents(events, steps);
+  if (!layers) return null;
+  const parts = layers.map((t) => serializeTokens(t));
+  if (!parts.length) return '';
+  return parts.length === 1 ? parts[0] : `[${parts.join(', ')}]`;
+}
+
 function arrayEnd(src, start) {
   let depth = 0;
   let inStr = false;
@@ -139,7 +223,7 @@ function barReason(text) {
   return bad ? `non-note token "${bad}"` : 'unsupported bar';
 }
 
-export function scanPhrases(src) {
+export function scanPhrases(src, parser) {
   const list = [];
   const re = /const\s+([A-Za-z_$][\w$]*)\s*=\s*(phrase|solos)\s*\(\s*\[/g;
   let m;
@@ -151,6 +235,11 @@ export function scanPhrases(src) {
     if (!strings.length) continue;
     const bars = strings.map((s) => s.value.trim());
     const tokens = bars.map(barTokens);
+    // Rich event model (nested groups, subdivisions, chords) when the real
+    // mini parser is available. The monophonic piano roll still edits only the
+    // simple token bars; rich bars are shown read-only until the roll learns
+    // layers.
+    const events = bars.map((b) => barEvents(b, parser));
     const reason = bars
       .map((b, i) => (tokens[i] === null ? `bar ${i + 1}: ${barReason(b)}` : null))
       .find(Boolean) || '';
@@ -160,6 +249,8 @@ export function scanPhrases(src) {
       bars,
       strings,
       tokens,
+      events,
+      playable: events.every((e) => e !== null),
       unsupported: tokens.some((t) => t === null),
       reason,
     });
