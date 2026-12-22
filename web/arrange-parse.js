@@ -129,7 +129,17 @@ function findMatching(code, open, openChar, closeChar) {
   return -1;
 }
 
+// Find the arrangement that represents the track's form. Files may contain
+// top-level helper arrangements (`const FILL = arrange(...)`, arrow `arc`), so
+// prefer the one that maps FORM into sections, then a statement-level arrange,
+// and only then fall back to the first candidate.
+function linePrefix(code, i) {
+  const start = code.lastIndexOf('\n', i - 1) + 1;
+  return code.slice(start, i);
+}
+
 function findArrange(code) {
+  const candidates = [];
   let depth = 0;
   let i = 0;
   while (i < code.length) {
@@ -157,12 +167,24 @@ function findArrange(code) {
       while (/\s/.test(code[j])) j++;
       if (code[j] === '(') {
         const close = findMatching(code, j, '(', ')');
-        if (close > 0) return { open: j, close, inner: code.slice(j + 1, close) };
+        if (close > 0) {
+          const prefix = linePrefix(code, i);
+          candidates.push({
+            open: j,
+            close,
+            inner: code.slice(j + 1, close),
+            form: /\bFORM\b/.test(code.slice(j + 1, close)),
+            statement: /^\s*(?:\$:\s*|P\(\s*|return\s+)?$/.test(prefix),
+          });
+        }
       }
     }
     i++;
   }
-  return null;
+  if (!candidates.length) return null;
+  return candidates.find((c) => c.form)
+    || candidates.find((c) => c.statement)
+    || candidates[0];
 }
 
 function splitTopLevel(text) {

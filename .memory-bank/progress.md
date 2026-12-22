@@ -859,3 +859,44 @@
   changes only the build script + `web/help-nav.js`, not 44 HTML pages.
   Rebuilt all help pages; browser DOM check confirmed 44 links + active state
   on public and internal pages. README updated.
+- 2026-12-22: Phrase editor chord mode + Shift/Cmd-click chord toggling.
+  Header `chord` checkbox (enabled only when voice cap >=2) and modifier
+  clicks toggle a pitch at the active step: existing note/ghost removed (empty
+  chord layer pruned, active replaced by extra if needed), otherwise placed
+  into a free layer or a new layer up to the voice cap; mono/cap refusal
+  statuses. `phPointerDown` finite-number guard restored (`![...].every`) so
+  normal drag painting works again. Grid preserves scrollLeft; cell titles
+  mention chord toggle; chord CSS cursor/label. Browser probe verified add e4
+  -> L2 ghost, cap refusal, remove/prune clean, Shift-click g4 then Apply
+  layered P1, mono disables checkbox and refuses chords; no errors; screenshot
+  reviewed. Docs/PANEL + plan updated.
+
+- 2026-12-22: Multi-lane voices + voice groups + prod feature flags.
+  `web/rig-model.js`: oscillator `lanes[]` (lane 1 main; cell keys `osc` /
+  `osc:lN`; `addLane` copies base pattern, max 8, mono lane 1 only;
+  `removeLane`, `setLaneDefaultPattern`, `setLaneCell`, `oscLanes`,
+  `laneCellKey`; compiler emits one `$:` lane per lane; parse supports legacy
+  oscillators without lanes and round-trips). Voice groups via same-preset
+  `link`: `toneOwnerOf`, `setOscToneLink` (followers re-point, params copy,
+  unlink keeps params), `removeOscillator` promotes followers, one instrument
+  entry per owner, linked lanes use owner slider tokens/labels, automation &
+  LIVE targets only owner. `web/rig-ui.js`: card tone select + lanes list
+  (`+ lane` opens new pattern in phrase editor, `×` remove, default select/edit)
+  + per-lane matrix cells. `web/features.js`: `PROD_FEATURES` adds
+  `phraseEditor`, `formEditor`; prod-host check ok. Tests `test:rig` 21/21,
+  `test:phrase` 19/19. Docs/PANEL, plan, checklist updated.
+- 2026-12-22: Tobin trip-hop v2 migrations (originals untouched):
+  `tracks/trip-hop/tobin-carousel-118-v2.js`, `tobin-ironwood-87-v2.js`,
+  `tobin-nightshift-96-v2.js` converted from TIMELINE/tlCurve/tlOr/gateOf/hold
+  to native FORM + SCENES + `arrange` with section-relative AUTOMATION and
+  canonical autoDef/autoPoints/autoCurve. Carousel/ironwood wrap the scene with
+  `.early(start)` to preserve original global phase of multi-bar patterns
+  (5-bar perc, 8-bar chords/bass); nightshift materialized carry-forward section
+  values (normalized lanes whose byTL map was silent) and uses `pick(section
+  maps)`. Full-length event parity script vs originals: carousel 4945 events,
+  ironwood 5642, nightshift 3826 — 0 mismatched bars, 0 structural or gain
+  diffs. Fixed `web/arrange-parse.js` `findArrange` to prefer the FORM-driven
+  top-level arrange over helper top-level `arrange(...)` constants (`FILL`,
+  `DEBRIS`, arrow `arc`), so native FORM panels parse nightshift v2 and lowtide;
+  added `arrange-parse` test (6/6). All three v2 tracks verify/arc/gains/levels/
+  cpu pass; docs/ARRANGE-MIGRATION phase note + docs/PANEL updated.

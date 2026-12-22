@@ -35,6 +35,13 @@ import {
   oscVoiceLimit,
   limitChordLayers,
   barsForVoice,
+  addLane,
+  removeLane,
+  setLaneDefaultPattern,
+  setLaneCell,
+  oscLanes,
+  toneOwnerOf,
+  setOscToneLink,
 } from '../web/rig-model.js';
 import { makeContext } from './harness.mjs';
 import { wrapLabels } from './strudel-env.mjs';
@@ -542,6 +549,84 @@ test('rigLive wrapper: panel LIVE map overrides the final value and releases cle
   assert.equal(cut(0.5), 555);
   delete ctx.__rigLive;
   assert.equal(cut(0), 900);
+});
+
+test('multi-lane voice: independent pattern slots on one sound, per-lane cells', () => {
+  const model = starterRig();
+  const osc = model.oscillators[0];
+  assert.deepEqual(oscLanes(osc), [{ id: 'l1', defaultPattern: 'P1' }]);
+  assert.equal(addLane(model, osc.id), null, 'mono voices cannot add lanes');
+  assert.equal(setOscPolyphony(model, osc.id, 'poly'), true);
+  const lane = addLane(model, osc.id);
+  assert.equal(lane.id, 'l2');
+  const l2pat = model.patterns[lane.defaultPattern];
+  assert.ok(l2pat, 'new lane gets its own copied pattern');
+  assert.notEqual(lane.defaultPattern, 'P1');
+  assert.match(l2pat.name, /lane 2/);
+  assert.deepEqual(l2pat.bars, model.patterns.P1.bars);
+  assert.equal(oscLanes(osc).length, 2);
+
+  setLaneCell(model, 0, osc.id, 'l2', null);
+  assert.equal(model.form[0].cells['osc1:l2'], null);
+  assert.equal(effectivePattern(model, model.form[0], osc, lane), null);
+  assert.equal(effectivePattern(model, model.form[0], osc, oscLanes(osc)[0]), 'P1');
+  setLaneCell(model, 0, osc.id, 'l2', undefined);
+  assert.ok(!('osc1:l2' in model.form[0].cells));
+
+  let src = compileRig(model);
+  assert.equal((src.match(/\$: note\(P/g) || []).length, 2, 'one lane per slot');
+  assert.match(src, /note\(P2\)/);
+  assert.ok((src.match(/rigLive\('osc1\.vol', rig\.osc1\.vol\)/g) || []).length >= 2);
+  const pats = runTrack(src);
+  assert.equal(pats.length, 2);
+  const back = parseRig(src);
+  assert.deepEqual(back, model);
+  assert.deepEqual(oscLanes(back.oscillators[0]), oscLanes(osc));
+
+  assert.equal(removeLane(model, osc.id, 'l1'), false);
+  assert.equal(removeLane(model, osc.id, 'l2'), true);
+  assert.equal(oscLanes(osc).length, 1);
+  assert.deepEqual(parseRig(compileRig(model)), model);
+});
+
+test('voice group / shared TONE link reuses the owner instrument and lane params', () => {
+  const model = starterRig();
+  const acid = model.oscillators[0];
+  const saw1 = addOscillator(model, 'saw', { name: 'Saw 1' });
+  const saw2 = addOscillator(model, 'saw', { name: 'Saw 2' });
+  assert.equal(setOscToneLink(model, saw2.id, acid.id), false, 'different presets cannot share TONE');
+  assert.equal(setOscToneLink(model, saw2.id, saw1.id), true);
+  assert.equal(saw2.link, saw1.id);
+  assert.equal(toneOwnerOf(model, saw2), saw1);
+  assert.equal(saw2.params.cut, saw1.params.cut);
+  assert.ok(!rigParamTargets(model).some((t) => t.target.startsWith('osc3.')), 'linked voice has no own knobs');
+
+  let src = compileRig(model);
+  const instBlock = src.slice(src.indexOf('const instruments = {'), src.indexOf('const { rig } = instruments'));
+  assert.match(instBlock, /osc2: \{/);
+  assert.doesNotMatch(instBlock, /osc3: \{/);
+  assert.match(src, /const P3 = phrase/);
+  assert.ok((src.match(/rigLive\('osc2\.cut', rig\.osc2\.cut\)/g) || []).length >= 2, 'saw lanes share the owner tone');
+  assert.ok((src.match(/\.label\('rig\.osc2'\)/g) || []).length >= 2);
+
+  const back = parseRig(src);
+  assert.deepEqual(back, model);
+  assert.equal(toneOwnerOf(back, back.oscillators[2]).id, 'osc2');
+
+  setOscVoices(model, saw2.id, 6);
+  setOscToneLink(model, saw2.id, '');
+  assert.equal(saw2.link, '');
+  assert.equal(toneOwnerOf(model, saw2), saw2);
+  assert.equal(saw2.params.cut, saw1.params.cut, 'unlink keeps current owner params');
+  src = compileRig(model);
+  assert.match(src.slice(src.indexOf('const instruments = {')), /osc3: \{/);
+
+  // removing the owner promotes linked voices to their own tone
+  setOscToneLink(model, saw2.id, saw1.id);
+  assert.equal(removeOscillator(model, saw1.id), true);
+  assert.equal(saw2.link, '');
+  assert.equal(toneOwnerOf(model, saw2), saw2);
+  runTrack(compileRig(model));
 });
 
 test('bars with brackets/chords and weights survive parse/compile round-trip', () => {

@@ -89,10 +89,27 @@
   - ✅ phase 4 (2026-12-22): polyphony metadata (mono/poly + voices cap),
     chord layer limiting with voice-specific copies, oscillator card controls;
     phrase editor pass (layer order bug, per-bar layers, active new layer,
-    ghost colors, voice badge/cap, 16px row height, Escape); `test:rig` 19/19;
+    ghost colors, voice badge/cap, 16px row height, Escape), chord mode /
+    Shift-click direct chord toggling with cap/prune; `test:rig` 19/19;
     browser probe green.
-  - ⬜ multi-lane voice / voice groups (optional later).
-  - ⬜ migrate needed legacy tracks; retire legacy timeline paths.
+  - ✅ phase 5 (2026-12-22): multi-lane voices (`lanes[]`, one pattern slot
+    per lane, per-lane default/cell keys `osc:lN`, max 8, mono lane 1; UI
+    `+ lane` copies base pattern & opens editor, `×` removes) and voice groups
+    (same-preset `link` shares owner TONE/mixer, compiler emits one instrument
+    entry, routes sliders, labels owner, automation/live target owner only;
+    unlinking restores own params; removing owner promotes followers). `test:rig`
+    21/21, `test:phrase` 19/19; docs/PANEL updated.
+  - ✅ prod `PROD_FEATURES` = `phraseEditor` + `formEditor` (dev-only remains
+    sectionDetails/drumEditor/player); prod-host feature check passed.
+  - ✅ Tobin trip-hop migration to native arrange `*-v2.js`:
+    `tobin-carousel-118-v2.js`, `tobin-ironwood-87-v2.js`,
+    `tobin-nightshift-96-v2.js` (originals untouched; clockwork/lowtide were
+    already native FORM/scenes). FORM + SCENES + `arrange`, section-relative
+    AUTOMATION, phase-preserving `.early(start)` where needed; event-level
+    parity vs originals over full length: 0 mismatched bars/events/gains.
+    `arrange-parse` now prefers FORM-driven arrange over helper top-level
+    arranges (`+` test, `test:arrange` 6/6). verify/arc/gains/levels/cpu pass.
+  - ⬜ retire legacy timeline paths (long-term; originals remain playable).
 - ⬜ Phrase editor P3b — short notes (<1 step) + micro-grid offsets; see backlog I-004.
 - ⬜ Panel perf P2 — measure first, then optimize. Add a tiny overlay:
   `PerformanceObserver(longtask)` + timing around `activityTick` / `timelineTick`;

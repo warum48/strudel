@@ -12,6 +12,13 @@ const RIG = {
       name: 'Acid',
       preset: 'acid',
       defaultPattern: 'P1',
+      lanes: [
+        {
+          id: 'l1',
+          defaultPattern: 'P1',
+        },
+      ],
+      link: '',
       polyphony: 'mono',
       voices: 1,
       params: {
@@ -71,7 +78,7 @@ const rigLive = (target, pat) => pat.fmap((v) => {
   return o === undefined ? v : o
 })
 
-// ── lanes: one voice per oscillator — generated from RIG ────────
+// ── lanes: one per oscillator lane (multi-lane voices) ─────────
 $: note(P1)
   .s('sawtooth')
   .gain(rigLive('osc1.vol', rig.osc1.vol))

@@ -229,9 +229,8 @@ export function renamePattern(model, id, name) {
 
 export function removePattern(model, id) {
   if (!model.patterns[id]) return false;
-  if ((model.oscillators || []).some((o) => o.defaultPattern === id)) return false;
+  if ((model.oscillators || []).some((o) => oscLanes(o).some((l) => l.defaultPattern === id))) return false;
   for (const sec of model.form || []) {
-    if (sec.cells && Object.prototype.hasOwnProperty.call(sec.cells, id)) return false;
     for (const v of Object.values(sec.cells || {})) {
       if (v === id) return false;
     }
@@ -259,6 +258,8 @@ export function addOscillator(model, presetKey, opts = {}) {
     name,
     preset: preset.key,
     defaultPattern: pid,
+    lanes: [{ id: 'l1', defaultPattern: pid }],
+    link: '',
     polyphony,
     voices,
     params: { ...defaultParams(preset.key), ...(opts.params || {}) },
@@ -267,22 +268,128 @@ export function addOscillator(model, presetKey, opts = {}) {
   return osc;
 }
 
+export function oscLanes(osc) {
+  if (!osc) return [];
+  if (!Array.isArray(osc.lanes) || !osc.lanes.length) {
+    osc.lanes = [{ id: 'l1', defaultPattern: osc.defaultPattern || null }];
+  }
+  return osc.lanes;
+}
+
+export function laneCellKey(oscId, laneId) {
+  return laneId === 'l1' || !laneId ? oscId : `${oscId}:${laneId}`;
+}
+
+function laneIdOf(osc, key) {
+  if (key === osc.id) return 'l1';
+  if (typeof key === 'string' && key.startsWith(`${osc.id}:`)) return key.slice(osc.id.length + 1);
+  return '';
+}
+
 export function removeOscillator(model, id) {
   const i = (model.oscillators || []).findIndex((o) => o.id === id);
   if (i < 0) return false;
-  model.oscillators.splice(i, 1);
+  const [removed] = model.oscillators.splice(i, 1);
   for (const sec of model.form || []) {
-    if (sec.cells) delete sec.cells[id];
+    if (!sec.cells) continue;
+    for (const key of Object.keys(sec.cells)) {
+      if (key === id || key.startsWith(`${id}:`)) delete sec.cells[key];
+    }
+  }
+  // Voices that shared the removed owner's TONE become their own voice.
+  for (const o of model.oscillators) {
+    if (o.link !== id) continue;
+    o.link = '';
+    o.params = { ...(removed?.params || o.params) };
   }
   model.automation = (model.automation || []).filter((l) => !l.target.startsWith(`${id}.`));
   return true;
 }
 
 export function setDefaultPattern(model, oscId, patternId) {
+  return setLaneDefaultPattern(model, oscId, 'l1', patternId);
+}
+
+export function setLaneDefaultPattern(model, oscId, laneId, patternId) {
   const osc = (model.oscillators || []).find((o) => o.id === oscId);
   if (!osc) return false;
   if (patternId == null || !model.patterns[patternId]) return false;
-  osc.defaultPattern = patternId;
+  const lanes = oscLanes(osc);
+  const lane = lanes.find((l) => l.id === laneId);
+  if (!lane) return false;
+  lane.defaultPattern = patternId;
+  if (lane === lanes[0]) osc.defaultPattern = patternId;
+  return true;
+}
+
+export function addLane(model, oscId, opts = {}) {
+  const osc = (model.oscillators || []).find((o) => o.id === oscId);
+  if (!osc) return null;
+  if (oscVoiceLimit(osc).polyphony === 'mono') return null;
+  const lanes = oscLanes(osc);
+  if (lanes.length >= 8) return null;
+  const base = model.patterns[lanes[0]?.defaultPattern] || model.patterns[osc.defaultPattern];
+  const pid = opts.patternId && model.patterns[opts.patternId]
+    ? opts.patternId
+    : addPattern(
+      model,
+      uniquePatternName(model, `${osc.name} lane ${lanes.length + 1}`),
+      (base?.bars || ['~']).slice(),
+    );
+  let n = lanes.length + 1;
+  const used = new Set(lanes.map((l) => l.id));
+  while (used.has(`l${n}`)) n++;
+  const lane = { id: `l${n}`, defaultPattern: pid };
+  lanes.push(lane);
+  return lane;
+}
+
+export function removeLane(model, oscId, laneId) {
+  const osc = (model.oscillators || []).find((o) => o.id === oscId);
+  if (!osc) return false;
+  const lanes = oscLanes(osc);
+  if (laneId === 'l1' || lanes.length <= 1) return false;
+  const i = lanes.findIndex((l) => l.id === laneId);
+  if (i < 0) return false;
+  lanes.splice(i, 1);
+  const key = laneCellKey(oscId, laneId);
+  for (const sec of model.form || []) {
+    if (sec.cells) delete sec.cells[key];
+  }
+  return true;
+}
+
+export function toneOwnerOf(model, osc) {
+  if (!osc?.link) return osc;
+  const owner = (model.oscillators || []).find((o) => o.id === osc.link);
+  if (!owner || owner === osc || owner.link || owner.preset !== osc.preset) return osc;
+  return owner;
+}
+
+export function setOscToneLink(model, oscId, ownerId) {
+  const osc = (model.oscillators || []).find((o) => o.id === oscId);
+  if (!osc) return false;
+  const target = String(ownerId || '');
+  if (!target) {
+    if (osc.link) {
+      const old = (model.oscillators || []).find((o) => o.id === osc.link);
+      if (old) osc.params = { ...old.params };
+    }
+    osc.link = '';
+    return true;
+  }
+  const owner = (model.oscillators || []).find((o) => o.id === target);
+  if (!owner || owner === osc || owner.preset !== osc.preset || owner.link) return false;
+  osc.link = owner.id;
+  osc.params = { ...owner.params };
+  // Voices that already followed this one move to the same tone owner.
+  for (const o of model.oscillators) {
+    if (o === osc || o === owner) continue;
+    if (o.link === osc.id) {
+      o.link = owner.id;
+      o.params = { ...owner.params };
+    }
+  }
   return true;
 }
 
@@ -395,27 +502,36 @@ export function barsForVoice(bars, osc) {
   return (bars || []).map((bar) => limitChordLayers(bar, voices));
 }
 
-export function effectivePattern(model, sec, osc) {
-  const has = sec?.cells && Object.prototype.hasOwnProperty.call(sec.cells, osc.id);
-  const raw = has ? sec.cells[osc.id] : osc.defaultPattern;
+export function effectivePattern(model, sec, osc, lane) {
+  const lanes = oscLanes(osc);
+  const l = lane || lanes[0];
+  const key = laneCellKey(osc.id, l.id);
+  const has = sec?.cells && Object.prototype.hasOwnProperty.call(sec.cells, key);
+  const raw = has ? sec.cells[key] : (l.defaultPattern ?? osc.defaultPattern);
   if (raw == null) return null;
   return model.patterns[raw] ? raw : null;
 }
 
 export function setCell(model, sectionIndex, oscId, value) {
+  return setLaneCell(model, sectionIndex, oscId, 'l1', value);
+}
+
+export function setLaneCell(model, sectionIndex, oscId, laneId, value) {
   const sec = model.form?.[sectionIndex];
-  if (!sec) return false;
+  const osc = (model.oscillators || []).find((o) => o.id === oscId);
+  if (!sec || !osc) return false;
+  const key = laneCellKey(oscId, laneId);
   if (!sec.cells) sec.cells = {};
   if (value === undefined || value === '') {
-    delete sec.cells[oscId];
+    delete sec.cells[key];
     return true;
   }
   if (value === null) {
-    sec.cells[oscId] = null;
+    sec.cells[key] = null;
     return true;
   }
   if (typeof value === 'string' && model.patterns[value]) {
-    sec.cells[oscId] = value;
+    sec.cells[key] = value;
     return true;
   }
   return false;
@@ -592,6 +708,7 @@ export function effectiveModuleParam(model, sectionIndex, modId, param) {
 export function rigParamTargets(model) {
   const out = [];
   for (const osc of model.oscillators || []) {
+    if (toneOwnerOf(model, osc) !== osc) continue; // linked voices share the owner's tone
     const preset = RIG_PRESETS[osc.preset] || RIG_PRESETS.acid;
     for (const p of preset.params) {
       out.push({
@@ -930,6 +1047,21 @@ export function parseRig(src) {
     }
     const pids = Object.keys(model.patterns);
     const defPat = pids.includes(o.defaultPattern) ? o.defaultPattern : (pids[0] || null);
+    const rawLanes = Array.isArray(o.lanes) && o.lanes.length
+      ? o.lanes
+      : [{ id: 'l1', defaultPattern: defPat }];
+    const lanes = [];
+    const seenLane = new Set();
+    for (let li = 0; li < rawLanes.length; li++) {
+      const rl = rawLanes[li] || {};
+      let lid = String(rl.id || `l${li + 1}`);
+      if (!/^[A-Za-z0-9_$]+$/.test(lid) || seenLane.has(lid)) lid = `l${li + 1}`;
+      while (seenLane.has(lid)) lid += 'x';
+      seenLane.add(lid);
+      const lp = pids.includes(rl.defaultPattern) ? rl.defaultPattern : defPat;
+      lanes.push({ id: lid, defaultPattern: lp });
+    }
+    if (!lanes.length) lanes.push({ id: 'l1', defaultPattern: defPat });
     const defPoly = RIG_PRESETS[preset].polyphony === 'mono' ? 'mono' : 'poly';
     const polyphony = o.polyphony === 'mono' || o.polyphony === 'poly' ? o.polyphony : defPoly;
     const voices = polyphony === 'mono' ? 1 : clampVoices(o.voices ?? RIG_PRESETS[preset].voices ?? 4);
@@ -937,11 +1069,27 @@ export function parseRig(src) {
       id,
       name: String(o.name || id),
       preset,
-      defaultPattern: defPat,
+      defaultPattern: lanes[0].defaultPattern,
+      lanes,
+      link: typeof o.link === 'string' ? o.link : '',
       polyphony,
       voices,
       params,
     });
+  }
+  // Normalize TONE links: owner must exist, have the same preset and not be
+  // linked itself; linked voices share the owner's params (no own instrument).
+  const oscById = new Map(model.oscillators.map((o) => [o.id, o]));
+  for (const o of model.oscillators) {
+    const owner = o.link ? oscById.get(o.link) : null;
+    if (!owner || owner === o || owner.link || owner.preset !== o.preset) {
+      o.link = '';
+    }
+  }
+  for (const o of model.oscillators) {
+    if (!o.link) continue;
+    const owner = oscById.get(o.link);
+    if (owner) o.params = { ...owner.params };
   }
   for (const rm of Array.isArray(raw.modules) ? raw.modules : []) {
     if (!rm || !rm.id || !rm.call) continue;
@@ -970,16 +1118,20 @@ export function parseRig(src) {
   }
   extractModuleParams(src, model.modules);
   const oscIds = new Set(model.oscillators.map((o) => o.id));
+  const oscLaneKeys = new Set();
+  for (const o of model.oscillators) {
+    for (const l of oscLanes(o)) oscLaneKeys.add(laneCellKey(o.id, l.id));
+  }
   const modIds = new Set(model.modules.map((m) => m.id));
   for (const s of Array.isArray(raw.form) ? raw.form : []) {
     const cells = {};
     if (s && s.cells && typeof s.cells === 'object') {
-      for (const [oid, val] of Object.entries(s.cells)) {
-        if (oscIds.has(oid)) {
-          if (val === null) cells[oid] = null;
-          else if (typeof val === 'string' && model.patterns[val]) cells[oid] = val;
-        } else if (modIds.has(oid) && typeof val === 'boolean') {
-          cells[oid] = val;
+      for (const [key, val] of Object.entries(s.cells)) {
+        if (oscLaneKeys.has(key)) {
+          if (val === null) cells[key] = null;
+          else if (typeof val === 'string' && model.patterns[val]) cells[key] = val;
+        } else if (modIds.has(key) && typeof val === 'boolean') {
+          cells[key] = val;
         }
       }
     }
@@ -1062,7 +1214,9 @@ function rigForLiteral(model) {
       id: o.id,
       name: o.name,
       preset: o.preset,
-      defaultPattern: o.defaultPattern,
+      defaultPattern: oscLanes(o)[0].defaultPattern,
+      lanes: oscLanes(o).map((l) => ({ id: l.id, defaultPattern: l.defaultPattern })),
+      link: toneOwnerOf(model, o) === o ? '' : toneOwnerOf(model, o).id,
       polyphony: oscVoiceLimit(o).polyphony,
       voices: oscVoiceLimit(o).voices,
       params: { ...o.params },
@@ -1212,20 +1366,20 @@ function moduleLane(model, mod, autoExprs) {
   return lines.join('\n');
 }
 
-function laneChain(presetKey, oscId) {
+function laneChain(presetKey, ownerId) {
   const preset = RIG_PRESETS[presetKey] || RIG_PRESETS.acid;
-  const inst = `rig.${oscId}`;
+  const inst = `rig.${ownerId}`;
   return preset.chain(inst);
 }
 
-function wrapOscParams(line, osc, autoExprs) {
+function wrapOscParams(line, osc, autoExprs, ownerId) {
   const preset = RIG_PRESETS[osc.preset] || RIG_PRESETS.acid;
-  const inst = `rig.${osc.id}`;
+  const inst = `rig.${ownerId}`;
   let out = line;
   for (const def of preset.params) {
     const token = `${inst}.${def.key}`;
     if (!out.includes(token)) continue;
-    const target = `${osc.id}.${def.key}`;
+    const target = `${ownerId}.${def.key}`;
     const base = autoExprs.has(target) ? `${token}.mul(RIG_AUTO[${q(target)}])` : token;
     const re = new RegExp(`${escapeRe(token)}(?![A-Za-z0-9_$])`, 'g');
     out = out.replace(re, () => `rigLive(${q(target)}, ${base})`);
@@ -1233,16 +1387,17 @@ function wrapOscParams(line, osc, autoExprs) {
   return out;
 }
 
-function laneText(patternId, osc, autoExprs) {
-  const chain = laneChain(osc.preset, osc.id).map((c) => wrapOscParams(c, osc, autoExprs));
-  const lines = [`note(${patternId})`, ...chain.map((c) => `  ${c}`), `  .label(${q(`rig.${osc.id}`)})`];
+function laneText(patternId, osc, autoExprs, ownerId = osc.id) {
+  const chain = laneChain(osc.preset, ownerId).map((c) => wrapOscParams(c, osc, autoExprs, ownerId));
+  const lines = [`note(${patternId})`, ...chain.map((c) => `  ${c}`), `  .label(${q(`rig.${ownerId}`)})`];
   return lines.join('\n');
 }
 
-function spansFor(model, osc) {
+function spansFor(model, osc, lane) {
   const spans = [];
+  const lanes = oscLanes(osc);
   for (const sec of model.form) {
-    const pat = effectivePattern(model, sec, osc);
+    const pat = effectivePattern(model, sec, osc, lane || lanes[0]);
     const bars = Math.max(1, Math.round(Number(sec.bars) || 0));
     const last = spans[spans.length - 1];
     if (last && last.pat === pat) last.bars += bars;
@@ -1286,9 +1441,12 @@ export function compileRig(input) {
   const extraPhrases = [];
   for (const osc of model.oscillators) {
     const used = new Set();
-    for (const sec of model.form || []) {
-      const pid = effectivePattern(model, sec, osc);
-      if (pid) used.add(pid);
+    const lanes = oscVoiceLimit(osc).polyphony === 'mono' ? oscLanes(osc).slice(0, 1) : oscLanes(osc);
+    for (const lane of lanes) {
+      for (const sec of model.form || []) {
+        const pid = effectivePattern(model, sec, osc, lane);
+        if (pid) used.add(pid);
+      }
     }
     for (const pid of used) {
       const bars = model.patterns[pid]?.bars || ['~'];
@@ -1316,6 +1474,7 @@ export function compileRig(input) {
   out.push('  rig: {');
   out.push("    name: 'Oscillators',");
   for (const osc of model.oscillators) {
+    if (toneOwnerOf(model, osc) !== osc) continue; // linked voices share this card
     const preset = RIG_PRESETS[osc.preset] ? osc.preset : presetFallback;
     out.push(`    ${osc.id}: {`);
     out.push(`      name: ${q(osc.name)},`);
@@ -1345,35 +1504,39 @@ export function compileRig(input) {
     out.push('}');
     out.push('');
   }
-  out.push('// ── lanes: one voice per oscillator — generated from RIG ────────');
+  out.push('// ── lanes: one per oscillator lane (multi-lane voices) ─────────');
   let laneCount = 0;
   const patternVar = (patId, oscId) => voicePhrases.get(`${oscId}:${patId}`) || patId;
   for (const osc of model.oscillators) {
     const preset = RIG_PRESETS[osc.preset] ? osc.preset : presetFallback;
+    const owner = toneOwnerOf(model, osc);
     const oscCopy = { ...osc, preset };
-    const spans = spansFor(model, oscCopy);
-    const active = spans.filter((s) => s.pat);
-    if (!active.length) continue;
-    laneCount++;
-    if (spans.length === 1) {
-      out.push(`$: ${laneText(patternVar(spans[0].pat, oscCopy.id), oscCopy, autoExprs)}`);
-      out.push('  ._pianoroll()');
-    } else {
-      out.push('$: arrange(');
-      for (const sp of spans) {
-        if (!sp.pat) {
-          out.push(`  [${sp.bars}, silence],`);
-        } else {
-          const lane = indentLines(
-            laneText(patternVar(sp.pat, oscCopy.id), oscCopy, autoExprs),
-            '  ',
-          );
-          out.push(`  [${sp.bars}, ${lane}],`);
+    const lanes = oscVoiceLimit(osc).polyphony === 'mono' ? oscLanes(osc).slice(0, 1) : oscLanes(osc);
+    for (const lane of lanes) {
+      const spans = spansFor(model, oscCopy, lane);
+      const active = spans.filter((s) => s.pat);
+      if (!active.length) continue;
+      laneCount++;
+      if (spans.length === 1) {
+        out.push(`$: ${laneText(patternVar(spans[0].pat, oscCopy.id), oscCopy, autoExprs, owner.id)}`);
+        out.push('  ._pianoroll()');
+      } else {
+        out.push('$: arrange(');
+        for (const sp of spans) {
+          if (!sp.pat) {
+            out.push(`  [${sp.bars}, silence],`);
+          } else {
+            const laneTextNow = indentLines(
+              laneText(patternVar(sp.pat, oscCopy.id), oscCopy, autoExprs, owner.id),
+              '  ',
+            );
+            out.push(`  [${sp.bars}, ${laneTextNow}],`);
+          }
         }
+        out.push(')._pianoroll()');
       }
-      out.push(')._pianoroll()');
+      out.push('');
     }
-    out.push('');
   }
   for (const mod of model.modules || []) {
     laneCount++;

@@ -9,8 +9,8 @@
 //
 (() => {
   const PROD_FEATURES = new Set([
-    // 'phraseEditor',
-    // 'sectionDetails',
+    'phraseEditor',
+    'formEditor',
   ])
   const host = String(location.hostname || '').toLowerCase()
   const local = !host
@@ -30,7 +30,7 @@
   window.PANEL_FEATURES = {
     mode,
     prod: [...PROD_FEATURES],
-    devOnly: ['phraseEditor', 'sectionDetails', 'drumEditor', 'player', 'formEditor'],
+    devOnly: ['sectionDetails', 'drumEditor', 'player'],
   }
   window.panelFeature = feature
 

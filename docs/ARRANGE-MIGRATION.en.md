@@ -101,6 +101,17 @@ Then delete the old `TIMELINE`, `tlCurve`, `tlOr`, `gateOf`, `sectionValue`,
 `holdGate`, `songGate`, `loopGate`, `play`, `holdBar` and the `UI.transport`
 entry. Keep `UI.switches` labels if the track has switches.
 
+### Phase across sections
+
+A nested `arrange` resets the local clock at every section. If the original
+`TIMELINE` track let multi-bar patterns run with global phase (for example a
+5-bar percussion cycle or an 8-bar bass line), wrap the scene with
+`.early(start)` (e.g. `return stack(...).early(start).filter(audible)`) and
+keep automation on the global curve inside it. Without that shift, patterns
+restart at section boundaries and notes/gates drift. Tracks whose section
+lengths are multiples of all pattern periods (e.g. the Nightshift v2 copy) can
+skip it, but checking against the original events is the reliable test.
+
 ### Nested `sec({ SECTION: pattern })` tracks
 
 Do **not** leave a nested `sec(...)` inside a scene: it is itself an `arrange`

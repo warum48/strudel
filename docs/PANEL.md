@@ -111,9 +111,10 @@ The logic lives in five modules; `panel.js` only exposes a small `studioBridge`
 
 `web/features.js` decides the mode before the panel boots: local hosts
 (`localhost`, `127.0.0.1`, `::1`, `*.local`, private LAN IPs, `file://`) run in
-**dev**; every other host runs in **prod**. Dev-only features are the phrase
-editor, the groove editor, the section-details popup, the FORM panel and the
-header PLAYER toggle.
+**dev**; every other host runs in **prod**. Dev-only features are the
+section-details popup, the groove editor and the header PLAYER toggle. The
+FORM panel and phrase editor are enabled on both dev and prod
+(`PROD_FEATURES`).
 
 To ship one to production, add its key to `PROD_FEATURES` in
 `web/features.js` — one line, no build step:
@@ -303,6 +304,26 @@ shows when `const RIG` is present.
   or its matrix cell shows the voice badge (`MONO · Acid`, `POLY 2 · Acid`),
   disables `+ layer` at the cap, dims ghost layers beyond the cap, and adds
   layers as a new active layer above the old ghosts.
+- **Multi-lane voices** — a poly oscillator card holds independent pattern
+  slots (`lanes[]`, one pattern slot per lane; mono voices can use lane 1
+  only, max 8 lanes). Each lane has its own default pattern (`+ lane` copies
+  the main lane's pattern into a new key and opens the phrase editor; `×`
+  removes it; the main lane cannot be removed). The sections × oscillator
+  matrix shows one cell per lane (`L1`, `L2`, …) with the same default /
+  rest / override / `+ new pattern…` behavior; the compiler emits one
+  `$:` lane per oscillator lane, so independent rhythms on one sound are
+  possible. Matrix cells use `osc` for lane 1 and `osc:lN` for extra lanes;
+  removing an oscillator, pattern, or lane cleans up its cells.
+- **Voice groups (shared TONE)** — an oscillator card's `tone` select links a
+  voice of the same preset to another voice (`link: ownerId` in RIG). A
+  linked voice keeps its own lanes, patterns, polyphony and matrix cells, but
+  shares the owner's TONE/mixer card: the compiler emits one instrument entry
+  for the owner, routes the linked voice's oscillator chain to the owner's
+  sliders, labels its events `rig.<owner>`, and exposes only the owner's
+  parameters to AUTOMATION/LIVE knobs. Changing the owner's knobs updates all
+  linked voices; unlinking copies the owner's current params back to the
+  voice; removing the owner promotes linked voices to their own TONE.
+  `tone` options only list compatible (same preset, unlinked) voices.
 - **Phase / playback** — adjacent sections with the same effective pattern for
   an oscillator are merged into one `arrange` span, so an 8-bar phrase can
   continue across two 4-bar sections; a rest or pattern change starts a new
@@ -310,9 +331,11 @@ shows when `const RIG` is present.
   strings only (stock Strudel transpiler wraps double quotes), `arrange` with
   `silence` spans, and `.label('rig.<osc>')` for activity lamps. TONE slider
   edits and `setcpm` (BPM field) edits are read back into the next compile.
-- Pending from the design: multi-lane voices / voice groups, migration of
-  legacy tracks. Details: `.memory-bank/plans/form-workflow.md`; tests:
-  `npm run test:rig`.
+  The FORM panel and phrase editor are enabled in production
+  (`PROD_FEATURES`), not only local dev hosts.
+- Legacy-track migration remains incremental: `tracks/trip-hop/tobin-*.js`
+  originals stay playable; the native-`arrange` copies are `*-v2.js`.
+  Details: `.memory-bank/plans/form-workflow.md`; tests: `npm run test:rig`.
 
 ### Timeline and automation
 
@@ -475,11 +498,18 @@ const SOLO_A = solos([ 'c4 ~ ~ c4 …', … ])
   of the visible lower layers; `− layer` removes the active layer and returns
   to the previous one. `L2…` switches the active bar's edit layer (the old
   active becomes a ghost). Layers are serialized as `[layer0, layer1, …]`.
-  Opened from a RIG oscillator/cell, a badge shows the voice context
-  (`MONO · Acid`, `POLY 4 · Pad`); mono/poly caps disable adding beyond the
-  cap and dim extra ghost layers that the voice will not play. Grid rows use a
-  compact 16px height independent of column width, so ~20 pitch rows are
-  visible at once; `Escape` closes the popup (with the normal dirty confirm).
+  **Chord mode** (the `chord` checkbox in the header, or Shift/Cmd-click in
+  normal mode) toggles notes directly in a chord without switching layers:
+  clicking a pitch at a step adds it to a free layer (or a new layer up to the
+  voice cap); clicking an existing note/ghost removes it and prunes an emptied
+  layer. Mono voices disable the checkbox and refuse chord clicks; the voice
+  cap refuses extra notes with a status. In chord mode drag-painting is off
+  (clicks toggle notes); normal mode keeps drag painting. Opened from a RIG
+  oscillator/cell, a badge shows the voice context (`MONO · Acid`,
+  `POLY 4 · Pad`); mono/poly caps disable adding beyond the cap and dim extra
+  ghost layers that the voice will not play. Grid rows use a compact 16px
+  height independent of column width, so ~20 pitch rows are visible at once;
+  `Escape` closes the popup (with the normal dirty confirm).
 - **Grid** — always three octaves (36 semitones), so the popup height does not
   jump when the phrase changes. Width is the priority: cells are sized to fit
   the editor width (never below 14px) and the leftover width goes to the key

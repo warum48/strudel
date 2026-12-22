@@ -84,3 +84,22 @@ arrange([4, bd]).take(4)
 test('returns null when there is no arrange', () => {
   assert.equal(parseArrangeTrack('let bd = s("bd")'), null);
 });
+
+test('form-driven arrange wins over helper top-level arrange declarations', () => {
+  const src = `
+const FILL = arrange([1, s("bd")], [6, silence], [1, s("sd")])
+const arc = (pts) => arrange([pts[0], s("bd")])
+const FORM = [
+  { name: 'HEAD', bars: 8, values: { kick: 1, pad: 1 } },
+  { name: 'TAIL', bars: 4, values: { kick: 0, pad: 1 } },
+]
+$: arrange(...FORM.map((s) => [s.bars, SCENES[s.name]]))
+`;
+  const info = parseArrangeTrack(src);
+  assert.ok(info);
+  assert.equal(info.kind, 'arrange');
+  assert.equal(info.total, 12);
+  assert.deepEqual(info.timeline.map((s) => [s.name, s.length]), [['HEAD', 8], ['TAIL', 4]]);
+  assert.equal(info.timeline[0].values.kick, 1);
+  assert.equal(info.timeline[1].values.kick, 0);
+});

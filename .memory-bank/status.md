@@ -69,15 +69,18 @@ architecture. Do not rewrite dnb/02, breakcore/01, or idm/01 — new work = new 
   dub-techno; practice atlas; new-tricks).
 
 ### 🔄 In Progress
-- UI form workflow (`plans/form-workflow.md`): phases 1–4 shipped 2026-12-22 —
+- UI form workflow (`plans/form-workflow.md`): phases 1–5 shipped 2026-12-22 —
   pure `web/rig-model.js` + `web/rig-ui.js` FORM panel (oscillator presets,
   shared patterns/phrase editor open, sections × oscillators matrix, complex
   module rows with ON/— presence + per-section settings matrix, automation
   lanes, LIVE overrides with precedence live > automation > section > base,
-  mono/poly + voices cap with chord layer limiting), RIG starter
-  `new-track.js`, phrase editor pass (layer colors/order, active new layer,
-  voice badge/cap, compact rows), `test:rig` 19/19, browser probes +
-  screenshots reviewed. Next: multi-lane voices (optional), migration.
+  mono/poly + voices cap with chord layer limiting, multi-lane voices,
+  same-preset voice groups sharing TONE), RIG starter `new-track.js`, phrase
+  editor pass (chord mode, layers, voice badge/cap, compact rows), prod flags
+  `phraseEditor` + `formEditor` enabled, `test:rig` 21/21, `test:phrase` 19/19,
+  browser probes reviewed. Tobin trip-hop legacy tracks migrated to native
+  arrange `*-v2.js` copies (carousel/ironwood/nightshift; originals untouched,
+  event parity 0 diffs); `arrange-parse` fixed for FORM vs helper arranges.
 - Arrange migration (I-005, `plans/arrange-migration.md`) on branch
   `arrange-migration`. Pilots: `bigbeat/04-acid-breaks-v5.js` and
   `tracks/dubstep/dubstep_140-v2.js` (originals untouched). Decisions: pure `arrange`, per-control

@@ -290,16 +290,61 @@ Live override details (agreed 2026-12-22, clarified by the user):
     disabled at cap/mono, mono overlay audio warning;
   - Escape closes the popup (dirty confirm still applies); status messages
     clarified; caption `layers`.
+  - ✅ chord mode / Shift-click direct chord toggling in the phrase editor:
+    adds a note to a free/new layer (up to the voice cap), removes/prunes on
+    the same pitch, blocks mono, chord checkbox in the header; fixed
+    `phPointerDown` validity guard lost in the edit. Browser probe: chord
+    checkbox enabled for poly 2, add e4 -> L2 ghost, cap error on third note,
+    remove e4 prunes L2 and returns clean, Shift-click adds g4, Apply writes
+    layered P1, mono disables chord box and refuses Shift-click — no errors;
+    screenshots reviewed.
 - Browser probe: mono card/voice badge/layer disabled, poly mode + voices 2,
   add layer + paint note + Apply -> layered P1, mono compile creates
   `P1__osc1` limited copy + `note(P1__osc1)`, poly 2 returns to full P1, L2
   layer switch works, no console errors; screenshots reviewed after row-height
   fix. `docs/PANEL.md` updated.
 
+### Phase 5 — multi-lane voices, voice groups, prod flags, Tobin v2 ✅ (2026-12-22)
+
+- Multi-lane voices: oscillator `lanes: [{ id, defaultPattern }]` (lane 1 is
+  the main lane; cells use `osc` / `osc:lN`; poly up to 8 lanes, mono only lane
+  1). `addLane` copies the base pattern into a new pattern and opens the phrase
+  editor; `removeLane` cleans all section cells; `setLaneDefaultPattern` /
+  `setLaneCell` / `effectivePattern(model,sec,osc,lane)`; compiler emits one
+  `$:` lane per oscillator lane with the same voice params; parseRig accepts
+  legacy oscillators without `lanes` (synthesizes `l1`) and round-trips lanes.
+- Voice groups: oscillator `link` to a same-preset unlinked owner. One
+  instrument card per group; linked voice chains use `rig.<owner>.<param>`,
+  labels `rig.<owner>`, and automation/LIVE targets only owner params;
+  `toneOwnerOf`, `setOscToneLink` (re-points existing followers, copies owner
+  params; unlink keeps current params), `removeOscillator` promotes linked
+  voices; matrix still has separate rows/lanes/cells per voice. UI card adds
+  `tone` select listing compatible owners.
+- `PROD_FEATURES`: `phraseEditor`, `formEditor` enabled in prod; docs/PANEL
+  updated. Prod-host vm check: `panelFeature` true for both, false for
+  sectionDetails/drumEditor/player.
+- Tests: `test:rig` 21/21 (lane add/remove/cell key/compile/roundtrip, tone
+  link compile/labels/slider sharing/unlink/remove owner), `test:phrase` 19/19.
+- Tobin trip-hop native-arrange v2 copies (originals untouched):
+  `tobin-carousel-118-v2.js` (9 FORM sections / 176 bars),
+  `tobin-ironwood-87-v2.js` (8 / 96), `tobin-nightshift-96-v2.js` (9 / 104);
+  clockwork & lowtide were already native FORM/scenes. Converted TIMELINE /
+  tlCurve / tlOr / gateOf / hold to FORM + SCENES + `arrange`, materialized
+  effective section values, section-relative AUTOMATION with canonical
+  autoDef/autoPoints/autoCurve, and scene `.early(start)` where nested arrange
+  would otherwise reset global phase (carousel/ironwood). Verified full-length
+  event parity against originals (times/samples/notes/controls/gain): 0
+  mismatched bars across all three. Fixed `arrange-parse.findArrange` to pick
+  the FORM-driven top-level arrange over helper top-level `arrange(...)`
+  declarations (`const FILL = arrange`, arrow `arc`), so nightshift v2 and
+  lowtide parse their FORM timelines; test added (`test:arrange` 6/6).
+  verify/arc/gains/levels/cpu pass; docs/PANEL + docs/ARRANGE-MIGRATION updated.
+  Validation per track: `verify`/`arc` exit 0, FORM parser output matches
+  section names/lengths, doc phase note added.
+
 ### Next phases (not started)
 
-- Multi-lane voice / voice groups (optional later); migrate needed legacy
-  tracks and retire legacy timeline paths later.
+- Retire legacy timeline paths later (originals remain playable).
 - Optional: standalone export for complex module helpers; restart-on-section
   flag for generators.
 

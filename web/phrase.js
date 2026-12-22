@@ -73,6 +73,7 @@ try { phPreviewOn = localStorage.getItem('strudex:phrasePreview') !== '0'; } cat
 let phKey = '';
 let phAnchor = null;
 let phVoice = null; // { name, polyphony: 'mono'|'poly', voices } when opened from a RIG oscillator
+let phChordMode = false; // chord clicks: add/remove notes at a step without replacing
 let phViewBase = 48; // lowest MIDI note of the visible three-octave window
 const phEdits = new Map();
 // Generator A/B pair for the active bar: generate fills the current side, A/B
@@ -369,23 +370,42 @@ function phRenderVoiceBadge() {
     el.textContent = '';
     el.title = '';
     el.className = 'ph-voice';
-    return;
+  } else {
+    const i = phActiveIndex();
+    const layers = i >= 0 ? phLayersOf(i).length : 0;
+    const cap = phLayerCap();
+    const over = layers > cap;
+    const name = phVoice.name ? ` · ${phVoice.name}` : '';
+    el.hidden = false;
+    el.className = 'ph-voice ' + phVoice.polyphony + (over ? ' over' : '');
+    el.textContent = phVoice.polyphony === 'mono'
+      ? `MONO${name}${over ? ' · 1 layer plays' : ''}`
+      : `POLY ${cap}${name}${over ? ` · ${cap}/${layers} layers play` : ''}`;
+    el.title = over
+      ? `${phVoice.name || 'This voice'} plays only ${cap} of ${layers} layers in bar ${i + 1}; extra layers stay for voices sharing this pattern.`
+      : phVoice.polyphony === 'mono'
+        ? `${phVoice.name || 'voice'} is monophonic — chords collapse to the first layer on playback`
+        : `${phVoice.name || 'voice'} can play up to ${cap} simultaneous notes`;
   }
-  const i = phActiveIndex();
-  const layers = i >= 0 ? phLayersOf(i).length : 0;
-  const cap = phLayerCap();
-  const over = layers > cap;
-  const name = phVoice.name ? ` · ${phVoice.name}` : '';
-  el.hidden = false;
-  el.className = 'ph-voice ' + phVoice.polyphony + (over ? ' over' : '');
-  el.textContent = phVoice.polyphony === 'mono'
-    ? `MONO${name}${over ? ' · 1 layer plays' : ''}`
-    : `POLY ${cap}${name}${over ? ` · ${cap}/${layers} layers play` : ''}`;
-  el.title = over
-    ? `${phVoice.name || 'This voice'} plays only ${cap} of ${layers} layers in bar ${i + 1}; extra layers stay for voices sharing this pattern.`
-    : phVoice.polyphony === 'mono'
-      ? `${phVoice.name || 'voice'} is monophonic — chords collapse to the first layer on playback`
-      : `${phVoice.name || 'voice'} can play up to ${cap} simultaneous notes`;
+  phSyncChordBox();
+}
+
+function phChordAllowed() {
+  return phLayerCap() >= 2;
+}
+
+function phSyncChordBox() {
+  const box = $('phChord');
+  if (!phChordAllowed()) phChordMode = false;
+  if (box) {
+    box.checked = phChordMode;
+    box.disabled = !phChordAllowed();
+    box.title = phChordAllowed()
+      ? 'chord mode: click cells to add/remove notes in a chord; Shift-click also works in normal mode'
+      : 'mono voice — chords are off';
+  }
+  $('phrasePop')?.classList.toggle('chord-mode', phChordMode && phChordAllowed());
+  $('phBody')?.classList.toggle('chord-mode', phChordMode && phChordAllowed());
 }
 
 function phRenderLayerTools() {
@@ -472,21 +492,83 @@ function phClearNoteAt(barIndex, step) {
   return true;
 }
 
-function phPlaceNote(barIndex, step, midi, len) {
-  const bar = phWorkingBars[barIndex];
+function phPlaceNoteInBar(bar, step, midi, len) {
   if (!bar || step < 0 || step >= bar.length) return false;
   const size = Math.max(1, Math.min(len, bar.length - step));
   for (let s = step; s < step + size; s++) {
     const own = phNoteOwner(bar, s);
     if (own) {
       for (let i = own.start; i < own.end; i++) bar[i] = '~';
-      phPaintRange(barIndex, own.start, own.end);
       s = Math.max(s, own.end - 1);
     }
   }
   bar[step] = phMidiLabel(midi);
   for (let i = 1; i < size; i++) bar[step + i] = '-';
-  phPaintRange(barIndex, step, step + size);
+  return true;
+}
+
+function phPlaceNote(barIndex, step, midi, len) {
+  const bar = phWorkingBars[barIndex];
+  if (!phPlaceNoteInBar(bar, step, midi, len)) return false;
+  phPaintRange(barIndex, step, Math.min(bar.length, step + Math.max(1, len)));
+  return true;
+}
+
+// Direct chord editing: click/shift-click toggles this pitch at this step
+// across the bar's layers. Existing note → removed; empty pitch → added to a
+// free layer or (under the voice cap) a new layer. Mono voices refuse chords.
+function phChordToggle(barIndex, step, midi) {
+  const total = phBarCount();
+  if (!total || barIndex < 0 || barIndex >= total || phLockedBar(barIndex)) return false;
+  const cap = phLayerCap();
+  if (cap < 2) {
+    phSetStatus(phVoice?.polyphony === 'mono' ? 'mono voice — chords are off' : 'voice cap — only one note', true);
+    return false;
+  }
+  const layers = phLayersOf(barIndex);
+  const hit = layers.findIndex((layer) => {
+    const own = phNoteOwner(layer, step);
+    return own && own.midi === midi;
+  });
+  phActiveBar = barIndex;
+  if (hit >= 0) {
+    phPushUndo();
+    const own = phNoteOwner(layers[hit], step);
+    for (let j = own.start; j < own.end; j++) layers[hit][j] = '~';
+    // Removing the last note of a chord layer prunes it so no empty ghost
+    // layer stays behind (and undo still restores the snapshot).
+    if (layers[hit].every((t) => t === '~' || t === '-')) {
+      if (hit > 0) {
+        phExtraView[barIndex].splice(hit - 1, 1);
+      } else if (layers.length > 1) {
+        phWorkingBars[barIndex] = phExtraView[barIndex].shift();
+      }
+    }
+    phSaveWorking();
+    phSaveDraft();
+    phRenderGrid();
+    phSetStatus(`chord note ${phMidiLabel(midi)} removed — Apply to code`);
+    return true;
+  }
+  let target = layers.findIndex((layer) => !phNoteOwner(layer, step));
+  if (target < 0) {
+    if (layers.length >= cap) {
+      phSetStatus(`voice cap reached — max ${cap} notes at a step`, true);
+      return false;
+    }
+    const fresh = new Array(phBarSteps[barIndex] || 1).fill('~');
+    if (!phExtraView[barIndex]) phExtraView[barIndex] = [];
+    phExtraView[barIndex].push(fresh);
+    layers.push(fresh);
+    target = layers.length - 1;
+  }
+  phPushUndo();
+  phPlaceNoteInBar(layers[target], step, midi, phNoteLen);
+  phPreviewNote(midi);
+  phSaveWorking();
+  phSaveDraft();
+  phRenderGrid();
+  phSetStatus(`chord note ${phMidiLabel(midi)} added${layers.length > 1 ? ` (${layers.length} layers)` : ''} — Apply to code`);
   return true;
 }
 
@@ -758,8 +840,12 @@ function phPointerDown(e) {
   const midi = Number(btn.dataset.midi);
   if (![barIndex, step, midi].every(Number.isFinite)) return;
   if (phLockedBar(barIndex)) return;
-  const own = phNoteOwner(phWorkingBars[barIndex] || [], step);
   e.preventDefault();
+  if (phChordMode || e.shiftKey || e.metaKey || e.ctrlKey) {
+    phChordToggle(barIndex, step, midi);
+    return;
+  }
+  const own = phNoteOwner(phWorkingBars[barIndex] || [], step);
   phActiveBar = barIndex;
   phPushUndo();
   phDrag = { mode: own && own.midi === midi ? 'erase' : 'draw', seen: new Set(), changed: false };
@@ -953,6 +1039,7 @@ function phRenderGrid() {
   const body = $('phBody');
   if (!body) return;
   const keptScroll = body.scrollTop;
+  const keptLeft = body.scrollLeft;
   const octWrap = document.querySelector('#phrasePop .ph-oct');
   if (!phSel) {
     if (octWrap) octWrap.hidden = true;
@@ -1084,7 +1171,8 @@ function phRenderGrid() {
         btn.dataset.bar = String(b);
         btn.dataset.step = String(s);
         btn.dataset.midi = String(midi);
-        btn.title = `${phMidiLabel(midi)} · bar ${b + 1} step ${s + 1}`;
+        btn.title = `${phMidiLabel(midi)} · bar ${b + 1} step ${s + 1}`
+          + (phChordAllowed() ? ' · shift-click (or chord mode): toggle chord note' : '');
         btn.setAttribute(
           'aria-label',
           `${on || hold ? 'clear' : 'place'} ${phMidiLabel(midi)} on bar ${b + 1} step ${s + 1}${hold ? ' (held)' : ''}`,
@@ -1099,6 +1187,7 @@ function phRenderGrid() {
   body.innerHTML = '';
   body.appendChild(table);
   body.scrollTop = keptScroll;
+  body.scrollLeft = keptLeft;
   $('phHint').textContent = `${phSel.name} · ${bars} bar${bars === 1 ? '' : 's'} · ${phStepsText()}${layered ? ' · layered' : ''}`;
   const range = phPhraseRange();
   const outside = !!range && (range.lo < phViewBase || range.hi > phViewBase + PH_VIEW_SPAN - 1);
@@ -1221,6 +1310,7 @@ function ensurePhrasePop() {
       <label>steps <select id="phSteps"><option value="auto" selected>auto</option><option value="4">4</option><option value="8">8</option><option value="12">12</option><option value="16">16</option></select></label>
       <label>len <select id="phLen"><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="6">6</option><option value="8">8</option></select></label>
       <label class="ph-prev"><input type="checkbox" id="phPreview" /> preview</label>
+      <label class="ph-prev ph-chord-label" id="phChordLabel"><input type="checkbox" id="phChord" /> chord</label>
       <span class="ph-voice" id="phVoice" hidden></span>
       <span class="ph-pages" id="phPages" hidden>
         <button type="button" id="phBarsPrev" title="previous bars">‹</button>
@@ -1270,6 +1360,16 @@ function ensurePhrasePop() {
       try { localStorage.setItem('strudex:phrasePreview', phPreviewOn ? '1' : '0'); } catch {}
     });
   }
+  const chordBox = $('phChord');
+  if (chordBox) {
+    chordBox.checked = phChordMode && phChordAllowed();
+    chordBox.addEventListener('change', () => {
+      if (!phChordAllowed()) { chordBox.checked = false; phChordMode = false; }
+      else phChordMode = chordBox.checked;
+      phSyncChordBox();
+      phSetStatus(phChordMode ? 'chord mode — click cells to add/remove chord notes' : 'chord mode off');
+    });
+  }
   const lenSel = $('phLen');
   if (lenSel) {
     const has = [...lenSel.options].some((o) => Number(o.value) === phNoteLen);
@@ -1297,7 +1397,8 @@ function ensurePhrasePop() {
     const step = Number(btn.dataset.step);
     const midi = Number(btn.dataset.midi);
     if (Number.isFinite(bar) && Number.isFinite(step) && Number.isFinite(midi)) {
-      phToggleStep(bar, step, midi);
+      if (phChordMode) phChordToggle(bar, step, midi);
+      else phToggleStep(bar, step, midi);
     }
   });
   $('phBody').addEventListener('pointerdown', phPointerDown);

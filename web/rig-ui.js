@@ -14,6 +14,14 @@ import {
   setSectionMeta,
   setDefaultPattern,
   setCell,
+  setLaneDefaultPattern,
+  setLaneCell,
+  addLane,
+  removeLane,
+  oscLanes,
+  laneCellKey,
+  toneOwnerOf,
+  setOscToneLink,
   effectivePattern,
   duplicatePattern,
   renamePattern,
@@ -92,9 +100,10 @@ async function commit(mutator, opts = {}) {
   return result;
 }
 
-function newPatternForOsc(m, osc) {
+function newPatternForOsc(m, osc, lane) {
   const preset = RIG_PRESETS[osc.preset] || RIG_PRESETS.acid;
-  const prev = m.patterns[osc.defaultPattern];
+  const baseId = lane?.defaultPattern || osc.defaultPattern;
+  const prev = m.patterns[baseId] || m.patterns[osc.defaultPattern];
   const bars = prev ? prev.bars.slice() : preset.starter.slice();
   return addPattern(m, 'New pattern', bars);
 }
@@ -194,13 +203,13 @@ function openPresetMenu(anchor) {
   presetMenuOpen = true;
 }
 
-function fillPatternSelect(sel, m, osc, currentValue, allowInherit) {
+function fillPatternSelect(sel, m, osc, currentValue, allowInherit, defaultPatternId = osc.defaultPattern) {
   sel.innerHTML = '';
   if (allowInherit) {
     const o = document.createElement('option');
     o.value = '';
-    const def = osc.defaultPattern && m.patterns[osc.defaultPattern]
-      ? `default · ${patternLabel(m, osc.defaultPattern)}`
+    const def = defaultPatternId && m.patterns[defaultPatternId]
+      ? `default · ${patternLabel(m, defaultPatternId)}`
       : 'default · —';
     o.textContent = def;
     sel.appendChild(o);
@@ -403,45 +412,124 @@ function renderMatrix() {
       await commit((m) => removeOscillator(m, osc.id), { msg: 'oscillator removed' });
     });
     top.append(nameInp, badge, rm);
-    const defRow = document.createElement('div');
-    defRow.className = 'rig-osc-default';
-    const defSel = document.createElement('select');
-    defSel.className = 'rig-def-sel';
-    defSel.title = 'default pattern for this oscillator (used where a section has no override)';
-    for (const [id, p] of Object.entries(model.patterns || {})) {
-      const o = document.createElement('option');
-      o.value = id;
-      o.textContent = `${id} · ${p.name}`;
-      defSel.appendChild(o);
-    }
-    const oNew = document.createElement('option');
-    oNew.value = NEW_VALUE;
-    oNew.textContent = '+ new pattern…';
-    defSel.appendChild(oNew);
-    defSel.value = osc.defaultPattern || '';
-    defSel.addEventListener('change', async () => {
-      const val = defSel.value;
-      if (val === NEW_VALUE) {
-        let created = null;
-        await commit((m) => {
-          const o = m.oscillators.find((x) => x.id === osc.id);
-          if (!o) return;
-          created = newPatternForOsc(m, o);
-          setDefaultPattern(m, osc.id, created);
-        }, { msg: 'new default pattern' });
-        if (created) openPhraseByName(created, voiceCtx(osc));
-        return;
+
+    // shared TONE/mixer group link
+    const toneRow = document.createElement('div');
+    toneRow.className = 'rig-osc-tone';
+    const toneLab = document.createElement('span');
+    toneLab.className = 'rig-osc-cap-lab';
+    toneLab.textContent = 'tone';
+    const toneSel = document.createElement('select');
+    toneSel.className = 'rig-osc-tone-sel';
+    toneSel.title = 'share TONE/mixer with another voice of the same preset (voice group)';
+    const ownOpt = document.createElement('option');
+    ownOpt.value = '';
+    ownOpt.textContent = 'own TONE';
+    toneSel.appendChild(ownOpt);
+    for (const other of model.oscillators || []) {
+      if (other.id === osc.id || other.preset !== osc.preset || other.link) continue;
+      if (toneOwnerOf(model, osc) === other) {
+        const o = document.createElement('option');
+        o.value = other.id;
+        o.textContent = `→ ${other.name}`;
+        toneSel.appendChild(o);
+      } else if (!osc.link) {
+        const o = document.createElement('option');
+        o.value = other.id;
+        o.textContent = `→ ${other.name}`;
+        toneSel.appendChild(o);
       }
-      await commit((m) => setDefaultPattern(m, osc.id, val), { msg: 'default pattern changed' });
+    }
+    const ownerNow = toneOwnerOf(model, osc);
+    toneSel.value = ownerNow === osc ? '' : ownerNow.id;
+    toneSel.addEventListener('change', async () => {
+      const val = toneSel.value;
+      await commit((m) => setOscToneLink(m, osc.id, val), {
+        msg: val ? `tone linked to ${val}` : 'own TONE',
+      });
     });
-    const defEdit = document.createElement('button');
-    defEdit.type = 'button';
-    defEdit.className = 'rig-mini-btn';
-    defEdit.title = 'edit default pattern';
-    defEdit.textContent = '✎';
-    defEdit.addEventListener('click', () => {
-      if (osc.defaultPattern) openPhraseByName(osc.defaultPattern, voiceCtx(osc));
+    toneRow.append(toneLab, toneSel);
+
+    // pattern lanes (multi-lane voice)
+    const lanesWrap = document.createElement('div');
+    lanesWrap.className = 'rig-lanes';
+    const lanes = oscLanes(osc);
+    const isMono = osc.polyphony === 'mono';
+    lanes.forEach((lane, li) => {
+      const laneRow = document.createElement('div');
+      laneRow.className = 'rig-osc-default rig-lane-row' + (isMono && li > 0 ? ' lane-muted' : '');
+      const tag = document.createElement('span');
+      tag.className = 'rig-lane-tag';
+      tag.textContent = `L${li + 1}`;
+      tag.title = li === 0 ? 'main lane' : `lane ${li + 1}`;
+      const defSel = document.createElement('select');
+      defSel.className = 'rig-def-sel';
+      defSel.title = `default pattern for lane ${li + 1}`;
+      for (const [id, p] of Object.entries(model.patterns || {})) {
+        const o = document.createElement('option');
+        o.value = id;
+        o.textContent = `${id} · ${p.name}`;
+        defSel.appendChild(o);
+      }
+      const oNew = document.createElement('option');
+      oNew.value = NEW_VALUE;
+      oNew.textContent = '+ new pattern…';
+      defSel.appendChild(oNew);
+      defSel.value = lane.defaultPattern || '';
+      defSel.addEventListener('change', async () => {
+        const val = defSel.value;
+        if (val === NEW_VALUE) {
+          let created = null;
+          await commit((m) => {
+            const o = m.oscillators.find((x) => x.id === osc.id);
+            if (!o) return;
+            const l = oscLanes(o).find((x) => x.id === lane.id);
+            if (!l) return;
+            created = newPatternForOsc(m, o, l);
+            setLaneDefaultPattern(m, osc.id, lane.id, created);
+          }, { msg: 'new lane pattern' });
+          if (created) openPhraseByName(created, voiceCtx(osc));
+          return;
+        }
+        await commit((m) => setLaneDefaultPattern(m, osc.id, lane.id, val), {
+          msg: `lane ${li + 1} default changed`,
+        });
+      });
+      const defEdit = document.createElement('button');
+      defEdit.type = 'button';
+      defEdit.className = 'rig-mini-btn';
+      defEdit.title = `edit lane ${li + 1} default pattern`;
+      defEdit.textContent = '✎';
+      defEdit.addEventListener('click', () => {
+        if (lane.defaultPattern) openPhraseByName(lane.defaultPattern, voiceCtx(osc));
+      });
+      const laneRm = document.createElement('button');
+      laneRm.type = 'button';
+      laneRm.className = 'rig-mini-btn';
+      laneRm.title = li === 0 ? 'main lane cannot be removed' : `remove lane ${li + 1}`;
+      laneRm.textContent = '×';
+      laneRm.disabled = li === 0;
+      laneRm.addEventListener('click', async () => {
+        await commit((m) => removeLane(m, osc.id, lane.id), { msg: `lane ${li + 1} removed` });
+      });
+      laneRow.append(tag, defSel, defEdit, laneRm);
+      lanesWrap.appendChild(laneRow);
     });
+    const addLaneBtn = document.createElement('button');
+    addLaneBtn.type = 'button';
+    addLaneBtn.className = 'rig-mini-btn rig-lane-add';
+    addLaneBtn.textContent = '+ lane';
+    addLaneBtn.disabled = isMono || lanes.length >= 8;
+    addLaneBtn.title = isMono
+      ? 'mono voice — switch to poly to add lanes'
+      : 'add an independent pattern lane to this voice (its own copied pattern)';
+    addLaneBtn.addEventListener('click', async () => {
+      let added = null;
+      await commit((m) => { added = addLane(m, osc.id); }, { msg: 'lane added' });
+      if (added?.defaultPattern) openPhraseByName(added.defaultPattern, voiceCtx(osc));
+    });
+    lanesWrap.appendChild(addLaneBtn);
+
     const polyRow = document.createElement('div');
     polyRow.className = 'rig-osc-poly';
     const polySel = document.createElement('select');
@@ -453,7 +541,6 @@ function renderMatrix() {
       o.textContent = mode;
       polySel.appendChild(o);
     }
-    const isMono = osc.polyphony === 'mono';
     polySel.value = isMono ? 'mono' : 'poly';
     polySel.addEventListener('change', async () => {
       const mode = polySel.value;
@@ -472,7 +559,7 @@ function renderMatrix() {
     capInp.className = 'rig-osc-voices';
     capInp.value = String(isMono ? 1 : (osc.voices || 4));
     capInp.disabled = isMono;
-    capInp.title = isMono ? 'mono voice — one note at a time' : 'max simultaneous notes (voice cap)';
+    capInp.title = isMono ? 'mono voice — one note at a time' : 'max simultaneous notes per lane (voice cap)';
     capInp.addEventListener('change', async () => {
       const v = Number(capInp.value);
       if (!Number.isFinite(v)) { render(); return; }
@@ -481,62 +568,72 @@ function renderMatrix() {
       });
     });
     polyRow.append(polySel, capLab, capInp);
-    defRow.append(defSel, defEdit);
-    th.append(top, defRow, polyRow);
+    th.append(top, toneRow, lanesWrap, polyRow);
     tr.appendChild(th);
 
     for (let si = 0; si < model.form.length; si++) {
       const sec = model.form[si];
       const td = document.createElement('td');
       td.className = 'rig-cell' + (si === selectedSec ? ' sel' : '');
-      const hasOverride = Object.prototype.hasOwnProperty.call(sec.cells || {}, osc.id);
-      const raw = hasOverride ? sec.cells[osc.id] : '';
-      const value = raw === null ? REST_VALUE : (raw || '');
-      const effective = effectivePattern(model, sec, osc);
-      const wrap = document.createElement('div');
-      wrap.className = 'rig-cell-wrap';
-      const sel = document.createElement('select');
-      sel.className = 'rig-cell-sel';
-      const current = value === '' ? '' : value;
-      fillPatternSelect(sel, model, osc, current, true);
-      if (value === '') sel.classList.add('inherit');
-      if (value === REST_VALUE) sel.classList.add('rest');
-      if (hasOverride && value !== REST_VALUE) sel.classList.add('override');
-      sel.title = hasOverride
-        ? (raw === null ? 'rest in this section' : `override: ${patternLabel(model, raw)}`)
-        : `inherits default: ${osc.defaultPattern ? patternLabel(model, osc.defaultPattern) : '—'}`;
-      sel.addEventListener('change', async () => {
-        let val = sel.value;
-        if (val === NEW_VALUE) {
-          let created = null;
-          await commit((m) => {
-            const o = m.oscillators.find((x) => x.id === osc.id);
-            if (!o) return;
-            created = newPatternForOsc(m, o);
-            setCell(m, si, osc.id, created);
-          }, { msg: 'new pattern in section' });
-          if (created) openPhraseByName(created, voiceCtx(osc));
-          return;
+      lanes.forEach((lane, li) => {
+        const key = laneCellKey(osc.id, lane.id);
+        const hasOverride = Object.prototype.hasOwnProperty.call(sec.cells || {}, key);
+        const raw = hasOverride ? sec.cells[key] : '';
+        const value = raw === null ? REST_VALUE : (raw || '');
+        const effective = effectivePattern(model, sec, osc, lane);
+        const wrap = document.createElement('div');
+        wrap.className = 'rig-cell-wrap rig-lane-cell' + (isMono && li > 0 ? ' lane-muted' : '');
+        if (lanes.length > 1) {
+          const ltag = document.createElement('span');
+          ltag.className = 'rig-lane-tag';
+          ltag.textContent = `L${li + 1}`;
+          wrap.appendChild(ltag);
         }
-        let next;
-        if (val === '') next = undefined;
-        else if (val === REST_VALUE) next = null;
-        else next = val;
-        await commit((m) => setCell(m, si, osc.id, next), {
-          msg: next === null ? `rest in ${sec.name}` : (next === undefined ? 'inherits default' : `pattern set in ${sec.name}`),
+        const sel = document.createElement('select');
+        sel.className = 'rig-cell-sel';
+        fillPatternSelect(sel, model, osc, value, true, lane.defaultPattern);
+        if (value === '') sel.classList.add('inherit');
+        if (value === REST_VALUE) sel.classList.add('rest');
+        if (hasOverride && value !== REST_VALUE) sel.classList.add('override');
+        sel.title = (hasOverride
+          ? (raw === null ? 'rest in this section' : `override: ${patternLabel(model, raw)}`)
+          : `inherits default: ${lane.defaultPattern ? patternLabel(model, lane.defaultPattern) : '—'}`)
+          + (lanes.length > 1 ? ` · lane ${li + 1}` : '');
+        sel.addEventListener('change', async () => {
+          const val = sel.value;
+          if (val === NEW_VALUE) {
+            let created = null;
+            await commit((m) => {
+              const o = m.oscillators.find((x) => x.id === osc.id);
+              if (!o) return;
+              const l = oscLanes(o).find((x) => x.id === lane.id);
+              if (!l) return;
+              created = newPatternForOsc(m, o, l);
+              setLaneCell(m, si, osc.id, lane.id, created);
+            }, { msg: 'new pattern in section' });
+            if (created) openPhraseByName(created, voiceCtx(osc));
+            return;
+          }
+          let next;
+          if (val === '') next = undefined;
+          else if (val === REST_VALUE) next = null;
+          else next = val;
+          await commit((m) => setLaneCell(m, si, osc.id, lane.id, next), {
+            msg: next === null ? `rest in ${sec.name}` : (next === undefined ? 'inherits default' : `pattern set in ${sec.name}`),
+          });
         });
+        const edit = document.createElement('button');
+        edit.type = 'button';
+        edit.className = 'rig-cell-edit rig-mini-btn';
+        edit.title = 'edit pattern in the piano roll';
+        edit.textContent = '✎';
+        edit.disabled = !effective;
+        edit.addEventListener('click', () => {
+          if (effective) openPhraseByName(effective, voiceCtx(osc));
+        });
+        wrap.append(sel, edit);
+        td.appendChild(wrap);
       });
-      const edit = document.createElement('button');
-      edit.type = 'button';
-      edit.className = 'rig-cell-edit rig-mini-btn';
-      edit.title = 'edit pattern in the piano roll';
-      edit.textContent = '✎';
-      edit.disabled = !effective;
-      edit.addEventListener('click', () => {
-        if (effective) openPhraseByName(effective, voiceCtx(osc));
-      });
-      wrap.append(sel, edit);
-      td.appendChild(wrap);
       tr.appendChild(td);
     }
     tbody.appendChild(tr);

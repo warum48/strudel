@@ -21,7 +21,10 @@ exactly as it is, and the panel runs it read-only.
 ## What it understands
 
 - a top-level `arrange([bars, pattern], ...)` call (a trailing `.cpm(...)` /
-  `.take(...)` is ignored);
+  `.take(...)` is ignored); when a track also has helper arrangements
+  (`const FILL = arrange(...)` or an arrow helper), the parser prefers the
+  `FORM`-driven `$: arrange(...FORM.map(...))` and otherwise a statement-level
+  arrangement;
 - top-level `let` / `const` / `var` declarations;
 - aliases: `const a = b`;
 - `stack(...)` membership;
