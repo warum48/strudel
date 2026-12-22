@@ -852,3 +852,10 @@
   close, clearer status. Browser probe verified mono/poly/voice stream/apply
   layered chord -> mono limited copy -> poly restores P1, layer switch, no
   errors; screenshots reviewed. Docs/PANEL + plan updated.
+- 2026-12-22: Help sidebar extracted from generated pages. `docs/help/help.css`
+  holds shared styles (`web/help.css`), `tools/build-help.mjs` emits
+  `web/help-nav.js` (PUBLIC_NAV/INTERNAL_NAV as data) and pages render the
+  sidebar client-side from `body[data-nav]`; adding/reordering a nav link now
+  changes only the build script + `web/help-nav.js`, not 44 HTML pages.
+  Rebuilt all help pages; browser DOM check confirmed 44 links + active state
+  on public and internal pages. README updated.
