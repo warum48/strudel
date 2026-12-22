@@ -68,6 +68,19 @@ pitch-shifter core used by both reverbs (from `instruments/wasm/strudex-reverbs/
 Both are in the SFX menu (`EFFECTS` in `web/wasm-sfx.js`); tests are
 `test/test_superverb.py` and `test/test_shimmer.py`.
 
+## Afterneath (smear reverb)
+
+- **Afterneath** (effect): own implementation inspired by the EQD Afterneath
+  topology - a 6-line short-delay smear tank inside the feedback loop of a
+  lo-fi (PT2399-ish) long delay. Controls: mode (free plus chromatic, major,
+  minor, pentatonic, whole tone, dorian tuning), length (25 ms..800 ms long
+  delay), drag (stretches the short tank: tight room -> giant cave), diffuse
+  (input allpass diffusion), reflect (feedback), dampen, dry/wet, out gain.
+  V2-style tuned modes quantise the smear pitch to the scale, so Length steps
+  onto notes. Limits: topology-inspired, not a circuit model of the PT2399 or
+  the original tap network; high Reflect + Drag self-oscillates (bounded by the
+  output limiter) like the pedal. Test: `test/test_afterneath.py`.
+
 ## Warps and Beads (modulation and grains)
 
 - **Warps** (effect): meta-modulator after the MIT Warps cross-modulation
@@ -90,8 +103,8 @@ Both are in the SFX menu; tests are `test/test_warps.py` and
 
 ## Files
 
-    dist/clouds.wasm  monsoon.wasm  glitch.wasm  superverb.wasm  shimmer.wasm  warps.wasm  beads.wasm  braids.wasm  buchla259.wasm  morph.wasm  the DSP
-    dist/strudex-dsp-worklet.js                       AudioWorklet (registers strudex-clouds / -monsoon / -glitch / -superverb / -shimmer / -warps / -beads / -braids / -buchla259 / -morph)
+    dist/clouds.wasm  monsoon.wasm  glitch.wasm  superverb.wasm  shimmer.wasm  afterneath.wasm  warps.wasm  beads.wasm  braids.wasm  buchla259.wasm  morph.wasm  the DSP
+    dist/strudex-dsp-worklet.js                       AudioWorklet (registers strudex-clouds / -monsoon / -glitch / -superverb / -shimmer / -afterneath / -warps / -beads / -braids / -buchla259 / -morph)
     dist/strudex-dsp.js                               main-thread loader: createModule(ctx, name)
     dist/manifest.json                                parameter schema (build the panel sliders from this)
     demo.html                                         Braids / Buchla 259 -> Clouds playground
@@ -106,7 +119,7 @@ Serve the folder over http (ES modules + fetch do not work from file://):
 
     import { createModule } from './dist/strudex-dsp.js';
     const ctx = new AudioContext();
-    const braids = await createModule(ctx, 'braids');     // 'clouds' | 'monsoon' | 'glitch' | 'superverb' | 'shimmer' | 'warps' | 'beads' | 'braids' | 'buchla259' | 'morph'
+    const braids = await createModule(ctx, 'braids');     // 'clouds' | 'monsoon' | 'glitch' | 'superverb' | 'shimmer' | 'afterneath' | 'warps' | 'beads' | 'braids' | 'buchla259' | 'morph'
     const clouds = await createModule(ctx, 'clouds');
     braids.connect(clouds.node);  clouds.connect(ctx.destination);
 
@@ -168,7 +181,7 @@ position, size (grain length), pitch, density, window, spread, feedback, freeze,
 
 ## What was verified (and what was not)
 
-Run: `cd test && sh run_all.sh` (clouds, monsoon, braids, buchla, morph, superverb, shimmer, warps, beads, worklet glue)
+Run: `cd test && sh run_all.sh` (clouds, monsoon, braids, buchla, morph, superverb, shimmer, afterneath, warps, beads, worklet glue)
 (needs `pip install wasmtime numpy`). The suites render audio through the real `.wasm`
 and measure it: pitch accuracy by spectrum / autocorrelation (grains, WSOLA, spectral
 shift, all 14 pitched Braids models), FM sidebands against Bessel functions, ring-mod

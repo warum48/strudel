@@ -2,6 +2,47 @@
 
 ## Ideas
 
+### I-006 — Phrase editor grid performance (DOM cells vs canvas) [MED, IDEA, 2026-12-22]
+
+**Why:** the phrase roll builds one `<button>` per (bar × step × pitch row).
+Measured on a 1-step phrase: 144 buttons, full re-render 37.6 ms, undo 32.4 ms
+(headless Chrome). A 16-step phrase is ~2300 buttons and was not measured yet
+(the environment kept restarting). Full renders happen on layer switch, Apply,
+load, undo and re-grid; ordinary note edits are already targeted.
+
+**Current facts (do not regress):**
+- listeners are delegated: 2 on `#phBody` (click, pointerdown) plus temporary
+  pointermove/pointerup during a drag; not one per cell;
+- edits repaint only the affected columns (`phPaintColumn`);
+- the playhead is one rAF loop that touches the DOM only when the step changes
+  (4 updates in 2 s measured) - it is not the cost.
+
+**Options, in order:**
+1. **Measure first** (project rule): instrument `phRenderGrid` (cell count,
+   ms), test 1/8/16-step phrases and 1/4 bars. No optimization without numbers.
+2. **Reuse the matrix between renders** and update cells/classes in place
+   instead of `innerHTML = ''` + rebuild, and paint only the cells whose state
+   changed. Smallest change, keeps a11y/focus. (The cell count per render is
+   fixed by the window, so the nodes can be allocated once.)
+2b. **Page by a step budget, not by 4 bars**: the pager currently shows up to
+   four bars, so four 32-step bars are 4608 cells. If a page holds ~32 columns
+   total (regardless of bar count), the hard maximum is 32 × 36 = **1152
+   cells** - the number the user expects - and the rest is paging.
+3. **Hybrid canvas**: draw the pitch/step background grid on a canvas, keep DOM
+   buttons only where notes exist (plus an overlay). Cuts nodes by ~10-30x,
+   keeps keyboard access for real notes.
+4. **Canvas-only**: cheapest paint, but needs manual hit-testing, hover and
+   focus/ARIA - not recommended while the grid must stay keyboard-usable.
+5. **Virtualize rows**: limited gain, the view is already 3 octaves (36 rows).
+
+**Answer to "is canvas definitely cheaper?":** no. Canvas is cheaper to paint
+but moves hit-testing, focus and accessibility into our code. The certain win
+is (2) if the numbers say the rebuild dominates; decide after (1).
+
+**DoD:** numbers recorded in the plan; a 16-step, 4-bar phrase renders without
+a visible hitch (target < 16 ms for a full render); layer switch, undo and
+playhead still correct; no a11y regression.
+
 ### I-005 — Arrange migration — make native `arrange` the arrangement [HIGH, PROPOSED, 2026-12-11]
 
 **Why:** `TIMELINE` is a value/gate layer, not an arrangement; it duplicates

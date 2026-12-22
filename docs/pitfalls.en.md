@@ -235,3 +235,8 @@ writing a track. Every item is a real breakage, not theory.
 - Move helper constructs into `const` before the block, and leave one line in
   `$:` (`$: stack(a, b, c)`) — so both the check and the panel read the file
   the same way.
+- **Never sample a pattern with `queryArc(t, t + 1e-6)`**: Strudel's cycle
+  splitter takes a ~1 ms pathological slow path on a 1e-6 span (vs ~0.013 ms
+  for `1e-4`). Use `t + 1e-4` (still far below a 16th step) and sample
+  bar-level params once per bar, not once per 16th slot — repeating it per
+  step multiplies the cost into seconds per bar and drops the sound.

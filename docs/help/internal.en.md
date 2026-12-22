@@ -50,6 +50,9 @@ A track gets the full UI from its source:
    legacy `@switches` / `@scenes` / `@mutes` markers still work as a fallback).
 4. Optional `const TIMELINE = [...]` — the arrangement view.
 5. Optional `const AUTOMATION = [...]` — native parameter curves.
+6. For UI-first form tracks (the `NEW TRACK` starter): `const RIG = {...}` plus
+   `const P1 = phrase([...])` pattern constants, compiled by the FORM panel to
+   native Strudel (`web/rig-model.js`; see `docs/PANEL.md` → “Form panel”).
 
 ### Instruments
 

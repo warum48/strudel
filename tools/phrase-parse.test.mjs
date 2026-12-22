@@ -88,6 +88,16 @@ test('scanner keeps rich events next to the simple tokens', () => {
   assert.equal(B.playable, false, 'without the parser only simple bars are known');
 });
 
+test('scanner ignores commented-out and quoted declarations', () => {
+  const src = `
+    // const GHOST = phrase(['c3 ~ ~ ~'])
+    /* const BLOCK = phrase(['d3 ~ ~ ~']) */
+    const REAL = phrase(['e3 ~ ~ ~'])
+    const S = 'const FAKE = phrase([f3])'
+  `;
+  assert.deepEqual(scanPhrases(src).map((p) => p.name), ['REAL']);
+});
+
 test('scanner finds phrase and solos constants', () => {
   const src = `
     const A = phrase(['[a2 ~ c3]', '[d3 ~ ~]'])

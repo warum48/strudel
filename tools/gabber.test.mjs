@@ -22,6 +22,17 @@ test('params: defaults inside range, options match the range, cutoff >= 50', () 
   assert.equal(GABBER_PARAMS.find((p) => p.key === 'kick_kit').options, KICKS);
   assert.equal(GABBER_PARAMS.find((p) => p.key === 'osc_a').options, VOICES);
   assert.equal(GABBER_PARAMS.find((p) => p.key === 'scene').options, SCENES);
+  const lead = GABBER_PARAMS.find((p) => p.key === 'lead_vol');
+  const mixB = GABBER_PARAMS.find((p) => p.key === 'mix_b');
+  assert.deepEqual([lead.def, lead.max], [1.5, 2]);
+  assert.deepEqual([mixB.def, mixB.max], [1.2, 2]);
+});
+
+test('params: every knob has a tooltip description and a tip', () => {
+  for (const p of GABBER_PARAMS) {
+    assert.ok(typeof p.desc === 'string' && p.desc.length > 10, 'desc ' + p.key);
+    assert.ok(typeof p.tip === 'string' && p.tip.length > 5, 'tip ' + p.key);
+  }
 });
 
 test('scene form: manual loops 8 bars, auto walks the whole form and repeats', () => {
@@ -69,6 +80,20 @@ test('every scene x bar yields finite values and non-negative gains', () => {
       }
     }
   }
+});
+
+test('helper samples each slider once per bar with a span that avoids the tiny-span slow path', () => {
+  const g = makeGabber({ core, mini });
+  const calls = [];
+  const inner = core.pure(0);
+  const probe = {
+    fmap() { return this; },
+    queryArc(a, b) { calls.push([a, b]); return inner.queryArc(a, b); },
+  };
+  const pat = g({ label: 'gab.machine', scene: 0, seed: probe });
+  pat.queryArc(0, 2);
+  assert.equal(calls.length, 2, 'seed sampled once per bar');
+  for (const [a, b] of calls) assert.ok(b - a >= 9e-5, `span ${b - a} must not hit 1e-6`);
 });
 
 test('helper: labelled haps with long clips, live scene slider', () => {

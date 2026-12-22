@@ -45,6 +45,8 @@
 // codemirror и draw; никаких esm.sh в рантайме.
 import { initPhraseEditor, scanPhrases } from '/web/phrase.js';
 import { initDrumEditor } from '/web/drums.js';
+import { initRigEditor, refreshRigEditor } from '/web/rig-ui.js';
+import { parseRig } from '/web/rig-model.js';
 import { initSectionEditor, openSectionEditor, syncSectionEditor } from '/web/section.js';
 import { initAppMenu, openAppMenu } from '/web/menu.js';
 import { initWavExport } from '/web/wav-export.js';
@@ -57,6 +59,7 @@ import { parseArrangeTrack } from '/web/arrange-parse.js';
 import { scanPatternSources, scanInlinePatterns } from '/web/pattern-sources.js';
 import { attachRoundKnob } from '/web/round-knob.js';
 import { kindIndex, paramKind } from '/web/param-kinds.js';
+import { paramHint } from '/web/param-hints.js';
 import { createGrainViz } from '/web/grain-viz.js';
 import { createRiffViz } from '/web/riff-viz.js';
 import { createPadsViz } from '/web/pads-viz.js';
@@ -3006,6 +3009,8 @@ function initRiffVoiceState(src) {
       max: p.max,
       step: p.step,
       kind: paramKind('riff', p.key, p),
+      ...(p.desc && { desc: p.desc }),
+      ...(p.tip && { tip: p.tip }),
       idx: -1,
       anchor: null,
     });
@@ -3128,6 +3133,9 @@ const fmtCode = (x) => {
 };
 
 let knobs = []; // { idx, path, name, anchor, min, max, step, value }
+let rigTrackActive = false; // current track has const RIG
+let rigModelActive = null;  // parsed RIG model for live override target lookup
+if (typeof window !== 'undefined') window.__rigLive = window.__rigLive || {};
 // MOD state lives up here so buildKnobs can hydrate it without a TDZ window.
 let modTrackId = null;
 const modLive = new Map(); // path → { kind:'lfo', from, to, seconds, shape, phase0 } | { kind:'steps', steps, rate, mult, triplet, phase0 }
@@ -3402,6 +3410,7 @@ function buildKnobs() {
     modTrackId = modId;
     if (modPopEl) modPopEl.classList.remove('open');
     modPopPath = null;
+    if (typeof window !== 'undefined') window.__rigLive = {};
   }
   for (const path of modBaked.keys()) modLive.delete(path);
   // A saved visual block rehydrates the live slider animation. Keep the phase
@@ -3432,10 +3441,14 @@ function buildKnobs() {
   padNames = scanPadNames(src, ui);
   muteNames = scanMuteNames(src, ui);
   instrumentMutes = scanInstrumentMutes(src);
-  const explicitTimeline = scanTimelineLiteral(src);
-  importedArrange = explicitTimeline.length ? null : parseArrangeTrack(src);
+  const rigTrack = /const\s+RIG\s*=/.test(src);
+  rigModelActive = rigTrack ? parseRig(src) : null;
+  rigTrackActive = !!rigModelActive;
+  if (!rigTrackActive && typeof window !== 'undefined' && window.__rigLive) window.__rigLive = {};
+  const explicitTimeline = rigTrack ? [] : scanTimelineLiteral(src);
+  importedArrange = (rigTrack || explicitTimeline.length) ? null : parseArrangeTrack(src);
   timeline = explicitTimeline.length ? explicitTimeline : (importedArrange?.timeline || []);
-  timelineReadOnly = !explicitTimeline.length && !!importedArrange;
+  timelineReadOnly = !rigTrack && !explicitTimeline.length && !!importedArrange;
   rebuildPhraseMap(src);
   automation = scanAutomation(src);
   syncTrackSfx(ui);
@@ -3484,6 +3497,9 @@ function buildKnobs() {
     if (Array.isArray(meta?.options) && meta.options.length) knob.options = meta.options.slice();
     knob.label = meta?.label || null;
     knob.kind = paramKind(path[0], name, meta);
+    if (meta?.desc) knob.desc = meta.desc;
+    if (meta?.tip) knob.tip = meta.tip;
+    if (rigModelActive) knob.rigTarget = rigTargetForKnob(rigModelActive, path, name);
     knobs.push(knob);
   }
   const riffKnobs = initRiffVoiceState(src);
@@ -6683,6 +6699,166 @@ function switchRiffVoice(k, voiceId) {
   setStatus(`riff voice: ${kit.title}`);
 }
 
+// ── parameter tooltips ────────────────────────────────────────────
+// Complex instruments declare `desc` / `tip` next to their slider range (see
+// param-kinds.js). Hovering a parameter name opens one shared bubble with what
+// the knob changes and one practical tip; params without a hint keep the plain
+// native title. The bubble is fixed-positioned, so it also works inside a
+// scrolling TONE stack or a flyout, and it hides on any scroll or click.
+let paramTipEl = null;
+let paramTipTimer = 0;
+
+function hideParamTip() {
+  clearTimeout(paramTipTimer);
+  paramTipTimer = 0;
+  if (paramTipEl) paramTipEl.hidden = true;
+}
+
+function placeParamTip(anchor) {
+  if (!paramTipEl) return;
+  const r = anchor.getBoundingClientRect();
+  const t = paramTipEl.getBoundingClientRect();
+  const pad = 8;
+  const left = Math.min(Math.max(pad, r.left), window.innerWidth - t.width - pad);
+  let top = r.top - t.height - 8;
+  if (top < pad) top = r.bottom + 8;
+  paramTipEl.style.left = `${Math.round(left)}px`;
+  paramTipEl.style.top = `${Math.round(top)}px`;
+}
+
+function showParamTip(anchor, k, hint) {
+  if (!hint) return;
+  if (!paramTipEl) {
+    paramTipEl = document.createElement('div');
+    paramTipEl.className = 'param-tip';
+    paramTipEl.setAttribute('role', 'tooltip');
+    paramTipEl.hidden = true;
+    document.body.appendChild(paramTipEl);
+    window.addEventListener('scroll', hideParamTip, true);
+    window.addEventListener('pointerdown', hideParamTip, true);
+    window.addEventListener('resize', hideParamTip);
+  }
+  paramTipEl.replaceChildren();
+  const head = document.createElement('div');
+  head.className = 'param-tip-head';
+  head.textContent = k.label || pretty(k.name);
+  paramTipEl.appendChild(head);
+  if (k.path?.length) {
+    const path = document.createElement('div');
+    path.className = 'param-tip-path';
+    path.textContent = k.path.join('.');
+    paramTipEl.appendChild(path);
+  }
+  for (const [text, cls] of [[hint.desc, ''], [hint.tip, 'param-tip-tip']]) {
+    if (!text) continue;
+    const p = document.createElement('p');
+    if (cls) p.className = cls;
+    p.textContent = text;
+    paramTipEl.appendChild(p);
+  }
+  paramTipEl.hidden = false;
+  placeParamTip(anchor);
+}
+
+function bindParamTip(el, k, hint) {
+  if (!hint) return;
+  el.classList.add('has-tip');
+  el.addEventListener('mouseenter', () => {
+    clearTimeout(paramTipTimer);
+    paramTipTimer = setTimeout(() => showParamTip(el, k, hint), 220);
+  });
+  el.addEventListener('mouseleave', hideParamTip);
+  el.addEventListener('pointerdown', hideParamTip);
+}
+
+function rigTargetForKnob(model, path, name) {
+  if (!model || !Array.isArray(path) || path.length !== 3) return '';
+  if (path[0] === 'rig') {
+    const osc = (model.oscillators || []).find((o) => o.id === path[1]);
+    if (osc && path[2] === name) return `${path[1]}.${name}`;
+    return '';
+  }
+  for (const mod of model.modules || []) {
+    if (!mod.params || !Object.prototype.hasOwnProperty.call(mod.params, name)) continue;
+    const spec = HELPER_INSTRUMENTS[mod.call];
+    if (!spec) continue;
+    const inst = typeof spec.instFor === 'function' ? spec.instFor(name) : spec.inst;
+    if (path[0] === spec.group && path[1] === inst && path[2] === name) return `${mod.id}.${name}`;
+  }
+  return '';
+}
+
+function rigLiveHas(target) {
+  return !!(target && window.__rigLive && Object.prototype.hasOwnProperty.call(window.__rigLive, target));
+}
+
+function rigKnobText(k, v) {
+  if (Array.isArray(k?.options) && k.options.length) {
+    return k.options[Math.round(Number(v))] ?? fmt(Number(v));
+  }
+  return fmt(Number(v));
+}
+
+function ensureRigLiveBadge(row) {
+  if (!row || row.querySelector('.rig-live-badge')) return;
+  const badge = document.createElement('span');
+  badge.className = 'rig-live-badge';
+  badge.textContent = 'LIVE';
+  badge.title = 'manual LIVE override — double-click the slider to release to section/automation';
+  row.appendChild(badge);
+}
+
+function setRigLiveOverride(k, v) {
+  if (!k?.rigTarget || !rigTrackActive || uiMode !== 'live') return false;
+  if (!window.__rigLive) window.__rigLive = {};
+  window.__rigLive[k.rigTarget] = Number(v);
+  k.live = true;
+  k.liveValue = Number(v);
+  const ui = knobByAnchor.get('slider_' + k.anchor);
+  const row = ui?.input?.closest?.('.row');
+  if (row) {
+    row.classList.add('live-override');
+    ensureRigLiveBadge(row);
+  }
+  return true;
+}
+
+function releaseRigLiveOverride(k) {
+  if (!k?.rigTarget) return false;
+  if (window.__rigLive) delete window.__rigLive[k.rigTarget];
+  k.live = false;
+  const ui = knobByAnchor.get('slider_' + k.anchor);
+  const row = ui?.input?.closest?.('.row');
+  if (row) {
+    row.classList.remove('live-override');
+    row.querySelector('.rig-live-badge')?.remove();
+  }
+  if (ui?.input) {
+    ui.input.value = String(k.options ? Math.round(Number(k.value)) : Number(k.value));
+    if (ui.input.type === 'range') syncRangeFill(ui.input);
+  }
+  if (ui?.out) ui.out.textContent = rigKnobText(k, k.value);
+  ui?.rk?.sync();
+  return true;
+}
+
+function releaseAllRigLive() {
+  let any = false;
+  if (window.__rigLive) {
+    for (const key of Object.keys(window.__rigLive)) {
+      delete window.__rigLive[key];
+      any = true;
+    }
+  }
+  for (const k of knobs) {
+    if (k.live) {
+      k.live = false;
+      any = true;
+    }
+  }
+  return any;
+}
+
 function makeRow(k, label, opts = {}) {
   if (k.voiceSelect) return makeVoiceSelectRow(k);
   const isSelect = Array.isArray(k.options) && k.options.length > 0;
@@ -6693,10 +6869,13 @@ function makeRow(k, label, opts = {}) {
   if (k.kind) row.dataset.kind = k.kind;
   const lab = document.createElement('label');
   lab.textContent = label || k.label || k.name;
-  lab.title = k.path.length >= 3
+  // Hints are for complex instruments: a plain track keeps its native titles.
+  const hint = helperSpecForGroup(k.path[0]) ? paramHint(k, k.path[0], k.name) : null;
+  lab.title = hint ? '' : k.path.length >= 3
     ? `${k.path.join('.')} — click: jump to pattern`
     : (k.path.length ? k.path.join('.') : k.name);
-  lab.style.cursor = k.path.length >= 3 ? 'pointer' : '';
+  lab.style.cursor = k.path.length >= 3 ? 'pointer' : (hint ? 'help' : '');
+  bindParamTip(lab, k, hint);
   if (k.path.length >= 3) {
     lab.addEventListener('click', (e) => {
       e.stopPropagation();
@@ -6722,7 +6901,8 @@ function makeRow(k, label, opts = {}) {
     input.addEventListener('change', () => {
       const v = Number(input.value);
       out.textContent = k.options[v] ?? fmt(v);
-      setKnob(k, v);
+      if (k.rigTarget && uiMode === 'live') setRigLiveOverride(k, v);
+      else setKnob(k, v);
       if (k.name === 'harmonyRole') {
         mirror?.evaluate?.().catch((err) => setStatus(err.message, true));
       }
@@ -6740,6 +6920,10 @@ function makeRow(k, label, opts = {}) {
       const v = Number(input.value);
       syncRangeFill(input);
       out.textContent = fmt(v);
+      if (k.rigTarget && uiMode === 'live') {
+        setRigLiveOverride(k, v);
+        return;
+      }
       queueKnob(k, v);
     });
   }
@@ -6774,6 +6958,23 @@ function makeRow(k, label, opts = {}) {
   });
   if (k.virtual) virtualKnobUI.set(k.path.join('.'), { input, out, knob: k, rk });
   else knobByAnchor.set('slider_' + k.anchor, { input, out, knob: k, rk });
+  if (k.rigTarget) {
+    input.addEventListener('dblclick', (e) => {
+      e.preventDefault();
+      releaseRigLiveOverride(k);
+    });
+    if (rigLiveHas(k.rigTarget)) {
+      const lv = Number(window.__rigLive[k.rigTarget]);
+      k.live = true;
+      k.liveValue = lv;
+      row.classList.add('live-override');
+      ensureRigLiveBadge(row);
+      input.value = String(k.options ? Math.round(lv) : lv);
+      if (input.type === 'range') syncRangeFill(input);
+      out.textContent = rigKnobText(k, lv);
+      rk?.sync();
+    }
+  }
   return row;
 }
 
@@ -7828,6 +8029,7 @@ async function boot() {
       if (!mirror) return;
       buildKnobs();
       syncDrawer(editorCode());
+      refreshRigEditor();
     },
   });
 
@@ -8862,10 +9064,57 @@ if (panelFeature('phraseEditor')) {
     getMirror: () => mirror,
     status: (t, e) => setStatus(t, e),
     getTrack: () => track,
+    isPlaying: () => playing,
   });
 }
 if (panelFeature('drumEditor')) {
   initDrumEditor({ getMirror: () => mirror, status: (t, e) => setStatus(t, e) });
+}
+// Catalog of complex instruments that fit the simple inline-helper shape
+// (label + slider options only). Blocks with sample setup / voice objects
+// stay legacy ADD COMPLEX INSTRUMENT for now.
+function rigModuleCatalog() {
+  const out = [];
+  for (const [kind, spec] of Object.entries(COMPLEX_INSTRUMENTS)) {
+    if (!spec.available()) continue;
+    let block = '';
+    try { block = spec.block(); } catch { continue; }
+    const lines = block.split('\n');
+    const start = lines.findIndex((l) => /^\$:\s*\w+\(\{\s*$/.test(l));
+    if (start < 0) continue;
+    if (lines.slice(0, start).some((l) => l.trim() && !l.trim().startsWith('//'))) continue;
+    const call = /^\$:\s*(\w+)\(\{\s*$/.exec(lines[start])[1];
+    const params = [];
+    let label = '';
+    let ok = true;
+    for (let i = start + 1; i < lines.length; i++) {
+      const line = lines[i].trim();
+      if (line === '})') break;
+      if (!line || line.startsWith('//')) continue;
+      let m = /^label:\s*'([^']*)'/.exec(line);
+      if (m) { label = m[1]; continue; }
+      m = /^([A-Za-z_$][\w$]*):\s*slider\(\s*(-?(?:\d+\.?\d*|\.\d+)),\s*(-?(?:\d+\.?\d*|\.\d+)),\s*(-?(?:\d+\.?\d*|\.\d+)),\s*(-?(?:\d+\.?\d*|\.\d+))\s*\),?$/.exec(line);
+      if (m) {
+        params.push({
+          key: m[1], def: Number(m[2]), min: Number(m[3]), max: Number(m[4]), step: Number(m[5]),
+        });
+        continue;
+      }
+      ok = false;
+      break;
+    }
+    if (!ok || !params.length) continue;
+    out.push({ kind, call, title: spec.title, label, params });
+  }
+  return out;
+}
+
+if (panelFeature('formEditor')) {
+  initRigEditor({
+    getMirror: () => mirror,
+    status: (t, e) => setStatus(t, e),
+    getModuleCatalog: () => rigModuleCatalog(),
+  });
 }
 if (panelFeature('sectionDetails')) {
   initSectionEditor({
@@ -8928,6 +9177,7 @@ function applyUiMode(mode, { persist = true, renderNow = true } = {}) {
     if ($('showTensions')) $('showTensions').checked = $('arcStrip')?.classList.contains('force-show') ?? false;
     if ($('showAutomation')) $('showAutomation').checked = $('automation')?.classList.contains('force-show') ?? false;
   } else {
+    releaseAllRigLive();
     $('right')?.classList.remove('code-open');
     $('arcStrip')?.classList.remove('force-show');
     $('automation')?.classList.remove('force-show');

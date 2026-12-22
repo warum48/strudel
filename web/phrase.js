@@ -21,6 +21,9 @@ let getTrack = () => '';
 // Mini parser: the panel passes the namespace member when it is callable;
 // otherwise the eval scope's global `m` (same parser) is used.
 let getMini = () => (typeof globalThis.m === 'function' ? globalThis.m : null);
+let getPlaying = () => true;
+let phPlayRaf = 0;
+let phPlayKey = '';
 let onStatus = () => {};
 
 // ── PHRASE EDITOR: piano-roll for note phrases ──────────────────
@@ -69,6 +72,7 @@ let phPreviewAc = null;
 try { phPreviewOn = localStorage.getItem('strudex:phrasePreview') !== '0'; } catch {}
 let phKey = '';
 let phAnchor = null;
+let phVoice = null; // { name, polyphony: 'mono'|'poly', voices } when opened from a RIG oscillator
 let phViewBase = 48; // lowest MIDI note of the visible three-octave window
 const phEdits = new Map();
 // Generator A/B pair for the active bar: generate fills the current side, A/B
@@ -291,49 +295,97 @@ function phUpdateBarTools() {
   set('phUndo', !phUndoStack.length);
   set('phRedo', !phRedoStack.length);
   phRenderLayerTools();
+  phRenderVoiceBadge();
 }
 
 // ── layers ─────────────────────────────────────────────────────────────
-// The active layer is the one the roll edits; the others are ghosts. L buttons
-// promote a layer, + appends an empty one, − removes the last extra one.
+// The active layer is the one the roll edits for the active bar; the others
+// are ghosts. L buttons switch the active bar's edit layer, + adds a new empty
+// layer and starts painting it (old layers stay as ghosts), − removes the
+// active layer and returns to the previous one. Voices from a RIG oscillator
+// cap how many layers play.
+function phLayerCap() {
+  if (!phVoice) return Infinity;
+  if (phVoice.polyphony === 'mono') return 1;
+  return Math.max(1, Math.min(16, Number(phVoice.voices) || 1));
+}
+
 function phSetLayer(k) {
-  if (k <= 0) return;
-  let changed = false;
-  for (let b = 0; b < phWorkingBars.length; b++) {
-    const list = [phWorkingBars[b], ...(phExtraView[b] || [])];
-    if (k >= list.length) continue;
-    phWorkingBars[b] = list[k];
-    phExtraView[b] = list.filter((_, j) => j !== k);
-    changed = true;
-  }
-  if (!changed) return;
+  const i = phActiveIndex();
+  if (i < 0 || k <= 0) return;
+  const list = phLayersOf(i);
+  if (k >= list.length) return;
+  phWorkingBars[i] = list[k];
+  phExtraView[i] = [list[0], ...list.slice(1).filter((_, j) => j !== k - 1)];
   phSaveWorking();
   phSaveDraft();
   phRenderGrid();
   phCenterScroll();
-  phSetStatus(`layer ${k + 1} active`);
+  phSetStatus(`switched to layer ${k + 1}`);
 }
 
 function phLayerAdd() {
   const i = phActiveIndex();
   if (i < 0 || phLockedBar(i)) return;
+  const cap = phLayerCap();
+  const count = phLayersOf(i).length;
+  if (count >= cap) {
+    phSetStatus(
+      phVoice?.polyphony === 'mono'
+        ? 'mono voice — only one layer is allowed'
+        : `voice cap reached — max ${cap} layers`,
+      true,
+    );
+    return;
+  }
   phPushUndo();
-  phExtraView[i] = [...(phExtraView[i] || []), new Array(phBarSteps[i] || 1).fill('~')];
+  const oldActive = phWorkingBars[i];
+  phWorkingBars[i] = new Array(phBarSteps[i] || 1).fill('~');
+  phExtraView[i] = [oldActive, ...(phExtraView[i] || [])];
   phSaveWorking();
   phSaveDraft();
   phRenderGrid();
-  phSetStatus(`layer ${phLayersOf(i).length} added`);
+  phSetStatus(`layer ${count + 1} added — painting the new layer`);
 }
 
 function phLayerDrop() {
   const i = phActiveIndex();
-  if (i < 0 || !phExtraView[i]?.length) return;
+  const extras = phExtraView[i];
+  if (i < 0 || !extras?.length) return;
   phPushUndo();
-  phExtraView[i] = phExtraView[i].slice(0, -1);
+  phWorkingBars[i] = extras[0];
+  phExtraView[i] = extras.slice(1);
   phSaveWorking();
   phSaveDraft();
   phRenderGrid();
   phSetStatus('layer removed');
+}
+
+function phRenderVoiceBadge() {
+  const el = $('phVoice');
+  if (!el) return;
+  if (!phVoice || !phSel) {
+    el.hidden = true;
+    el.textContent = '';
+    el.title = '';
+    el.className = 'ph-voice';
+    return;
+  }
+  const i = phActiveIndex();
+  const layers = i >= 0 ? phLayersOf(i).length : 0;
+  const cap = phLayerCap();
+  const over = layers > cap;
+  const name = phVoice.name ? ` · ${phVoice.name}` : '';
+  el.hidden = false;
+  el.className = 'ph-voice ' + phVoice.polyphony + (over ? ' over' : '');
+  el.textContent = phVoice.polyphony === 'mono'
+    ? `MONO${name}${over ? ' · 1 layer plays' : ''}`
+    : `POLY ${cap}${name}${over ? ` · ${cap}/${layers} layers play` : ''}`;
+  el.title = over
+    ? `${phVoice.name || 'This voice'} plays only ${cap} of ${layers} layers in bar ${i + 1}; extra layers stay for voices sharing this pattern.`
+    : phVoice.polyphony === 'mono'
+      ? `${phVoice.name || 'voice'} is monophonic — chords collapse to the first layer on playback`
+      : `${phVoice.name || 'voice'} can play up to ${cap} simultaneous notes`;
 }
 
 function phRenderLayerTools() {
@@ -341,29 +393,35 @@ function phRenderLayerTools() {
   if (!wrap) return;
   const i = phActiveIndex();
   if (i < 0) { wrap.replaceChildren(); return; }
-  const layers = phLayersOf(i);
-  const btns = layers.map((_, k) => {
+  const list = phLayersOf(i);
+  const cap = phLayerCap();
+  const caption = document.createElement('span');
+  caption.className = 'ph-layers-cap';
+  caption.textContent = 'layers';
+  const btns = list.map((layer, idx) => {
     const b = document.createElement('button');
     b.type = 'button';
-    b.textContent = 'L' + (k + 1);
-    b.className = k === 0 ? 'on' : '';
-    b.title = k === 0 ? 'active layer' : 'edit this layer';
-    if (k > 0) b.addEventListener('click', () => phSetLayer(k));
+    b.textContent = 'L' + (idx + 1);
+    b.className = idx === 0 ? 'on layer-1' : `layer-${Math.min(idx + 1, 4)}`;
+    b.title = idx === 0 ? 'active layer' : `switch to layer ${idx + 1} (old active becomes a ghost)`;
+    if (idx > 0) b.addEventListener('click', () => phSetLayer(idx));
     return b;
   });
   const add = document.createElement('button');
   add.type = 'button';
-  add.textContent = '+';
-  add.title = 'add a layer to this bar';
-  add.disabled = phLockedBar(i);
+  add.textContent = '+ layer';
+  add.title = cap === 1
+    ? 'mono voice: one layer only'
+    : cap === Infinity ? 'add a new empty layer and paint it' : `add a new layer (max ${cap})`;
+  add.disabled = phLockedBar(i) || list.length >= cap;
   add.addEventListener('click', phLayerAdd);
   const drop = document.createElement('button');
   drop.type = 'button';
-  drop.textContent = '−';
-  drop.title = 'remove the last extra layer';
-  drop.disabled = layers.length < 2;
+  drop.textContent = '− layer';
+  drop.title = 'remove the active layer and return to the previous one';
+  drop.disabled = list.length < 2;
   drop.addEventListener('click', phLayerDrop);
-  wrap.replaceChildren(...btns, add, drop);
+  wrap.replaceChildren(caption, ...btns, add, drop);
 }
 
 function phNoteOwner(bar, step) {
@@ -479,6 +537,7 @@ function phLoad(name) {
   phWinStart = 0;
   phActiveBar = 0;
   phClipboard = null;
+  phGenPair = { bar: -1, side: 'A', A: null, B: null };
   const draft = phReadDraft(name);
   if (draft) {
     phGrid = draft.grid;
@@ -676,14 +735,14 @@ function phToggleStep(barIndex, step, midi) {
   phUpdateBarTools();
 }
 
-function phDragApply(barIndex, step, midi) {
+function phDragApply(barIndex, step, midi, len = 1) {
   if (!phDrag) return;
   const key = `${barIndex}:${step}`;
   if (phDrag.seen.has(key)) return;
   phDrag.seen.add(key);
   const changed = phDrag.mode === 'erase'
     ? phClearNoteAt(barIndex, step)
-    : phPlaceNote(barIndex, step, midi, 1);
+    : phPlaceNote(barIndex, step, midi, len);
   if (!changed) return;
   phDrag.changed = true;
   if (phDrag.mode !== 'erase') phPreviewNote(midi);
@@ -704,7 +763,8 @@ function phPointerDown(e) {
   phActiveBar = barIndex;
   phPushUndo();
   phDrag = { mode: own && own.midi === midi ? 'erase' : 'draw', seen: new Set(), changed: false };
-  phDragApply(barIndex, step, midi);
+  // The first cell honours the `len` selector; dragging then draws single steps.
+  phDragApply(barIndex, step, midi, phNoteLen);
   window.addEventListener('pointermove', phPointerMove);
   window.addEventListener('pointerup', phPointerUp, { once: true });
 }
@@ -717,7 +777,7 @@ function phPointerMove(e) {
   const barIndex = Number(btn.dataset.bar);
   const step = Number(btn.dataset.step);
   const midi = Number(btn.dataset.midi);
-  if ([barIndex, step, midi].every(Number.isFinite)) phDragApply(barIndex, step, midi);
+  if ([barIndex, step, midi].every(Number.isFinite)) phDragApply(barIndex, step, midi, 1);
 }
 
 function phPointerUp() {
@@ -767,10 +827,15 @@ function phGenOpts() {
   };
 }
 
-// The pattern is generated at the target bar's own length, so a 1-step bar
-// stays a 1-step bar instead of silently collapsing a 16-step pattern.
-const phGenAt = (kind, opts, barIndex) =>
-  generateBar(kind, { ...opts, steps: phBarSteps[barIndex] || opts.steps });
+// The pattern is generated at the target bar's own length. A bar shorter than
+// four steps cannot hold a pattern: generating there used to replace the whole
+// bar with a single note (and "all bars" wiped the phrase), so it is refused.
+const PH_GEN_MIN = 4;
+const phGenAt = (kind, opts, barIndex) => {
+  const steps = phBarSteps[barIndex] || opts.steps;
+  if (steps < PH_GEN_MIN) return null;
+  return generateBar(kind, { ...opts, steps });
+};
 
 function phGenCommit(label) {
   phSaveWorking();
@@ -787,31 +852,46 @@ function phGenMake() {
   if (i < 0) return;
   const kind = $('phGenKind')?.value || 'euclid';
   const opts = phGenOpts();
+  if (opts.hits < 1) { phSetStatus('hits is 0 — nothing generated', true); return; }
   const all = !!$('phGenAll')?.checked;
   if (!all && phLockedBar(i)) { phSetStatus('layered bar is read-only', true); return; }
   if (phGenPair.bar !== i) phGenPair = { bar: i, side: 'A', A: null, B: null };
-  phPushUndo();
-  if (all) {
-    for (let b = 0; b < phBarCount(); b++) {
-      if (phLockedBar(b)) continue;
-      phWorkingBars[b] = phGenAt(kind, opts, b);
-    }
-  } else {
-    phGenPair[phGenPair.side] = phGenAt(kind, opts, i);
-    phWorkingBars[i] = phGenPair[phGenPair.side];
+  const targets = all
+    ? Array.from({ length: phBarCount() }, (_, b) => b).filter((b) => !phLockedBar(b))
+    : [i];
+  const results = targets.map((b) => [b, phGenAt(kind, opts, b)]).filter(([, t]) => t);
+  if (!results.length) {
+    phSetStatus(`nothing generated — bars are too short (min ${PH_GEN_MIN} steps)`, true);
+    return;
   }
-  phGenCommit(`${GEN_LABELS[kind] || kind} ${all ? 'all' : phGenPair.side}`);
+  const skipped = targets.length - results.length;
+  phPushUndo();
+  for (const [b, tokens] of results) {
+    if (all) {
+      phWorkingBars[b] = tokens;
+    } else {
+      phGenPair[phGenPair.side] = tokens;
+      phWorkingBars[i] = tokens;
+    }
+  }
+  const label = `${GEN_LABELS[kind] || kind} ${all ? 'all' : phGenPair.side}`
+    + (all ? ` · ${results.length} bar${results.length === 1 ? '' : 's'}${skipped ? ` (${skipped} skipped)` : ''}` : '');
+  phGenCommit(label);
 }
 
 function phGenAB() {
   const i = phActiveIndex();
-  if (i < 0 || phGenPair.bar !== i || phLockedBar(i)) return;
-  const other = phGenPair.side === 'A' ? 'B' : 'A';
-  if (!phGenPair[other]) {
-    const kind = $('phGenKind')?.value || 'euclid';
-    const opts = phGenOpts();
-    phGenPair[other] = phGenAt(kind, { ...opts, seed: opts.seed + 1 }, i);
+  if (i < 0 || phLockedBar(i)) return;
+  const kind = $('phGenKind')?.value || 'euclid';
+  const opts = phGenOpts();
+  if (opts.hits < 1) { phSetStatus('hits is 0 — nothing generated', true); return; }
+  if (phGenPair.bar !== i) {
+    const a = phGenAt(kind, opts, i);
+    const b = phGenAt(kind, { ...opts, seed: opts.seed + 1 }, i);
+    if (!a || !b) { phSetStatus(`nothing generated — bar is shorter than ${PH_GEN_MIN} steps`, true); return; }
+    phGenPair = { bar: i, side: 'A', A: a, B: b };
   }
+  const other = phGenPair.side === 'A' ? 'B' : 'A';
   phGenPair.side = other;
   phPushUndo();
   phWorkingBars[i] = phGenPair[other];
@@ -841,7 +921,7 @@ function phBarPaste() {
 
 function phBarDup() {
   const i = phActiveIndex();
-  if (i < 0 || i + 1 >= phBarCount() || phLockedBar(i)) return;
+  if (i < 0 || i + 1 >= phBarCount() || phLockedBar(i) || phLockedBar(i + 1)) return;
   phPushUndo();
   const dupSteps = phBarSteps[i + 1] || 1;
   phWorkingBars[i + 1] = phResample(phWorkingBars[i] || [], dupSteps);
@@ -972,19 +1052,35 @@ function phRenderGrid() {
         const on = !!own && own.start === s && own.midi === midi;
         const hold = !!own && tok === '-' && own.midi === midi;
         // Extra layers of a rich bar: drawn as ghosts, never editable.
+        // Layer 2 is blue, layer 3 orange, layer 4+ purple; layers beyond the
+        // opened voice's cap are dimmed so a mono/capped voice shows what plays.
         let ghost = false;
         let ghostHold = false;
-        for (const layer of phExtraView[b] || []) {
+        let ghostL = 0;
+        const cap = phLayerCap();
+        for (let li = 0; li < (phExtraView[b] || []).length; li++) {
+          const layer = phExtraView[b][li];
           const g = phNoteOwner(layer, s);
           if (!g) continue;
-          if (g.start === s && g.midi === midi) ghost = true;
-          if (layer[s] === '-' && g.midi === midi) ghostHold = true;
+          if (g.start === s && g.midi === midi) {
+            ghost = true;
+            if (!ghostL) ghostL = li + 2;
+          }
+          if (layer[s] === '-' && g.midi === midi) {
+            ghostHold = true;
+            if (!ghostL) ghostL = li + 2;
+          }
         }
+        const ghostOver = ghost && ghostL > cap;
+        const ghostCls = Math.min(4, ghostL || 2);
         const locked = phLockedBar(b);
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.className = 'ph-cell' + (on ? ' on' : '') + (hold ? ' hold' : '')
-          + (ghost ? ' ghost' : '') + (ghostHold ? ' ghost-hold' : '') + (locked ? ' locked' : '');
+          + (ghost ? ` ghost ghost-l${ghostCls}` : '')
+          + (ghostHold ? ` ghost-hold ghost-hold-l${ghostCls}` : '')
+          + (ghostOver ? ' over-cap' : '')
+          + (locked ? ' locked' : '');
         btn.dataset.bar = String(b);
         btn.dataset.step = String(s);
         btn.dataset.midi = String(midi);
@@ -1049,10 +1145,11 @@ function phCenterScroll() {
   const r = phPhraseRange();
   if (!body || !r) return;
   const cell = parseFloat(getComputedStyle(body).getPropertyValue('--ph-cell')) || 18;
+  const rowH = parseFloat(getComputedStyle(body).getPropertyValue('--ph-row-h')) || 16;
   const mid = (r.lo + r.hi) / 2;
   const row = PH_VIEW_SPAN - 1 - (mid - phViewBase);
-  const headH = 18 + cell; // bar-head row + step-head row
-  body.scrollTop = Math.max(0, headH + (row + 0.5) * cell - body.clientHeight / 2);
+  const headH = 18 + rowH; // bar-head row + step-head row
+  body.scrollTop = Math.max(0, headH + (row + 0.5) * rowH - body.clientHeight / 2);
 }
 
 async function phApply() {
@@ -1124,6 +1221,7 @@ function ensurePhrasePop() {
       <label>steps <select id="phSteps"><option value="auto" selected>auto</option><option value="4">4</option><option value="8">8</option><option value="12">12</option><option value="16">16</option></select></label>
       <label>len <select id="phLen"><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="6">6</option><option value="8">8</option></select></label>
       <label class="ph-prev"><input type="checkbox" id="phPreview" /> preview</label>
+      <span class="ph-voice" id="phVoice" hidden></span>
       <span class="ph-pages" id="phPages" hidden>
         <button type="button" id="phBarsPrev" title="previous bars">‹</button>
         <span id="phBarsLabel"></span>
@@ -1222,6 +1320,11 @@ function ensurePhrasePop() {
   $('phGenAB').addEventListener('click', phGenAB);
   document.addEventListener('keydown', (e) => {
     if (!el.classList.contains('open')) return;
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      closePhraseEditor();
+      return;
+    }
     if (!(e.metaKey || e.ctrlKey)) return;
     if (e.target.closest?.('input, select, textarea')) return;
     const key = e.key.toLowerCase();
@@ -1263,8 +1366,9 @@ function ensurePhrasePop() {
         phWorkingBars = saved.map((b) => b.slice());
       } else {
         phWorkingBars = phWorkingBars.map((b) => phResample(b, n));
-        phExtraView = phExtraView.map((layers) => layers.map((b) => phResample(b, n)));
       }
+      // Extra layers must follow the grid too, whichever branch restored the base.
+      phExtraView = phExtraView.map((layers) => layers.map((b) => phResample(b, n)));
       phBarSteps = phWorkingBars.map((b) => b.length || n);
       phKey = `${phSel.name}#${n}`;
       phEdits.set(phKey, phWorkingBars.map((b) => b.slice()));
@@ -1283,9 +1387,22 @@ function ensurePhrasePop() {
   return el;
 }
 
-function openPhraseEditor(btn) {
+function normalizePhVoice(voice) {
+  if (!voice || typeof voice !== 'object') return null;
+  const polyphony = voice.polyphony === 'mono' ? 'mono' : 'poly';
+  return {
+    name: String(voice.name || 'voice'),
+    polyphony,
+    voices: polyphony === 'mono'
+      ? 1
+      : Math.max(1, Math.min(16, Math.round(Number(voice.voices) || 1))),
+  };
+}
+
+function openPhraseEditor(btn, pickName = '', voice = null) {
   const el = ensurePhrasePop();
   phAnchor = btn || null;
+  phVoice = normalizePhVoice(voice);
   const src = getMirror()?.editor?.state?.doc?.toString?.() ?? '';
   phList = src ? phScanPhrases(src, getMini()) : [];
   el.classList.add('open');
@@ -1300,11 +1417,18 @@ function openPhraseEditor(btn) {
     phSetStatus('nothing to edit in this track', true);
   } else {
     phRebuildSelect();
+    if (pickName && phList.some((p) => p.name === pickName)) {
+      const sel = $('phName');
+      if (sel) sel.value = pickName;
+      phLoad(pickName);
+    }
   }
+  phRenderVoiceBadge();
   // In the stacked layout #root can be scrolled out of view; bring it back so
   // the popup that covers it is actually visible.
   $('root')?.scrollIntoView({ block: 'nearest' });
   phPlace();
+  if (!phPlayRaf) phPlayRaf = requestAnimationFrame(phTick);
   $('phName')?.focus();
 }
 
@@ -1320,8 +1444,37 @@ function closePhraseEditor() {
     if (!window.confirm(msg)) return;
   }
   phCancelDrag();
+  if (phPlayRaf) cancelAnimationFrame(phPlayRaf);
+  phPlayRaf = 0;
+  phPlayKey = '';
   el.classList.remove('open');
   phAnchor?.classList.remove('on');
+}
+
+// Playhead over the step grid: the scheduler's cycle position mapped to the
+// playing bar of the phrase (phrase alternates one bar per cycle) and step.
+function phTick() {
+  if (!$('phrasePop')?.classList.contains('open')) { phPlayRaf = 0; return; }
+  phPlayRaf = requestAnimationFrame(phTick);
+  const total = phBarCount();
+  if (!total || !getPlaying()) {
+    if (phPlayKey) {
+      phPlayKey = '';
+      for (const cell of document.querySelectorAll('#phBody .ph-play')) cell.classList.remove('ph-play');
+    }
+    return;
+  }
+  const now = Number(getMirror()?.repl?.scheduler?.now?.() ?? 0);
+  const bar = ((Math.floor(now) % total) + total) % total;
+  const steps = phBarSteps[bar] || 1;
+  const step = Math.min(steps - 1, Math.floor((now - Math.floor(now)) * steps));
+  const key = `${bar}:${step}`;
+  if (key === phPlayKey) return;
+  phPlayKey = key;
+  for (const cell of document.querySelectorAll('#phBody .ph-play')) cell.classList.remove('ph-play');
+  for (const cell of document.querySelectorAll(`#phBody [data-bar="${bar}"][data-step="${step}"]`)) {
+    cell.classList.add('ph-play');
+  }
 }
 
 function bindPhraseEditor() {
@@ -1342,7 +1495,24 @@ export function initPhraseEditor(deps = {}) {
   if (typeof deps.status === 'function') onStatus = deps.status;
   if (typeof deps.getTrack === 'function') getTrack = deps.getTrack;
   if (typeof deps.mini === 'function') getMini = deps.mini;
+  if (typeof deps.isPlaying === 'function') getPlaying = deps.isPlaying;
   bindPhraseEditor();
+}
+
+export function openPhraseByName(name, opts = {}) {
+  const voice = opts.voice || null;
+  if (!$('phrasePop')?.classList.contains('open')) {
+    openPhraseEditor($('phraseBtn'), String(name || ''), voice);
+  } else {
+    phVoice = normalizePhVoice(voice);
+    if (name) {
+      const sel = $('phName');
+      if (sel) sel.value = name;
+      phLoad(name);
+    }
+    phRenderVoiceBadge();
+    phUpdateBarTools();
+  }
 }
 
 // Reused by the section popup to resolve "which phrase is playing here".

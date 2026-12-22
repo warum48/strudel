@@ -40,6 +40,7 @@ test('an explicit kind on the param definition wins', () => {
   assert.equal(paramKind('whatever', 'weird', { kind: 'space' }), 'space');
 });
 
+
 test('every complex-instrument param resolves to a known kind', async () => {
   const files = ['benjolin', 'breaks-drummer', 'bali-drummer', 'complex-pads', 'ewe-drummer',
     'dnb-drummer', 'idm-drummer', 'dubstep', 'grids', 'jazz-core', 'jazz-bass', 'jazz-pad',

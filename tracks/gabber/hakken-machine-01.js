@@ -5,7 +5,7 @@ if (typeof samples === 'function') samples('github:tidalcycles/dirt-samples')
 
 $: gabber({
   label: 'gab.machine',
-  vol: slider(0.6, 0, 1.5, 0.01),
+  vol: slider(0.5, 0, 1.5, 0.01),
   scene: slider(9, 0, 9, 1),
   energy: slider(0.7, 0, 1, 0.01),
   chaos: slider(0.3, 0, 1, 0.01),
@@ -25,10 +25,10 @@ $: gabber({
   hat_vol: slider(0.6, 0, 1.5, 0.01),
   brk_vol: slider(0.5, 0, 1.5, 0.01),
   fx_vol: slider(0.6, 0, 1.5, 0.01),
-  lead_vol: slider(0.6, 0, 1.5, 0.01),
+  lead_vol: slider(1.5, 0, 2, 0.01),
   osc_a: slider(0, 0, 5, 1),
   osc_b: slider(4, 0, 5, 1),
-  mix_b: slider(0.3, 0, 1.5, 0.01),
+  mix_b: slider(1.2, 0, 2, 0.01),
   riff: slider(0, 0, 5, 1),
   notes: slider(0.4, 0, 1, 0.01),
   open: slider(0.8, 0, 1, 0.005),

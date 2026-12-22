@@ -1,6 +1,10 @@
 # Roadmap
 
 ## Active plan
+- UI form workflow — `plans/form-workflow.md`: phases 1–4 shipped (RIG model +
+  compiler, FORM panel, RIG starter, complex modules/settings matrix,
+  automation + LIVE overrides, polyphony caps + chord UI, phrase editor pass);
+  next multi-lane voices (optional), migration.
 - Arrange migration — `plans/arrange-migration.md` (backlog I-005); pilots
   `bigbeat/04` and `dubstep/140`.
 - Paused: phrase editor v2 — P0–P2 except playhead/zoom + P3a done; P3b I-004.

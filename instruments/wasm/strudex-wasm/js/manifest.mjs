@@ -140,6 +140,22 @@ export const MANIFEST = {
       knob(18, 'out_gain', 'Out gain', 0, 1.5, 1, { step: 0.01, group: 'Output' }),
     ],
   },
+  afterneath: {
+    title: 'Afterneath',
+    kind: 'effect',
+    description: 'Otherworldly smear reverb: a short-delay tank inside the feedback loop of a lo-fi long delay. Drag stretches the tank from a tight room to a giant pitch-smeared cave; tuned modes quantise the smear to a musical scale.',
+    actions: [],
+    params: [
+      sw(0, 'mode', 'Mode', ['free', 'chromatic', 'major', 'minor', 'pentatonic', 'whole tone', 'dorian'], 0, { group: 'Tuning', hint: 'free = continuous Length; the others snap the smear pitch to the scale' }),
+      knob(1, 'length', 'Length', 0, 1, 0.45, { step: 0.001, group: 'Delay', hint: 'long delay time, 25 ms .. 800 ms (exponential)' }),
+      knob(2, 'drag', 'Drag', 0, 1, 0.25, { step: 0.001, group: 'Smear', hint: 'stretches the short-delay tank: tight room -> giant cave' }),
+      knob(3, 'diffuse', 'Diffuse', 0, 1, 0.6, { step: 0.001, group: 'Smear' }),
+      knob(4, 'reflect', 'Reflect', 0, 1, 0.6, { step: 0.001, group: 'Smear', hint: 'feedback; high values self-oscillate' }),
+      knob(5, 'dampen', 'Dampen', 0, 1, 0.35, { step: 0.001, group: 'Tone' }),
+      knob(6, 'mix', 'Dry / wet', 0, 1, 0.5, { step: 0.001, group: 'Output' }),
+      knob(7, 'out_gain', 'Out gain', 0, 1.5, 1, { step: 0.01, group: 'Output' }),
+    ],
+  },
   warps: {
     title: 'Warps',
     kind: 'effect',

@@ -193,6 +193,25 @@ const rms = (a, s = 0, e = a.length) => { let t = 0; for (let i = s; i < e; i++)
     check(`${name}: freeze AudioParam sustains the tail`, e1 > 0.005 && e2 > 0.6 * e1, `${e1.toFixed(4)} -> ${e2.toFixed(4)}`);
   }
 }
+// afterneath: smear reverb through the worklet glue
+{
+  let s = 54321; const rnd = () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296) * 2 - 1;
+  const nL = Float32Array.from({ length: 48000 }, () => 0.1 * rnd()), nR = Float32Array.from({ length: 48000 }, () => 0.1 * rnd());
+  const r = make('afterneath'); r.state.mix = 0;
+  const dry = r.run(48000 / 128, { input: [nL, nR] });
+  let maxd = 0; for (let i = 0; i < 48000; i++) maxd = Math.max(maxd, Math.abs(dry[0][i] - nL[i]));
+  check('afterneath: mix 0 through the worklet is the dry signal', maxd < 1e-4, `max diff ${maxd.toExponential(1)}`);
+  const w = make('afterneath'); w.state.mix = 1;
+  const wet = w.run(48000 / 128, { input: [nL, nR] });
+  check('afterneath: wet signal is audible and finite', rms(wet[0], 24000, 40000) > 0.15 * rms(nL) && wet[0].every(Number.isFinite), `rms ${rms(wet[0], 24000, 40000).toFixed(3)}`);
+  const a = make('afterneath'); a.state.mix = 1; a.state.mode = 0; const oa = a.run(48000 / 128, { input: [nL, nR] });
+  const b = make('afterneath'); b.state.mix = 1; b.state.mode = 3; const ob = b.run(48000 / 128, { input: [nL, nR] });
+  let diff = 0; for (let i = 24000; i < 40000; i++) diff += Math.abs(oa[0][i] - ob[0][i]);
+  check('afterneath: mode switch changes the sound', diff > 20, `sum abs diff ${diff.toFixed(0)}`);
+  const h = make('afterneath'); h.state.mix = 1; h.state.length = 1; h.state.drag = 1; h.state.reflect = 1; h.state.dampen = 0;
+  const hot = h.run(48000 / 128, { input: [nL, nR] });
+  check('afterneath: extreme settings stay bounded', hot[0].every(Number.isFinite) && Math.max(...hot[0].map(Math.abs)) <= 1.0001);
+}
 // dispose
 { const b = make('braids'); b.msg({ type: 'dispose' }); check('dispose stops the processor', b.run(1) === null); }
 console.log(ok ? 'ALL PASS' : 'SOME FAILED');

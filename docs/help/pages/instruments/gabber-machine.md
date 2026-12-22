@@ -78,7 +78,7 @@ setcpm(180 / 4)
 if (typeof samples === 'function') samples('github:tidalcycles/dirt-samples')
 $: gabber({
   label: 'gab.machine',
-  vol: slider(0.7, 0, 1.5, 0.01),
+  vol: slider(0.5, 0, 1.5, 0.01),
   scene: slider(9, 0, 9, 1),
   energy: slider(0.7, 0, 1, 0.01),
   kick_kit: slider(0, 0, 6, 1),

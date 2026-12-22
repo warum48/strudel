@@ -77,6 +77,7 @@ const PUBLIC_NAV = [
       { slug: 'glitch-master', label: 'Glitch Master (SFX)', src: 'pages/effects/glitch-master.md' },
       { slug: 'superverb', label: 'Superverb (SFX)', src: 'pages/effects/superverb.md' },
       { slug: 'shimmer', label: 'Shimmer (SFX)', src: 'pages/effects/shimmer.md' },
+      { slug: 'afterneath', label: 'Afterneath (SFX)', src: 'pages/effects/afterneath.md' },
     ],
   },
 ];

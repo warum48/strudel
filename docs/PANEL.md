@@ -64,6 +64,9 @@ always `STRUDEL EXTENSION`.
   reordered; going back to STATIC keeps that order in one column. In LIVE,
   Tensions and Automation are hidden by default and two checkboxes in the
   timeline show them (their collapse still works as before);
+- a **FORM** panel on RIG tracks (dev flag `formEditor`): oscillator cards,
+  shared patterns and a sections × oscillators matrix that compiles to native
+  Strudel (`web/rig-model.js`, `web/rig-ui.js`; see “Form panel” below);
 - a horizontal timeline with sections, automation and LOOP / SONG / HOLD,
   PLAY / PAUSE / STOP transport, plus a tension-arc strip under it;
 - a small spectrum analyzer;
@@ -109,8 +112,8 @@ The logic lives in five modules; `panel.js` only exposes a small `studioBridge`
 `web/features.js` decides the mode before the panel boots: local hosts
 (`localhost`, `127.0.0.1`, `::1`, `*.local`, private LAN IPs, `file://`) run in
 **dev**; every other host runs in **prod**. Dev-only features are the phrase
-editor, the groove editor, the section-details popup and the header PLAYER
-toggle.
+editor, the groove editor, the section-details popup, the FORM panel and the
+header PLAYER toggle.
 
 To ship one to production, add its key to `PROD_FEATURES` in
 `web/features.js` — one line, no build step:
@@ -222,6 +225,94 @@ const UI = {
 **Deprecated:** the comment markers `// @switches`, `// @scenes`, `// @mutes`,
 `// @pads`, `// @defaultMutes` are legacy fallbacks for old tracks. Do not use
 them in new tracks; use `UI` plus native `arrange` / `const AUTOMATION`.
+
+### Form panel (RIG tracks)
+
+`tracks/_selected/new-track.js` (the `NEW TRACK` starter) is a RIG track: a
+declarative `const RIG = {...}` model (oscillators, pattern metadata, form
+sections with per-section cells) plus shared `const P1 = phrase([...])`
+constants with the notes. The FORM panel (`web/rig-ui.js` + pure
+`web/rig-model.js`) reads it, edits the model and recompiles the whole track to
+native Strudel. Legacy tracks with `TIMELINE` are not touched: the panel only
+shows when `const RIG` is present.
+
+- **Oscillators** — `+ OSCILLATOR` opens presets (`Acid 303`, `Saw Lead`,
+  `Pulse`, `Sine Sub`, `Pluck`, `Pad`). An oscillator gets a name, a default
+  pattern (starter notes for the preset) and generated TONE/Mixer sliders
+  (`instruments.rig.<id>`); adding one updates the code and starts/updates the
+  sound. Each card has a name field, default-pattern select, edit button and
+  remove `×`.
+- **Patterns** — named per-track phrases shared across oscillators. The
+  pattern strip has edit (opens the piano roll at that phrase), duplicate,
+  rename and delete (only when unused). `+ new pattern…` in a cell/default
+  select clones the pattern notes and opens the piano roll. Phrase editor Apply
+  edits the phrase constant; the next form edit compiles it back unchanged.
+  Layered/chord bars stay valid because phrases are mini-notation underneath.
+- **Sections** — named spans with bars; add copies the previous section's
+  overrides, split halves the selected section and copies cells, remove keeps
+  at least one. The matrix has one column per section and one row per
+  oscillator. A cell select shows `default` (inherits the oscillator default,
+  dashed), `— rest`, an explicit pattern override, or `+ new pattern…`; the
+  pencil edits the effective pattern in the piano roll.
+- **Complex modules** — `+ MODULE` lists the helper instruments that fit the
+  simple inline-helper shape (`idmDrummer`, `baliDrummer`, `khmerDrummer`,
+  `koreanDrummer`, `eweDrummer`, `thaiDrummer`, `dnbDrummer`, `jungleDrummer`,
+  `dubstep`, `morphTable`, `grids`, `benjolin`, `rings`, `marbles`,
+  `aetherPads`, `jazzPad`, `jazzBass`, `jazzSolo`, `jazzDrummer`; helper blocks
+  with extra sample setup / voice objects — Breaks Drummer, Techno Riff — stay
+  in the legacy ADD COMPLEX INSTRUMENT for now). A module becomes a row in the
+  same sections matrix with `ON` / `—` presence cells and its own parameter
+  count button. Clicking it opens **Settings · module**: a `param × section`
+  matrix (filterable, base column + every section). Editing a section cell
+  writes a sparse override; it carries right to later sections; `×` clears it
+  so the value inherits again; editing the base column changes the base slider.
+  The compiler keeps **one live helper instance**: base spans use a slider ref
+  (`((v) => arrange([8, v], [8, pure(0.9)]))(slider(0.55, 0, 1, 0.005))`), so
+  the TONE knob stays live where no override applies; all-constant params emit
+  `pure(value)`; presence uses `.mask(arrange([bars, pure(1|0)], ...))` or
+  `pure(0)`. No re-instantiation per section, workspace params/sliders sync back
+  from the generated helper call like oscillator params.
+- **Automation** — the FORM panel has an Automation block (`+ LANE`):
+  choose any oscillator or module parameter (`osc1.cut`, `mod1.dens`, …) and
+  edit `[bar, multiplier]` points, `lin`/`step` interpolation, on/off and
+  delete. Lanes are stored in `RIG.automation` and compile to a native
+  `const RIG_AUTO` object over the form length (before the first point ×1,
+  linear `saw.range(…).slow(n)` or held `pure`, after the last point held;
+  loops with `arrange`). Parameters with a lane become
+  `base.mul(RIG_AUTO['target'])`, so automation sits **above** oscillator/
+  section values. Precedence: base / section override → AUTOMATION multiplier
+  → LIVE override. `off` hides the curve from audio but keeps the lane/points.
+- **LIVE override** — in the LIVE layout (`uiMode === 'live'`) moving a TONE
+  knob for a RIG track does **not** edit the code/base slider: it writes the
+  target into the panel's `window.__rigLive` map and the track's generated
+  `rigLive(target, pat)` wrapper substitutes that value after section curves
+  and automation (the highest priority; per-parameter, latched). The row gets
+  a `LIVE` badge and warning colour; double-click the slider (or switch back
+  to STATIC) releases the override and returns to the section/automation
+  value. Outside RIG tracks, or in STATIC, knobs behave as before (edit base
+  sliders). The generated wrapper is stock-safe: in strudel.cc
+  `globalThis.__rigLive` is undefined and it passes the value through.
+- **Polyphony / chords** — each oscillator card has a `mono` / `poly` mode
+  and a `voices` cap (`mono` forces 1; poly cap 1–16; defaults: Acid 303 mono 1,
+  Pad poly 8, other presets poly 4). Phrases can carry chords as layers.
+  When an oscillator plays a layered phrase, the compiler keeps the original
+  `P1` constant unchanged and emits voice-limited copies (`const P1__osc1 =
+  rigPhrase([...])`, ignored by the phrase editor) when needed: mono keeps only
+  the first layer, poly keeps up to `voices` layers; lanes reference the
+  limited copy (`note(P1__osc1)`). The phrase editor opened from an oscillator
+  or its matrix cell shows the voice badge (`MONO · Acid`, `POLY 2 · Acid`),
+  disables `+ layer` at the cap, dims ghost layers beyond the cap, and adds
+  layers as a new active layer above the old ghosts.
+- **Phase / playback** — adjacent sections with the same effective pattern for
+  an oscillator are merged into one `arrange` span, so an 8-bar phrase can
+  continue across two 4-bar sections; a rest or pattern change starts a new
+  span and restarts the phrase at bar 1. The generated lanes use single-quoted
+  strings only (stock Strudel transpiler wraps double quotes), `arrange` with
+  `silence` spans, and `.label('rig.<osc>')` for activity lamps. TONE slider
+  edits and `setcpm` (BPM field) edits are read back into the next compile.
+- Pending from the design: multi-lane voices / voice groups, migration of
+  legacy tracks. Details: `.memory-bank/plans/form-workflow.md`; tests:
+  `npm run test:rig`.
 
 ### Timeline and automation
 
@@ -377,6 +468,18 @@ const SOLO_A = solos([ 'c4 ~ ~ c4 …', … ])
   changes asks for confirmation and keeps the draft. Apply removes the draft
   and writes the code. Whole-step durations only; sub-step notes and micro-grid
   offsets are still deferred.
+- **Layers / chords** — footer `layers` controls: `L1` is the active layer
+  of the active bar (lime); extra layers are numbered ghosts (layer 2 blue,
+  3 orange, 4+ purple). `+ layer` adds a new empty layer **as the active
+  edit layer** (old notes become ghosts) so chords are painted directly on top
+  of the visible lower layers; `− layer` removes the active layer and returns
+  to the previous one. `L2…` switches the active bar's edit layer (the old
+  active becomes a ghost). Layers are serialized as `[layer0, layer1, …]`.
+  Opened from a RIG oscillator/cell, a badge shows the voice context
+  (`MONO · Acid`, `POLY 4 · Pad`); mono/poly caps disable adding beyond the
+  cap and dim extra ghost layers that the voice will not play. Grid rows use a
+  compact 16px height independent of column width, so ~20 pitch rows are
+  visible at once; `Escape` closes the popup (with the normal dirty confirm).
 - **Grid** — always three octaves (36 semitones), so the popup height does not
   jump when the phrase changes. Width is the priority: cells are sized to fit
   the editor width (never below 14px) and the leftover width goes to the key
@@ -585,8 +688,10 @@ editor drawer) instead of just hiding the canvases.
   `listTracks`, `loadTrack`, `newTrack`, `getCode`, `setCode` (set + play),
   `play`, `stop`, `getTrack`, `getStatus`. The intro's **AI** tab shows a
   copyable prompt; `/llms.txt` is the machine-readable entry point.
-- `NEW TRACK` loads `/tracks/_selected/new-track.js`: a two-section starter
-  (kick + hat, D-minor eighths arp, pad from section 2, cutoff automation ×2).
+- `NEW TRACK` loads `/tracks/_selected/new-track.js`: the RIG starter (one
+  `Acid 303` oscillator, one 1-bar acid pattern, sections `A` and `B` of 8
+  bars), opened with the FORM panel. Edit it in the panel or in code; legacy
+  `TIMELINE` starters remain available in older versions.
 
 ## Mobile (`max-width: 900px`)
 

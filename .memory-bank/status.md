@@ -16,6 +16,9 @@ architecture. Do not rewrite dnb/02, breakcore/01, or idm/01 — new work = new 
 
 ## Roadmap
 ### ✅ Done
+- Afterneath smear-reverb WASM SFX (smear tank + lo-fi long delay, V2-style
+  tuned modes, manifest/EFFECTS wiring, DSP + worklet tests, docs) -
+  `plans/done/afterneath-sfx.md`.
 - Thai Drummer complex instrument (piphat nathap engine, TONE viz, help,
   `tracks/thai/01-piphat.js`) - `plans/done/thai-drummer.md`.
 - Ewe Drummer complex instrument (Ghana bell-phrase ensemble, TONE viz,
@@ -66,6 +69,15 @@ architecture. Do not rewrite dnb/02, breakcore/01, or idm/01 — new work = new 
   dub-techno; practice atlas; new-tricks).
 
 ### 🔄 In Progress
+- UI form workflow (`plans/form-workflow.md`): phases 1–4 shipped 2026-12-22 —
+  pure `web/rig-model.js` + `web/rig-ui.js` FORM panel (oscillator presets,
+  shared patterns/phrase editor open, sections × oscillators matrix, complex
+  module rows with ON/— presence + per-section settings matrix, automation
+  lanes, LIVE overrides with precedence live > automation > section > base,
+  mono/poly + voices cap with chord layer limiting), RIG starter
+  `new-track.js`, phrase editor pass (layer colors/order, active new layer,
+  voice badge/cap, compact rows), `test:rig` 19/19, browser probes +
+  screenshots reviewed. Next: multi-lane voices (optional), migration.
 - Arrange migration (I-005, `plans/arrange-migration.md`) on branch
   `arrange-migration`. Pilots: `bigbeat/04-acid-breaks-v5.js` and
   `tracks/dubstep/dubstep_140-v2.js` (originals untouched). Decisions: pure `arrange`, per-control

@@ -1230,6 +1230,122 @@
       }
     ]
   },
+  "afterneath": {
+    "title": "Afterneath",
+    "kind": "effect",
+    "description": "Otherworldly smear reverb: a short-delay tank inside the feedback loop of a lo-fi long delay. Drag stretches the tank from a tight room to a giant pitch-smeared cave; tuned modes quantise the smear to a musical scale.",
+    "actions": [],
+    "params": [
+      {
+        "id": 0,
+        "name": "mode",
+        "label": "Mode",
+        "min": 0,
+        "max": 6,
+        "default": 0,
+        "type": "switch",
+        "options": [
+          "free",
+          "chromatic",
+          "major",
+          "minor",
+          "pentatonic",
+          "whole tone",
+          "dorian"
+        ],
+        "rate": "k",
+        "group": "Tuning",
+        "hint": "free = continuous Length; the others snap the smear pitch to the scale"
+      },
+      {
+        "id": 1,
+        "name": "length",
+        "label": "Length",
+        "min": 0,
+        "max": 1,
+        "default": 0.45,
+        "type": "knob",
+        "rate": "k",
+        "step": 0.001,
+        "group": "Delay",
+        "hint": "long delay time, 25 ms .. 800 ms (exponential)"
+      },
+      {
+        "id": 2,
+        "name": "drag",
+        "label": "Drag",
+        "min": 0,
+        "max": 1,
+        "default": 0.25,
+        "type": "knob",
+        "rate": "k",
+        "step": 0.001,
+        "group": "Smear",
+        "hint": "stretches the short-delay tank: tight room -> giant cave"
+      },
+      {
+        "id": 3,
+        "name": "diffuse",
+        "label": "Diffuse",
+        "min": 0,
+        "max": 1,
+        "default": 0.6,
+        "type": "knob",
+        "rate": "k",
+        "step": 0.001,
+        "group": "Smear"
+      },
+      {
+        "id": 4,
+        "name": "reflect",
+        "label": "Reflect",
+        "min": 0,
+        "max": 1,
+        "default": 0.6,
+        "type": "knob",
+        "rate": "k",
+        "step": 0.001,
+        "group": "Smear",
+        "hint": "feedback; high values self-oscillate"
+      },
+      {
+        "id": 5,
+        "name": "dampen",
+        "label": "Dampen",
+        "min": 0,
+        "max": 1,
+        "default": 0.35,
+        "type": "knob",
+        "rate": "k",
+        "step": 0.001,
+        "group": "Tone"
+      },
+      {
+        "id": 6,
+        "name": "mix",
+        "label": "Dry / wet",
+        "min": 0,
+        "max": 1,
+        "default": 0.5,
+        "type": "knob",
+        "rate": "k",
+        "step": 0.001,
+        "group": "Output"
+      },
+      {
+        "id": 7,
+        "name": "out_gain",
+        "label": "Out gain",
+        "min": 0,
+        "max": 1.5,
+        "default": 1,
+        "type": "knob",
+        "rate": "k",
+        "step": 0.01,
+        "group": "Output"
+      }
+    ]
+  },
   "warps": {
     "title": "Warps",
     "kind": "effect",

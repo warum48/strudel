@@ -625,7 +625,8 @@ export function makeJungleDrummer({ core, mini }) {
   // slider value at the very start of cycle `t` (a cycle = a bar)
   const sampleAt = (pat, t, def) => {
     try {
-      const hs = pat.queryArc(t, t + 1e-6)
+      // 1e-6 hits a ~1 ms slow path in the cycle splitter; 1e-4 is ~80x faster.
+      const hs = pat.queryArc(t, t + 1e-4)
       const x = Number(hs?.[0]?.value)
       return Number.isFinite(x) ? x : def
     } catch (e) { return def }

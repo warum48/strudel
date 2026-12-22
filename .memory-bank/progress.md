@@ -720,3 +720,135 @@
   `mini.m` member turned out not to be the parser). Browser probe: layered bar
   shows L1/L2, switching, generating into the promoted layer and Apply all work,
   no console errors. `test:phrase` 18/18.
+
+- 2026-12-22: Hakken Machine CPU fix. `web/gabber.js` sampled every slider
+  with `queryArc(t, t + 1e-6)` inside each 16th slot (39 params × 16 steps =
+  624 tiny-span queries per bar), hitting Strudel's pathological cycle-splitter
+  slow path (~1 ms each, 0.6–1.1 s per bar). Params and `planBar` are now cached
+  once per bar and sampled with a `1e-4` span (~80× faster): 1 bar query dropped
+  from ~640 ms to ~2 ms in node with signal sliders. Same `1e-6` span fixed in
+  `dnb-drummer`, `jungle-drummer`, `dubstep` and `rings` (`sampleAt`/CV). Added a
+  deterministic regression test in `tools/gabber.test.mjs` (slider sampled once
+  per bar, span ≥ 1e-4). `test:gabber` 7/7, `test:helpers` 246/246, demo track
+  verify/gains/arc green, render unchanged (peak −3.4 dBFS, 24 bars).
+- 2026-12-22: Hakken synth louder. `lead_vol` default 1.5 (max 2), `mix_b`
+  default 1.2 (max 2); demo track sliders updated. Master `vol` default/demo
+  trimmed 0.7/0.6 → 0.5 for headroom: full-form render peak −1.4 dBFS (L −1.64,
+  R −1.10), 0 clips, RMS −10.2 dBFS. `test:gabber` 7/7, verify/gains green.
+- 2026-12-22: Phrase editor fixes from a live report. `len` was ignored for
+  real mouse input (pointer drag always drew length 1): the first pointer cell
+  now honours `phNoteLen`, dragging continues at one step. The generator used
+  to overwrite whole 1-step bars with a single note, so "all bars" wiped a
+  phrase: generation now refuses bars shorter than 4 steps (with a status) and
+  hits 0; "all bars" reports written/skipped counts, and A/B creates its pair
+  on demand. Browser probe: ROOT (1-step bars) stayed unchanged with the
+  refusal message, BASS (8 steps/bar) generated with 1 changed bar, no console
+  errors.
+- 2026-12-22: Phrase sequencer audit (user asked for a full re-check).
+  Found and fixed: the source scanner picked `phrase(...)` out of comments and
+  string literals (phantom phrases; Apply could write into a comment) - now
+  gated by a `codeMask` with a regression test; re-gridding could desync the
+  extra layers when a saved grid was restored; `dup` could overwrite a locked
+  layered bar; the A/B pair leaked between phrases. Fuzzed serialize/resample
+  over 3000 random token lines - no mismatches (identity resample keeps
+  sustains by design). Browser probes: layer promotion moves the highlight
+  (L1 L2* -> L1* L2, status "layer 2 active"), Apply leaves the phrase clean
+  (dirtyAfter empty), generator refuses short bars and works on 8-step bars.
+  `test:phrase` 19/19.
+- 2026-12-22: Phrase editor playhead. A rAF loop while the popup is open maps
+  the scheduler position to the playing bar (phrase alternates one bar per
+  cycle) and step, outlining that column in lime; it stops when the track is
+  not playing or the popup closes. Panel passes `isPlaying`. Browser probe:
+  the column was marked in 10/10 samples and moved across steps. Also verified
+  layer promotion moves the highlight (L1 L2* -> L1* L2, "layer 2 active").
+- 2026-12-22: UI form workflow design agreed (discussion only, no code). Model:
+  oscillator voice cards with a pattern slot (starter pattern plays at once);
+  shared named patterns edited in the phrase sequencer opened from the slot/
+  section cell; form = sections × oscillators matrix (cell = pattern or rest;
+  split/duplicate copies assignments; same pattern across adjacent sections
+  continues phase, rest/change restarts). Complex instruments keep their own
+  module row: ON/off per section + sparse per-section settings matrix with
+  carry-forward; one live helper instance fed by section curves (helpers
+  already accept patterns via asPat); structural options stay global.
+  Precedence: base knob → section override → AUTOMATION (on top, multiplier;
+  off=1) → live; checkbox to show/edit effective vs raw scene layer. UI-owned
+  manifest compiles to native Strudel (phrase/arrange/signals); no forced
+  TIMELINE migration. Plan: `plans/form-workflow.md`.
+- 2026-12-22: UI form workflow clarifications recorded in
+  `plans/form-workflow.md`: single pattern slot per voice in v1 (extensible to
+  parts/lanes; duplicate voice covers layering); compiler to native
+  arrange/signals/phrase confirmed; LIVE manual knob override is latched and
+  wins over section values + AUTOMATION per parameter until reset; untouched
+  knobs keep following section + automation. Migration path: legacy TIMELINE
+  tracks keep working now; later migrate needed tracks and retire legacy panel
+  timeline paths (snapshot: 240 tracks, 152 TIMELINE [108 at/len, 43 bars],
+  18 FORM, `_selected` 7/7 still TIMELINE).
+- 2026-12-22: Polyphony/chords added to the UI form workflow design: a pattern
+  may be polyphonic (simultaneous notes/layers) so chords stay inside one
+  matrix cell/pattern; voice schema gets polyphony mono/poly; pattern schema
+  must be polyphonic from the start; phrase editor chord UI and optional
+  multi-lane voice are later. Updated `plans/form-workflow.md`.
+- 2026-12-22: UI form workflow phase 1 shipped. Added pure `web/rig-model.js`
+  (RIG model/presets/compiler: native Strudel `phrase` + `arrange` spans,
+  merged adjacent same-pattern sections, rest reset, generated
+  `instruments.rig` sliders/labels, single-quoted strings, parse back of TONE
+  slider/setcpm edits) and `web/rig-ui.js` FORM panel (preset menu, oscillator
+  cards, pattern strip, section editor, sections × oscillators matrix with
+  inherit/rest/override, `+ new pattern`, phrase editor opening via new
+  `openPhraseByName`). `feature('formEditor')` dev flag + panel afterEval
+  refresh; RIG tracks skip legacy imported-arrange/timeline body. New
+  `tracks/_selected/new-track.js` is compiled starter (Acid 303, P1, A/B 8
+  bars). Tests: `tools/rig-model.test.mjs` (11/11, `npm run test:rig`);
+  browser probe verified add osc, rest cell, play, split, phrase open/edit/
+  Apply, add section, no errors; verify/arc/gains/levels green on starter.
+  Docs `docs/PANEL.md` + internal help updated. Next: complex-instrument
+  settings matrix, AUTOMATION/LIVE override layer, polyphony UI, migration.
+- 2026-12-22: UI form workflow phase 2 — complex modules with per-section
+  settings matrix. `web/rig-model.js`: modules in RIG (`call, name, label,
+  params, ranges`), sparse `form[].mods[modId][param]` overrides with
+  carry-forward, presence booleans in cells; add/remove/presence/param/override
+  helpers; compile one helper lane per module with base-span live slider refs
+  (`((v) => arrange(...))(slider(...))`), all-constant `pure(v)` params and
+  `.mask(arrange(...))`/`pure(0)` presence; parse syncs base sliders and
+  round-trips mods/presence. `web/panel.js` builds catalog from simple
+  COMPLEX_INSTRUMENTS blocks (19 helpers; Breaks Drummer/Techno Riff excluded);
+  `web/rig-ui.js` adds `+ MODULE` menu, module rows with ON/— presence buttons,
+  `params · N` button and filterable settings matrix (base + sections, sparse
+  overrides, × clear, inherited/override styles); CSS `.rig-body > * {flex:none}`
+  (fixes matrix collapsing when settings opens) and no global `button.on`
+  collisions. Tests `test:rig` 14/14; browser probe verified add IDM Drummer
+  (100 params, TONE groups/102 ranges), dens override in B -> curve + live TONE
+  knob, presence off A -> mask, base vol edit, filter, remove module — no
+  console errors; screenshots reviewed. Docs/plan updated. Next: AUTOMATION/LIVE
+  override layer, polyphony UI, migration.
+- 2026-12-22: UI form workflow phase 3 — RIG automation + LIVE overrides.
+  `web/rig-model.js`: `automation[]` lanes (`oscId.param`/`modId.param`,
+  points bar × multiplier, step/off) + helpers; compiler emits `RIG_AUTO`
+  curves (linear/step/off, loops via arrange) and wraps every oscillator/
+  module param in `rigLive('target', …)` with automation `.mul(RIG_AUTO[...])`;
+  live wrapper reads `globalThis.__rigLive` (stock passthrough). Remove osc/
+  module drops its lanes. `web/rig-ui.js`: Automation block in FORM panel
+  (target select + lane, point editor, lin/step, on/off, remove). `web/panel.js`:
+  maps TONE knobs to RIG targets; in LIVE layout, knob moves write
+  `window.__rigLive` (no code edit), show LIVE badge/colour, double-click
+  releases; STATIC/track change releases; knob rebuild restores live marker.
+  Preset slider defaults aligned to min/step grid (cutoff step 10, attack min 0).
+  Tests `test:rig` 16/16 incl. cutoff curve values 900→ramp→1800 and live
+  wrapper override/reset. Browser probe: add/edit/step/off/remove automation
+  on osc and module, LIVE cut + module dens overrides, code unchanged,
+  double-click reset, STATIC release, no console errors; screenshots checked.
+  Docs/PANEL + plan updated. Next: polyphony UI, multi-lane voice, migration.
+- 2026-12-22: Polyphony + chord UI + phrase editor pass (RIG workflow phase 4).
+  `web/rig-model.js`: oscillator `polyphony`/`voices` metadata (presets acid
+  mono/1, pad poly/8, others poly/4; setters/parse/compile roundtrip);
+  `limitChordLayers`/`barsForVoice`/`oscVoiceLimit` and voice-limited
+  `rigPhrase` copies (`P1__osc1`) only when needed for mono/cap while source
+  P1 stays intact; tests 19/19. `web/rig-ui.js`: oscillator card mono/poly +
+  voices controls; phrase opens with voice context. `web/phrase.js`: fixed
+  layer label sorting bug, per-bar layer switching, + layer creates active
+  empty layer over ghosts, − removes active and returns, ghost colors by
+  layer (2 blue/3 orange/4+ purple), voice badge + cap enforcement/dim
+  over-cap ghosts, compact 16px grid row height (~20 rows visible), Escape
+  close, clearer status. Browser probe verified mono/poly/voice stream/apply
+  layered chord -> mono limited copy -> poly restores P1, layer switch, no
+  errors; screenshots reviewed. Docs/PANEL + plan updated.

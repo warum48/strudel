@@ -1,6 +1,6 @@
 // HAKKEN MACHINE: gabber drums, bass, riffs, pads and arrangement from one plan.
 //   samples('github:tidalcycles/dirt-samples')   // needed for sample kicks / shouts / breaks
-//   $: gabber({ label: 'gab.machine', vol: slider(0.7, 0, 1.5, 0.01), scene: slider(0, 0, 9, 1), ... })
+//   $: gabber({ label: 'gab.machine', vol: slider(0.5, 0, 1.5, 0.01), scene: slider(0, 0, 9, 1), ... })
 // scene 0 = Manual (layer knobs only), 1..8 = sections, 9 = Auto (whole track).
 // Slider changes are applied on the next bar. Seeded hash: same knobs, same music.
 import { clamp, hash5 } from './pure.js'
@@ -50,16 +50,63 @@ const RHYTHMS = [
 ]
 const MOTIF = [0, 0, 0, 0, 1, 2, 4, -1, 7, 7]
 
-const P_ = (key, def, min = 0, max = 1.5, step = 0.01, options) => ({ key, def, min, max, step, ...(options && { options }) })
+// Tooltip text for every knob: [what it does, one practical tip]. The panel
+// shows it when the parameter name is hovered; the help page tells the story.
+const HINTS = {
+  vol: ['Master level of the whole machine.', 'MIXER row: mute/solo here; 0.5 leaves headroom for the distorted kick.'],
+  harmonyRole: ['How the machine joins the Harmony Bus: Auto follows the leader, Lead publishes key/scale, Follow listens, Free ignores it.', 'Auto keeps the riff in key when a Jazz Pad or another leader is playing.'],
+  scene: ['Arrangement scene: Manual (layer knobs only), the Intro through Peak sections, or Auto for the whole form.', 'Auto is the fastest way to hear the structure; switch to Stop (5) right before a drop.'],
+  energy: ['Overall density: very low gates the kick, higher values bring the clap, hats, rides and ghosts in.', 'Ride it from 0.3 to 1 inside Auto for a long build.'],
+  chaos: ['Amount of randomness: extra kicks on phrase ends, break slices, stab hits and hat ghosts.', '0.3 stays musical; above 0.7 the beat falls apart on purpose.'],
+  seed: ['Seed of the hash that picks patterns, kits and fills.', 'Same knobs and seed replay the same track; change one for a variation.'],
+  key: ['Root note of the riff, bass and pad (semitone offset).', 'Ignored when the Harmony Bus is following a leader.'],
+  scale: ['Scale for the riff, bass and pad: Phrygian, Minor, Harmonic minor or Locrian.', 'Phrygian is the classic dark gabber sound; Locrian is the most unstable.'],
+  stop: ['Cuts every non-FX layer early in the bar; 0 plays the full bar, 1 keeps only the first two steps.', 'Nudge it up on the last bar before a drop.'],
+  kick_kit: ['Kick sound: four dirt samples or three synth kicks.', 'Layered stacks a sample with a filtered gabba hit.'],
+  kick_n: ['Sample index inside the kick kit folder (sample kicks only).', 'Audition by ear - not every kit has four useful samples.'],
+  kick_vol: ['Kick level inside the machine.', 'The kick also ducks the bass and pad (see duck).'],
+  kick_tune: ['Kick pitch in semitones.', 'Down for weight, up for a punchier hardcore kick.'],
+  kick_len: ['Kick length as a share of the gap before the next kick.', '1.4 with Gallop turns it into a wall of kick.'],
+  kick_drive: ['Kick waveshaping; the make-up is compensated, so it gets dirtier, not louder.', 'Pair a high drive with a lower kick_vol to keep the loudness.'],
+  kick_cut: ['Low-pass cutoff on the kick.', 'Low for a muffled 909, high for a gabba kick.'],
+  kick_pat: ['Kick pattern: Straight, Push, Gallop or Half-time.', 'Gallop is the classic hardcore roll; Half leaves room for breaks.'],
+  clap_vol: ['Clap level (a snare layer joins at high energy).', 'Zero it for a raw kick-only gabber bar.'],
+  hat_vol: ['Hat level: open hats, high-energy 16ths, rides and ghosts.', 'High energy + chaos gives the busiest hats.'],
+  brk_vol: ['Break (amen) level; the break only plays in scenes that include it.', 'Break scene (6) pushes it forward.'],
+  fx_vol: ['FX level: crash, rave stab, riser and stop hits.', 'The riser appears in Build and follows the scene ramp.'],
+  lead_vol: ['Riff synth level.', 'Both oscillators and the filter sit under this fader.'],
+  osc_a: ['First riff voice.', 'Hoover and Screech are the classic gabber pair.'],
+  osc_b: ['Second riff voice, blended in by mix_b.', 'Pick a contrasting voice: acid under a hoover works well.'],
+  mix_b: ['How much of the second voice is mixed in; 0 = only osc_a.', '0.8 gives a thick two-voice lead.'],
+  riff: ['Riff rhythm: six patterns; the B and C parts swap to the next rhythm.', 'Change it while the scene runs - the phrase keeps its shape.'],
+  notes: ['How much the motif moves: 0 holds the root, 1 jumps around the scale.', 'Low values are hypnotic, high values more melodic.'],
+  open: ['Riff filter opening; the scene also opens or closes it with a ramp.', 'The opening ramp is what makes a build feel like a build.'],
+  res: ['Riff filter resonance.', 'High resonance + low open = acid squeal.'],
+  drive: ['Riff and bass waveshaping amount.', 'Compensate with lead_vol / rbass_vol, not by removing drive.'],
+  detune: ['Detune and width of the riff oscillators.', 'More detune = wider supersaw, less = sharper lead.'],
+  bend: ['Pitch-scoop amount at the start of each riff note.', '1 gives a hard gabber bend; 0 is flat.'],
+  oct: ['Riff octave.', 'Drop to 0 for a growling low lead, raise to 2 for a screech.'],
+  space: ['Reverb send on the riff.', 'A little goes far on a busy lead.'],
+  rbass_vol: ['Off-beat bass level.', 'The bass sits between kicks on steps 2, 6, 10, 14.'],
+  rbass_cut: ['Off-beat bass low-pass cutoff.', 'Lower it when the kick and bass fight.'],
+  pad_vol: ['Dark pad level.', 'The pad plays on even bars only.'],
+  pad_cut: ['Dark pad low-pass cutoff.', 'Low for a background bed, higher to expose the chord.'],
+  duck: ['How hard the kick ducks the bass and pad; 0 leaves them flat.', 'Around 0.7 keeps the pump without a hole in the low end.'],
+}
+const P_ = (key, def, min = 0, max = 1.5, step = 0.01, options) => ({
+  key, def, min, max, step,
+  ...(options && { options }),
+  ...(HINTS[key] && { desc: HINTS[key][0], tip: HINTS[key][1] }),
+})
 export const GABBER_PARAMS = [
-  P_('vol', 0.7),
+  P_('vol', 0.5),
   P_('harmonyRole', 0, 0, 3, 1, ROLE_OPTIONS),
   P_('scene', 9, 0, 9, 1, SCENES), P_('energy', 0.7, 0, 1), P_('chaos', 0.3, 0, 1), P_('seed', 3, 0, 64, 1),
   P_('key', 5, 0, 11, 1), P_('scale', 0, 0, 3, 1, ['Phrygian', 'Minor', 'Harm. minor', 'Locrian']), P_('stop', 0, 0, 1),
   P_('kick_kit', 0, 0, 6, 1, KICKS), P_('kick_n', 0, 0, 3, 1), P_('kick_vol', 1), P_('kick_tune', 0, -5, 7, 1),
   P_('kick_len', 1, 0.3, 1.5), P_('kick_drive', 0.2, 0, 1), P_('kick_cut', 7000, 50, 12000, 10), P_('kick_pat', 0, 0, 3, 1, ['Straight', 'Push', 'Gallop', 'Half']),
   P_('clap_vol', 0.7), P_('hat_vol', 0.6), P_('brk_vol', 0.5), P_('fx_vol', 0.6),
-  P_('lead_vol', 0.7), P_('osc_a', 0, 0, 5, 1, VOICES), P_('osc_b', 4, 0, 5, 1, VOICES), P_('mix_b', 0.3),
+  P_('lead_vol', 1.5, 0, 2), P_('osc_a', 0, 0, 5, 1, VOICES), P_('osc_b', 4, 0, 5, 1, VOICES), P_('mix_b', 1.2, 0, 2),
   P_('riff', 0, 0, 5, 1), P_('notes', 0.4, 0, 1), P_('open', 0.8, 0, 1, 0.005), P_('res', 8, 0, 20, 0.1),
   P_('drive', 0.4, 0, 1), P_('detune', 0.35, 0, 1), P_('bend', 0.5, 0, 1), P_('oct', 1, 0, 2, 1), P_('space', 0.25, 0, 1),
   P_('rbass_vol', 0.6), P_('rbass_cut', 420, 50, 2000, 10),
@@ -225,8 +272,10 @@ export function makeGabber({ core, mini }) {
   const gabber = (opts = {}) => {
     const keys = Object.fromEntries(Object.keys(DEFAULTS).map((k) => [k, asPat(opts, k)]))
     const harmonyBus = typeof opts.harmonyBus === 'string' && opts.harmonyBus ? opts.harmonyBus : HARMONY_BUS
+    // A 1e-6 span hits a pathological slow path in Strudel's cycle splitter
+    // (~1 ms per query); 1e-4 is still far below a 16th step and ~80x faster.
     const at = (k, t) => {
-      const x = Number(keys[k].queryArc(t, t + 1e-6)[0]?.value)
+      const x = Number(keys[k].queryArc(t, t + 1e-4)[0]?.value)
       return Number.isFinite(x) ? x : DEFAULTS[k]
     }
     const barOf = m('1*16').withHap((h) => {
@@ -251,14 +300,24 @@ export function makeGabber({ core, mini }) {
         },
       })
     }
-    const slot = ({ bar, i }) => {
+    // Params and the bar plan are bar-quantized: compute them once per bar,
+    // not once per 16th slot (the outer grid calls slot 16 times per bar).
+    let cacheBar = NaN
+    let cachePlan = null
+    const planAtBar = (bar) => {
+      if (bar === cacheBar && cachePlan) return cachePlan
       const P = Object.fromEntries(Object.keys(DEFAULTS).map((k) => [k, at(k, bar)]))
       const fr = followRootScale(bar, P.harmonyRole, harmonyBus, SCALES, {
         root: clamp(Math.round(P.key), 0, 11),
         scale: clamp(Math.round(P.scale), 0, SCALES.length - 1),
       }, { depth: followDepth('gabber') })
       const PP = fr.followed ? { ...P, key: fr.root, scale: fr.scale } : P
-      const evs = planBar(PP, bar).steps[i].map(({ at: off, ...ev }) => {
+      cacheBar = bar
+      cachePlan = planBar(PP, bar)
+      return cachePlan
+    }
+    const slot = ({ bar, i }) => {
+      const evs = planAtBar(bar).steps[i].map(({ at: off, ...ev }) => {
         const p = pure(ev)
         return off > 0.001 ? p.compress(off, 1) : p
       })

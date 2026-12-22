@@ -168,22 +168,40 @@ export function serializeLayers(events, steps = 16) {
   return parts.length === 1 ? parts[0] : `[${parts.join(', ')}]`;
 }
 
-function arrayEnd(src, start) {
-  let depth = 0;
-  let inStr = false;
-  let quote = '';
-  let esc = false;
-  for (let i = start; i < src.length; i++) {
+// Marks which characters are real code: comments and string contents are
+// false, the opening and closing quotes themselves stay true. Lets the
+// scanner ignore `phrase(...)` written in comments or help strings.
+export function codeMask(src) {
+  const mask = new Array(src.length).fill(true);
+  let i = 0;
+  while (i < src.length) {
     const c = src[i];
-    if (inStr) {
-      if (esc) esc = false;
-      else if (c === '\\') esc = true;
-      else if (c === quote) inStr = false;
-      continue;
-    }
-    if (c === '"' || c === "'" || c === '`') { inStr = true; quote = c; continue; }
-    if (c === '[') depth++;
-    else if (c === ']') {
+    const d = src[i + 1];
+    if (c === '/' && d === '/') {
+      while (i < src.length && src[i] !== '\n') { mask[i] = false; i++; }
+    } else if (c === '/' && d === '*') {
+      mask[i] = false; mask[i + 1] = false; i += 2;
+      while (i < src.length && !(src[i] === '*' && src[i + 1] === '/')) { mask[i] = false; i++; }
+      if (i < src.length) { mask[i] = false; mask[i + 1] = false; i += 2; }
+    } else if (c === '"' || c === "'" || c === '`') {
+      const q = c;
+      i++;
+      while (i < src.length) {
+        if (src[i] === '\\') { mask[i] = false; if (i + 1 < src.length) mask[i + 1] = false; i += 2; continue; }
+        if (src[i] === q) { i++; break; }
+        mask[i] = false; i++;
+      }
+    } else i++;
+  }
+  return mask;
+}
+
+function arrayEnd(src, start, mask) {
+  let depth = 0;
+  for (let i = start; i < src.length; i++) {
+    if (mask && !mask[i]) continue;
+    if (src[i] === '[') depth++;
+    else if (src[i] === ']') {
       depth--;
       if (depth === 0) return i;
     }
@@ -191,12 +209,12 @@ function arrayEnd(src, start) {
   return -1;
 }
 
-function stringLiterals(src, from, to) {
+function stringLiterals(src, from, to, mask) {
   const out = [];
   let i = from;
   while (i <= to) {
     const c = src[i];
-    if (c === '"' || c === "'" || c === '`') {
+    if ((!mask || mask[i]) && (c === '"' || c === "'" || c === '`')) {
       const q = c;
       let j = i + 1;
       let esc = false;
@@ -226,12 +244,14 @@ function barReason(text) {
 export function scanPhrases(src, parser) {
   const list = [];
   const re = /const\s+([A-Za-z_$][\w$]*)\s*=\s*(phrase|solos)\s*\(\s*\[/g;
+  const mask = codeMask(src);
   let m;
   while ((m = re.exec(src))) {
+    if (!mask[m.index]) continue; // commented out or inside a string
     const arrStart = m.index + m[0].length - 1;
-    const arrEnd = arrayEnd(src, arrStart);
+    const arrEnd = arrayEnd(src, arrStart, mask);
     if (arrEnd < 0) continue;
-    const strings = stringLiterals(src, arrStart + 1, arrEnd - 1);
+    const strings = stringLiterals(src, arrStart + 1, arrEnd - 1, mask);
     if (!strings.length) continue;
     const bars = strings.map((s) => s.value.trim());
     const tokens = bars.map(barTokens);

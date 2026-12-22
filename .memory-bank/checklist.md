@@ -1,6 +1,8 @@
 # Checklist
 
 ## Done (recent)
+- ✅ Afterneath smear-reverb WASM SFX (C DSP, manifest, `EFFECTS`, python +
+  worklet tests, README/playbook docs) — plan: `plans/done/afterneath-sfx.md`
 - ✅ Harmony Bus: passive bar-level harmony registry with roles Auto/Lead/
   Follow/Free; Aether Pads leads `Harmony`, Jazz Pad auto-follows and forwards
   `Jazz` to Bass/Solo/Drummer, generic composers follow key/scale; TONE role
@@ -71,6 +73,26 @@
   P3a done; P3b in backlog I-004.
 
 ## Deferred / Backlog
+- 🔄 UI form workflow — plan: `plans/form-workflow.md`
+  - ✅ phase 1 (2026-12-22): `web/rig-model.js` + `web/rig-ui.js` FORM panel,
+    oscillators/presets, shared patterns + phrase editor opening, sections ×
+    oscillators matrix, compiler to native `arrange`/`phrase`, `new-track.js`
+    is the RIG starter, `npm run test:rig` 11/11, browser probe green.
+  - ✅ phase 2 (2026-12-22): complex modules — `+ MODULE` catalog, ON/— presence
+    per section, filterable param × section settings matrix with sparse
+    carry-forward overrides, one live helper lane with live base slider refs,
+    compile/parse/eval round-trip; `npm run test:rig` 14/14; browser probe green.
+  - ✅ phase 3 (2026-12-22): RIG automation lanes (points/lin-step/off, RIG_AUTO
+    multiplier curves) + LIVE override layer (`__rigLive` final override per
+    param, badge, double-click/STATIC release); `test:rig` 16/16; browser probe
+    green.
+  - ✅ phase 4 (2026-12-22): polyphony metadata (mono/poly + voices cap),
+    chord layer limiting with voice-specific copies, oscillator card controls;
+    phrase editor pass (layer order bug, per-bar layers, active new layer,
+    ghost colors, voice badge/cap, 16px row height, Escape); `test:rig` 19/19;
+    browser probe green.
+  - ⬜ multi-lane voice / voice groups (optional later).
+  - ⬜ migrate needed legacy tracks; retire legacy timeline paths.
 - ⬜ Phrase editor P3b — short notes (<1 step) + micro-grid offsets; see backlog I-004.
 - ⬜ Panel perf P2 — measure first, then optimize. Add a tiny overlay:
   `PerformanceObserver(longtask)` + timing around `activityTick` / `timelineTick`;
