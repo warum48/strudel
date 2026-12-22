@@ -16,6 +16,14 @@ import {
   layersFromEvents,
 } from '/web/phrase-parse.js';
 import { GEN_KINDS, GEN_LABELS, generateBar } from '/web/phrase-gen.js';
+import {
+  scanDrumPhrases,
+  drumBarTokens,
+  drumTokensText,
+  drumNextToken,
+  drumInstrumentLabel,
+  formatDrumPhrase,
+} from '/web/drum-model.js';
 let getMirror = () => null;
 let getTrack = () => '';
 // Mini parser: the panel passes the namespace member when it is callable;
@@ -30,7 +38,9 @@ let onStatus = () => {};
 // Reads every `const NAME = phrase([...])` / `solos([...])` from the document,
 // draws one bar as a monophonic piano roll and writes the edited bar back into
 // that string literal. Nothing is auto-evaluated: Apply only edits the code.
+const PH_DRUM_GROUP = { id: 'drums', title: 'Drums' };
 const PH_GROUP_DEFS = [
+  { id: 'drums', title: 'Drums' },
   { id: 'riff', title: 'Riff lead', re: /^ACID/ },
   { id: 'echo', title: 'Pulse echo', re: /^MEL/ },
   { id: 'bass', title: 'Bass', re: /^BASS/ },
@@ -79,10 +89,25 @@ const phEdits = new Map();
 // Generator A/B pair for the active bar: generate fills the current side, A/B
 // flips between the two without losing either.
 let phGenPair = { bar: -1, side: 'A', A: null, B: null };
+// Drum machine mode: one step grid per drumPhrase constant.
+let phDrum = null; // { ids, labels, rows: {inst: [tokens[]]}, orig, sourceKey }
+let phDrumDrag = null;
 
-const phGroupOf = (name) => PH_GROUP_DEFS.find((g) => g.re.test(name)) || PH_GROUP_OTHER;
+const phGroupOf = (name, kind) => (kind === 'drums'
+  ? PH_DRUM_GROUP
+  : (PH_GROUP_DEFS.find((g) => g.re && g.re.test(name)) || PH_GROUP_OTHER));
+const phIsDrums = () => phSel?.kind === 'drums';
+const phScanDoc = (src) => [...phScanPhrases(src, getMini()), ...scanDrumPhrases(src)];
 const phGridKey = () => (phGrid === 'auto' ? 'auto' : String(phGrid));
-const phBarCount = () => (phSel ? phSel.bars.length : 0);
+const phBarCount = () => {
+  if (!phSel) return 0;
+  if (phIsDrums()) {
+    const first = phDrum?.ids?.[0];
+    return phDrum?.rows?.[first]?.length || phSel.barCount || 0;
+  }
+  return phSel.bars.length;
+};
+const phCloneDrumRows = (rows) => Object.fromEntries(Object.entries(rows || {}).map(([id, bars]) => [id, bars.map((b) => b.slice())]));
 const phWinSize = () => Math.min(PH_WIN_BARS, phBarCount());
 const phWinStartMax = () => Math.max(0, phBarCount() - phWinSize());
 const phWinIndices = () => {
@@ -102,11 +127,14 @@ const phStepsText = () => {
 };
 
 function phSaveWorking() {
+  if (phIsDrums()) return;
   if (phKey) phEdits.set(phKey, phWorkingBars.map((b) => b.slice()));
 }
 
 function phSourceKey() {
-  return phSel ? phSel.bars.join('\u0000') : '';
+  if (!phSel) return '';
+  if (phIsDrums()) return phSel.sourceKey || '';
+  return phSel.bars.join('\u0000');
 }
 
 // A bar is a list of layers: the active one (phWorkingBars) is edited by the
@@ -130,12 +158,29 @@ function phOrigSignature(i) {
   return layers ? phSignature(layers) : null;
 }
 
-const phLockedBar = (i) => phOrigSignature(i) === null;
-const phCanApply = () => !!phSel && phWorkingBars.length === phSel.bars.length
-  && phSel.bars.every((_, i) => phOrigSignature(i) !== null);
+const phLockedBar = (i) => (phIsDrums() ? false : phOrigSignature(i) === null);
+const phCanApply = () => !!phSel && (phIsDrums()
+  || (phWorkingBars.length === phSel.bars.length
+    && phSel.bars.every((_, i) => phOrigSignature(i) !== null)));
 
 function phDirtyBars() {
   if (!phSel) return [];
+  if (phIsDrums()) {
+    if (!phDrum) return [];
+    const out = [];
+    const total = phDrum.ids.length ? (phDrum.rows[phDrum.ids[0]]?.length || 0) : 0;
+    for (let b = 0; b < total; b++) {
+      let dirty = false;
+      for (const id of phDrum.ids) {
+        if (JSON.stringify(phDrum.rows[id]?.[b] || []) !== JSON.stringify(phDrum.orig[id]?.[b] || [])) {
+          dirty = true;
+          break;
+        }
+      }
+      if (dirty) out.push(b);
+    }
+    return out;
+  }
   const out = [];
   for (let i = 0; i < phSel.bars.length; i++) {
     const orig = phOrigSignature(i);
@@ -174,7 +219,20 @@ function phReadDraft(name) {
   if (!phSel) return null;
   const store = phReadDraftStore();
   const draft = store[phTrackKey()]?.[name];
-  if (!draft || !Array.isArray(draft.bars) || !Array.isArray(draft.steps)) return null;
+  if (phIsDrums()) {
+    if (!draft || draft.kind !== 'drums' || draft.source !== phSourceKey()) return null;
+    if (!Array.isArray(draft.steps) || !draft.steps.length) return null;
+    if (!draft.rows || typeof draft.rows !== 'object') return null;
+    for (const id of phSel.ids) {
+      const bars = draft.rows[id];
+      if (!Array.isArray(bars) || bars.length !== draft.steps.length) return null;
+      for (let b = 0; b < bars.length; b++) {
+        if (!Array.isArray(bars[b]) || bars[b].length !== draft.steps[b]) return null;
+      }
+    }
+    return draft;
+  }
+  if (!draft || draft.kind === 'drums' || !Array.isArray(draft.bars) || !Array.isArray(draft.steps)) return null;
   if (draft.source !== phSourceKey()) return null;
   if (draft.bars.length !== phSel.bars.length || draft.steps.length !== phSel.bars.length) return null;
   if (draft.bars.some((b, i) => !Array.isArray(b) || b.length !== draft.steps[i])) return null;
@@ -196,6 +254,14 @@ function phSaveDraft() {
   const dirty = phDirtyBars();
   if (!dirty.length) {
     delete store[track][phSel.name];
+  } else if (phIsDrums()) {
+    store[track][phSel.name] = {
+      kind: 'drums',
+      rows: phCloneDrumRows(phDrum?.rows || {}),
+      steps: phBarSteps.slice(),
+      source: phSourceKey(),
+      at: Date.now(),
+    };
   } else {
     store[track][phSel.name] = {
       grid: phGrid,
@@ -227,6 +293,13 @@ function phResetHistory() {
 }
 
 function phSnapshot() {
+  if (phIsDrums()) {
+    return {
+      drums: true,
+      rows: phCloneDrumRows(phDrum?.rows || {}),
+      steps: phBarSteps.slice(),
+    };
+  }
   return {
     bars: phWorkingBars.map((b) => b.slice()),
     extra: phExtraView.map((layers) => layers.map((l) => l.slice())),
@@ -242,6 +315,14 @@ function phPushUndo() {
 }
 
 function phRestoreSnapshot(snap, label = 'undo') {
+  if (snap?.drums && phDrum) {
+    phDrum.rows = phCloneDrumRows(snap.rows);
+    phBarSteps = snap.steps.slice();
+    phSaveDraft();
+    phRenderGrid();
+    phSetStatus(phDirtyBars().length ? `${label} — unsaved` : label);
+    return;
+  }
   phWorkingBars = snap.bars.map((b) => b.slice());
   phExtraView = (snap.extra || []).map((layers) => layers.map((l) => l.slice()));
   phBarSteps = snap.steps.slice();
@@ -287,9 +368,12 @@ function phUpdateBarTools() {
     if (el) el.disabled = !!off;
   };
   const locked = total ? phLockedBar(active) : false;
+  const pasteAvailable = phIsDrums()
+    ? phClipboard?.kind === 'drums'
+    : (phClipboard && phClipboard.kind !== 'drums');
   set('phBarClear', !total || locked);
   set('phBarCopy', !total || locked);
-  set('phBarPaste', !phClipboard || !total || locked);
+  set('phBarPaste', !pasteAvailable || !total || locked);
   set('phBarDup', !total || active + 1 >= total || locked);
   const gen = $('phGenMake');
   if (gen) gen.disabled = locked;
@@ -365,6 +449,13 @@ function phLayerDrop() {
 function phRenderVoiceBadge() {
   const el = $('phVoice');
   if (!el) return;
+  if (phIsDrums()) {
+    el.hidden = true;
+    el.textContent = '';
+    el.title = '';
+    el.className = 'ph-voice';
+    return;
+  }
   if (!phVoice || !phSel) {
     el.hidden = true;
     el.textContent = '';
@@ -391,7 +482,7 @@ function phRenderVoiceBadge() {
 }
 
 function phChordAllowed() {
-  return phLayerCap() >= 2;
+  return !phIsDrums() && phLayerCap() >= 2;
 }
 
 function phSyncChordBox() {
@@ -411,6 +502,7 @@ function phSyncChordBox() {
 function phRenderLayerTools() {
   const wrap = $('phLayers');
   if (!wrap) return;
+  if (phIsDrums()) { wrap.replaceChildren(); return; }
   const i = phActiveIndex();
   if (i < 0) { wrap.replaceChildren(); return; }
   const list = phLayersOf(i);
@@ -579,8 +671,36 @@ function phSetStatus(text, err = false) {
   el.classList.toggle('err', !!err);
 }
 
+function phEnsureDrumWorking() {
+  if (!phSel || phSel.kind !== 'drums') { phDrum = null; return; }
+  const barCount = Math.max(1, phSel.barCount || 1);
+  const steps = Math.max(1, Math.min(64, phSel.steps || 16));
+  phBarSteps = new Array(barCount).fill(steps);
+  const rows = {};
+  const orig = {};
+  const labels = {};
+  for (const id of phSel.ids || []) {
+    labels[id] = phSel.rows?.[id]?.label || drumInstrumentLabel(id);
+    orig[id] = Array.from({ length: barCount }, (_, b) => {
+      const toks = (phSel.rows?.[id]?.bars?.[b]?.tokens || []).slice(0, steps);
+      while (toks.length < steps) toks.push('~');
+      return toks;
+    });
+    rows[id] = orig[id].map((t) => t.slice());
+  }
+  phDrum = { ids: (phSel.ids || []).slice(), labels, rows, orig };
+  phWorkingBars = [];
+  phExtraView = [];
+  phKey = `${phSel.name}#drums`;
+}
+
 function phEnsureWorking() {
-  if (!phSel) { phWorkingBars = []; phExtraView = []; phBarSteps = []; phKey = ''; return; }
+  if (!phSel) { phWorkingBars = []; phExtraView = []; phBarSteps = []; phKey = ''; phDrum = null; return; }
+  if (phSel.kind === 'drums') {
+    phEnsureDrumWorking();
+    return;
+  }
+  phDrum = null;
   phKey = `${phSel.name}#${phGridKey()}`;
   const supported = phSel.tokens.every((t) => t !== null);
   const want = phSel.tokens.map((t, i) => {
@@ -614,12 +734,41 @@ function phEnsureWorking() {
 function phLoad(name) {
   const prevName = phSel?.name;
   phSel = phList.find((p) => p.name === name) || phSel;
-  if (!phSel) { phWorkingBars = []; phBarSteps = []; phRenderGrid(); return; }
+  if (!phSel) { phWorkingBars = []; phBarSteps = []; phDrum = null; phRenderGrid(); return; }
   try { localStorage.setItem(PH_STORE_KEY, phSel.name); } catch {}
   phWinStart = 0;
   phActiveBar = 0;
   phClipboard = null;
   phGenPair = { bar: -1, side: 'A', A: null, B: null };
+  if (phSel.kind === 'drums') {
+    phDrum = null;
+    phChordMode = false;
+    const drumDraft = phReadDraft(name);
+    phEnsureDrumWorking();
+    if (drumDraft && phDrum) {
+      phBarSteps = drumDraft.steps.slice();
+      phDrum.rows = {};
+      for (const id of phDrum.ids) {
+        const src = drumDraft.rows[id];
+        phDrum.rows[id] = Array.from({ length: drumDraft.steps.length }, (_, b) => (
+          Array.isArray(src?.[b]) ? src[b].slice() : new Array(phBarSteps[b] || 16).fill('~')
+        ));
+      }
+      if (phDirtyBars().length) {
+        phResetHistory();
+        phRenderGrid();
+        phSetStatus('draft restored — unsaved');
+        return;
+      }
+      phRemoveDraft(name);
+    }
+    phGrid = 'auto';
+    const drumSteps = $('phSteps');
+    if (drumSteps) drumSteps.value = 'auto';
+    phResetHistory();
+    phRenderGrid();
+    return;
+  }
   const draft = phReadDraft(name);
   if (draft) {
     phGrid = draft.grid;
@@ -651,6 +800,10 @@ function phLoad(name) {
 }
 
 function phPhraseMeta(p) {
+  if (p.kind === 'drums') {
+    const steps = Math.max(1, p.steps || 16);
+    return `${p.barCount} bar${p.barCount === 1 ? '' : 's'} · ${steps} steps/bar · drum machine`;
+  }
   const bars = p.bars.length;
   const lengths = p.tokens.map((t) => (t ? t.length : 0));
   const set = [...new Set(lengths)];
@@ -677,7 +830,7 @@ function phRebuildSelect() {
   }
   const groups = new Map();
   for (const p of items) {
-    const g = phGroupOf(p.name);
+    const g = phGroupOf(p.name, p.kind);
     if (!groups.has(g.id)) groups.set(g.id, { g, items: [] });
     groups.get(g.id).items.push(p);
   }
@@ -691,11 +844,16 @@ function phRebuildSelect() {
     for (const p of groupItems) {
       const o = document.createElement('option');
       o.value = p.name;
-      o.textContent = p.unsupported
-        ? `${p.name} · ${p.bars.length}b (${p.playable ? 'layered' : 'unsupported'})`
-        : `${p.name} · ${p.bars.length}b`;
-      o.title = phPhraseMeta(p);
-      o.disabled = p.unsupported && !p.playable;
+      if (p.kind === 'drums') {
+        o.textContent = `${p.name} · ${p.barCount}b drums`;
+        o.title = phPhraseMeta(p);
+      } else {
+        o.textContent = p.unsupported
+          ? `${p.name} · ${p.bars.length}b (${p.playable ? 'layered' : 'unsupported'})`
+          : `${p.name} · ${p.bars.length}b`;
+        o.title = phPhraseMeta(p);
+        o.disabled = p.unsupported && !p.playable;
+      }
       og.appendChild(o);
     }
     sel.appendChild(og);
@@ -706,9 +864,10 @@ function phRebuildSelect() {
   }
   let want = '';
   try { want = localStorage.getItem(PH_STORE_KEY) || ''; } catch {}
-  const pick = items.find((p) => p.name === want && (!p.unsupported || p.playable))
-    || items.find((p) => (!p.unsupported || p.playable) && phGroupOf(p.name).id === 'riff')
-    || items.find((p) => !p.unsupported || p.playable)
+  const ok = (p) => p.kind === 'drums' || !p.unsupported || p.playable;
+  const pick = items.find((p) => p.name === want && ok(p))
+    || items.find((p) => ok(p) && phGroupOf(p.name, p.kind).id === 'riff')
+    || items.find(ok)
     || items[0];
   if (pick) {
     sel.value = pick.name;
@@ -717,6 +876,7 @@ function phRebuildSelect() {
 }
 
 function phPhraseRange() {
+  if (phIsDrums()) return null;
   const set = new Set();
   if (phSel) {
     for (const toks of phSel.tokens) {
@@ -831,10 +991,122 @@ function phDragApply(barIndex, step, midi, len = 1) {
   phSetStatus('unsaved — Apply to code');
 }
 
+function phDrumCellData(btn) {
+  const inst = btn?.dataset?.drumInst;
+  const bar = Number(btn?.dataset?.bar);
+  const step = Number(btn?.dataset?.step);
+  if (!inst || !Number.isFinite(bar) || !Number.isFinite(step)) return null;
+  return { inst, bar, step };
+}
+
+function phDrumTokenAt(inst, bar, step) {
+  return phDrum?.rows?.[inst]?.[bar]?.[step] ?? '~';
+}
+
+function phDrumSetToken(inst, bar, step, token) {
+  const row = phDrum?.rows?.[inst]?.[bar];
+  if (!row || step < 0 || step >= row.length) return false;
+  row[step] = token;
+  return true;
+}
+
+function phDrumTokenClass(tok) {
+  if (tok === 'x') return ' on';
+  if (tok === 'X') return ' accent';
+  if (tok === 'o') return ' drum-ghost';
+  return '';
+}
+
+function phDrumSyncBtn(btn, tok) {
+  if (!btn) return;
+  btn.classList.remove('on', 'accent', 'drum-ghost');
+  btn.className = 'ph-cell drum-cell' + phDrumTokenClass(tok);
+  btn.dataset.token = tok;
+  const data = phDrumCellData(btn);
+  if (!data) return;
+  const label = phDrum?.labels?.[data.inst] || data.inst;
+  const state = tok === '~' ? 'empty' : tok === 'X' ? 'accent' : tok === 'o' ? 'ghost' : 'hit';
+  btn.title = `${label} · bar ${data.bar + 1} step ${data.step + 1} · ${state} — click toggle · shift-click accent/ghost`;
+  btn.setAttribute('aria-label', `${state} ${label} bar ${data.bar + 1} step ${data.step + 1}`);
+}
+
+function phDrumActivate(btn, e) {
+  if (!phDrum || !phSel) return;
+  const data = phDrumCellData(btn);
+  if (!data) return;
+  e?.preventDefault?.();
+  const shift = !!(e?.shiftKey || e?.metaKey || e?.ctrlKey || e?.altKey);
+  const cur = phDrumTokenAt(data.inst, data.bar, data.step);
+  const next = drumNextToken(cur, shift);
+  phActiveBar = data.bar;
+  phPushUndo();
+  if (!phDrumSetToken(data.inst, data.bar, data.step, next)) {
+    phUndoStack.pop();
+    return;
+  }
+  phSaveDraft();
+  phDrumSyncBtn(btn, next);
+  phSetStatus('unsaved — Apply to code');
+  phUpdateBarTools();
+}
+
+function phDrumDragMove(e) {
+  if (!phDrumDrag) return;
+  const el = document.elementFromPoint(e.clientX, e.clientY);
+  const btn = el?.closest?.('.drum-cell');
+  if (!btn) return;
+  const data = phDrumCellData(btn);
+  if (!data) return;
+  const key = `${data.inst}:${data.bar}:${data.step}`;
+  if (phDrumDrag.seen.has(key)) return;
+  phDrumDrag.seen.add(key);
+  if (!phDrumSetToken(data.inst, data.bar, data.step, phDrumDrag.mode)) return;
+  phDrumDrag.changed = true;
+  phDrumSyncBtn(btn, phDrumDrag.mode);
+  phSaveDraft();
+  phSetStatus('unsaved — Apply to code');
+}
+
+function phDrumDragUp() {
+  if (!phDrumDrag) return;
+  window.removeEventListener('pointermove', phPointerMove);
+  const changed = phDrumDrag.changed;
+  phDrumDrag = null;
+  if (changed) phSaveDraft();
+  else phUndoStack.pop();
+  phUpdateBarTools();
+}
+
 function phPointerDown(e) {
   if (e.button !== 0) return;
   const btn = e.target.closest?.('.ph-cell');
   if (!btn) return;
+  if (btn.classList.contains('drum-cell')) {
+    const data = phDrumCellData(btn);
+    if (!data || !phDrum) return;
+    e.preventDefault();
+    const shift = e.shiftKey || e.metaKey || e.ctrlKey || e.altKey;
+    if (shift) {
+      phDrumActivate(btn, e);
+      return;
+    }
+    const cur = phDrumTokenAt(data.inst, data.bar, data.step);
+    const paint = cur === '~' ? 'x' : '~';
+    phActiveBar = data.bar;
+    phPushUndo();
+    if (!phDrumSetToken(data.inst, data.bar, data.step, paint)) {
+      phUndoStack.pop();
+      return;
+    }
+    phDrumSyncBtn(btn, paint);
+    phDrumDrag = { mode: paint, seen: new Set([`${data.inst}:${data.bar}:${data.step}`]), changed: true };
+    phSaveDraft();
+    phSetStatus('unsaved — Apply to code');
+    phUpdateBarTools();
+    window.addEventListener('pointermove', phPointerMove);
+    window.addEventListener('pointerup', phPointerUp, { once: true });
+    return;
+  }
   const barIndex = Number(btn.dataset.bar);
   const step = Number(btn.dataset.step);
   const midi = Number(btn.dataset.midi);
@@ -856,6 +1128,7 @@ function phPointerDown(e) {
 }
 
 function phPointerMove(e) {
+  if (phDrumDrag) { phDrumDragMove(e); return; }
   if (!phDrag) return;
   const el = document.elementFromPoint(e.clientX, e.clientY);
   const btn = el?.closest?.('.ph-cell');
@@ -867,6 +1140,7 @@ function phPointerMove(e) {
 }
 
 function phPointerUp() {
+  if (phDrumDrag) { phDrumDragUp(); return; }
   if (!phDrag) return;
   window.removeEventListener('pointermove', phPointerMove);
   const changed = phDrag.changed;
@@ -878,6 +1152,11 @@ function phPointerUp() {
 }
 
 function phCancelDrag() {
+  if (phDrumDrag) {
+    window.removeEventListener('pointermove', phPointerMove);
+    window.removeEventListener('pointerup', phPointerUp);
+    phDrumDrag = null;
+  }
   if (!phDrag) return;
   window.removeEventListener('pointermove', phPointerMove);
   window.removeEventListener('pointerup', phPointerUp);
@@ -892,6 +1171,17 @@ function phActiveIndex() {
 function phBarClear() {
   const i = phActiveIndex();
   if (i < 0 || phLockedBar(i)) return;
+  if (phIsDrums()) {
+    if (!phDrum) return;
+    phPushUndo();
+    for (const id of phDrum.ids) {
+      phDrum.rows[id][i] = new Array(phBarSteps[i] || 1).fill('~');
+    }
+    phSaveDraft();
+    phRenderGrid();
+    phSetStatus(`bar ${i + 1} cleared — Apply to code`);
+    return;
+  }
   phPushUndo();
   phWorkingBars[i] = new Array(phBarSteps[i] || 1).fill('~');
   phExtraView[i] = [];
@@ -987,6 +1277,15 @@ function phGenAB() {
 function phBarCopy() {
   const i = phActiveIndex();
   if (i < 0 || phLockedBar(i)) return;
+  if (phIsDrums()) {
+    if (!phDrum) return;
+    const rows = {};
+    for (const id of phDrum.ids) rows[id] = (phDrum.rows[id]?.[i] || []).slice();
+    phClipboard = { kind: 'drums', rows, steps: phBarSteps[i] || 16 };
+    phSetStatus(`bar ${i + 1} copied`);
+    phUpdateBarTools();
+    return;
+  }
   phClipboard = phLayersOf(i).map((t) => t.slice());
   phSetStatus(`bar ${i + 1} copied`);
   phUpdateBarTools();
@@ -995,6 +1294,20 @@ function phBarCopy() {
 function phBarPaste() {
   const i = phActiveIndex();
   if (i < 0 || !phClipboard || phLockedBar(i)) return;
+  if (phIsDrums()) {
+    if (!phDrum || phClipboard.kind !== 'drums') return;
+    phPushUndo();
+    const pasteSteps = phBarSteps[i] || 1;
+    for (const id of phDrum.ids) {
+      const src = phClipboard.rows?.[id] || new Array(phClipboard.steps || 16).fill('~');
+      phDrum.rows[id][i] = phResample(src, pasteSteps);
+    }
+    phSaveDraft();
+    phRenderGrid();
+    phSetStatus(`bar ${i + 1} pasted — Apply to code`);
+    return;
+  }
+  if (phClipboard.kind === 'drums') return;
   phPushUndo();
   const pasteSteps = phBarSteps[i] || 1;
   phWorkingBars[i] = phResample(phClipboard[0] || [], pasteSteps);
@@ -1008,6 +1321,18 @@ function phBarPaste() {
 function phBarDup() {
   const i = phActiveIndex();
   if (i < 0 || i + 1 >= phBarCount() || phLockedBar(i) || phLockedBar(i + 1)) return;
+  if (phIsDrums()) {
+    if (!phDrum) return;
+    phPushUndo();
+    for (const id of phDrum.ids) {
+      phDrum.rows[id][i + 1] = (phDrum.rows[id]?.[i] || []).slice();
+    }
+    phActiveBar = i + 1;
+    phSaveDraft();
+    phRenderGrid();
+    phSetStatus(`bar ${i + 1} duplicated to ${i + 2} — Apply to code`);
+    return;
+  }
   phPushUndo();
   const dupSteps = phBarSteps[i + 1] || 1;
   phWorkingBars[i + 1] = phResample(phWorkingBars[i] || [], dupSteps);
@@ -1035,9 +1360,108 @@ function phUpdatePager() {
   if (next) next.disabled = start >= phWinStartMax();
 }
 
+function phRenderDrumGrid() {
+  const body = $('phBody');
+  if (!body) return;
+  if (!phDrum) phEnsureDrumWorking();
+  if (!phDrum) return;
+  const keptScroll = body.scrollTop;
+  const octWrap = document.querySelector('#phrasePop .ph-oct');
+  if (octWrap) octWrap.hidden = true;
+  phWinStart = Math.min(Math.max(0, phWinStart), phWinStartMax());
+  const vis = phWinIndices();
+  if (vis.length && !vis.includes(phActiveBar)) phActiveBar = vis[0];
+  const table = document.createElement('table');
+  table.className = 'ph ph-drum';
+  const thead = document.createElement('thead');
+
+  const barRow = document.createElement('tr');
+  barRow.className = 'ph-bars';
+  const corner = document.createElement('th');
+  corner.className = 'ph-corner';
+  corner.rowSpan = 2;
+  corner.textContent = 'drum';
+  barRow.appendChild(corner);
+  for (const b of vis) {
+    const th = document.createElement('th');
+    th.className = 'ph-barhead';
+    th.colSpan = phBarSteps[b] || 1;
+    th.dataset.bar = String(b);
+    th.title = `select bar ${b + 1}`;
+    th.textContent = String(b + 1);
+    barRow.appendChild(th);
+  }
+  thead.appendChild(barRow);
+
+  const stepRow = document.createElement('tr');
+  stepRow.className = 'ph-steps';
+  for (const b of vis) {
+    const steps = phBarSteps[b] || 1;
+    for (let s = 0; s < steps; s++) {
+      const th = document.createElement('th');
+      th.className = 'ph-step'
+        + (s === 0 ? ' ph-bar' : '')
+        + (s % 4 === 0 ? ' ph-4' : '');
+      th.textContent = String(s + 1);
+      stepRow.appendChild(th);
+    }
+  }
+  thead.appendChild(stepRow);
+  table.appendChild(thead);
+
+  const tb = document.createElement('tbody');
+  for (const id of phDrum.ids) {
+    const tr = document.createElement('tr');
+    const key = document.createElement('td');
+    key.className = 'ph-key drum-key';
+    key.textContent = phDrum.labels[id] || drumInstrumentLabel(id);
+    key.title = `${id} — kit instrument`;
+    tr.appendChild(key);
+    for (const b of vis) {
+      const steps = phBarSteps[b] || 1;
+      const row = phDrum.rows[id]?.[b] || [];
+      for (let s = 0; s < steps; s++) {
+        const td = document.createElement('td');
+        td.className = 'ph-slot'
+          + (s === 0 ? ' ph-bar' : '')
+          + (s % 4 === 0 ? ' ph-4' : '');
+        const tok = row[s] || '~';
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'ph-cell drum-cell' + phDrumTokenClass(tok);
+        btn.dataset.bar = String(b);
+        btn.dataset.step = String(s);
+        btn.dataset.drumInst = id;
+        btn.dataset.token = tok;
+        phDrumSyncBtn(btn, tok);
+        td.appendChild(btn);
+        tr.appendChild(td);
+      }
+    }
+    tb.appendChild(tr);
+  }
+  table.appendChild(tb);
+  body.innerHTML = '';
+  body.appendChild(table);
+  body.scrollTop = keptScroll;
+  const barsInput = $('phDrumBars');
+  if (barsInput && document.activeElement !== barsInput) barsInput.value = String(phBarCount());
+  $('phHint').textContent = `${phSel.name} · drum machine · ${phDrum.ids.length} instruments · ${phBarCount()} bar${phBarCount() === 1 ? '' : 's'} · ${phStepsText()} · click hit · shift-click accent/ghost`;
+  $('phApply').disabled = false;
+  phPlace();
+  phUpdatePager();
+  phUpdateBarTools();
+}
+
 function phRenderGrid() {
   const body = $('phBody');
   if (!body) return;
+  const pop = $('phrasePop');
+  pop?.classList.toggle('drum-mode', !!phSel && phIsDrums());
+  if (phSel && phIsDrums()) {
+    phRenderDrumGrid();
+    return;
+  }
   const keptScroll = body.scrollTop;
   const keptLeft = body.scrollLeft;
   const octWrap = document.querySelector('#phrasePop .ph-oct');
@@ -1241,8 +1665,53 @@ function phCenterScroll() {
   body.scrollTop = Math.max(0, headH + (row + 0.5) * rowH - body.clientHeight / 2);
 }
 
+async function phApplyDrums() {
+  const editor = getMirror()?.editor;
+  if (!editor || !phSel || !phDrum) return;
+  const src = editor.state.doc.toString();
+  const info = scanDrumPhrases(src).find((p) => p.name === phSel.name);
+  if (!info || !Number.isFinite(info.start) || !Number.isFinite(info.end)) {
+    phSetStatus('drum pattern moved in code — reopen the editor', true);
+    return;
+  }
+  const dirty = phDirtyBars();
+  if (!dirty.length) {
+    phSetStatus('no changes');
+    return;
+  }
+  const bars = {};
+  for (const id of phDrum.ids) {
+    bars[id] = (phDrum.rows[id] || []).map((tokens) => drumTokensText(tokens).trim());
+  }
+  const nextConst = formatDrumPhrase(info.name, bars, phDrum.ids);
+  const name = phSel.name;
+  editor.dispatch({ changes: { from: info.start, to: info.end, insert: nextConst } });
+  for (const k of [...phEdits.keys()]) if (k.startsWith(name + '#')) phEdits.delete(k);
+  phList = phScanDoc(editor.state.doc.toString());
+  phSel = phList.find((p) => p.name === name) || phSel;
+  phRemoveDraft(name);
+  phGrid = 'auto';
+  phWinStart = 0;
+  phActiveBar = 0;
+  phDrum = null;
+  const stepsSel = $('phSteps');
+  if (stepsSel) stepsSel.value = 'auto';
+  phEnsureWorking();
+  phResetHistory();
+  phRenderGrid();
+  phSetStatus('applied — code updated');
+  onStatus('phrase applied');
+  try {
+    await getMirror().evaluate();
+  } catch (e) {
+    phSetStatus(e?.message || 'eval failed', true);
+    onStatus(e?.message || 'eval failed', true);
+  }
+}
+
 async function phApply() {
   if (!getMirror()?.editor || !phSel || !phCanApply()) return;
+  if (phIsDrums()) return phApplyDrums();
   const src = getMirror().editor.state.doc.toString();
   const info = phScanPhrases(src, getMini()).find((p) => p.name === phSel.name);
   if (!info || !info.strings.length) {
@@ -1275,7 +1744,7 @@ async function phApply() {
     getMirror().editor.dispatch({ changes: ch });
   }
   for (const k of [...phEdits.keys()]) if (k.startsWith(name + '#')) phEdits.delete(k);
-  phList = phScanPhrases(getMirror().editor.state.doc.toString(), getMini());
+  phList = phScanDoc(getMirror().editor.state.doc.toString());
   phSel = phList.find((p) => p.name === name) || phSel;
   phRemoveDraft(name);
   phGrid = 'auto';
@@ -1308,8 +1777,9 @@ function ensurePhrasePop() {
       <label>phrase <select id="phName"></select></label>
       <input id="phFilter" class="ph-filter" type="search" placeholder="filter" aria-label="filter phrases" />
       <label>steps <select id="phSteps"><option value="auto" selected>auto</option><option value="4">4</option><option value="8">8</option><option value="12">12</option><option value="16">16</option></select></label>
-      <label>len <select id="phLen"><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="6">6</option><option value="8">8</option></select></label>
-      <label class="ph-prev"><input type="checkbox" id="phPreview" /> preview</label>
+      <label id="phDrumBarsLabel" title="drum pattern length in bars">bars <input id="phDrumBars" type="number" min="1" max="8" step="1" value="1" /></label>
+      <label id="phLenLabel">len <select id="phLen"><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="6">6</option><option value="8">8</option></select></label>
+      <label class="ph-prev" id="phPreviewLabel"><input type="checkbox" id="phPreview" /> preview</label>
       <label class="ph-prev ph-chord-label" id="phChordLabel"><input type="checkbox" id="phChord" /> chord</label>
       <span class="ph-voice" id="phVoice" hidden></span>
       <span class="ph-pages" id="phPages" hidden>
@@ -1319,7 +1789,7 @@ function ensurePhrasePop() {
       </span>
       <span class="ph-hint" id="phHint"></span>
     </div>
-    <div class="ph-gen">
+    <div class="ph-gen" id="phGen">
       <label>gen <select id="phGenKind"></select></label>
       <label>steps <input id="phGenSteps" type="number" min="1" max="64" value="16" /></label>
       <label>hits <input id="phGenHits" type="number" min="0" max="32" value="5" /></label>
@@ -1393,6 +1863,10 @@ function ensurePhrasePop() {
     const btn = e.target.closest?.('.ph-cell');
     if (!btn) return;
     if (e.detail !== 0) return; // mouse clicks are handled by pointerdown drag
+    if (btn.classList.contains('drum-cell')) {
+      phDrumActivate(btn, e);
+      return;
+    }
     const bar = Number(btn.dataset.bar);
     const step = Number(btn.dataset.step);
     const midi = Number(btn.dataset.midi);
@@ -1455,6 +1929,25 @@ function ensurePhrasePop() {
   $('phSteps').addEventListener('change', () => {
     if (!phSel) return;
     const value = $('phSteps').value;
+    if (phIsDrums()) {
+      if (!phDrum) return;
+      if (value === 'auto') {
+        phGrid = 'auto';
+        phEnsureDrumWorking();
+        phSetStatus('auto grid restored');
+      } else {
+        const n = Math.max(1, Math.min(64, Number(value) || 16));
+        phDrum.rows = Object.fromEntries(Object.entries(phDrum.rows).map(([id, bars]) => [
+          id, bars.map((b) => phResample(b, n)),
+        ]));
+        phBarSteps = phBarSteps.map(() => n);
+        phSetStatus(`re-grid ${n} — Apply to code`);
+      }
+      phResetHistory();
+      phSaveDraft();
+      phRenderGrid();
+      return;
+    }
     if (value === 'auto') {
       phGrid = 'auto';
       phEnsureWorking();
@@ -1479,6 +1972,25 @@ function ensurePhrasePop() {
     phSaveDraft();
     phRenderGrid();
     phCenterScroll();
+  });
+  $('phDrumBars')?.addEventListener('change', () => {
+    if (!phSel || !phIsDrums() || !phDrum) return;
+    const raw = Math.round(Number($('phDrumBars').value));
+    const n = Math.max(1, Math.min(8, Number.isFinite(raw) ? raw : phBarCount()));
+    if (n === phBarCount()) { $('phDrumBars').value = String(n); return; }
+    phPushUndo();
+    const oldSteps = phBarSteps.slice();
+    const fillSteps = oldSteps[oldSteps.length - 1] || 16;
+    for (const id of phDrum.ids) {
+      const bars = phDrum.rows[id];
+      while (bars.length < n) bars.push(new Array(fillSteps).fill('~'));
+      while (bars.length > n) bars.pop();
+    }
+    phBarSteps = Array.from({ length: n }, (_, i) => oldSteps[i] || fillSteps);
+    phActiveBar = Math.max(0, Math.min(phActiveBar, n - 1));
+    phSaveDraft();
+    phRenderGrid();
+    phSetStatus(`drum pattern now ${n} bar${n === 1 ? '' : 's'} — Apply to code`);
   });
   $('phApply').addEventListener('click', phApply);
   $('phClose').addEventListener('click', closePhraseEditor);
@@ -1505,7 +2017,7 @@ function openPhraseEditor(btn, pickName = '', voice = null) {
   phAnchor = btn || null;
   phVoice = normalizePhVoice(voice);
   const src = getMirror()?.editor?.state?.doc?.toString?.() ?? '';
-  phList = src ? phScanPhrases(src, getMini()) : [];
+  phList = src ? phScanDoc(src) : [];
   el.classList.add('open');
   btn?.classList.add('on');
   phSetStatus('');
@@ -1513,6 +2025,7 @@ function openPhraseEditor(btn, pickName = '', voice = null) {
     $('phName').innerHTML = '';
     $('phHint').textContent = '';
     phSel = null;
+    phDrum = null;
     phWorkingBars = [];
     phRenderGrid();
     phSetStatus('nothing to edit in this track', true);
@@ -1607,6 +2120,11 @@ export function openPhraseByName(name, opts = {}) {
   } else {
     phVoice = normalizePhVoice(voice);
     if (name) {
+      const src = getMirror()?.editor?.state?.doc?.toString?.() ?? '';
+      if (src && !phList.some((p) => p.name === name)) {
+        phList = phScanDoc(src);
+        phRebuildSelect();
+      }
       const sel = $('phName');
       if (sel) sel.value = name;
       phLoad(name);

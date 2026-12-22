@@ -123,6 +123,13 @@
     mode for legacy `TIMELINE`/`arrange` tracks (derived sections, cells/mods in
     RIG_OVERLAY, native untouched; 152/244 tracks; `test:hybrid` 10/10; headless
     probes green).
+  - ✅ phase 8 (2026-12-23): editable drum machine inside the phrase editor —
+    `web/drum-model.js` (kit/patterns/native lanes), `+ DRUMS` for RIG/hybrid/
+    overlay-only tracks, drum row in Form matrix + Timeline popup + Voices strip,
+    TONE kit cards with sample/bank selects, drumPhrase constants `DP*`,
+    `RIG_OVERLAY.drums` / `RIG.drums`; grid mode click/shift-click/drag, 1–8
+    bars, bar tools/undo/apply; `test:drums` 7/7, `test:hybrid` 20/20,
+    `test:rig` 23/23; headless probes green (v3, acid-breaks overlay, new-track).
   - ⬜ retire legacy timeline paths (long-term; originals remain playable).
 - ⬜ Phrase editor P3b — short notes (<1 step) + micro-grid offsets; see backlog I-004.
 - ⬜ Panel perf P2 — measure first, then optimize. Add a tiny overlay:

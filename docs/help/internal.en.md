@@ -196,8 +196,14 @@ sound swap (vol preserved; other params reset to template defaults). Code-only
 rows are derived automatically from `FORM.values` keys not in `PARTS`/overlay.
 Tracks without `FORM` but with `TIMELINE` or top-level `arrange` get
 overlay-only mode: derived read-only sections, overlay cells/mods stored in
-`RIG_OVERLAY` metadata, native code untouched. Tests: `npm run test:hybrid`
-(10/10).
+`RIG_OVERLAY` metadata, native code untouched. Drum machine: `+ DRUMS` adds
+`RIG_OVERLAY.drums` (or `RIG.drums` on pure RIG), `drumPhrase({ inst: [...] })`
+patterns `DP1…`, `drumKit` TONE instruments with sample/bank selects and native
+stock sample lanes (`.struct(drumHits(DP1.kick)).velocity(drumVelocity(...))`);
+the phrase editor renders its step grid (`#phrasePop.drum-mode`), click =
+`x`, shift-click = accent `X` / ghost `o`, bars 1–8, cells `inherit / rest /
+override` in FORM. Tests: `npm run test:hybrid` (20/20), `npm run test:drums`
+(7/7), `npm run test:rig` (23/23).
 RIG presets now include native Plaits-inspired voices, Kabel `.worklet()`
 voices (`acid303`, `bia`) and panel-only WASM presets (`plaits`, `braids`,
 `buchla259`, `morph`; select params use `options`).

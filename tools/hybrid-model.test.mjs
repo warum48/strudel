@@ -16,6 +16,15 @@ import {
   setHybridSectionMeta,
   moveHybridSection,
   codeOnlyRows,
+  addDrums,
+  removeDrums,
+  setDrumCell,
+  setDrumsDefaultPattern,
+  addDrumPattern,
+  duplicateDrumPattern,
+  removeDrumPattern,
+  setDrumInstrumentSound,
+  setDrumInstrumentBank,
 } from '../web/hybrid-model.js';
 import { addOscillator, addModule, setCell, addAutomation, compileRig } from '../web/rig-model.js';
 import { makeContext } from './harness.mjs';
@@ -321,4 +330,130 @@ arrange([4, bd], [8, stack(bd, sd)])
   assert.match(out, /const RP1 = rigOverlayPhrase\(\[/);
   assert.ok(!out.includes('const FORM ='), 'no FORM object was added to the old track');
   assert.equal(parseHybrid(out).oscillators.length, 1);
+});
+
+
+test('drums: addDrums on a hybrid track writes overlay kit, patterns and native sample lanes', () => {
+  const m = parseHybrid(V3);
+  assert.equal(m.drums, null);
+  const id = addDrums(m);
+  assert.equal(id, 'drums');
+  assert.ok(m.drums);
+  assert.deepEqual(Object.keys(m.drums.instruments), ['kick', 'snare', 'hat', 'clap', 'tom', 'perc']);
+  assert.equal(m.drums.defaultPattern, 'DP1');
+  assert.ok(m.drumPatterns.DP1);
+  assert.equal(m.drumPatterns.DP1.bars.kick.length, 1);
+  const out = writeHybrid(V3, m);
+  assert.match(out, /\/\/ ── RIG overlay \(panel-managed\)/);
+  assert.match(out, /const RIG_OVERLAY = \{/);
+  assert.match(out, /name: 'Drum Machine'/);
+  assert.match(out, /const drumPhrase = \(rows\) => rows/);
+  assert.match(out, /const DP1 = drumPhrase\(\{/);
+  assert.match(out, /const drumHits =/);
+  assert.match(out, /drumKit: \{/);
+  assert.match(out, /drumKit\.kick\.vol: slider|vol: slider\(/);
+  assert.match(out, /s\('bd'\)\.bank\('RolandTR909'\)\.struct\(drumHits\(DP1\.kick\)\)/);
+  assert.match(out, /arrange\(/);
+  const m2 = parseHybrid(out);
+  assert.equal(m2.drums.id, 'drums');
+  assert.equal(m2.drums.defaultPattern, 'DP1');
+  assert.deepEqual(Object.keys(m2.drumPatterns), ['DP1']);
+  assert.equal(m2.drumPatterns.DP1.bars.kick[0], m.drumPatterns.DP1.bars.kick[0]);
+  assert.equal(m2.drums.instruments.kick.sound, 'bd');
+  assert.equal(m2.drums.instruments.kick.bank, 'RolandTR909');
+  // writing again is idempotent
+  assert.equal(writeHybrid(out, m2), out);
+  // compiled track evaluates and keeps native events plus new drum hits
+  const pats = runTrack(out);
+  assert.ok(pats.length > runTrack(V3).length, 'drum lanes appended');
+  const hits = pats.slice(-6).reduce((n, p) => n + p.queryArc(0, 1)
+    .filter((h) => h.hasOnset() && String(h.value.s || '').match(/^(bd|sd|hh|cp|lt|rim)$/)).length, 0);
+  assert.ok(hits >= 2, 'drum machine sounds in the first bar');
+});
+
+test('drums: section cells, pattern CRUD, sound/bank and slider sync survive write/parse', () => {
+  const m = parseHybrid(V3);
+  addDrums(m);
+  const glass = m.form.findIndex((s) => s.name === 'GLASS');
+  assert.equal(setDrumCell(m, 0, null), true);
+  assert.equal(m.form[0].cells.drums, null);
+  assert.equal(setDrumCell(m, glass, 'DP2'), false, 'unknown pattern is rejected');
+  const dp2 = addDrumPattern(m, { from: 'DP1' });
+  assert.equal(dp2, 'DP2');
+  assert.equal(m.drumPatterns.DP2.bars.kick[0], m.drumPatterns.DP1.bars.kick[0]);
+  assert.equal(setDrumCell(m, glass, 'DP2'), true);
+  assert.equal(setDrumsDefaultPattern(m, 'DP2'), true);
+  assert.equal(setDrumsDefaultPattern(m, 'NOPE'), false);
+  assert.equal(removeDrumPattern(m, 'DP1'), true, 'DP1 is unused after default swap');
+  assert.equal(m.drumPatterns.DP1, undefined);
+  assert.equal(removeDrumPattern(m, 'DP2'), false, 'default pattern stays');
+  const dup = duplicateDrumPattern(m, 'DP2');
+  assert.ok(dup);
+  assert.ok(m.drumPatterns[dup]);
+  assert.equal(removeDrumPattern(m, dup), true);
+  assert.equal(setDrumInstrumentSound(m, 'kick', 'sd'), true);
+  assert.equal(setDrumInstrumentSound(m, 'kick', ''), false);
+  assert.equal(setDrumInstrumentBank(m, 'kick', 'RolandTR808'), true);
+  const out = writeHybrid(V3, m);
+  assert.match(out, /sound: 'sd'/);
+  assert.match(out, /bank: 'RolandTR808'/);
+  assert.match(out, /s\('sd'\)\.bank\('RolandTR808'\)\.struct\(drumHits\(DP2\.kick\)\)/);
+  const m2 = parseHybrid(out);
+  assert.equal(m2.drums.instruments.kick.sound, 'sd');
+  assert.equal(m2.drums.instruments.kick.bank, 'RolandTR808');
+  assert.equal(m2.drums.defaultPattern, 'DP2');
+  assert.equal(m2.form[0].cells.drums, null);
+  assert.equal(m2.form[glass].cells.drums, 'DP2');
+  // Simulate a TONE slider edit in the generated kit block: parse keeps it.
+  const blockStart = out.indexOf('drumKit: {');
+  assert.ok(blockStart > 0);
+  const kickAt = out.indexOf('kick: {', blockStart);
+  const volAt = out.indexOf('vol: slider(', kickAt);
+  const edited = out.slice(0, volAt) + out.slice(volAt).replace(/vol: slider\([^)]*\)/, 'vol: slider(0.77, 0, 2, 0.01)');
+  const m3 = parseHybrid(edited);
+  assert.equal(m3.drums.instruments.kick.params.vol, 0.77);
+  // Re-writing from that model keeps the edited slider value.
+  const out3 = writeHybrid(edited, m3);
+  assert.match(out3, /kick: \{[\s\S]*?vol: slider\(0\.77, 0, 2, 0\.01\)/);
+  // removing the drum machine deletes its patterns, cells and lanes
+  removeDrums(m);
+  assert.equal(m.drums, null);
+  assert.deepEqual(m.drumPatterns, {});
+  assert.ok(!('drums' in (m.form[0].cells || {})));
+  assert.ok(!('drums' in (m.form[glass].cells || {})));
+  const clean = writeHybrid(out, m);
+  assert.ok(!clean.includes('DP1'));
+  assert.ok(!clean.includes('drumPhrase'));
+});
+
+test('drums: overlay-only legacy track gets a managed drum machine and restores exactly on removal', () => {
+  const old = `// old timeline track
+setcpm(120 / 4)
+const instruments = { drums: { name: 'Drums', kick: { name: 'Kick', vol: slider(0.5, 0, 1, 0.01) } } }
+const TIMELINE = [
+  { bars: 4, name: 'A', values: { kick: 1 } },
+  { bars: 4, name: 'B', values: { kick: 0 } },
+]
+$: s('bd').struct(m('x ~ x ~')).gain(instruments.drums.kick.vol)
+`;
+  const m = parseHybrid(old);
+  assert.ok(m?.overlayOnly);
+  const id = addDrums(m);
+  assert.equal(id, 'drums');
+  assert.equal(setDrumCell(m, 1, null), true);
+  const out = writeHybrid(old, m);
+  assert.ok(out.startsWith(old.trimEnd()), 'native TIMELINE code stays untouched');
+  assert.ok(!out.includes('const FORM ='), 'no FORM added to a legacy track');
+  const m2 = parseHybrid(out);
+  assert.ok(m2.overlayOnly);
+  assert.equal(m2.drums.id, 'drums');
+  assert.equal(m2.form[0].cells.drums, undefined);
+  assert.equal(m2.form[1].cells.drums, null);
+  assert.ok(m2.drumPatterns.DP1);
+  const pats = runTrack(out);
+  assert.ok(pats.length >= 2, 'native lane + drum machine lanes');
+  // removing the machine strips the managed region and restores the original
+  removeDrums(m2);
+  m2.form.forEach((s) => delete s.cells?.drums);
+  assert.equal(writeHybrid(out, m2), old);
 });

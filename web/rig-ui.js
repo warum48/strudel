@@ -56,7 +56,23 @@ import {
   setHybridSectionMeta,
   moveHybridSection,
   codeOnlyRows,
+  addDrums,
+  removeDrums,
+  setDrumCell,
+  setDrumsDefaultPattern,
+  addDrumPattern,
+  duplicateDrumPattern,
+  removeDrumPattern,
+  effectiveDrumPattern,
+  setDrumInstrumentSound,
+  setDrumInstrumentBank,
 } from '/web/hybrid-model.js';
+import {
+  DRUM_GROUP,
+  DRUM_BANKS,
+  DRUM_SOUNDS,
+  drumInstrumentLabel,
+} from '/web/drum-model.js';
 import { openPhraseByName } from '/web/phrase.js';
 
 let getMirror = () => null;
@@ -321,6 +337,213 @@ function renderSections() {
   if (delBtn) delBtn.disabled = model.form.length <= 1;
 }
 
+function drumPatternBars(m, id) {
+  const bars = m?.drumPatterns?.[id]?.bars;
+  if (!bars) return 1;
+  const first = Object.values(bars)[0];
+  return Array.isArray(first) && first.length ? first.length : 1;
+}
+
+function drumPatternLabel(m, id) {
+  return id ? `${id} · ${drumPatternBars(m, id)}b` : '—';
+}
+
+function renderDrumPatternChips(wrap) {
+  const ids = Object.keys(model?.drumPatterns || {});
+  for (const id of ids) {
+    const bars = drumPatternBars(model, id);
+    const chip = document.createElement('span');
+    chip.className = 'rig-pat rig-pat-native rig-pat-drum';
+    chip.dataset.pattern = id;
+    const edit = document.createElement('button');
+    edit.type = 'button';
+    edit.className = 'rig-pat-main';
+    edit.title = 'edit drum steps in the drum grid';
+    edit.textContent = `▦ ${id} · drums · ${bars} bar${bars === 1 ? '' : 's'}`;
+    edit.addEventListener('click', () => openPhraseByName(id));
+    const dup = document.createElement('button');
+    dup.type = 'button';
+    dup.className = 'rig-pat-tool';
+    dup.title = 'duplicate drum pattern';
+    dup.textContent = '⧉';
+    dup.addEventListener('click', async () => {
+      let created = null;
+      await commit((m) => { created = duplicateDrumPattern(m, id); }, { msg: `duplicated ${id}` });
+      if (created) openPhraseByName(created);
+    });
+    const del = document.createElement('button');
+    del.type = 'button';
+    del.className = 'rig-pat-tool rig-pat-del';
+    del.title = 'delete drum pattern (only if unused)';
+    del.textContent = '×';
+    del.addEventListener('click', async () => {
+      let removed = false;
+      await commit((m) => { removed = removeDrumPattern(m, id); },
+        removed ? { msg: `removed ${id}` } : { msg: `${id} is in use — clear it first`, err: true });
+    });
+    chip.append(edit, dup, del);
+    wrap.appendChild(chip);
+  }
+}
+
+function renderDrumsRow(tbody) {
+  if (!model?.drums) return;
+  const drums = model.drums;
+  const key = drums.id || 'drums';
+  const tr = document.createElement('tr');
+  tr.dataset.drums = key;
+  tr.className = 'rig-drums-row';
+  const th = document.createElement('th');
+  th.className = 'rig-osc rig-drums-card' + (selectedVoiceKey === 'drums:drums' ? ' sel' : '');
+  th.title = `drum machine · ${Object.keys(drums.instruments || {}).length} kit instruments`;
+  const top = document.createElement('div');
+  top.className = 'rig-osc-top';
+  const nameInp = document.createElement('input');
+  nameInp.type = 'text';
+  nameInp.className = 'rig-osc-name';
+  nameInp.value = drums.name || 'Drum Machine';
+  nameInp.title = 'drum machine name';
+  nameInp.maxLength = 28;
+  nameInp.addEventListener('change', async () => {
+    const next = nameInp.value.trim();
+    if (!next) { nameInp.value = drums.name || 'Drum Machine'; return; }
+    await commit((m) => { if (m.drums) m.drums.name = next; }, { msg: 'drum machine renamed' });
+  });
+  const badge = document.createElement('span');
+  badge.className = 'rig-osc-preset';
+  badge.textContent = 'drums';
+  const rm = document.createElement('button');
+  rm.type = 'button';
+  rm.className = 'rig-osc-del';
+  rm.title = 'remove drum machine';
+  rm.textContent = '×';
+  rm.addEventListener('click', async () => {
+    await commit((m) => removeDrums(m), { msg: 'drum machine removed' });
+    render();
+  });
+  top.append(nameInp, badge, rm);
+  const defRow = document.createElement('div');
+  defRow.className = 'rig-osc-default';
+  const defSel = document.createElement('select');
+  defSel.className = 'rig-def-sel';
+  defSel.title = 'default drum pattern (used where a section cell inherits)';
+  const noneOpt = document.createElement('option');
+  noneOpt.value = '';
+  noneOpt.textContent = '— no default';
+  defSel.appendChild(noneOpt);
+  for (const id of Object.keys(model.drumPatterns || {})) {
+    const o = document.createElement('option');
+    o.value = id;
+    o.textContent = drumPatternLabel(model, id);
+    defSel.appendChild(o);
+  }
+  const newDef = document.createElement('option');
+  newDef.value = NEW_VALUE;
+  newDef.textContent = '+ new pattern…';
+  defSel.appendChild(newDef);
+  defSel.value = drums.defaultPattern || '';
+  defSel.addEventListener('change', async () => {
+    const val = defSel.value;
+    if (val === NEW_VALUE) {
+      let created = null;
+      await commit((m) => {
+        created = addDrumPattern(m, { from: m.drums?.defaultPattern || null });
+        if (created) setDrumsDefaultPattern(m, created);
+      }, { msg: 'new drum pattern' });
+      if (created) openPhraseByName(created);
+      return;
+    }
+    await commit((m) => setDrumsDefaultPattern(m, val || null), {
+      msg: val ? `default drum pattern ${val}` : 'no default drum pattern',
+    });
+  });
+  const defEdit = document.createElement('button');
+  defEdit.type = 'button';
+  defEdit.className = 'rig-mini-btn';
+  defEdit.textContent = '▦';
+  defEdit.title = 'edit default drum pattern in the step grid';
+  defEdit.disabled = !drums.defaultPattern;
+  defEdit.addEventListener('click', () => { if (drums.defaultPattern) openPhraseByName(drums.defaultPattern); });
+  defRow.append(defSel, defEdit);
+  th.append(top, defRow);
+  th.addEventListener('click', (e) => {
+    if (e.target.closest('select,button,input')) return;
+    selectVoice('drums:drums', `drumKit.${Object.keys(drums.instruments || {})[0] || ''}`);
+  });
+  tr.appendChild(th);
+
+  for (let si = 0; si < model.form.length; si++) {
+    const sec = model.form[si];
+    const td = document.createElement('td');
+    td.className = 'rig-cell' + (si === selectedSec ? ' sel' : '');
+    const hasOverride = sec.cells && Object.prototype.hasOwnProperty.call(sec.cells, key);
+    const raw = hasOverride ? sec.cells[key] : '';
+    const value = raw === null ? REST_VALUE : (raw || '');
+    const effective = effectiveDrumPattern(model, sec);
+    const wrap = document.createElement('div');
+    wrap.className = 'rig-cell-wrap';
+    const sel = document.createElement('select');
+    sel.className = 'rig-cell-sel';
+    const defOpt = document.createElement('option');
+    defOpt.value = '';
+    defOpt.textContent = drums.defaultPattern ? `inherit · ${drums.defaultPattern}` : 'inherit · —';
+    sel.appendChild(defOpt);
+    const restOpt = document.createElement('option');
+    restOpt.value = REST_VALUE;
+    restOpt.textContent = '— rest';
+    sel.appendChild(restOpt);
+    for (const id of Object.keys(model.drumPatterns || {})) {
+      const o = document.createElement('option');
+      o.value = id;
+      o.textContent = `override · ${drumPatternLabel(model, id)}`;
+      sel.appendChild(o);
+    }
+    if (value && value !== REST_VALUE && ![...sel.options].some((o) => o.value === value)) {
+      const o = document.createElement('option');
+      o.value = value;
+      o.textContent = `override · ${value}`;
+      sel.appendChild(o);
+    }
+    const newOpt = document.createElement('option');
+    newOpt.value = NEW_VALUE;
+    newOpt.textContent = '+ new pattern…';
+    sel.appendChild(newOpt);
+    sel.value = value;
+    if (value === '') sel.classList.add('inherit');
+    if (value === REST_VALUE) sel.classList.add('rest');
+    if (hasOverride && value !== REST_VALUE) sel.classList.add('override');
+    sel.title = hasOverride
+      ? (raw === null ? 'rest in this section' : `override: ${raw}`)
+      : `inherits: ${drums.defaultPattern || '—'}`;
+    sel.addEventListener('change', async () => {
+      if (sel.value === NEW_VALUE) {
+        let created = null;
+        await commit((m) => {
+          created = addDrumPattern(m, { from: effectiveDrumPattern(m, sec) || m.drums?.defaultPattern || null });
+          if (created) setDrumCell(m, si, created);
+        }, { msg: 'new drum pattern in section' });
+        if (created) openPhraseByName(created);
+        return;
+      }
+      const next = sel.value === '' ? undefined : (sel.value === REST_VALUE ? null : sel.value);
+      await commit((m) => setDrumCell(m, si, next), {
+        msg: next === null ? `rest in ${sec.name}` : (next === undefined ? 'inherits default' : `drum pattern set in ${sec.name}`),
+      });
+    });
+    const edit = document.createElement('button');
+    edit.type = 'button';
+    edit.className = 'rig-cell-edit rig-mini-btn';
+    edit.title = 'edit drum pattern in the step grid';
+    edit.textContent = '▦';
+    edit.disabled = !effective;
+    edit.addEventListener('click', () => { if (effective) openPhraseByName(effective); });
+    wrap.append(sel, edit);
+    td.appendChild(wrap);
+    tr.appendChild(td);
+  }
+  tbody.appendChild(tr);
+}
+
 function renderPatterns() {
   const wrap = $('rigPatterns');
   if (!wrap || !model) return;
@@ -330,6 +553,8 @@ function renderPatterns() {
   label.textContent = 'Patterns';
   wrap.appendChild(label);
   const pids = Object.keys(model.patterns || {});
+  const drumPids = Object.keys(model.drumPatterns || {});
+  if (drumPids.length) renderDrumPatternChips(wrap);
   if (model.hybrid) {
     for (const id of Object.keys(model.nativePatterns || {})) {
       const p = model.nativePatterns[id];
@@ -346,7 +571,7 @@ function renderPatterns() {
       wrap.appendChild(chip);
     }
   }
-  if (!pids.length && !(model.hybrid && Object.keys(model.nativePatterns || {}).length)) {
+  if (!pids.length && !drumPids.length && !(model.hybrid && Object.keys(model.nativePatterns || {}).length)) {
     const empty = document.createElement('span');
     empty.className = 'rig-empty';
     empty.textContent = model.hybrid
@@ -435,7 +660,7 @@ function renderMatrix() {
   table.appendChild(thead);
 
   const tbody = document.createElement('tbody');
-  if (!model.oscillators.length && !(model.modules || []).length && !Object.keys(model.parts || {}).length) {
+  if (!model.oscillators.length && !(model.modules || []).length && !Object.keys(model.parts || {}).length && !model.drums) {
     const tr = document.createElement('tr');
     const td = document.createElement('td');
     td.colSpan = model.form.length + 1;
@@ -567,6 +792,7 @@ function renderMatrix() {
       }
       tbody.appendChild(tr);
     }
+    renderDrumsRow(tbody);
     const locked = codeOnlyRows(model);
     for (const row of locked) {
       const tr = document.createElement('tr');
@@ -603,6 +829,7 @@ function renderMatrix() {
       tbody.appendChild(tr);
     }
   }
+  if (!model.hybrid) renderDrumsRow(tbody);
   for (const osc of model.oscillators) {
     const tr = document.createElement('tr');
     tr.dataset.osc = osc.id;
@@ -1503,6 +1730,46 @@ function renderHybridPopup() {
     row.append(lab, sel, edit);
     cellsWrap.appendChild(row);
   }
+  if (model.drums) {
+    const drums = model.drums;
+    const dkey = drums.id || 'drums';
+    const row = document.createElement('div');
+    row.className = 'hsp-cell-row';
+    const lab = document.createElement('span');
+    lab.className = 'hsp-cell-lab';
+    lab.textContent = drums.name || 'Drum Machine';
+    const hasOverride = sec.cells && Object.prototype.hasOwnProperty.call(sec.cells, dkey);
+    const raw = hasOverride ? sec.cells[dkey] : '';
+    const value = raw === null ? REST_VALUE : (raw || '');
+    const sel = document.createElement('select');
+    const defOpt = document.createElement('option');
+    defOpt.value = '';
+    defOpt.textContent = drums.defaultPattern ? `inherit · ${drums.defaultPattern}` : 'inherit · —';
+    sel.appendChild(defOpt);
+    const restOpt = document.createElement('option');
+    restOpt.value = REST_VALUE;
+    restOpt.textContent = '— rest';
+    sel.appendChild(restOpt);
+    for (const id of Object.keys(model.drumPatterns || {})) {
+      const o = document.createElement('option');
+      o.value = id;
+      o.textContent = `override · ${drumPatternLabel(model, id)}`;
+      sel.appendChild(o);
+    }
+    sel.value = value;
+    sel.addEventListener('change', async () => {
+      const next = sel.value === '' ? undefined : (sel.value === REST_VALUE ? null : sel.value);
+      await commit((m) => setDrumCell(m, idx, next), {
+        msg: next === null ? `rest in ${sec.name}` : (next === undefined ? 'inherits default' : `drum pattern set in ${sec.name}`),
+      });
+    });
+    const effective = effectiveDrumPattern(model, sec);
+    const edit = popSmallButton('▦', 'edit drum pattern in the step grid');
+    edit.disabled = !effective;
+    edit.addEventListener('click', () => { if (effective) openPhraseByName(effective); });
+    row.append(lab, sel, edit);
+    cellsWrap.appendChild(row);
+  }
   for (const mod of model.modules || []) {
     const row = document.createElement('div');
     row.className = 'hsp-cell-row';
@@ -1669,6 +1936,16 @@ function renderVoiceStrip() {
         });
       }
     }
+    if (model.drums) {
+      const firstInst = Object.keys(model.drums.instruments || {})[0] || '';
+      entries.push({
+        key: 'drums:drums',
+        label: model.drums.name || 'Drum Machine',
+        badge: 'drums',
+        title: `${model.drums.name || 'Drum Machine'} · ${Object.keys(model.drums.instruments || {}).length} kit instruments · step-sequencer drum machine`,
+        inst: firstInst ? `${DRUM_GROUP}.${firstInst}` : '',
+      });
+    }
     for (const osc of model.oscillators || []) {
       const preset = RIG_PRESETS[osc.preset] || RIG_PRESETS.acid;
       entries.push({
@@ -1755,6 +2032,72 @@ function decorateHybridToneCards() {
   }
 }
 
+function decorateDrumKitCards() {
+  document.querySelectorAll('.drum-kit-row').forEach((el) => el.remove());
+  if (!model?.drums) return;
+  const kit = model.drums.instruments || {};
+  for (const [instId, inst] of Object.entries(kit)) {
+    const card = [...document.querySelectorAll('#tonelist .inst, #tonelist2 .inst, #tonelist3 .inst')]
+      .find((el) => el.dataset.inst === `${DRUM_GROUP}.${instId}`);
+    if (!card) continue;
+    const body = card.querySelector('.rows');
+    if (!body) continue;
+
+    const soundRow = document.createElement('div');
+    soundRow.className = 'row is-select hybrid-sound-row drum-kit-row';
+    const soundLab = document.createElement('label');
+    soundLab.textContent = 'sample';
+    soundLab.title = 'drum sample name for this kit row';
+    const soundSel = document.createElement('select');
+    soundSel.className = 'param-select';
+    soundSel.title = soundLab.title;
+    const sounds = [...DRUM_SOUNDS];
+    if (inst.sound && !sounds.includes(inst.sound)) sounds.push(inst.sound);
+    for (const snd of sounds) {
+      const o = document.createElement('option');
+      o.value = snd;
+      o.textContent = snd;
+      soundSel.appendChild(o);
+    }
+    soundSel.value = inst.sound || sounds[0];
+    soundSel.addEventListener('change', async () => {
+      const val = soundSel.value;
+      await commit((m) => setDrumInstrumentSound(m, instId, val), {
+        msg: `${drumInstrumentLabel(instId, inst.name)}: sample ${val}`,
+      });
+    });
+    soundRow.append(soundLab, soundSel);
+
+    const bankRow = document.createElement('div');
+    bankRow.className = 'row is-select hybrid-sound-row drum-kit-row';
+    const bankLab = document.createElement('label');
+    bankLab.textContent = 'bank';
+    bankLab.title = 'drum machine bank (tidal-drum-machines name); empty = no bank';
+    const bankSel = document.createElement('select');
+    bankSel.className = 'param-select';
+    bankSel.title = bankLab.title;
+    const banks = ['', ...DRUM_BANKS];
+    if (inst.bank && !banks.includes(inst.bank)) banks.push(inst.bank);
+    for (const bank of banks) {
+      const o = document.createElement('option');
+      o.value = bank;
+      o.textContent = bank || '— no bank';
+      bankSel.appendChild(o);
+    }
+    bankSel.value = inst.bank || '';
+    bankSel.addEventListener('change', async () => {
+      const val = bankSel.value;
+      await commit((m) => setDrumInstrumentBank(m, instId, val), {
+        msg: `${drumInstrumentLabel(instId, inst.name)}: bank ${val || 'none'}`,
+      });
+    });
+    bankRow.append(bankLab, bankSel);
+
+    body.prepend(bankRow);
+    body.prepend(soundRow);
+  }
+}
+
 function render() {
   const panel = $('rigPanel');
   if (!panel) return;
@@ -1763,6 +2106,9 @@ function render() {
     panel.hidden = true;
     panel.classList.remove('hybrid');
     document.documentElement.classList.remove('rig-track');
+    document.querySelectorAll('.drum-kit-row').forEach((el) => el.remove());
+    const addDrumsBtn = $('rigAddDrums');
+    if (addDrumsBtn) addDrumsBtn.hidden = true;
     closeHybridPop();
     if (cap && cap.dataset.orig) {
       cap.textContent = cap.dataset.orig;
@@ -1789,20 +2135,24 @@ function render() {
       cap.textContent = 'Transport';
     }
   }
+  const addDrumsBtn = $('rigAddDrums');
+  if (addDrumsBtn) addDrumsBtn.hidden = !!model.drums;
   const totalBars = model.form.reduce((n, s) => n + (Number(s.bars) || 0), 0);
   const modCount = (model.modules || []).length;
+  const drumPats = Object.keys(model.drumPatterns || {}).length;
+  const drumTag = model.drums ? ` · drums (${Object.keys(model.drums.instruments || {}).length})` : '';
   const info = $('rigInfo');
   if (info) {
     if (hybrid) {
       const partCount = Object.keys(model.parts || {}).length;
       const oscCount = (model.oscillators || []).length;
-      const patCount = Object.keys(model.nativePatterns || {}).length + Object.keys(model.patterns || {}).length;
+      const patCount = Object.keys(model.nativePatterns || {}).length + Object.keys(model.patterns || {}).length + drumPats;
       const ov = `${oscCount ? `${oscCount} overlay` : ''}${oscCount && modCount ? ' · ' : ''}${modCount ? `${modCount} module${modCount === 1 ? '' : 's'}` : ''}`;
       info.textContent = overlayOnly
-        ? `overlay-only · ${ov || 'empty'}${patCount ? ` · ${patCount} patterns` : ''} · ${model.form.length} sections · ${totalBars} bars`
-        : `${partCount} parts${ov ? ` · ${ov}` : ''} · ${patCount} patterns · ${model.form.length} sections · ${totalBars} bars`;
+        ? `overlay-only · ${ov || (model.drums ? 'drums' : 'empty')}${patCount ? ` · ${patCount} patterns` : ''} · ${model.form.length} sections · ${totalBars} bars`
+        : `${partCount} parts${drumTag}${ov ? ` · ${ov}` : ''} · ${patCount} patterns · ${model.form.length} sections · ${totalBars} bars`;
     } else {
-      info.textContent = `${model.oscillators.length} osc${modCount ? ` · ${modCount} module${modCount === 1 ? '' : 's'}` : ''} · ${Object.keys(model.patterns).length} patterns · ${model.form.length} sections · ${totalBars} bars`;
+      info.textContent = `${model.oscillators.length} osc${drumTag}${modCount ? ` · ${modCount} module${modCount === 1 ? '' : 's'}` : ''} · ${Object.keys(model.patterns).length + drumPats} patterns · ${model.form.length} sections · ${totalBars} bars`;
     }
   }
   selectedSec = Math.max(0, Math.min(selectedSec, model.form.length - 1));
@@ -1819,6 +2169,7 @@ function render() {
   renderModuleSettings();
   renderVoiceStrip();
   decorateHybridToneCards();
+  decorateDrumKitCards();
 }
 
 function refreshRigEditor() {
@@ -1859,9 +2210,22 @@ function initRigEditor(deps = {}) {
     if (moduleMenuOpen) { closeModuleMenu(); return; }
     openModuleMenu($('rigAddMod'));
   });
+  $('rigAddDrums')?.addEventListener('click', async (e) => {
+    e.preventDefault();
+    closePresetMenu();
+    closeModuleMenu();
+    if (!model || model.drums) return;
+    let created = null;
+    await commit((m) => {
+      addDrums(m);
+      created = m.drums?.defaultPattern || null;
+    }, { msg: 'drum machine added' });
+    render();
+    if (created) openPhraseByName(created);
+  });
   document.addEventListener('pointerdown', (e) => {
     if (!presetMenuOpen && !moduleMenuOpen) return;
-    if (e.target.closest?.('#rigPresetMenu, #rigAddOsc, #rigModuleMenu, #rigAddMod')) return;
+    if (e.target.closest?.('#rigPresetMenu, #rigAddOsc, #rigModuleMenu, #rigAddMod, #rigAddDrums')) return;
     closePresetMenu();
     closeModuleMenu();
   });

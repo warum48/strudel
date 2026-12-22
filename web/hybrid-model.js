@@ -22,6 +22,42 @@ import {
   autoMapFor,
 } from './rig-model.js';
 import { parseArrangeTrack } from './arrange-parse.js';
+import {
+  DRUM_CELL_KEY,
+  DRUM_GROUP,
+  DRUM_PARAM_DEFS,
+  defaultDrumKit,
+  normalizeDrums,
+  scanDrumPhrases,
+  formatDrumPhrase,
+  DRUM_HELPER_LINES,
+  starterDrumBars,
+  emptyDrumBars,
+  normalizeDrumPatternBars,
+  effectiveDrumPattern as drumEffectivePattern,
+  compileDrumLanes,
+  syncKitParamsFromSource,
+  addDrums,
+  removeDrums,
+  setDrumCell,
+  setDrumsDefaultPattern,
+  addDrumPattern,
+  duplicateDrumPattern,
+  removeDrumPattern,
+  setDrumInstrumentSound,
+  setDrumInstrumentBank,
+} from './drum-model.js';
+export {
+  addDrums,
+  removeDrums,
+  setDrumCell,
+  setDrumsDefaultPattern,
+  addDrumPattern,
+  duplicateDrumPattern,
+  removeDrumPattern,
+  setDrumInstrumentSound,
+  setDrumInstrumentBank,
+} from './drum-model.js';
 
 // `q` is not exported from rig-model; keep the exact same single-quote rule.
 const q = (s) => "'" + String(s).replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/\r?\n/g, '\\n') + "'";
@@ -437,7 +473,7 @@ function cleanPoints(points) {
 }
 
 function parseOverlay(src, region) {
-  const out = { patternPrefix: 'RP', oscillators: [], patterns: {}, modules: [], automation: [], cells: null, mods: null };
+  const out = { patternPrefix: 'RP', oscillators: [], patterns: {}, modules: [], automation: [], cells: null, mods: null, drums: null, drumPatterns: {} };
   if (!region) return out;
   const text = src.slice(region.start, region.end);
   const lit = findConstLiteral(text, 'RIG_OVERLAY', '{');
@@ -502,6 +538,9 @@ function parseOverlay(src, region) {
         if (sv) mod.params[pm[1]] = Number(sv[1]);
       }
     }
+    if (raw.drums) {
+      out.drums = normalizeDrums(raw.drums);
+    }
     if (raw.cells && typeof raw.cells === 'object') {
       const cells = {};
       for (const [secName, map] of Object.entries(raw.cells)) {
@@ -529,6 +568,22 @@ function parseOverlay(src, region) {
         step: !!lane.step,
         off: !!lane.off,
       });
+    }
+  }
+  // Drum kit slider values live in the generated rigOverlayInstruments.drumKit
+  // block; sync them back so TONE edits survive the next write.
+  if (out.drums) {
+    syncKitParamsFromSource(text, DRUM_GROUP, out.drums);
+    const kitIds = Object.keys(out.drums.instruments || {});
+    for (const entry of scanDrumPhrases(text)) {
+      if (!/^[A-Za-z_$][\w$]*$/.test(entry.name)) continue;
+      const rawBars = {};
+      for (const inst of entry.ids) {
+        rawBars[inst] = entry.rows[inst].bars.map((b) => b.value);
+      }
+      out.drumPatterns[entry.name] = {
+        bars: normalizeDrumPatternBars(rawBars, kitIds.length ? kitIds : entry.ids, entry.barCount, entry.steps),
+      };
     }
   }
   return out;
@@ -615,6 +670,8 @@ export function parseHybrid(src) {
     patterns: overlay.patterns,
     modules: overlay.modules,
     automation: overlay.automation,
+    drums: overlay.drums,
+    drumPatterns: overlay.drumPatterns || {},
   };
 }
 
@@ -691,11 +748,18 @@ export function setPartSound(model, partId, soundId) {
   return true;
 }
 
+// ── editable drum machine (overlay-managed kit + drumPhrase patterns) ──
+
+export function effectiveDrumPattern(model, sec) {
+  return drumEffectivePattern(model?.drums, sec);
+}
+
 // Native lanes not represented by a PARTS entry or overlay voice/module.
 export function codeOnlyRows(model) {
   if (!model?.hybrid) return [];
   const editable = new Set();
   for (const id of Object.keys(model.parts || {})) editable.add(id);
+  if (model.drums?.id) editable.add(model.drums.id);
   for (const osc of model.oscillators || []) {
     editable.add(osc.id);
     for (const lane of oscLanes(osc)) editable.add(laneCellKey(osc.id, lane.id));
@@ -962,7 +1026,7 @@ function indentLines(text, pad) {
   return text.split('\n').map((line, i) => (i === 0 ? line : `${pad}${line}`)).join('\n');
 }
 
-const hasOverlay = (model) => !!(model.oscillators?.length || model.modules?.length || model.patterns?.length || model.automation?.length);
+const hasOverlay = (model) => !!(model.oscillators?.length || model.modules?.length || model.patterns?.length || model.automation?.length || model.drums);
 
 function compileOverlayRegion(model) {
   if (!hasOverlay(model)) return '';
@@ -1000,6 +1064,19 @@ function compileOverlayRegion(model) {
       off: !!l.off,
     })),
   };
+  if (model.drums) {
+    meta.drums = {
+      id: model.drums.id || DRUM_CELL_KEY,
+      name: model.drums.name || 'Drum Machine',
+      defaultPattern: model.drums.defaultPattern || null,
+      instruments: Object.fromEntries(Object.entries(model.drums.instruments || {}).map(([id, inst]) => [id, {
+        name: inst.name || id,
+        sound: inst.sound || 'bd',
+        bank: inst.bank || '',
+        params: { ...(inst.params || {}) },
+      }])),
+    };
+  }
   if (model.overlayOnly) {
     const cells = {};
     const mods = {};
@@ -1026,6 +1103,15 @@ function compileOverlayRegion(model) {
       out.push(`const ${id} = rigOverlayPhrase([`);
       for (const bar of bars) out.push(`  ${q(bar)},`);
       out.push('])');
+    }
+    out.push('');
+  }
+  if (model.drums) {
+    const kitIds = Object.keys(model.drums.instruments || {});
+    for (const line of DRUM_HELPER_LINES) out.push(line);
+    for (const [id, pat] of Object.entries(model.drumPatterns || {})) {
+      const bars = normalizeDrumPatternBars(pat.bars, kitIds);
+      out.push(formatDrumPhrase(id, bars));
     }
     out.push('');
   }
@@ -1062,24 +1148,41 @@ function compileOverlayRegion(model) {
     out.push('');
   }
   const oscs = model.oscillators || [];
-  if (oscs.length) {
+  if (oscs.length || model.drums) {
     out.push('const rigOverlayInstruments = {');
-    out.push('  rig: {');
-    out.push("    name: 'Oscillators',");
-    for (const osc of oscs) {
-      if (toneOwnerOf(model, osc) !== osc) continue;
-      const presetKey = RIG_PRESETS[osc.preset] ? osc.preset : 'acid';
-      out.push(`    ${osc.id}: {`);
-      out.push(`      name: ${q(osc.name)},`);
-      for (const def of presetParams(presetKey)) {
-        const val = Number.isFinite(Number(osc.params?.[def.key])) ? Number(osc.params[def.key]) : def.def;
-        out.push(`      ${def.key}: slider(${num(val)}, ${num(def.min)}, ${num(def.max)}, ${num(def.step)}),`);
+    if (oscs.length) {
+      out.push('  rig: {');
+      out.push("    name: 'Oscillators',");
+      for (const osc of oscs) {
+        if (toneOwnerOf(model, osc) !== osc) continue;
+        const presetKey = RIG_PRESETS[osc.preset] ? osc.preset : 'acid';
+        out.push(`    ${osc.id}: {`);
+        out.push(`      name: ${q(osc.name)},`);
+        for (const def of presetParams(presetKey)) {
+          const val = Number.isFinite(Number(osc.params?.[def.key])) ? Number(osc.params[def.key]) : def.def;
+          out.push(`      ${def.key}: slider(${num(val)}, ${num(def.min)}, ${num(def.max)}, ${num(def.step)}),`);
+        }
+        out.push('    },');
       }
-      out.push('    },');
+      out.push('  },');
     }
-    out.push('  },');
+    if (model.drums) {
+      out.push(`  ${DRUM_GROUP}: {`);
+      out.push(`    name: ${q(model.drums.name || 'Drum Machine')},`);
+      for (const [instId, inst] of Object.entries(model.drums.instruments || {})) {
+        out.push(`    ${instId}: {`);
+        out.push(`      name: ${q(inst.name || instId)},`);
+        for (const def of DRUM_PARAM_DEFS) {
+          const val = Number.isFinite(Number(inst.params?.[def.key])) ? Number(inst.params[def.key]) : def.def;
+          out.push(`      ${def.key}: slider(${num(val)}, ${num(def.min)}, ${num(def.max)}, ${num(def.step)}),`);
+        }
+        out.push('    },');
+      }
+      out.push('  },');
+    }
     out.push('}');
-    out.push('const rigOverlay = rigOverlayInstruments.rig');
+    if (oscs.length) out.push('const rigOverlay = rigOverlayInstruments.rig');
+    if (model.drums) out.push(`const { ${DRUM_GROUP} } = rigOverlayInstruments`);
     out.push('');
   }
   if ((model.oscillators || []).some((o) => RIG_PRESETS[o.preset]?.panelOnly)) {
@@ -1121,6 +1224,18 @@ function compileOverlayRegion(model) {
         }
         out.push(')');
       }
+      out.push('');
+    }
+  }
+  if (model.drums) {
+    for (const lane of compileDrumLanes({
+      form: model.form,
+      drums: model.drums,
+      patterns: model.drumPatterns || {},
+      kitVar: DRUM_GROUP,
+    })) {
+      laneCount++;
+      out.push(lane);
       out.push('');
     }
   }

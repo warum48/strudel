@@ -939,3 +939,19 @@
   Headless: v3 code rows/labels/sound swap knobs; `bigbeat/01-acid-breaks.js`
   overlay-only add saw + rest cell, no Form added, no console errors.
   Docs/PANEL, help/internal, plan, checklist updated.
+
+- 2026-12-23: Editable drum machine shipped in the Form/phrase workflow.
+  Added pure `web/drum-model.js` (6-piece TR909 kit, token grid `~ x X o`,
+  `drumPhrase({...})` scanner/formatter, shared model ops, native lane
+  compiler with `arrange` spans and velocity/accent/ghost tokens). Hybrid/
+  overlay tracks store `RIG_OVERLAY.drums` + `drumKit` sliders in the managed
+  region (slider edits sync back), overlay-only legacy tracks stay untouched
+  and restore exactly; pure RIG tracks compile drums into `RIG`/`instruments`.
+  UI: `+ DRUMS` button, matrix drum row with sections cells + `+ new pattern…`,
+  drum pattern chips, Timeline popup row, Voice strip chip, TONE sample/bank
+  selects. Phrase editor gains `#phrasePop.drum-mode`: step grid, click/shift-
+  click/drag, bars 1–8, bar tools/copy/paste/dup/undo, drafts, Apply rewriting
+  the drumPhrase constant. Tests: `test:drums` 7/7, `test:hybrid` 20/20,
+  `test:rig` 23/23, `test:phrase` 20/20. Headless probes on v3, bigbeat
+  acid-breaks (overlay-only) and new-track (pure RIG) green, no console errors;
+  docs/PANEL + help/internal + plan/checklist/status updated.

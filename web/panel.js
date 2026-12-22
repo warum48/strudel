@@ -3446,7 +3446,7 @@ function buildKnobs() {
   const hybridTrack = !rigTrack ? parseHybrid(src) : null;
   rigModelActive = rigTrack ? parseRig(src) : hybridTrack;
   rigTrackActive = !!rigModelActive && (rigTrack
-    || !!(rigModelActive.oscillators?.length || rigModelActive.modules?.length));
+    || !!(rigModelActive.oscillators?.length || rigModelActive.modules?.length || rigModelActive.drums));
   if (!rigTrackActive && typeof window !== 'undefined' && window.__rigLive) window.__rigLive = {};
   const explicitTimeline = rigTrack ? [] : scanTimelineLiteral(src);
   importedArrange = (rigTrack || explicitTimeline.length) ? null : parseArrangeTrack(src);

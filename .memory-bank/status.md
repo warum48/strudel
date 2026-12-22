@@ -90,7 +90,12 @@ architecture. Do not rewrite dnb/02, breakcore/01, or idm/01 — new work = new 
   headless browser probes green. Follow-up: auto `🔒 code` rows from FORM values,
   `inherit/override` labels, `SOUND_PARAMS` manifest rewriting TONE knobs on
   sound swap, overlay-only mode for legacy TIMELINE/arrange tracks (152/244
-  tracks; native code untouched).
+  tracks; native code untouched). Drum machine phase 8: `+ DRUMS` in RIG/
+  hybrid/overlay tracks with `drumPhrase` step patterns, phrase-editor drum
+  grid (click/shift-click/drag, 1–8 bars, bar tools/undo/apply), kit TONE cards
+  with sample/bank selects, native sample lanes; `test:drums` 7/7, `test:hybrid`
+  20/20, `test:rig` 23/23; headless probes on v3, acid-breaks overlay and
+  new-track green.
 - Arrange migration (I-005, `plans/arrange-migration.md`) on branch
   `arrange-migration`. Pilots: `bigbeat/04-acid-breaks-v5.js` and
   `tracks/dubstep/dubstep_140-v2.js` (originals untouched). Decisions: pure `arrange`, per-control

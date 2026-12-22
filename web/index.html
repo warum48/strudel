@@ -2187,6 +2187,26 @@
   #phrasePop .ph-foot button { padding: 5px 10px; font-size: 10px; letter-spacing: 0.06em; text-transform: uppercase; }
   #phrasePop .ph-foot button.save { background: var(--accent); border-color: var(--accent); color: #0d0f0c; font-weight: 700; }
   #phrasePop .ph-foot button:disabled { opacity: 0.4; cursor: default; }
+  /* drum machine mode inside the phrase editor */
+  #phrasePop:not(.drum-mode) #phDrumBarsLabel { display: none !important; }
+  #phrasePop #phDrumBars { width: 44px; height: 20px; padding: 0 4px; background: #11150f; color: var(--text); border: 1px solid var(--line); border-radius: 3px; font: inherit; font-size: 11px; }
+  #phrasePop.drum-mode #phLenLabel,
+  #phrasePop.drum-mode #phPreviewLabel,
+  #phrasePop.drum-mode #phChordLabel,
+  #phrasePop.drum-mode #phGen,
+  #phrasePop.drum-mode .ph-oct,
+  #phrasePop.drum-mode #phLayers,
+  #phrasePop.drum-mode #phVoice { display: none !important; }
+  #phrasePop .ph-drum th.ph-step { height: 20px; }
+  #phrasePop .ph-drum td.ph-key.drum-key {
+    height: 20px; text-align: left; padding: 0 8px; color: var(--text); background: #12150f;
+    font-size: 10px; letter-spacing: 0.02em;
+  }
+  #phrasePop .ph-drum td.ph-slot { height: 20px; }
+  #phrasePop button.drum-cell.accent { background: #ffb46a; box-shadow: inset 0 0 0 1px #ffd2a6; }
+  #phrasePop button.drum-cell.accent:hover { background: #ffc485; }
+  #phrasePop button.drum-cell.drum-ghost { background: #3a4231; box-shadow: inset 0 0 0 1px #55633f; }
+  #phrasePop button.drum-cell.drum-ghost:hover { background: #48523d; }
   /* ── GROOVE EDITOR (drum grid) ────────────────────────────────── */
   .drum-btn {
     width: 26px; height: 20px; flex: none; display: inline-flex; align-items: center; justify-content: center;
@@ -2870,6 +2890,7 @@
       <div class="rig-actions">
         <button id="rigAddOsc" type="button" class="rig-btn rig-primary" title="add a synth voice">+ OSCILLATOR</button>
         <button id="rigAddMod" type="button" class="rig-btn" title="add a complex instrument (drummer / generator)">+ MODULE</button>
+        <button id="rigAddDrums" type="button" class="rig-btn" title="add an editable step-sequencer drum machine (native sample lanes)">+ DRUMS</button>
         <button id="rigAddSec" type="button" class="rig-btn" title="add a form section">+ SECTION</button>
       </div>
       <div class="rig-sections" id="rigSections"></div>

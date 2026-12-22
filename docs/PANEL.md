@@ -273,6 +273,25 @@ shows when `const RIG` is present.
   `pure(value)`; presence uses `.mask(arrange([bars, pure(1|0)], ...))` or
   `pure(0)`. No re-instantiation per section, workspace params/sliders sync back
   from the generated helper call like oscillator params.
+- **Drum machine** — `+ DRUMS` adds an editable step-sequencer kit to a RIG,
+  hybrid or overlay-only track (`web/drum-model.js`, constants `DP1…` of
+  `drumPhrase({ inst: ['x ~ X o …'] })`). In the FORM matrix the drum row has a
+  default-pattern select and per-section `inherit / — rest / override` cells
+  (`cells.drums`); its edit buttons open the **drum grid inside the phrase
+  editor** (`#phrasePop.drum-mode`): rows are kit instruments (kick, snare,
+  hat, clap, tom, perc), columns are steps, click toggles `x`, shift-click
+  cycles accent `X` / ghost `o`; drag paints or erases; the `bars` input makes
+  patterns 1–8 bars, and bar `clear / copy / paste / dup / undo` work like the
+  piano roll. Apply rewrites the `drumPhrase` constant. Each kit row has its
+  own TONE card (`drumKit.<inst>`) with `vol`, `cut` (min 50), `decay`, `pan`
+  plus injected `sample` and `bank` selects (tidal-drum-machines names, e.g.
+  `RolandTR909`). The compiler emits **native stock sample lanes**
+  (`s('bd').bank(...).struct(drumHits(DP1.kick)).velocity(...)`) with
+  `arrange` spans for rest/override sections, so the drum machine stays fully
+  stock-Strudel compatible. Hybrid/overlay tracks store the kit metadata in
+  `RIG_OVERLAY.drums`; pure RIG tracks keep it in `RIG.drums`. The old
+  `grooves` grid button (`drumEditor` dev flag) remains for legacy `grooves`
+  objects.
 - **Automation** — the FORM panel has an Automation block (`+ LANE`):
   choose any oscillator or module parameter (`osc1.cut`, `mod1.dens`, …) and
   edit `[bar, multiplier]` points, `lin`/`step` interpolation, on/off and
@@ -403,6 +422,18 @@ No `const RIG` is required; `parseHybrid()` (`web/hybrid-model.js`) reads:
   plus overlay patterns (duplicate/rename/delete).
 - Native `PARTS` sound swaps live on the native TONE cards as a `sound`
   select (injected for hybrid parts, including vol-only instruments).
+
+**Drum machine in the overlay**: adding `+ DRUMS` writes `RIG_OVERLAY.drums`
+(kit name/default pattern/instrument metadata), `const DP* = drumPhrase({...})`
+constants, `drumPhrase` / `drumHits` / `drumVelocity` helpers, a `drumKit`
+group in `rigOverlayInstruments` (TONE cards + slider values re-read from the
+block on parse) and native sample lanes. Drum cells live in the same
+`FORM[].cells` (or `RIG_OVERLAY.cells` in overlay-only mode), so section
+add/split/remove, Timeline selection and the section popup include them; in
+normal hybrid tracks the popup also has a drum pattern row. Removing the drum
+machine (`×` on its matrix card) cleans cells/patterns/lanes and removes the
+region content; on a legacy track with no other overlay the original file is
+restored byte-for-byte.
 
 **Overlay-only mode on legacy tracks**: tracks without `FORM` but with
 `TIMELINE` (literal sections) or a plain top-level `arrange(...)` (sections

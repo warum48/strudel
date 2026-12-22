@@ -42,6 +42,14 @@ import {
   oscLanes,
   toneOwnerOf,
   setOscToneLink,
+  addDrums,
+  removeDrums,
+  setDrumCell,
+  setDrumsDefaultPattern,
+  addDrumPattern,
+  duplicateDrumPattern,
+  removeDrumPattern,
+  effectiveDrumPattern,
 } from '../web/rig-model.js';
 import { makeContext } from './harness.mjs';
 import { wrapLabels } from './strudel-env.mjs';
@@ -683,4 +691,42 @@ test('complex voice presets: native Plaits-inspired, Kabel worklets, panel WASM'
       if (def.key === 'cut') assert.ok(def.min >= 50, `${key}.cut min >= 50`);
     }
   }
+});
+
+
+test('drums on pure RIG tracks: compile/parse round-trip, cells and lanes', () => {
+  const m = starterRig();
+  assert.equal(addDrums(m), 'drums');
+  assert.ok(m.drums);
+  assert.ok(m.drumPatterns.DP1);
+  const dp2 = addDrumPattern(m, { from: 'DP1' });
+  assert.equal(dp2, 'DP2');
+  assert.equal(setDrumsDefaultPattern(m, 'DP2'), true);
+  assert.equal(setDrumCell(m, 1, 'DP1'), true);
+  assert.equal(effectiveDrumPattern(m, m.form[0]), 'DP2');
+  assert.equal(effectiveDrumPattern(m, m.form[1]), 'DP1');
+  const src = compileRig(m);
+  assert.match(src, /const drumPhrase = \(rows\) => rows/);
+  assert.match(src, /const DP1 = drumPhrase\(\{/);
+  assert.match(src, /const DP2 = drumPhrase\(\{/);
+  assert.match(src, /drumKit: \{/);
+  assert.match(src, /const \{ rig, drumKit \} = instruments/);
+  assert.match(src, /s\('bd'\)\.bank\('RolandTR909'\)\.struct\(drumHits\(DP2\.kick\)\)/);
+  assert.match(src, /drumHits\(DP1\.kick\)/);
+  const back = parseRig(src);
+  assert.equal(back.drums.id, 'drums');
+  assert.equal(back.drums.defaultPattern, 'DP2');
+  assert.deepEqual(Object.keys(back.drumPatterns), ['DP1', 'DP2']);
+  assert.equal(back.form[1].cells.drums, 'DP1');
+  assert.equal(back.drums.instruments.kick.sound, 'bd');
+  const pats = runTrack(src);
+  assert.ok(pats.some((p) => p.queryArc(0, 1).some((h) => String(h.value.s || '').match(/^(bd|sd|hh|cp|lt|rim)$/))));
+  assert.equal(duplicateDrumPattern(m, 'DP2') !== null, true);
+  assert.equal(removeDrumPattern(m, 'DP2'), false);
+  removeDrums(m);
+  assert.equal(m.drums, null);
+  assert.deepEqual(m.drumPatterns, {});
+  const clean = compileRig(m);
+  assert.ok(!clean.includes('drumPhrase'));
+  assert.ok(!clean.includes('drumKit'));
 });

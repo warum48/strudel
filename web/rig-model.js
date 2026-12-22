@@ -9,6 +9,34 @@
 
 import { ACID_SRC } from './voice-kits/acid303.js'
 import { BIA_SRC } from './voice-kits/bia.js'
+import {
+  DRUM_GROUP,
+  DRUM_PARAM_DEFS,
+  normalizeDrums,
+  scanDrumPhrases,
+  formatDrumPhrase,
+  DRUM_HELPER_LINES,
+  normalizeDrumPatternBars,
+  compileDrumLanes,
+  effectiveDrumPattern as drumEffectivePattern,
+  syncKitParamsFromSource,
+} from './drum-model.js';
+
+export {
+  addDrums,
+  removeDrums,
+  setDrumCell,
+  setDrumsDefaultPattern,
+  addDrumPattern,
+  duplicateDrumPattern,
+  removeDrumPattern,
+  setDrumInstrumentSound,
+  setDrumInstrumentBank,
+} from './drum-model.js';
+
+export function effectiveDrumPattern(model, sec) {
+  return drumEffectivePattern(model?.drums, sec);
+}
 
 const PRESET_DEFS = {
   acid: {
@@ -1308,6 +1336,27 @@ export function parseRig(src) {
     };
   }
   const instrumentParams = extractInstrumentParams(src);
+  const parsedDrums = normalizeDrums(raw.drums);
+  if (parsedDrums) {
+    model.drums = parsedDrums;
+    model.drumPatterns = {};
+    syncKitParamsFromSource(src, DRUM_GROUP, model.drums);
+    const kitIds = Object.keys(model.drums.instruments || {});
+    for (const entry of scanDrumPhrases(src)) {
+      if (!/^[A-Za-z_$][\w$]*$/.test(entry.name)) continue;
+      const rawBars = {};
+      for (const inst of entry.ids) {
+        rawBars[inst] = entry.rows[inst].bars.map((b) => b.value);
+      }
+      model.drumPatterns[entry.name] = {
+        bars: normalizeDrumPatternBars(rawBars, kitIds.length ? kitIds : entry.ids, entry.barCount, entry.steps),
+      };
+    }
+    if (!model.drums.defaultPattern || !model.drumPatterns[model.drums.defaultPattern]) {
+      const first = Object.keys(model.drumPatterns)[0] || null;
+      if (!model.drums.defaultPattern) model.drums.defaultPattern = first;
+    }
+  }
   for (const o of Array.isArray(raw.oscillators) ? raw.oscillators : []) {
     if (!o || !o.id) continue;
     const id = String(o.id);
@@ -1412,6 +1461,9 @@ export function parseRig(src) {
           else if (typeof val === 'string' && model.patterns[val]) cells[key] = val;
         } else if (modIds.has(key) && typeof val === 'boolean') {
           cells[key] = val;
+        } else if (model.drums && key === model.drums.id) {
+          if (val === null) cells[key] = null;
+          else if (typeof val === 'string' && model.drumPatterns[val]) cells[key] = val;
         }
       }
     }
@@ -1520,6 +1572,19 @@ function rigForLiteral(model) {
       step: !!l.step,
       off: !!l.off,
     })),
+    ...(model.drums ? {
+      drums: {
+        id: model.drums.id || 'drums',
+        name: model.drums.name || 'Drum Machine',
+        defaultPattern: model.drums.defaultPattern || null,
+        instruments: Object.fromEntries(Object.entries(model.drums.instruments || {}).map(([id, inst]) => [id, {
+          name: inst.name || id,
+          sound: inst.sound || 'bd',
+          bank: inst.bank || '',
+          params: { ...(inst.params || {}) },
+        }])),
+      },
+    } : {}),
     form: model.form.map((s) => ({
       name: s.name,
       bars: s.bars,
@@ -1714,6 +1779,16 @@ export function compileRig(input) {
     for (const bar of bars) out.push(`  ${q(bar)},`);
     out.push('])');
   }
+  if (model.drums) {
+    out.push('');
+    out.push('// ── drum machine: step patterns — edited in the drum grid ──────');
+    for (const line of DRUM_HELPER_LINES) out.push(line);
+    const kitIds = Object.keys(model.drums.instruments || {});
+    for (const [id, pat] of Object.entries(model.drumPatterns || {})) {
+      const bars = normalizeDrumPatternBars(pat.bars, kitIds);
+      out.push(formatDrumPhrase(id, bars));
+    }
+  }
   // Voice-limited copies: mono voices play only the first layer of chord
   // bars; poly voices keep at most `voices` simultaneous layers. Named with
   // `rigPhrase` so the phrase editor ignores these generated copies.
@@ -1780,8 +1855,22 @@ export function compileRig(input) {
     out.push('    },');
   }
   out.push('  },');
+  if (model.drums) {
+    out.push(`  ${DRUM_GROUP}: {`);
+    out.push(`    name: ${q(model.drums.name || 'Drum Machine')},`);
+    for (const [instId, inst] of Object.entries(model.drums.instruments || {})) {
+      out.push(`    ${instId}: {`);
+      out.push(`      name: ${q(inst.name || instId)},`);
+      for (const def of DRUM_PARAM_DEFS) {
+        const val = Number.isFinite(Number(inst.params?.[def.key])) ? Number(inst.params[def.key]) : def.def;
+        out.push(`      ${def.key}: slider(${num(val)}, ${num(def.min)}, ${num(def.max)}, ${num(def.step)}),`);
+      }
+      out.push('    },');
+    }
+    out.push('  },');
+  }
   out.push('}');
-  out.push('const { rig } = instruments');
+  out.push(`const { ${model.drums ? `rig, ${DRUM_GROUP}` : 'rig'} } = instruments`);
   out.push('');
   if (model.oscillators.length || (model.modules || []).length) {
     out.push('// ── live override hook (panel LIVE knobs win over everything) ────');
@@ -1830,6 +1919,18 @@ export function compileRig(input) {
         }
         out.push(')._pianoroll()');
       }
+      out.push('');
+    }
+  }
+  if (model.drums) {
+    for (const lane of compileDrumLanes({
+      form: model.form,
+      drums: model.drums,
+      patterns: model.drumPatterns || {},
+      kitVar: DRUM_GROUP,
+    })) {
+      laneCount++;
+      out.push(lane);
       out.push('');
     }
   }

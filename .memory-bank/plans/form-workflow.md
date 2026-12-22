@@ -421,3 +421,37 @@ Live override details (agreed 2026-12-22, clarified by the user):
   labels, sound swap changes TONE labels (`drive` → `detune` after reese →
   supersaw_pad); old `bigbeat/01-acid-breaks.js` overlay-only adds saw overlay,
   sets rest cell, no console errors. No lingering probe Chrome.
+
+
+### Phase 8 — editable drum machine in the phrase sequencer ✅ (2026-12-23)
+
+- Pure `web/drum-model.js`: `defaultDrumKit()` (kick/snare/hat/clap/tom/perc,
+  RolandTR909 samples, sliders vol/cut(min 50)/decay/pan), token grammar
+  `~ x X o`, `scanDrumPhrases` for `const DP1 = drumPhrase({ inst: ['…'] })`,
+  `formatDrumPhrase`, pattern/kit normalization, source kit-slider sync
+  (`syncKitParamsFromSource`), model ops (`addDrums`, `removeDrums`,
+  `setDrumCell`, `setDrumsDefaultPattern`, `addDrumPattern`,
+  `duplicateDrumPattern`, `removeDrumPattern`, `setDrumInstrumentSound/Bank`)
+  and native lane compiler (`compileDrumLanes`: sample+bank+`.struct(drumHits)+
+  .velocity(drumVelocity)+.lpf/.release/.pan/.gain`, `arrange` spans for
+  rest/override sections, silent kit rows skipped).
+- Hybrid/overlay integration: `RIG_OVERLAY.drums`, `DP*` constants, helpers
+  `drumPhrase`/`drumHits`/`drumVelocity`, `drumKit` group in
+  `rigOverlayInstruments`, slider values re-read on parse; same cell key
+  `drums` in `FORM`/`RIG_OVERLAY.cells`; overlay-only legacy tracks get drums
+  without FORM and restore byte-for-byte when removed. Pure RIG integration:
+  `RIG.drums`, generated constants/kit group/lanes, round-trip parse.
+- UI: `+ DRUMS` button (Form toolbar), drum row in matrix (name/default select,
+  per-section inherit/rest/override + `+ new pattern…`, `▦` edit), pattern
+  chips (`DP* · drums · Nb`, duplicate/delete), Timeline popup drum row,
+  Voices strip chip, TONE cards `drumKit.<inst>` with slider knobs +
+  injected `sample`/`bank` selects.
+- Phrase editor drum mode: `#phrasePop.drum-mode` step grid (kit rows × steps),
+  click toggles hit, shift-click cycles accent/ghost, drag paints/erases,
+  bars input 1–8, bar clear/copy/paste/dup/undo/redo, playhead, draft and
+  Apply (rewrites `drumPhrase` constant via `formatDrumPhrase` after rescan).
+- Tests: `test:drums` 7/7, `test:hybrid` 20/20 (incl. hybrid/overlay drum
+  tests), `test:rig` 23/23, `test:phrase` 20/20. Headless probes: v3 add
+  drums/grid 6×16/toggle+apply/TONE sample swap; `bigbeat/01-acid-breaks.js`
+  overlay-only add/apply/note-switch/remove restores; `new-track.js` pure RIG
+  add, 2-bar apply, note/drum mode switch, undo; no console errors.
