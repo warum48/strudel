@@ -160,3 +160,14 @@ test('resampling does not turn sustains into notes', () => {
 });
 
 
+
+
+test('scanner finds overlay phrase constants (rigOverlayPhrase)', () => {
+  const src = `const RP1 = rigOverlayPhrase(['c3 ~ c3 ~ eb3 ~ c3 ~', 'g3 ~ ~ ~'])`;
+  const list = scanPhrases(src);
+  assert.equal(list.length, 1);
+  assert.equal(list[0].name, 'RP1');
+  assert.equal(list[0].kind, 'phrase');
+  assert.equal(list[0].bars.length, 2);
+  assert.equal(list[0].unsupported, false);
+});

@@ -2522,6 +2522,102 @@
     #rigPanel .rig-body { max-height: 44vh; }
     .rig-corner, .rig-osc { width: 176px; min-width: 176px; max-width: 176px; }
   }
+
+  /* ── hybrid native + parts / overlay UI ─────────────────────── */
+  .voice-strip {
+    flex: none; display: flex; align-items: center; gap: 4px; padding: 5px 10px;
+    border-bottom: 1px solid var(--line); overflow-x: auto; overflow-y: hidden;
+    background: #0d100c; scrollbar-width: thin;
+  }
+  .voice-strip[hidden] { display: none; }
+  .voice-strip-cap {
+    color: var(--dim); font-size: 9px; letter-spacing: 0.1em; text-transform: uppercase;
+    flex: none; margin-right: 2px;
+  }
+  .voice-chip {
+    flex: none; display: inline-flex; align-items: center; gap: 4px; height: 22px;
+    padding: 0 6px; background: #141814; color: var(--text); border: 1px solid #303a28;
+    border-radius: 999px; font: inherit; font-size: 10px; cursor: pointer; white-space: nowrap;
+  }
+  .voice-chip:hover { border-color: var(--accent); }
+  .voice-chip.sel { border-color: var(--accent); background: #1d2417; box-shadow: 0 0 0 1px var(--accent); }
+  .voice-chip .vc-dot { width: 5px; height: 5px; border-radius: 50%; background: var(--accent); flex: none; }
+  .voice-chip.panel-only .vc-dot { background: var(--warn); }
+  .voice-chip .vc-name { max-width: 96px; overflow: hidden; text-overflow: ellipsis; }
+  .voice-chip .vc-badge {
+    font-style: normal; font-size: 8px; letter-spacing: 0.04em; text-transform: uppercase;
+    color: var(--dim);
+  }
+  .voice-chip .vc-badge.panel { color: var(--warn); }
+  .voice-add {
+    flex: none; width: 22px; height: 22px; padding: 0; line-height: 18px; font-size: 15px;
+    background: transparent; color: var(--accent); border: 1px dashed #39402f;
+    border-radius: 50%; cursor: pointer;
+  }
+  .voice-add:hover { background: var(--accent); color: #0d0f0c; border-style: solid; }
+  .rig-menu-group { margin-top: 4px; }
+  .rig-menu-group:first-child { margin-top: 0; }
+  .rig-menu-item { position: relative; }
+  .rig-preset-badge {
+    position: absolute; right: 6px; top: 5px;
+    font-style: normal; font-size: 8px; text-transform: uppercase; letter-spacing: 0.05em;
+    color: var(--dim); border: 1px solid #303a28; border-radius: 3px; padding: 0 3px;
+  }
+  .rig-preset-badge.panel { color: var(--warn); border-color: #5a4a2a; }
+  .rig-preset-badge.worklet { color: #8fb4ff; border-color: #33405a; }
+  .rig-menu-item em { flex: none; margin-left: auto; }
+  #rigPanel.hybrid .rig-sections,
+  #rigPanel.hybrid .rig-sec-edit,
+  #rigPanel.hybrid #rigAddOsc,
+  #rigPanel.hybrid #rigAddSec { display: none !important; }
+  .rig-part-name { flex: 1; min-width: 0; font-size: 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .rig-part-sound { color: var(--dim); font-size: 8px; letter-spacing: 0.03em; max-width: 72px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .rig-osc.sel { box-shadow: inset 2px 0 0 var(--accent); }
+  .rig-part .rig-def-sel { max-width: 150px; }
+  .rig-pat-native { border-style: dashed; }
+  .rig-pat-native .rig-pat-main { color: #c6d0bc; }
+  .row.is-select.hybrid-sound-row { grid-template-columns: 74px minmax(0, 1fr); }
+  .row.is-select.hybrid-sound-row select { width: 100%; }
+  #hybridSectionPop {
+    position: fixed; z-index: 45; display: none; width: min(410px, calc(100vw - 16px));
+    max-height: min(74vh, 620px); overflow: hidden; background: #10130e;
+    border: 1px solid var(--line); border-radius: 7px; box-shadow: 0 12px 34px #000b;
+    color: var(--text); font: 12px/1.35 monospace;
+  }
+  #hybridSectionPop.open { display: flex; flex-direction: column; }
+  #hybridSectionPop .sp-head { flex: none; display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-bottom: 1px solid var(--line); }
+  #hybridSectionPop .sp-title { flex: 1; color: var(--warn); font-size: 10px; letter-spacing: 0.07em; text-transform: uppercase; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #hybridSectionPop #hybridPopClose { padding: 0 7px; font-size: 14px; line-height: 20px; background: #171b14; color: var(--text); border: 1px solid #39402f; border-radius: 4px; cursor: pointer; }
+  #hybridSectionPop .sp-body { overflow-y: auto; padding: 8px 10px 10px; }
+  #hybridSectionPop .sp-row { display: flex; align-items: center; gap: 6px; margin-bottom: 7px; flex-wrap: wrap; }
+  #hybridSectionPop .sp-row label { color: var(--dim); min-width: 42px; font-size: 9px; text-transform: uppercase; letter-spacing: 0.07em; }
+  #hybridSectionPop input[type="text"], #hybridSectionPop input[type="number"], #hybridSectionPop select {
+    background: #0b0d0a; color: var(--text); border: 1px solid #303a28; border-radius: 4px;
+    padding: 3px 5px; font: inherit; font-size: 10px; min-width: 0;
+  }
+  #hybridSectionPop .sp-row input[type="text"] { flex: 1; min-width: 120px; }
+  #hybridSectionPop .sp-row input[type="number"] { width: 64px; }
+  #hybridSectionPop button { padding: 2px 8px; font: inherit; font-size: 10px; background: #171b14; color: var(--text); border: 1px solid #39402f; border-radius: 4px; cursor: pointer; }
+  #hybridSectionPop button:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }
+  #hybridSectionPop button:disabled { opacity: 0.35; cursor: default; }
+  #hybridSectionPop .sp-del { margin: 0 0 8px; }
+  #hybridSectionPop .sp-del:hover:not(:disabled) { border-color: var(--bad); color: var(--bad); }
+  .hsp-head { border-top: 1px solid var(--line); margin-top: 8px; padding-top: 8px; color: var(--dim); font-size: 9px; letter-spacing: 0.08em; text-transform: uppercase; margin-bottom: 5px; }
+  .hsp-cells { display: flex; flex-direction: column; gap: 4px; }
+  .hsp-cell-row { display: grid; grid-template-columns: 96px minmax(0, 1fr) 24px; gap: 5px; align-items: center; }
+  .hsp-cell-row:has(> :only-child:nth-child(2)) { grid-template-columns: 96px minmax(0, 1fr); }
+  .hsp-cell-lab { color: var(--dim); font-size: 10px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .hsp-cell-row select { width: 100%; }
+  .hsp-presence { min-width: 46px; }
+  .hsp-presence.on { border-color: var(--accent); color: var(--accent); }
+  #hybridSectionPop .sp-vals { border-top: 1px solid var(--line); margin-top: 8px; padding-top: 6px; }
+  #hybridSectionPop .sp-val { display: grid; grid-template-columns: minmax(0, 1fr) 64px 26px; gap: 5px; align-items: center; margin-bottom: 4px; }
+  #hybridSectionPop .sp-val span { color: var(--dim); font-size: 10px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #hybridSectionPop .sp-val input { width: 100%; }
+  #hybridSectionPop .sp-val button { padding: 0; }
+  #hybridSectionPop .sp-add { display: grid; grid-template-columns: minmax(0, 1fr) 64px 26px; gap: 5px; margin-top: 6px; }
+  #hybridSectionPop .sp-add select, #hybridSectionPop .sp-add input { width: 100%; }
+  #hybridSectionPop .sp-add button { padding: 0; }
 </style>
 
 <script type="importmap">
@@ -2867,6 +2963,7 @@
         </span>
       </span>
     </div>
+    <div class="voice-strip" id="voiceStrip" data-strip hidden></div>
     <button id="addComplex" class="add-complex" type="button" title="insert a complex instrument block into the track">ADD COMPLEX INSTRUMENT</button>
     <div id="trackHarmony" class="track-harmony" hidden></div>
     <div id="tonelist"></div>
@@ -2886,12 +2983,14 @@
 
   <aside id="tone2" class="tone-stack">
     <div class="colhead">Tone 2 <span class="n" id="toneCount2"></span></div>
+    <div class="voice-strip" data-strip hidden></div>
     <button id="addComplex2" class="add-complex" type="button" title="insert a complex instrument block into the track">ADD COMPLEX INSTRUMENT</button>
     <div id="tonelist2"></div>
   </aside>
 
   <aside id="tone3" class="tone-stack">
     <div class="colhead">Tone 3 <span class="n" id="toneCount3"></span></div>
+    <div class="voice-strip" data-strip hidden></div>
     <button id="addComplex3" class="add-complex" type="button" title="insert a complex instrument block into the track">ADD COMPLEX INSTRUMENT</button>
     <div id="tonelist3"></div>
   </aside>

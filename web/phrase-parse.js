@@ -243,7 +243,7 @@ function barReason(text) {
 
 export function scanPhrases(src, parser) {
   const list = [];
-  const re = /const\s+([A-Za-z_$][\w$]*)\s*=\s*(phrase|solos)\s*\(\s*\[/g;
+  const re = /const\s+([A-Za-z_$][\w$]*)\s*=\s*(phrase|solos|rigOverlayPhrase)\s*\(\s*\[/g;
   const mask = codeMask(src);
   let m;
   while ((m = re.exec(src))) {
@@ -265,7 +265,7 @@ export function scanPhrases(src, parser) {
       .find(Boolean) || '';
     list.push({
       name: m[1],
-      kind: m[2],
+      kind: m[2] === 'solos' ? 'solos' : 'phrase',
       bars,
       strings,
       tokens,

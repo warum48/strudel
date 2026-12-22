@@ -45,8 +45,9 @@
 // codemirror и draw; никаких esm.sh в рантайме.
 import { initPhraseEditor, scanPhrases } from '/web/phrase.js';
 import { initDrumEditor } from '/web/drums.js';
-import { initRigEditor, refreshRigEditor } from '/web/rig-ui.js';
-import { parseRig } from '/web/rig-model.js';
+import { initRigEditor, refreshRigEditor, openHybridSection } from '/web/rig-ui.js';
+import { parseRig, RIG_PRESETS } from '/web/rig-model.js';
+import { parseHybrid } from '/web/hybrid-model.js';
 import { initSectionEditor, openSectionEditor, syncSectionEditor } from '/web/section.js';
 import { initAppMenu, openAppMenu } from '/web/menu.js';
 import { initWavExport } from '/web/wav-export.js';
@@ -3442,8 +3443,10 @@ function buildKnobs() {
   muteNames = scanMuteNames(src, ui);
   instrumentMutes = scanInstrumentMutes(src);
   const rigTrack = /const\s+RIG\s*=/.test(src);
-  rigModelActive = rigTrack ? parseRig(src) : null;
-  rigTrackActive = !!rigModelActive;
+  const hybridTrack = !rigTrack ? parseHybrid(src) : null;
+  rigModelActive = rigTrack ? parseRig(src) : hybridTrack;
+  rigTrackActive = !!rigModelActive && (rigTrack
+    || !!(rigModelActive.oscillators?.length || rigModelActive.modules?.length));
   if (!rigTrackActive && typeof window !== 'undefined' && window.__rigLive) window.__rigLive = {};
   const explicitTimeline = rigTrack ? [] : scanTimelineLiteral(src);
   importedArrange = (rigTrack || explicitTimeline.length) ? null : parseArrangeTrack(src);
@@ -3496,6 +3499,14 @@ function buildKnobs() {
     };
     if (Array.isArray(meta?.options) && meta.options.length) knob.options = meta.options.slice();
     knob.label = meta?.label || null;
+    if (rigModelActive && path.length === 3 && path[0] === 'rig') {
+      const osc = (rigModelActive.oscillators || []).find((o) => o.id === path[1]);
+      const def = osc && RIG_PRESETS[osc.preset]?.params.find((p) => p.key === name);
+      if (def) {
+        if (Array.isArray(def.options) && def.options.length) knob.options = def.options.slice();
+        if (def.label) knob.label = def.label;
+      }
+    }
     knob.kind = paramKind(path[0], name, meta);
     if (meta?.desc) knob.desc = meta.desc;
     if (meta?.tip) knob.tip = meta.tip;
@@ -4130,7 +4141,8 @@ function renderTimeline() {
     b.className = 'tl-block' + (i === timelineSel ? ' sel' : '') + (i === held ? ' hold' : '');
     b.style.left = `${(sec.at / total) * 100}%`;
     b.style.width = `${Math.max(1.5, (sec.length / total) * 100)}%`;
-    b.title = `${sec.name} · bars ${sec.at}–${sec.at + sec.length}${timelineReadOnly ? ' · imported arrange' : ''}`;
+    const hybridTimeline = !!rigModelActive?.hybrid;
+    b.title = `${sec.name} · bars ${sec.at}–${sec.at + sec.length}${hybridTimeline ? ' · click to edit section' : timelineReadOnly ? ' · imported arrange' : ''}`;
     const nm = document.createElement('span');
     nm.className = 'nm';
     nm.textContent = sec.name;
@@ -4150,7 +4162,10 @@ function renderTimeline() {
         setSceneStatus(`hold: ${sec.name} @${sec.at}`);
       }
       renderTimeline();
-      if (timelineReadOnly) return;
+      if (timelineReadOnly) {
+        openHybridSection(i);
+        return;
+      }
       scrollEditorToLine(timelineLines[i]);
       if (panelFeature('sectionDetails')) openSectionEditor(i);
     });
@@ -5730,8 +5745,10 @@ function renderTone(groups, internalSwitches = new Map()) {
       if (sliderTheme === 'colorful') own = [...own].sort((a, b) => kindIndex(a.kind) - kindIndex(b.kind));
       // selects first in every TONE list (stable: keeps the kind order inside each class)
       own = [...own].sort((a, b) => (b.options?.length ? 1 : 0) - (a.options?.length ? 1 : 0));
-      if (!own.length) continue;
       const key = `${g}.${inst}`;
+      const hybridPartInst = !!rigModelActive?.hybrid
+        && Object.values(rigModelActive.parts || {}).some((p) => p.inst === key);
+      if (!own.length && !hybridPartInst) continue;
       const pref = getFlyoutPrefs(key);
       const useKnobs = pref?.roundKnobs ?? roundKnobs;
       const useGrain = pref?.grainViz ?? grainVizOn;
@@ -9114,6 +9131,12 @@ if (panelFeature('formEditor')) {
     getMirror: () => mirror,
     status: (t, e) => setStatus(t, e),
     getModuleCatalog: () => rigModuleCatalog(),
+    setTimelineSelection: (i) => {
+      if (i === timelineSel) return;
+      timelineSel = i;
+      renderTimeline();
+    },
+    getSelectedTimeline: () => timelineSel,
   });
 }
 if (panelFeature('sectionDetails')) {

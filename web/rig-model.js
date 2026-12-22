@@ -7,6 +7,9 @@
 // spans, sliders and labels. parseRig() reads it back, including TONE slider
 // values and setcpm edits, so the panel can keep editing what it generated.
 
+import { ACID_SRC } from './voice-kits/acid303.js'
+import { BIA_SRC } from './voice-kits/bia.js'
+
 const PRESET_DEFS = {
   acid: {
     label: 'Acid 303',
@@ -150,15 +153,291 @@ const PRESET_DEFS = {
   },
 };
 
+// ── extended presets: Plaits-inspired native, Kabel worklets, panel WASM ──
+const macro = (key, label, def = 0.5, min = 0, max = 1, step = 0.01) => ({ key, label, def, min, max, step });
+const vol = (def = 0.3) => ({ key: 'vol', label: 'vol', def, min: 0, max: 1.5, step: 0.01 });
+const cut = (def = 1600) => ({ key: 'cut', label: 'cut', def, min: 50, max: 12000, step: 10 });
+const res = (def = 4) => ({ key: 'res', label: 'res', def, min: 0, max: 20, step: 0.5 });
+const PLAITS_MACROS = [
+  macro('harmonics', 'harmonics', 0.5),
+  macro('timbre', 'timbre', 0.5),
+  macro('morph', 'morph', 0.5),
+];
+const PLAITS_STARTER = ['c3 ~ eb3 ~ g3 ~ bb3 ~ ~ g3 ~ f3 ~ eb3 ~'];
+const PLAITS_ENGINE_NAMES = [
+  'VA VCF', 'Phase Distortion', 'Six-Op FM A', 'Six-Op FM B', 'Six-Op FM C', 'Wave Terrain',
+  'String Machine', 'Chiptune', 'Virtual Analog', 'Waveshaping', 'FM', 'Grain', 'Additive',
+  'Wavetable', 'Chord', 'Speech', 'Swarm', 'Noise', 'Particle', 'String', 'Modal',
+  'Bass Drum', 'Snare Drum', 'Hi-Hat',
+];
+const plaitsDef = (key, label, desc, defVol, chain) => ({
+  label, desc, group: 'native', badge: 'stock',
+  polyphony: 'poly', voices: 4, starter: PLAITS_STARTER,
+  params: [vol(defVol), ...PLAITS_MACROS],
+  chain: (inst) => [chain(inst), `.gain(${inst}.vol)`],
+});
+const EXTRA_PRESETS = {
+  supersaw: {
+    label: 'Supersaw', desc: 'unison detuned saw stack',
+    group: 'native', badge: 'stock', polyphony: 'poly', voices: 4,
+    starter: ['c3 ~ ~ ~ eb3 ~ ~ ~ g3 ~ ~ ~ c4 ~ ~ ~'],
+    params: [
+      vol(0.22), cut(2400), res(2),
+      { key: 'unison', label: 'unison', def: 3, min: 1, max: 7, step: 1 },
+      { key: 'detune', label: 'detune', def: 0.25, min: 0, max: 0.8, step: 0.01 },
+    ],
+    chain: (inst) => [
+      `.s('sawtooth')`,
+      `.unison(${inst}.unison)`,
+      `.detune(${inst}.detune)`,
+      `.spread(0.7)`,
+      `.gain(${inst}.vol)`,
+      `.lpf(${inst}.cut)`,
+      `.lpq(${inst}.res)`,
+      `.attack(0.02)`,
+      `.decay(0.4)`,
+      `.sustain(0.6)`,
+      `.release(0.3)`,
+    ],
+  },
+  plaits_va: plaitsDef('plaits_va', 'Plaits · Virtual Analog', 'Plaits-inspired native VA macro voice', 0.32, (inst) =>
+    `.s('sawtooth').unison(2).detune(${inst}.harmonics.mul(0.4)).lpf(${inst}.timbre.mul(5000).add(300)).lpq(${inst}.morph.mul(8).add(0.5)).attack(0.004).decay(0.3).sustain(0.6).release(0.2)`),
+  plaits_fm: plaitsDef('plaits_fm', 'Plaits · FM', 'Plaits-inspired native FM sine voice', 0.3, (inst) =>
+    `.s('sine').fmi(${inst}.harmonics.mul(14).add(0.5)).fmh(${inst}.morph.mul(5).add(1)).lpf(${inst}.timbre.mul(4000).add(500)).lpq(1).attack(0.004).decay(0.3).sustain(0.55).release(0.2)`),
+  plaits_additive: plaitsDef('plaits_additive', 'Plaits · Additive', 'Plaits-inspired native additive/saw partials', 0.28, (inst) =>
+    `.s('sawtooth').partials(${inst}.harmonics.mul(28).add(4)).lpf(${inst}.timbre.mul(5000).add(400)).lpq(${inst}.morph.mul(5)).attack(0.004).decay(0.25).sustain(0.5).release(0.2)`),
+  plaits_noise: plaitsDef('plaits_noise', 'Plaits · Noise', 'Plaits-inspired native filtered noise', 0.22, (inst) =>
+    `.s('white').hpf(${inst}.harmonics.mul(500).add(100)).bpf(${inst}.timbre.mul(4000).add(300)).bpq(${inst}.morph.mul(10).add(1)).decay(0.12).sustain(0)`),
+  plaits_wave: plaitsDef('plaits_wave', 'Plaits · Waveshaping', 'Plaits-inspired waveshaping voice', 0.28, (inst) =>
+    `.s('sawtooth').partials(${inst}.harmonics.mul(24).add(4)).fmi(${inst}.timbre.mul(2)).lpf(${inst}.timbre.mul(4000).add(600)).lpq(${inst}.morph.mul(4)).attack(0.004).decay(0.28).sustain(0.5).release(0.18)`),
+  plaits_swarm: plaitsDef('plaits_swarm', 'Plaits · Swarm', 'Plaits-inspired wide unison swarm', 0.18, (inst) =>
+    `.s('sawtooth').unison(7).detune(${inst}.harmonics.mul(0.5)).lpf(${inst}.timbre.mul(5000).add(400)).lpq(${inst}.morph.mul(4)).attack(0.02).decay(0.4).sustain(0.6).release(0.3)`),
+  plaits_chord: plaitsDef('plaits_chord', 'Plaits · Chord', 'Plaits-inspired chord voice (chords in the notes)', 0.24, (inst) =>
+    `.s('sawtooth').unison(2).detune(${inst}.timbre.mul(0.3)).lpf(${inst}.harmonics.mul(4000).add(400)).lpq(${inst}.morph.mul(6)).attack(0.01).decay(0.35).sustain(0.55).release(0.25)`),
+  plaits_vcf: plaitsDef('plaits_vcf', 'Plaits · Virtual Analog VCF', 'Plaits-inspired resonant VCF voice', 0.28, (inst) =>
+    `.s('sawtooth').unison(2).detune(${inst}.harmonics.mul(0.4)).lpf(${inst}.timbre.mul(5000).add(200)).lpq(${inst}.morph.mul(12).add(1)).attack(0.004).decay(0.3).sustain(0.5).release(0.2)`),
+  plaits_phase: plaitsDef('plaits_phase', 'Plaits · Phase Distortion', 'Plaits-inspired phase distortion voice', 0.26, (inst) =>
+    `.s('sine').fmi(${inst}.timbre.mul(6)).fmh(${inst}.morph.mul(4).add(0.5)).lpf(${inst}.harmonics.mul(3000).add(500)).lpq(2).attack(0.004).decay(0.3).sustain(0.55).release(0.2)`),
+  plaits_six_a: plaitsDef('plaits_six_a', 'Plaits · Six-Op FM A', 'Plaits-inspired 6-op FM voice A', 0.26, (inst) =>
+    `.s('sine').fmi(${inst}.harmonics.mul(24)).fmh(${inst}.morph.mul(5).add(1)).lpf(${inst}.timbre.mul(4000).add(500)).lpq(1.5).attack(0.004).decay(0.3).sustain(0.55).release(0.2)`),
+  plaits_six_b: plaitsDef('plaits_six_b', 'Plaits · Six-Op FM B', 'Plaits-inspired 6-op FM voice B', 0.26, (inst) =>
+    `.s('sine').fmi(${inst}.harmonics.mul(24)).fmh(${inst}.morph.mul(5).add(2)).lpf(${inst}.timbre.mul(4000).add(500)).lpq(1.5).attack(0.004).decay(0.3).sustain(0.55).release(0.2)`),
+  plaits_six_c: plaitsDef('plaits_six_c', 'Plaits · Six-Op FM C', 'Plaits-inspired 6-op FM voice C', 0.26, (inst) =>
+    `.s('sine').fmi(${inst}.harmonics.mul(24)).fmh(${inst}.morph.mul(5).add(3)).lpf(${inst}.timbre.mul(4000).add(500)).lpq(1.5).attack(0.004).decay(0.3).sustain(0.55).release(0.2)`),
+  plaits_string_machine: plaitsDef('plaits_string_machine', 'Plaits · String Machine', 'Plaits-inspired string machine voice', 0.24, (inst) =>
+    `.s('sawtooth').unison(3).detune(${inst}.harmonics.mul(0.5)).lpf(${inst}.timbre.mul(4000).add(400)).lpq(${inst}.morph.mul(5)).attack(0.01).decay(0.4).sustain(0.6).release(0.3)`),
+  plaits_chip: plaitsDef('plaits_chip', 'Plaits · Chiptune', 'Plaits-inspired chiptune square voice', 0.24, (inst) =>
+    `.s('square').lpf(${inst}.timbre.mul(4000).add(300)).lpq(${inst}.morph.mul(8)).decay(${inst}.harmonics.mul(0.3).add(0.03)).sustain(0.1).release(0.05)`),
+  acid303: {
+    label: 'Acid 303 (worklet)', desc: 'Kabel .worklet() 303 voice kit — stock-compatible source',
+    group: 'worklet', badge: 'worklet', polyphony: 'mono', voices: 1,
+    starter: ['c3 ~ c3 ~ eb3 ~ c3 ~ g3 ~ c3 ~ bb3 ~ c3 ~'],
+    sources: { ACID303_SRC: ACID_SRC },
+    params: [
+      vol(0.5),
+      { key: 'wave', label: 'Wave', def: 0, min: 0, max: 1, step: 1, options: ['Saw', 'Square'] },
+      { key: 'cut', label: 'Cutoff', def: 560, min: 50, max: 4200, step: 10 },
+      { key: 'res', label: 'Resonance', def: 11, min: 0, max: 26, step: 0.1 },
+      { key: 'env', label: 'Env amount', def: 0.65, min: 0, max: 1, step: 0.01 },
+      { key: 'dec', label: 'Decay', def: 0.22, min: 0.02, max: 1.2, step: 0.01 },
+      { key: 'accent', label: 'Accent amount', def: 0.5, min: 0, max: 1, step: 0.01 },
+      { key: 'drive', label: 'Drive', def: 0.25, min: 0, max: 1, step: 0.01 },
+      { key: 'attack', label: 'Attack', def: 0.003, min: 0.001, max: 0.08, step: 0.001 },
+      { key: 'rel', label: 'Release', def: 0.08, min: 0.01, max: 0.8, step: 0.01 },
+      { key: 'sub', label: 'Sub', def: 0.4, min: 0, max: 1, step: 0.01 },
+      { key: 'bass', label: 'Bass comp', def: 0.45, min: 0, max: 1, step: 0.01 },
+      { key: 'muffler', label: 'Muffler', def: 0.3, min: 0, max: 1, step: 0.01 },
+      { key: 'accDecay', label: 'Accent decay', def: 0.28, min: 0, max: 1, step: 0.01 },
+      { key: 'slop', label: 'Slop (cents)', def: 3, min: 0, max: 15, step: 0.5 },
+      { key: 'cutJitter', label: 'Cut jitter', def: 50, min: 0, max: 400, step: 5 },
+      { key: 'beef', label: 'Beef', def: 0.3, min: 0, max: 1, step: 0.01 },
+      { key: 'room', label: 'Room', def: 0.12, min: 0, max: 1, step: 0.01 },
+      { key: 'delay', label: 'Delay', def: 0.18, min: 0, max: 1, step: 0.01 },
+    ],
+    chain: (inst) => [
+      `.worklet(ACID303_SRC, ${inst}.wave, ${inst}.cut, ${inst}.res, ${inst}.env, ${inst}.dec, ${inst}.accent, ${inst}.drive, ${inst}.attack, ${inst}.rel, ${inst}.sub, ${inst}.bass, ${inst}.muffler, ${inst}.accDecay, rand.range(${inst}.slop.mul(-1), ${inst}.slop), rand.range(${inst}.cutJitter.mul(-1), ${inst}.cutJitter), ${inst}.beef, 0)`,
+      `.room(${inst}.room).delay(${inst}.delay).gain(${inst}.vol)`,
+    ],
+  },
+  bia: {
+    label: 'BIA lite (worklet)', desc: 'Kabel .worklet() BIA voice kit — Skin/Liquid/Metal',
+    group: 'worklet', badge: 'worklet', polyphony: 'mono', voices: 1,
+    starter: ['c2 ~ ~ c2 ~ eb2 ~ ~ g2 ~ ~ ~ bb1 ~ ~ ~'],
+    sources: { BIA_SRC },
+    params: [
+      vol(0.55),
+      { key: 'attack', label: 'Attack', def: 0.003, min: 0.001, max: 0.2, step: 0.001 },
+      { key: 'decay', label: 'Decay', def: 0.32, min: 0.01, max: 1.5, step: 0.01 },
+      { key: 'morph', label: 'Morph', def: 0.55, min: 0, max: 1, step: 0.01 },
+      { key: 'fold', label: 'Fold', def: 0.35, min: 0, max: 1, step: 0.01 },
+      { key: 'harm', label: 'Harmonic', def: 0.55, min: 0, max: 1, step: 0.01 },
+      { key: 'spread', label: 'Spread', def: 0.35, min: 0, max: 1, step: 0.01 },
+      { key: 'noise', label: 'Noise', def: 0.08, min: 0, max: 1, step: 0.01 },
+      { key: 'penv', label: 'Pitch env', def: 0.55, min: 0, max: 1, step: 0.01 },
+      { key: 'mode', label: 'Mode', def: 0, min: 0, max: 2, step: 1, options: ['Skin', 'Liquid', 'Metal'] },
+      { key: 'cut', label: 'Cutoff', def: 2600, min: 50, max: 9000, step: 50 },
+      { key: 'res', label: 'Resonance', def: 1.5, min: 0, max: 20, step: 0.1 },
+      { key: 'room', label: 'Room', def: 0.12, min: 0, max: 1, step: 0.01 },
+      { key: 'delay', label: 'Delay', def: 0.08, min: 0, max: 1, step: 0.01 },
+    ],
+    chain: (inst) => [
+      `.worklet(BIA_SRC, ${inst}.attack, ${inst}.decay, ${inst}.morph, ${inst}.fold, ${inst}.harm, ${inst}.spread, ${inst}.noise, ${inst}.mode, ${inst}.penv)`,
+      `.lpf(${inst}.cut).lpq(${inst}.res).room(${inst}.room).delay(${inst}.delay).gain(${inst}.vol)`,
+    ],
+  },
+  plaits: {
+    label: 'Plaits (WASM)', desc: 'Plaits 24-engine WASM voice — STRUDEX panel only, mono',
+    group: 'wasm', badge: 'panel', panelOnly: true, polyphony: 'mono', voices: 1,
+    starter: ['c3 ~ ~ ~ ~ ~ eb3 ~ ~ ~ g3 ~ ~ ~ ~ ~'],
+    params: [
+      vol(0.4),
+      { key: 'engine', label: 'Engine', def: 0, min: 0, max: 23, step: 1, options: PLAITS_ENGINE_NAMES },
+      macro('harmonics', 'harmonics', 0.5),
+      macro('timbre', 'timbre', 0.5),
+      macro('morph', 'morph', 0.5),
+      macro('decay', 'decay', 0.35),
+      macro('lpg', 'lpg', 0.65),
+      macro('aux', 'aux', 0),
+    ],
+    chain: (inst) => [
+      `.s('plaits')`,
+      `.engine(${inst}.engine)`,
+      `.harmonics(${inst}.harmonics)`,
+      `.timbre(${inst}.timbre)`,
+      `.morph(${inst}.morph)`,
+      `.decay(${inst}.decay)`,
+      `.lpg(${inst}.lpg)`,
+      `.aux(${inst}.aux)`,
+      `.gain(${inst}.vol)`,
+    ],
+  },
+  braids: {
+    label: 'Braids (WASM)', desc: 'Braids model voice — STRUDEX panel only, per-note module',
+    group: 'wasm', badge: 'panel', panelOnly: true, polyphony: 'poly', voices: 2,
+    starter: ['c3 ~ ~ ~ eb3 ~ ~ ~ g3 ~ ~ ~ c4 ~ ~ ~'],
+    params: [
+      vol(0.3),
+      { key: 'model', label: 'Model', def: 0, min: 0, max: 20, step: 1, options: ['CSAW', 'Morph', 'Saw+Square', 'Sine/Tri fold', 'Buzz', 'Sync', 'Triple saw', 'Saw swarm', 'FM', 'Feedback FM', 'Vowel', 'Wavetable', 'Additive', 'Pluck', 'Noise', 'Kick', 'Hat', 'Snare', 'Dust', 'Bells', 'Toy'] },
+      macro('timbre', 'timbre', 0.5),
+      macro('color', 'color', 0.5),
+      { key: 'coarse', label: 'Coarse', def: 0, min: -24, max: 24, step: 1 },
+      { key: 'fine', label: 'Fine', def: 0, min: -50, max: 50, step: 1 },
+      { key: 'fm', label: 'FM', def: 12, min: 0, max: 48, step: 0.5 },
+      macro('attack', 'attack', 0.005, 0.0005, 4, 0.005),
+      macro('decay', 'decay', 0.3, 0.001, 4, 0.01),
+      macro('release', 'release', 0.25, 0.001, 8, 0.01),
+      macro('level', 'level', 0.8, 0, 1.5, 0.01),
+    ],
+    chain: (inst) => [
+      `.s('braids')`,
+      `.w_model(${inst}.model)`,
+      `.w_timbre(${inst}.timbre)`,
+      `.w_color(${inst}.color)`,
+      `.w_coarse(${inst}.coarse)`,
+      `.w_fine(${inst}.fine)`,
+      `.w_fm(${inst}.fm)`,
+      `.w_attack(${inst}.attack)`,
+      `.w_decay(${inst}.decay)`,
+      `.w_release(${inst}.release)`,
+      `.w_level(${inst}.level)`,
+      `.gain(${inst}.vol)`,
+    ],
+  },
+  buchla259: {
+    label: 'Buchla 259 (WASM)', desc: 'Buchla 259-inspired complex oscillator WASM — STRUDEX panel only',
+    group: 'wasm', badge: 'panel', panelOnly: true, polyphony: 'poly', voices: 2,
+    starter: ['c3 ~ ~ ~ g3 ~ ~ ~ c4 ~ ~ ~ bb3 ~ ~ ~'],
+    params: [
+      vol(0.3),
+      { key: 'coarse', label: 'Coarse', def: 0, min: -24, max: 24, step: 1 },
+      { key: 'fine', label: 'Fine', def: 0, min: -50, max: 50, step: 1 },
+      macro('drift', 'drift', 0.1),
+      { key: 'mod_ratio', label: 'Mod ratio', def: 1.5, min: 0.05, max: 16, step: 0.05 },
+      { key: 'mod_freq', label: 'Mod freq', def: 4, min: 0.05, max: 8000, step: 0.05 },
+      { key: 'fm_index', label: 'FM index', def: 0.5, min: 0, max: 12, step: 0.01 },
+      macro('timbre', 'timbre', 0.5),
+      { key: 'order', label: 'Order', def: 0.5, min: 0, max: 1, step: 0.01 },
+      macro('symmetry', 'symmetry', 0.5),
+      macro('shape', 'shape', 0.5),
+      { key: 'mod_wave', label: 'Mod wave', def: 0, min: 0, max: 3, step: 1, options: ['Sine', 'Triangle', 'Square', 'Saw'] },
+      { key: 'lpg_mode', label: 'LPG', def: 3, min: 0, max: 3, step: 1, options: ['Off', 'VCA', 'Low pass', 'VCA + LP'] },
+      { key: 'lpg_decay', label: 'LPG decay', def: 0.4, min: 0.001, max: 4, step: 0.01 },
+      macro('lpg_bright', 'lpg bright', 0.5),
+      macro('level', 'level', 0.8, 0, 1.5, 0.01),
+    ],
+    chain: (inst) => [
+      `.s('buchla259')`,
+      `.w_coarse(${inst}.coarse)`,
+      `.w_fine(${inst}.fine)`,
+      `.w_drift(${inst}.drift)`,
+      `.w_mod_ratio(${inst}.mod_ratio)`,
+      `.w_mod_freq(${inst}.mod_freq)`,
+      `.w_fm_index(${inst}.fm_index)`,
+      `.w_timbre(${inst}.timbre)`,
+      `.w_order(${inst}.order)`,
+      `.w_symmetry(${inst}.symmetry)`,
+      `.w_shape(${inst}.shape)`,
+      `.w_mod_wave(${inst}.mod_wave)`,
+      `.w_lpg_mode(${inst}.lpg_mode)`,
+      `.w_lpg_decay(${inst}.lpg_decay)`,
+      `.w_lpg_bright(${inst}.lpg_bright)`,
+      `.w_level(${inst}.level)`,
+      `.gain(${inst}.vol)`,
+    ],
+  },
+  morph: {
+    label: 'Morph Table (WASM)', desc: 'Wavetable morph voice — STRUDEX panel only',
+    group: 'wasm', badge: 'panel', panelOnly: true, polyphony: 'poly', voices: 2,
+    starter: ['c3 ~ ~ ~ eb3 ~ ~ ~ g3 ~ ~ ~ bb3 ~ ~ ~'],
+    params: [
+      vol(0.3),
+      macro('x', 'x', 0.3),
+      macro('y', 'y', 0.5),
+      { key: 'bank', label: 'Bank', def: 0, min: 0, max: 2, step: 1, options: ['A · Clean', 'B · Formant', 'C · Metal'] },
+      macro('tilt', 'tilt', 0.5),
+      { key: 'coarse', label: 'Coarse', def: 0, min: -24, max: 24, step: 1 },
+      { key: 'fine', label: 'Fine', def: 0, min: -50, max: 50, step: 1 },
+      macro('attack', 'attack', 0.01, 0.0005, 4, 0.005),
+      macro('decay', 'decay', 0.4, 0.001, 4, 0.01),
+      macro('sustain', 'sustain', 0.7),
+      macro('release', 'release', 0.6, 0.001, 8, 0.01),
+      macro('level', 'level', 0.8, 0, 1.5, 0.01),
+      { key: 'cutoff', label: 'Cutoff', def: 8000, min: 50, max: 16000, step: 50 },
+      { key: 'resonance', label: 'Resonance', def: 0.5, min: 0, max: 10, step: 0.1 },
+    ],
+    chain: (inst) => [
+      `.s('morph')`,
+      `.w_x(${inst}.x)`,
+      `.w_y(${inst}.y)`,
+      `.w_bank(${inst}.bank)`,
+      `.w_tilt(${inst}.tilt)`,
+      `.w_coarse(${inst}.coarse)`,
+      `.w_fine(${inst}.fine)`,
+      `.w_attack(${inst}.attack)`,
+      `.w_decay(${inst}.decay)`,
+      `.w_sustain(${inst}.sustain)`,
+      `.w_release(${inst}.release)`,
+      `.w_level(${inst}.level)`,
+      `.w_cutoff(${inst}.cutoff)`,
+      `.w_resonance(${inst}.resonance)`,
+      `.gain(${inst}.vol)`,
+    ],
+  },
+};
+
 export const RIG_PRESETS = Object.fromEntries(
-  Object.entries(PRESET_DEFS).map(([key, p]) => [key, Object.freeze({
+  Object.entries({ ...PRESET_DEFS, ...EXTRA_PRESETS }).map(([key, p]) => [key, Object.freeze({
     key,
     label: p.label,
     desc: p.desc,
+    group: p.group || 'native',
+    badge: p.badge || 'stock',
+    panelOnly: !!p.panelOnly,
     polyphony: p.polyphony,
     voices: p.voices,
     starter: p.starter.slice(),
     params: p.params.map((x) => ({ ...x })),
+    ...(p.sources ? { sources: { ...p.sources } } : {}),
     chain: p.chain,
   })]),
 );
@@ -178,9 +457,10 @@ export function defaultParams(presetKey) {
 const cloneBars = (bars) => (Array.isArray(bars) && bars.length ? bars.map((b) => String(b)) : ['~']);
 
 export function nextPatternId(model) {
+  const pre = model.patternPrefix || 'P';
   let i = 1;
-  while (model.patterns && model.patterns[`P${i}`]) i++;
-  return `P${i}`;
+  while (model.patterns && model.patterns[`${pre}${i}`]) i++;
+  return `${pre}${i}`;
 }
 
 function nextOscId(model) {
@@ -1189,7 +1469,7 @@ const jsKey = (k) => (/^[A-Za-z_$][\w$]*$/.test(String(k)) ? String(k) : q(k));
 // JS object literal with single-quoted strings only: the stock Strudel
 // transpiler auto-wraps double-quoted strings as mini-notation, so generated
 // code must never use double quotes (even inside RIG metadata).
-function jsLiteral(value, pad = '') {
+export function jsLiteral(value, pad = '') {
   const inner = pad + '  ';
   if (Array.isArray(value)) {
     if (!value.length) return '[]';
@@ -1261,7 +1541,7 @@ function totalFormBars(model) {
 
 // Multiplier curve over the whole form (loops with the form via arrange).
 // Before the first point the factor is 1; step holds the previous point value.
-function automationCurveExpr(lane, totalBars) {
+export function automationCurveExpr(lane, totalBars) {
   if (!lane || lane.off || !Array.isArray(lane.points) || !lane.points.length) return null;
   const pts = cleanAutomationPoints(lane.points)
     .map(([bar, value]) => [Math.max(0, Math.min(totalBars, bar)), value]);
@@ -1292,7 +1572,7 @@ function automationCurveExpr(lane, totalBars) {
   return `arrange(${segs.map(([d, e]) => `[${num(d)}, ${e}]`).join(', ')})`;
 }
 
-function autoMapFor(model) {
+export function autoMapFor(model) {
   const total = totalFormBars(model);
   const map = new Map();
   for (const lane of model.automation || []) {
@@ -1354,7 +1634,7 @@ function modulePresenceExpr(model, mod) {
   return `arrange(${spans.map((s) => `[${s.bars}, pure(${s.on ? 1 : 0})]`).join(', ')})`;
 }
 
-function moduleLane(model, mod, autoExprs) {
+export function moduleLane(model, mod, autoExprs) {
   const lines = [`$: ${mod.call}({`];
   if (mod.label) lines.push(`  label: ${q(mod.label)},`);
   for (const key of Object.keys(mod.params || {})) {
@@ -1467,6 +1747,21 @@ export function compileRig(input) {
       for (const bar of extra.bars) out.push(`  ${q(bar)},`);
       out.push('])');
     }
+  }
+  const usedSources = new Map();
+  for (const osc of model.oscillators) {
+    const p = RIG_PRESETS[osc.preset];
+    if (!p?.sources) continue;
+    for (const [name, src] of Object.entries(p.sources)) usedSources.set(name, src);
+  }
+  if (usedSources.size) {
+    out.push('');
+    out.push('// ── worklet voice sources ───────────────────────────────────────');
+    for (const [name, src] of usedSources) out.push(`const ${name} = ${q(src)};`);
+  }
+  if (model.oscillators.some((o) => RIG_PRESETS[o.preset]?.panelOnly)) {
+    out.push('');
+    out.push('// panel-only voice preset: sound requires the STRUDEX panel runtime');
   }
   out.push('');
   out.push('// ── sound: oscillator cards — generated from RIG ────────────────');

@@ -6,6 +6,7 @@ import {
   RIG_PRESETS,
   parseRig,
   compileRig,
+  addPattern,
   addOscillator,
   removeOscillator,
   addSection,
@@ -41,11 +42,27 @@ import {
   setAutomationFlag,
   rigParamTargets,
 } from '/web/rig-model.js';
+import {
+  parseHybrid,
+  writeHybrid,
+  setPartCell,
+  setPartDefaultPattern,
+  setPartSound,
+  effectivePartPattern,
+  effectivePartPresent,
+  addHybridSection,
+  splitHybridSection,
+  removeHybridSection,
+  setHybridSectionMeta,
+  moveHybridSection,
+} from '/web/hybrid-model.js';
 import { openPhraseByName } from '/web/phrase.js';
 
 let getMirror = () => null;
 let onStatus = () => {};
 let getModuleCatalog = () => [];
+let setTimelineSelection = () => {};
+let getSelectedTimeline = () => 0;
 let model = null;
 let selectedSec = 0;
 let selectedModId = '';
@@ -53,6 +70,10 @@ let modFilter = '';
 let presetMenuOpen = false;
 let moduleMenuOpen = false;
 let initDone = false;
+let selectedVoiceKey = '';
+let hybridPop = null;
+let hybridPopOpen = false;
+let hybridPopIndex = -1;
 
 const REST_VALUE = '__rest__';
 const NEW_VALUE = '__new__';
@@ -74,10 +95,10 @@ async function commit(mutator, opts = {}) {
   const mirror = getMirror();
   if (!mirror?.editor) return null;
   const src = sourceNow();
-  const fresh = parseRig(src);
+  const fresh = parseRig(src) || parseHybrid(src);
   if (!fresh) return null;
   const result = mutator(fresh);
-  const nextSrc = compileRig(fresh);
+  const nextSrc = fresh.hybrid ? writeHybrid(src, fresh) : compileRig(fresh);
   model = fresh;
   if (nextSrc === src) {
     if (opts.msg) setStatus(opts.msg, !!opts.err);
@@ -178,21 +199,41 @@ function openPresetMenu(anchor) {
   head.className = 'rig-menu-head';
   head.textContent = 'Add oscillator';
   menu.appendChild(head);
+  const groupTitles = {
+    native: 'Native · stock Strudel',
+    worklet: 'Kabel worklets · stock .worklet()',
+    wasm: 'STRUDEX WASM · panel only',
+  };
+  const groups = new Map();
   for (const preset of Object.values(RIG_PRESETS)) {
-    const b = document.createElement('button');
-    b.type = 'button';
-    b.className = 'rig-menu-item';
-    b.dataset.preset = preset.key;
-    const t = document.createElement('b');
-    t.textContent = preset.label;
-    const d = document.createElement('span');
-    d.textContent = preset.desc;
-    b.append(t, d);
-    b.addEventListener('click', async () => {
-      closePresetMenu();
-      await commit((m) => addOscillator(m, preset.key), { msg: `added ${preset.label}` });
-    });
-    menu.appendChild(b);
+    const g = preset.group || 'native';
+    if (!groups.has(g)) groups.set(g, []);
+    groups.get(g).push(preset);
+  }
+  for (const [g, list] of groups) {
+    const gh = document.createElement('div');
+    gh.className = 'rig-menu-head rig-menu-group';
+    gh.textContent = groupTitles[g] || g;
+    menu.appendChild(gh);
+    for (const preset of list) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'rig-menu-item';
+      b.dataset.preset = preset.key;
+      const t = document.createElement('b');
+      t.textContent = preset.label;
+      const d = document.createElement('span');
+      d.textContent = preset.desc;
+      const badge = document.createElement('em');
+      badge.className = `rig-preset-badge ${preset.badge || 'stock'}`;
+      badge.textContent = preset.panelOnly ? 'panel' : (preset.badge === 'worklet' ? 'worklet' : 'stock');
+      b.append(t, badge, d);
+      b.addEventListener('click', async () => {
+        closePresetMenu();
+        await commit((m) => addOscillator(m, preset.key), { msg: `added ${preset.label}` });
+      });
+      menu.appendChild(b);
+    }
   }
   menu.hidden = false;
   const rect = anchor.getBoundingClientRect();
@@ -288,10 +329,28 @@ function renderPatterns() {
   label.textContent = 'Patterns';
   wrap.appendChild(label);
   const pids = Object.keys(model.patterns || {});
-  if (!pids.length) {
+  if (model.hybrid) {
+    for (const id of Object.keys(model.nativePatterns || {})) {
+      const p = model.nativePatterns[id];
+      const chip = document.createElement('span');
+      chip.className = 'rig-pat rig-pat-native';
+      chip.dataset.pattern = id;
+      const edit = document.createElement('button');
+      edit.type = 'button';
+      edit.className = 'rig-pat-main';
+      edit.title = 'edit native phrase notes in the piano roll';
+      edit.textContent = `${id} · ${p.bars.length} bar${p.bars.length === 1 ? '' : 's'}`;
+      edit.addEventListener('click', () => openPhraseByName(id));
+      chip.appendChild(edit);
+      wrap.appendChild(chip);
+    }
+  }
+  if (!pids.length && !(model.hybrid && Object.keys(model.nativePatterns || {}).length)) {
     const empty = document.createElement('span');
     empty.className = 'rig-empty';
-    empty.textContent = 'no patterns — they appear when you add an oscillator';
+    empty.textContent = model.hybrid
+      ? 'no phrases yet — they appear when you add an oscillator'
+      : 'no patterns — they appear when you add an oscillator';
     wrap.appendChild(empty);
     return;
   }
@@ -362,7 +421,12 @@ function renderMatrix() {
     const mt = document.createElement('span');
     mt.textContent = `${sec.bars} bars`;
     b.append(nm, mt);
-    b.addEventListener('click', () => { selectedSec = i; render(); });
+    b.title = `select section ${sec.name}` + (model.hybrid ? ' (double-click: section editor)' : '');
+    b.addEventListener('click', () => { selectSection(i, { openPopup: false }); });
+    b.addEventListener('dblclick', (e) => {
+      e.preventDefault();
+      if (model.hybrid) openHybridSection(i);
+    });
     th.appendChild(b);
     hr.appendChild(th);
   });
@@ -370,14 +434,136 @@ function renderMatrix() {
   table.appendChild(thead);
 
   const tbody = document.createElement('tbody');
-  if (!model.oscillators.length && !(model.modules || []).length) {
+  if (!model.oscillators.length && !(model.modules || []).length && !Object.keys(model.parts || {}).length) {
     const tr = document.createElement('tr');
     const td = document.createElement('td');
     td.colSpan = model.form.length + 1;
     td.className = 'rig-empty-cell';
-    td.textContent = 'No oscillators or modules yet — press + OSCILLATOR or + MODULE to add one.';
+    td.textContent = 'No parts yet — add an oscillator from TONE (+), or + MODULE here.';
     tr.appendChild(td);
     tbody.appendChild(tr);
+  }
+  if (model.hybrid) {
+    for (const [partId, part] of Object.entries(model.parts || {})) {
+      const tr = document.createElement('tr');
+      tr.dataset.part = partId;
+      const th = document.createElement('th');
+      th.className = 'rig-osc rig-part' + (selectedVoiceKey === `part:${partId}` ? ' sel' : '');
+      th.title = `native part · ${part.inst || ''}`;
+      const top = document.createElement('div');
+      top.className = 'rig-osc-top';
+      const nm = document.createElement('b');
+      nm.className = 'rig-part-name';
+      nm.textContent = part.name || partId;
+      const badge = document.createElement('span');
+      badge.className = 'rig-osc-preset';
+      badge.textContent = 'native';
+      const snd = document.createElement('span');
+      snd.className = 'rig-part-sound';
+      snd.textContent = part.sound || '';
+      snd.title = `sound template: ${part.sound || '—'}`;
+      top.append(nm, badge, snd);
+      const defRow = document.createElement('div');
+      defRow.className = 'rig-osc-default';
+      const defSel = document.createElement('select');
+      defSel.className = 'rig-def-sel';
+      defSel.title = 'default pattern for this native part (used where a section cell inherits)';
+      const emptyOpt = document.createElement('option');
+      emptyOpt.value = '';
+      emptyOpt.textContent = '— default rest';
+      defSel.appendChild(emptyOpt);
+      for (const pid of Object.keys(model.nativePatterns || {})) {
+        const o = document.createElement('option');
+        o.value = pid;
+        o.textContent = `${pid} · ${model.nativePatterns[pid].bars.length}b`;
+        defSel.appendChild(o);
+      }
+      if (part.pattern && !Object.prototype.hasOwnProperty.call(model.nativePatterns || {}, part.pattern)) {
+        const o = document.createElement('option');
+        o.value = part.pattern;
+        o.textContent = part.pattern;
+        defSel.appendChild(o);
+      }
+      defSel.value = part.pattern || '';
+      defSel.addEventListener('change', async () => {
+        const val = defSel.value || null;
+        await commit((m) => setPartDefaultPattern(m, partId, val), { msg: `default pattern for ${part.name || partId}` });
+      });
+      const defEdit = document.createElement('button');
+      defEdit.type = 'button';
+      defEdit.className = 'rig-mini-btn';
+      defEdit.textContent = '✎';
+      defEdit.title = 'edit default pattern in the piano roll';
+      defEdit.disabled = !part.pattern;
+      defEdit.addEventListener('click', () => { if (part.pattern) openPhraseByName(part.pattern); });
+      defRow.append(defSel, defEdit);
+      th.append(top, defRow);
+      th.addEventListener('click', (e) => {
+        if (e.target.closest('select,button,input')) return;
+        selectVoice(`part:${partId}`, part.inst);
+      });
+      tr.appendChild(th);
+      for (let si = 0; si < model.form.length; si++) {
+        const sec = model.form[si];
+        const td = document.createElement('td');
+        td.className = 'rig-cell' + (si === selectedSec ? ' sel' : '');
+        const hasOverride = sec.cells && Object.prototype.hasOwnProperty.call(sec.cells, partId);
+        const raw = hasOverride ? sec.cells[partId] : '';
+        const value = raw === null ? REST_VALUE : (raw || '');
+        const effective = effectivePartPattern(model, sec, partId);
+        const wrap = document.createElement('div');
+        wrap.className = 'rig-cell-wrap';
+        const sel = document.createElement('select');
+        sel.className = 'rig-cell-sel';
+        const defOpt = document.createElement('option');
+        defOpt.value = '';
+        defOpt.textContent = part.pattern ? `default · ${part.pattern}` : 'default · —';
+        sel.appendChild(defOpt);
+        const restOpt = document.createElement('option');
+        restOpt.value = REST_VALUE;
+        restOpt.textContent = '— rest';
+        sel.appendChild(restOpt);
+        for (const pid of Object.keys(model.nativePatterns || {})) {
+          const o = document.createElement('option');
+          o.value = pid;
+          o.textContent = pid;
+          sel.appendChild(o);
+        }
+        if (value && value !== REST_VALUE && ![...sel.options].some((o) => o.value === value)) {
+          const o = document.createElement('option');
+          o.value = value;
+          o.textContent = value;
+          sel.appendChild(o);
+        }
+        sel.value = value;
+        if (value === '') sel.classList.add('inherit');
+        if (value === REST_VALUE) sel.classList.add('rest');
+        if (hasOverride && value !== REST_VALUE) sel.classList.add('override');
+        sel.title = hasOverride
+          ? (raw === null ? 'rest in this section' : `override: ${raw}`)
+          : `inherits default: ${part.pattern || '—'}`;
+        sel.addEventListener('change', async () => {
+          let next;
+          if (sel.value === '') next = undefined;
+          else if (sel.value === REST_VALUE) next = null;
+          else next = sel.value;
+          await commit((m) => setPartCell(m, si, partId, next), {
+            msg: next === null ? `rest in ${sec.name}` : (next === undefined ? 'inherits default' : `pattern set in ${sec.name}`),
+          });
+        });
+        const edit = document.createElement('button');
+        edit.type = 'button';
+        edit.className = 'rig-cell-edit rig-mini-btn';
+        edit.title = 'edit pattern in the piano roll';
+        edit.textContent = '✎';
+        edit.disabled = !effective;
+        edit.addEventListener('click', () => { if (effective) openPhraseByName(effective); });
+        wrap.append(sel, edit);
+        td.appendChild(wrap);
+        tr.appendChild(td);
+      }
+      tbody.appendChild(tr);
+    }
   }
   for (const osc of model.oscillators) {
     const tr = document.createElement('tr');
@@ -1031,48 +1217,579 @@ function renderModuleSettings() {
   });
 }
 
+// ── hybrid native + overlay helpers ──────────────────────────────
+
+function partPatternOptions(m) {
+  return Object.keys(m.nativePatterns || {});
+}
+
+function sectionStartIn(m, idx) {
+  let at = 0;
+  for (let i = 0; i < idx && i < (m?.form || []).length; i++) at += Math.max(1, Number(m.form[i].bars) || 1);
+  return at;
+}
+
+function selectSection(i, opts = {}) {
+  if (!model?.form?.length) return;
+  selectedSec = Math.max(0, Math.min(Number(i) || 0, model.form.length - 1));
+  setTimelineSelection(selectedSec);
+  if (opts.openPopup && model.hybrid) {
+    hybridPopOpen = true;
+    hybridPopIndex = selectedSec;
+  } else if (hybridPopOpen) {
+    hybridPopIndex = selectedSec;
+  }
+  render();
+}
+
+function selectVoice(key, inst) {
+  selectedVoiceKey = String(key || '');
+  render();
+  if (inst) focusToneCard(inst);
+}
+
+function focusToneCard(inst) {
+  if (!inst) return;
+  const card = [...document.querySelectorAll('#tonelist .inst, #tonelist2 .inst, #tonelist3 .inst')]
+    .find((el) => el.dataset.inst === inst);
+  if (!card) return;
+  const grp = card.closest('details.grp');
+  if (grp) grp.open = true;
+  card.open = true;
+  card.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+}
+
+function ensureHybridPop() {
+  if (hybridPop) return hybridPop;
+  hybridPop = document.createElement('div');
+  hybridPop.id = 'hybridSectionPop';
+  hybridPop.setAttribute('role', 'dialog');
+  hybridPop.setAttribute('aria-label', 'section editor');
+  hybridPop.innerHTML = `
+    <div class="sp-head">
+      <span class="sp-title" id="hybridSecTitle"></span>
+      <button type="button" id="hybridPopClose" title="close">×</button>
+    </div>
+    <div class="sp-body" id="hybridSecBody"></div>`;
+  document.body.appendChild(hybridPop);
+  hybridPop.querySelector('#hybridPopClose')?.addEventListener('click', closeHybridPop);
+  document.addEventListener('pointerdown', (e) => {
+    if (!hybridPop?.classList.contains('open')) return;
+    if (e.target.closest?.('#hybridSectionPop, #timeline, #rigPanel')) return;
+    closeHybridPop();
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && hybridPop?.classList.contains('open')) {
+      e.preventDefault();
+      closeHybridPop();
+    }
+  });
+  window.addEventListener('resize', positionHybridPop);
+  window.addEventListener('scroll', positionHybridPop, true);
+  $('timeline')?.addEventListener('toggle', (e) => {
+    if (!e.target.open) closeHybridPop();
+  });
+  return hybridPop;
+}
+
+function closeHybridPop() {
+  hybridPopOpen = false;
+  hybridPop?.classList.remove('open');
+}
+
+function positionHybridPop() {
+  if (!hybridPop?.classList.contains('open')) return;
+  const target = document.querySelector('#tlSections .tl-block.sel')
+    || document.querySelector('#rigMatrix .rig-colhead.on')
+    || null;
+  if (!target) return;
+  const r = target.getBoundingClientRect();
+  const w = hybridPop.offsetWidth || 380;
+  const h = hybridPop.offsetHeight || 300;
+  let left = Math.min(Math.max(8, r.left), window.innerWidth - w - 8);
+  let top = r.bottom + 6;
+  if (top + h > window.innerHeight - 8) top = Math.max(8, r.top - h - 6);
+  hybridPop.style.left = `${Math.round(left)}px`;
+  hybridPop.style.top = `${Math.round(top)}px`;
+}
+
+function popRow(label, node) {
+  const row = document.createElement('div');
+  row.className = 'sp-row';
+  const lab = document.createElement('label');
+  lab.textContent = label;
+  row.append(lab, node);
+  return row;
+}
+
+function popSmallButton(text, title) {
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.textContent = text;
+  if (title) b.title = title;
+  return b;
+}
+
+function renderHybridPopup() {
+  if (!hybridPopOpen || !model?.hybrid) return;
+  const pop = ensureHybridPop();
+  const idx = Math.max(0, Math.min(hybridPopIndex >= 0 ? hybridPopIndex : selectedSec, model.form.length - 1));
+  hybridPopIndex = idx;
+  const sec = model.form[idx];
+  if (!sec) { closeHybridPop(); return; }
+  const start = sectionStartIn(model, idx);
+  const title = pop.querySelector('#hybridSecTitle');
+  if (title) title.textContent = `${sec.name} · bars ${start}–${start + sec.bars}`;
+  const body = pop.querySelector('#hybridSecBody');
+  if (!body) return;
+  body.innerHTML = '';
+  // meta: name, bars, order, actions
+  const nameInp = document.createElement('input');
+  nameInp.type = 'text';
+  nameInp.value = sec.name;
+  nameInp.maxLength = 28;
+  nameInp.addEventListener('change', async () => {
+    const val = nameInp.value.trim();
+    if (!val) { nameInp.value = sec.name; return; }
+    await commit((m) => setHybridSectionMeta(m, idx, { name: val }), { msg: `section renamed: ${val}` });
+  });
+  body.appendChild(popRow('name', nameInp));
+  const barsInp = document.createElement('input');
+  barsInp.type = 'number';
+  barsInp.min = '1';
+  barsInp.step = '1';
+  barsInp.value = String(sec.bars);
+  barsInp.addEventListener('change', async () => {
+    const v = Math.round(Number(barsInp.value));
+    if (!Number.isFinite(v) || v < 1) { barsInp.value = String(sec.bars); return; }
+    await commit((m) => setHybridSectionMeta(m, idx, { bars: v }), { msg: `${sec.name}: ${v} bars` });
+  });
+  body.appendChild(popRow('bars', barsInp));
+
+  const orderRow = document.createElement('div');
+  orderRow.className = 'sp-row';
+  const orderLab = document.createElement('label');
+  orderLab.textContent = 'order';
+  const up = popSmallButton('↑', 'move section earlier');
+  const down = popSmallButton('↓', 'move section later');
+  up.disabled = idx <= 0;
+  down.disabled = idx >= model.form.length - 1;
+  up.addEventListener('click', async () => {
+    await commit((m) => moveHybridSection(m, idx, -1), { msg: `${sec.name} moved up` });
+    hybridPopIndex = Math.max(0, idx - 1);
+    selectedSec = hybridPopIndex;
+    setTimelineSelection(selectedSec);
+    render();
+  });
+  down.addEventListener('click', async () => {
+    await commit((m) => moveHybridSection(m, idx, 1), { msg: `${sec.name} moved down` });
+    hybridPopIndex = Math.min(model.form.length - 1, idx + 1);
+    selectedSec = hybridPopIndex;
+    setTimelineSelection(selectedSec);
+    render();
+  });
+  const splitBtn = popSmallButton('split', 'split section in half (copies values/cells)');
+  splitBtn.disabled = sec.bars < 2;
+  splitBtn.addEventListener('click', async () => {
+    let newIdx = idx;
+    await commit((m) => { newIdx = splitHybridSection(m, idx); }, { msg: `${sec.name}: split` });
+    if (newIdx >= 0) { hybridPopIndex = newIdx; selectedSec = newIdx; setTimelineSelection(newIdx); render(); }
+  });
+  const addBtn = popSmallButton('+ after', 'add a copy of this section after it');
+  addBtn.addEventListener('click', async () => {
+    let newIdx = idx;
+    await commit((m) => { newIdx = addHybridSection(m, idx); }, { msg: 'section added' });
+    if (newIdx >= 0) { hybridPopIndex = newIdx; selectedSec = newIdx; setTimelineSelection(newIdx); render(); }
+  });
+  const delBtn = popSmallButton('remove', 'remove this section');
+  delBtn.className = 'sp-del';
+  delBtn.disabled = model.form.length <= 1;
+  delBtn.addEventListener('click', async () => {
+    await commit((m) => removeHybridSection(m, idx), { msg: `${sec.name} removed` });
+    selectedSec = Math.max(0, Math.min(idx, model.form.length - 1));
+    setTimelineSelection(selectedSec);
+    closeHybridPop();
+    render();
+  });
+  orderRow.append(orderLab, up, down, splitBtn, addBtn);
+  body.appendChild(orderRow);
+  body.appendChild(delBtn);
+
+  // pattern cells for editable native parts + overlay voices/modules
+  const cellsHead = document.createElement('div');
+  cellsHead.className = 'hsp-head';
+  cellsHead.textContent = 'Patterns in this section';
+  body.appendChild(cellsHead);
+  const cellsWrap = document.createElement('div');
+  cellsWrap.className = 'hsp-cells';
+  for (const [partId, part] of Object.entries(model.parts || {})) {
+    const row = document.createElement('div');
+    row.className = 'hsp-cell-row';
+    const lab = document.createElement('span');
+    lab.className = 'hsp-cell-lab';
+    lab.textContent = part.name || partId;
+    const hasOverride = sec.cells && Object.prototype.hasOwnProperty.call(sec.cells, partId);
+    const raw = hasOverride ? sec.cells[partId] : '';
+    const value = raw === null ? REST_VALUE : (raw || '');
+    const sel = document.createElement('select');
+    const defOpt = document.createElement('option');
+    defOpt.value = '';
+    defOpt.textContent = part.pattern ? `default · ${part.pattern}` : 'default · —';
+    sel.appendChild(defOpt);
+    const restOpt = document.createElement('option');
+    restOpt.value = REST_VALUE;
+    restOpt.textContent = '— rest';
+    sel.appendChild(restOpt);
+    for (const pid of partPatternOptions(model)) {
+      const o = document.createElement('option');
+      o.value = pid;
+      o.textContent = pid;
+      sel.appendChild(o);
+    }
+    sel.value = value;
+    sel.addEventListener('change', async () => {
+      let next;
+      if (sel.value === '') next = undefined;
+      else if (sel.value === REST_VALUE) next = null;
+      else next = sel.value;
+      await commit((m) => setPartCell(m, idx, partId, next), {
+        msg: next === null ? `rest in ${sec.name}` : (next === undefined ? 'inherits default' : `pattern set in ${sec.name}`),
+      });
+    });
+    const edit = popSmallButton('✎', 'edit pattern in the piano roll');
+    edit.disabled = !effectivePartPattern(model, sec, partId);
+    edit.addEventListener('click', () => {
+      const effective = effectivePartPattern(model, sec, partId);
+      if (effective) openPhraseByName(effective);
+    });
+    row.append(lab, sel, edit);
+    cellsWrap.appendChild(row);
+  }
+  for (const mod of model.modules || []) {
+    const row = document.createElement('div');
+    row.className = 'hsp-cell-row';
+    const lab = document.createElement('span');
+    lab.className = 'hsp-cell-lab';
+    lab.textContent = mod.name;
+    const on = effectiveModulePresence(model, sec, mod.id);
+    const btn = popSmallButton(on ? 'ON' : '—', 'toggle module in this section');
+    btn.className = 'hsp-presence' + (on ? ' on' : '');
+    btn.addEventListener('click', async () => {
+      await commit((m) => setModulePresence(m, idx, mod.id, !on), {
+        msg: on ? `module rests in ${sec.name}` : `module plays in ${sec.name}`,
+      });
+    });
+    row.append(lab, btn);
+    cellsWrap.appendChild(row);
+  }
+  for (const osc of model.oscillators || []) {
+    const lanes = oscLanes(osc);
+    lanes.forEach((lane, li) => {
+      const key = laneCellKey(osc.id, lane.id);
+      const row = document.createElement('div');
+      row.className = 'hsp-cell-row';
+      const lab = document.createElement('span');
+      lab.className = 'hsp-cell-lab';
+      lab.textContent = `${osc.name}${lanes.length > 1 ? ` L${li + 1}` : ''}`;
+      const hasOverride = sec.cells && Object.prototype.hasOwnProperty.call(sec.cells, key);
+      const raw = hasOverride ? sec.cells[key] : '';
+      const value = raw === null ? REST_VALUE : (raw || '');
+      const sel = document.createElement('select');
+      const defOpt = document.createElement('option');
+      defOpt.value = '';
+      defOpt.textContent = lane.defaultPattern ? `default · ${lane.defaultPattern}` : 'default · —';
+      sel.appendChild(defOpt);
+      const restOpt = document.createElement('option');
+      restOpt.value = REST_VALUE;
+      restOpt.textContent = '— rest';
+      sel.appendChild(restOpt);
+      for (const pid of Object.keys(model.patterns || {})) {
+        const o = document.createElement('option');
+        o.value = pid;
+        o.textContent = `${pid} · ${model.patterns[pid].name}`;
+        sel.appendChild(o);
+      }
+      sel.value = value;
+      sel.addEventListener('change', async () => {
+        const val = sel.value;
+        const next = val === '' ? undefined : (val === REST_VALUE ? null : val);
+        await commit((m) => setLaneCell(m, idx, osc.id, lane.id, next), {
+          msg: next === null ? `rest in ${sec.name}` : (next === undefined ? 'inherits default' : `pattern set in ${sec.name}`),
+        });
+      });
+      const effective = effectivePattern(model, sec, osc, lane);
+      const edit = popSmallButton('✎', 'edit pattern in the piano roll');
+      edit.disabled = !effective;
+      edit.addEventListener('click', () => { if (effective) openPhraseByName(effective, voiceCtx(osc)); });
+      row.append(lab, sel, edit);
+      cellsWrap.appendChild(row);
+    });
+  }
+  if (cellsWrap.childElementCount) body.appendChild(cellsWrap);
+
+  // native section values (gates / mix multipliers / switches)
+  const valsHead = document.createElement('div');
+  valsHead.className = 'hsp-head';
+  valsHead.textContent = 'Native values';
+  body.appendChild(valsHead);
+  const valsWrap = document.createElement('div');
+  valsWrap.className = 'sp-vals';
+  for (const [key, raw] of Object.entries(sec.values || {})) {
+    const row = document.createElement('div');
+    row.className = 'sp-val';
+    const lab = document.createElement('span');
+    lab.textContent = `${key} ×`;
+    lab.title = key;
+    const inp = document.createElement('input');
+    inp.type = 'number';
+    inp.step = '0.01';
+    inp.value = String(raw);
+    inp.addEventListener('change', async () => {
+      const v = Number(inp.value);
+      if (!Number.isFinite(v)) { inp.value = String(raw); return; }
+      await commit((m) => { m.form[idx].values[key] = v; }, { msg: `${key}: ${v} in ${sec.name}` });
+    });
+    const del = popSmallButton('×', 'remove value from this section');
+    del.addEventListener('click', async () => {
+      await commit((m) => { delete m.form[idx].values[key]; }, { msg: `${key} removed from ${sec.name}` });
+    });
+    row.append(lab, inp, del);
+    valsWrap.appendChild(row);
+  }
+  const addRow = document.createElement('div');
+  addRow.className = 'sp-add';
+  const allKeys = new Set();
+  for (const s of model.form) for (const k of Object.keys(s.values || {})) allKeys.add(k);
+  for (const k of Object.keys(sec.values || {})) allKeys.add(k);
+  const keySel = document.createElement('select');
+  for (const k of allKeys) {
+    const o = document.createElement('option');
+    o.value = k;
+    o.textContent = k;
+    keySel.appendChild(o);
+  }
+  if (!allKeys.size) {
+    const o = document.createElement('option');
+    o.value = '';
+    o.textContent = 'no native value keys';
+    keySel.appendChild(o);
+  }
+  const valInp = document.createElement('input');
+  valInp.type = 'number';
+  valInp.step = '0.01';
+  valInp.value = String(sec.values?.[keySel.value] ?? 1);
+  keySel.addEventListener('change', () => { valInp.value = String(sec.values?.[keySel.value] ?? 1); });
+  const addVal = popSmallButton('+', 'set this value in the section');
+  addVal.addEventListener('click', async () => {
+    const key = keySel.value;
+    const v = Number(valInp.value);
+    if (!key || !Number.isFinite(v)) return;
+    await commit((m) => { m.form[idx].values[key] = v; }, { msg: `${key}: ${v} in ${sec.name}` });
+  });
+  addRow.append(keySel, valInp, addVal);
+  valsWrap.appendChild(addRow);
+  body.appendChild(valsWrap);
+
+  pop.classList.add('open');
+  requestAnimationFrame(positionHybridPop);
+}
+
+function openHybridSection(i) {
+  if (!model?.hybrid) return false;
+  const idx = Math.max(0, Math.min(Number(i) || 0, model.form.length - 1));
+  selectedSec = idx;
+  hybridPopIndex = idx;
+  hybridPopOpen = true;
+  setTimelineSelection(idx);
+  render();
+  return true;
+}
+
+// ── Voices strip in TONE + hybrid sound-template rows ────────────
+
+function renderVoiceStrip() {
+  const strips = [...document.querySelectorAll('.voice-strip')];
+  if (!strips.length) return;
+  if (!model) {
+    for (const s of strips) { s.hidden = true; s.innerHTML = ''; }
+    return;
+  }
+  for (const strip of strips) {
+    strip.hidden = false;
+    strip.innerHTML = '';
+    const cap = document.createElement('span');
+    cap.className = 'voice-strip-cap';
+    cap.textContent = 'Voices';
+    strip.appendChild(cap);
+    const entries = [];
+    if (model.hybrid) {
+      for (const [id, part] of Object.entries(model.parts || {})) {
+        entries.push({
+          key: `part:${id}`, label: part.name || id,
+          badge: 'native', title: `${part.name || id} · ${part.inst || 'native'} · sound ${part.sound || '—'}`,
+          inst: part.inst || '',
+        });
+      }
+    }
+    for (const osc of model.oscillators || []) {
+      const preset = RIG_PRESETS[osc.preset] || RIG_PRESETS.acid;
+      entries.push({
+        key: `osc:${osc.id}`, label: osc.name,
+        badge: preset.badge || 'native', title: `${osc.name} · ${preset.label}`,
+        inst: `rig.${osc.id}`,
+        panelOnly: !!preset.panelOnly,
+      });
+    }
+    for (const mod of model.modules || []) {
+      entries.push({ key: `mod:${mod.id}`, label: mod.name, badge: 'module', title: mod.name, inst: '' });
+    }
+    for (const ent of entries) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'voice-chip' + (selectedVoiceKey === ent.key ? ' sel' : '')
+        + (ent.panelOnly ? ' panel-only' : '');
+      b.dataset.voiceKey = ent.key;
+      b.title = ent.title;
+      const dot = document.createElement('i');
+      dot.className = 'vc-dot';
+      const nm = document.createElement('span');
+      nm.className = 'vc-name';
+      nm.textContent = ent.label;
+      const bd = document.createElement('em');
+      bd.className = `vc-badge ${ent.badge === 'panel' ? 'panel' : ''}`;
+      bd.textContent = ent.badge;
+      b.append(dot, nm, bd);
+      b.addEventListener('click', () => selectVoice(ent.key, ent.inst));
+      strip.appendChild(b);
+    }
+    const add = document.createElement('button');
+    add.type = 'button';
+    add.className = 'voice-add';
+    add.textContent = '+';
+    add.title = 'add oscillator';
+    add.addEventListener('click', (e) => {
+      e.preventDefault();
+      closeModuleMenu();
+      if (presetMenuOpen) { closePresetMenu(); return; }
+      openPresetMenu(add);
+    });
+    strip.appendChild(add);
+  }
+}
+
+function decorateHybridToneCards() {
+  document.querySelectorAll('.hybrid-sound-row').forEach((el) => el.remove());
+  if (!model?.hybrid || !Array.isArray(model.sounds) || !model.sounds.length) return;
+  for (const [partId, part] of Object.entries(model.parts || {})) {
+    if (!part.inst) continue;
+    const card = [...document.querySelectorAll('#tonelist .inst, #tonelist2 .inst, #tonelist3 .inst')]
+      .find((el) => el.dataset.inst === part.inst);
+    if (!card) continue;
+    const body = card.querySelector('.rows');
+    if (!body) continue;
+    const row = document.createElement('div');
+    row.className = 'row is-select hybrid-sound-row';
+    const lab = document.createElement('label');
+    lab.textContent = 'sound';
+    lab.title = 'sound template (SOUNDS) for this part — swaps the oscillator/voice, keeps pattern, cells, FX and mix';
+    const sel = document.createElement('select');
+    sel.className = 'param-select';
+    sel.title = lab.title;
+    for (const name of model.sounds) {
+      const o = document.createElement('option');
+      o.value = name;
+      o.textContent = name;
+      sel.appendChild(o);
+    }
+    if (part.sound && !model.sounds.includes(part.sound)) {
+      const o = document.createElement('option');
+      o.value = part.sound;
+      o.textContent = part.sound;
+      sel.appendChild(o);
+    }
+    sel.value = part.sound || model.sounds[0];
+    sel.addEventListener('change', async () => {
+      const val = sel.value;
+      await commit((m) => setPartSound(m, partId, val), { msg: `${part.name || partId}: sound ${val}` });
+    });
+    row.append(lab, sel);
+    body.prepend(row);
+  }
+}
+
 function render() {
   const panel = $('rigPanel');
   if (!panel) return;
+  const cap = document.querySelector('#timeline .tl-cap');
   if (!model) {
     panel.hidden = true;
+    panel.classList.remove('hybrid');
     document.documentElement.classList.remove('rig-track');
-    const cap = document.querySelector('#timeline .tl-cap');
+    closeHybridPop();
     if (cap && cap.dataset.orig) {
       cap.textContent = cap.dataset.orig;
       delete cap.dataset.orig;
     }
+    renderVoiceStrip();
     return;
   }
+  const hybrid = !!model.hybrid;
   panel.hidden = false;
-  document.documentElement.classList.add('rig-track');
-  const cap = document.querySelector('#timeline .tl-cap');
-  if (cap) {
-    if (!cap.dataset.orig) cap.dataset.orig = cap.textContent;
-    cap.textContent = 'Transport';
+  panel.classList.toggle('hybrid', hybrid);
+  if (hybrid) {
+    document.documentElement.classList.remove('rig-track');
+    if (cap && cap.dataset.orig) {
+      cap.textContent = cap.dataset.orig;
+      delete cap.dataset.orig;
+    }
+  } else {
+    document.documentElement.classList.add('rig-track');
+    if (cap) {
+      if (!cap.dataset.orig) cap.dataset.orig = cap.textContent;
+      cap.textContent = 'Transport';
+    }
   }
   const totalBars = model.form.reduce((n, s) => n + (Number(s.bars) || 0), 0);
   const modCount = (model.modules || []).length;
   const info = $('rigInfo');
   if (info) {
-    info.textContent = `${model.oscillators.length} osc${modCount ? ` · ${modCount} module${modCount === 1 ? '' : 's'}` : ''} · ${Object.keys(model.patterns).length} patterns · ${model.form.length} sections · ${totalBars} bars`;
+    if (hybrid) {
+      const partCount = Object.keys(model.parts || {}).length;
+      const oscCount = (model.oscillators || []).length;
+      const patCount = Object.keys(model.nativePatterns || {}).length + Object.keys(model.patterns || {}).length;
+      info.textContent = `${partCount} parts${oscCount ? ` · ${oscCount} overlay` : ''}${modCount ? ` · ${modCount} module${modCount === 1 ? '' : 's'}` : ''} · ${patCount} patterns · ${model.form.length} sections · ${totalBars} bars`;
+    } else {
+      info.textContent = `${model.oscillators.length} osc${modCount ? ` · ${modCount} module${modCount === 1 ? '' : 's'}` : ''} · ${Object.keys(model.patterns).length} patterns · ${model.form.length} sections · ${totalBars} bars`;
+    }
   }
   selectedSec = Math.max(0, Math.min(selectedSec, model.form.length - 1));
   if (selectedModId && !(model.modules || []).some((m) => m.id === selectedModId)) selectedModId = '';
-  renderSections();
+  if (hybrid) {
+    if (hybridPopOpen) renderHybridPopup();
+  } else if (hybridPopOpen) {
+    closeHybridPop();
+  }
+  if (!hybrid) renderSections();
   renderPatterns();
   renderMatrix();
   renderAutomationPanel();
   renderModuleSettings();
+  renderVoiceStrip();
+  decorateHybridToneCards();
 }
 
 function refreshRigEditor() {
   if (!initDone) return;
   const src = sourceNow();
-  const next = src ? parseRig(src) : null;
+  const next = src ? (parseRig(src) || parseHybrid(src)) : null;
   model = next;
   if (model) {
     selectedSec = Math.max(0, Math.min(selectedSec, model.form.length - 1));
+    if (model.hybrid) {
+      const tl = Number(getSelectedTimeline());
+      if (Number.isFinite(tl)) selectedSec = Math.max(0, Math.min(tl, model.form.length - 1));
+      if (hybridPopOpen) hybridPopIndex = selectedSec;
+    }
     if (selectedModId && !(model.modules || []).some((m) => m.id === selectedModId)) selectedModId = '';
   }
   render();
@@ -1082,6 +1799,8 @@ function initRigEditor(deps = {}) {
   if (typeof deps.getMirror === 'function') getMirror = deps.getMirror;
   if (typeof deps.status === 'function') onStatus = deps.status;
   if (typeof deps.getModuleCatalog === 'function') getModuleCatalog = deps.getModuleCatalog;
+  if (typeof deps.setTimelineSelection === 'function') setTimelineSelection = deps.setTimelineSelection;
+  if (typeof deps.getSelectedTimeline === 'function') getSelectedTimeline = deps.getSelectedTimeline;
   if (initDone) return;
   initDone = true;
 
@@ -1114,8 +1833,12 @@ function initRigEditor(deps = {}) {
 
   $('rigAddSec')?.addEventListener('click', async () => {
     let idx = -1;
-    await commit((m) => { idx = addSection(m); }, { msg: 'section added' });
-    if (idx >= 0) { selectedSec = idx; render(); }
+    await commit((m) => { idx = m.hybrid ? addHybridSection(m, selectedSec) : addSection(m); }, { msg: 'section added' });
+    if (idx >= 0) {
+      selectedSec = idx;
+      if (model?.hybrid) { setTimelineSelection(idx); if (hybridPopOpen) hybridPopIndex = idx; }
+      render();
+    }
   });
   $('rigAutoTarget')?.addEventListener('change', () => {
     const btn = $('rigAutoAdd');
@@ -1133,20 +1856,20 @@ function initRigEditor(deps = {}) {
   });
   $('rigSecName')?.addEventListener('change', async (e) => {
     const val = e.target.value;
-    await commit((m) => setSectionMeta(m, selectedSec, { name: val }), { msg: 'section renamed' });
+    await commit((m) => (m.hybrid ? setHybridSectionMeta(m, selectedSec, { name: val }) : setSectionMeta(m, selectedSec, { name: val })), { msg: 'section renamed' });
   });
   $('rigSecBars')?.addEventListener('change', async (e) => {
     const val = Number(e.target.value);
-    await commit((m) => setSectionMeta(m, selectedSec, { bars: val }), { msg: 'section length changed' });
+    await commit((m) => (m.hybrid ? setHybridSectionMeta(m, selectedSec, { bars: val }) : setSectionMeta(m, selectedSec, { bars: val })), { msg: 'section length changed' });
   });
   $('rigSecSplit')?.addEventListener('click', async () => {
     let idx = -1;
-    await commit((m) => { idx = splitSection(m, selectedSec); }, { msg: 'section split' });
+    await commit((m) => { idx = m.hybrid ? splitHybridSection(m, selectedSec) : splitSection(m, selectedSec); }, { msg: 'section split' });
     if (idx >= 0) { selectedSec = idx; render(); }
   });
   $('rigSecDel')?.addEventListener('click', async () => {
     const at = selectedSec;
-    await commit((m) => removeSection(m, at), { msg: 'section removed' });
+    await commit((m) => (m.hybrid ? removeHybridSection(m, at) : removeSection(m, at)), { msg: 'section removed' });
     selectedSec = Math.max(0, Math.min(at, (model?.form.length || 1) - 1));
     render();
   });
@@ -1156,4 +1879,4 @@ function initRigEditor(deps = {}) {
   refreshRigEditor();
 }
 
-export { initRigEditor, refreshRigEditor };
+export { initRigEditor, refreshRigEditor, openHybridSection };

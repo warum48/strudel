@@ -179,6 +179,22 @@ must not play: gate at the pattern level and `.filter(audible)`.
 Full rules: `docs/rules.en.md`, `docs/pitfalls.en.md`, `docs/PANEL.md`,
 `docs/TIMELINE-MIGRATION.md`, `docs/ARRANGE-PARSER.md`.
 
+### Hybrid native tracks (`FORM + PARTS + SOUNDS` + RIG overlay)
+
+`web/hybrid-model.js` parses/writes native tracks with `const FORM` plus
+optional `const PARTS`, `const SOUNDS`, standard `const P_X = phrase([...])`
+constants and a panel-managed `RIG_OVERLAY` region. `PARTS` maps editable voice
+ids to `{ name, inst, sound, pattern }`; `FORM[].cells` selects a phrase (or
+`null` rest) per section and `FORM[].mods` holds module overrides; `SOUNDS`
+templates receive `(pattern, instrumentParams, cutSignal)` so swapping `sound`
+keeps notes/cells/FX/mix. Overlay oscillators/modules use the RIG model and
+compile into the appended region with `rigLive` / `RIG_AUTO`; reserve those
+names and `rigOverlayInstruments`. Reference:
+`tracks/trip-hop/tobin-ironwood-87-v3.js`. Tests: `npm run test:hybrid`.
+RIG presets now include native Plaits-inspired voices, Kabel `.worklet()`
+voices (`acid303`, `bia`) and panel-only WASM presets (`plaits`, `braids`,
+`buchla259`, `morph`; select params use `options`).
+
 ## Checks
 
 ```bash

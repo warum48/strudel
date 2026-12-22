@@ -641,3 +641,46 @@ test('bars with brackets/chords and weights survive parse/compile round-trip', (
   const back = parseRig(src);
   assert.deepEqual(back.patterns[osc.defaultPattern].bars, model.patterns[osc.defaultPattern].bars);
 });
+
+
+test('complex voice presets: native Plaits-inspired, Kabel worklets, panel WASM', () => {
+  for (const key of ['supersaw', 'plaits_va', 'plaits_fm', 'plaits_wave', 'plaits_swarm', 'plaits_chip']) {
+    assert.equal(RIG_PRESETS[key].group, 'native');
+    assert.equal(RIG_PRESETS[key].panelOnly, false);
+  }
+  for (const key of ['acid303', 'bia']) {
+    const p = RIG_PRESETS[key];
+    assert.equal(p.group, 'worklet');
+    assert.ok(p.sources && Object.keys(p.sources).length, `${key} embeds its worklet source`);
+    assert.ok(p.params.some((x) => x.options?.length), `${key} has select params`);
+    const m = starterRig();
+    addOscillator(m, key, { name: key });
+    const src = compileRig(m);
+    assert.match(src, /const (ACID303|BIA)_SRC = '/);
+    assert.match(src, /\.worklet\((ACID303|BIA)_SRC,/);
+    const back = parseRig(src);
+    assert.equal(back.oscillators[1].preset, key);
+    assert.ok(runTrack(src).length >= 2, `${key} evaluates in node`);
+  }
+  for (const key of ['plaits', 'braids', 'buchla259', 'morph']) {
+    const p = RIG_PRESETS[key];
+    assert.equal(p.group, 'wasm');
+    assert.equal(p.panelOnly, true);
+    assert.equal(p.polyphony, key === 'plaits' ? 'mono' : 'poly');
+    assert.ok(p.params.some((x) => x.options?.length), `${key} has select engine/model params`);
+    const m = starterRig();
+    addOscillator(m, key, { name: key });
+    const src = compileRig(m);
+    assert.match(src, /panel-only voice preset/);
+    assert.match(src, new RegExp(`\\.s\\('${key}'\\)`));
+    assert.match(src, /rigLive\('osc2\./);
+    assert.equal(parseRig(src).oscillators[1].preset, key);
+  }
+  // oscillator params from extended presets keep all ranges valid and stock-safe cut min
+  for (const [key, p] of Object.entries(RIG_PRESETS)) {
+    for (const def of p.params) {
+      assert.ok(def.min <= def.def && def.def <= def.max, `${key}.${def.key} default range`);
+      if (def.key === 'cut') assert.ok(def.min >= 50, `${key}.cut min >= 50`);
+    }
+  }
+});

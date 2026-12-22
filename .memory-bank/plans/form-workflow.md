@@ -358,3 +358,40 @@ Live override details (agreed 2026-12-22, clarified by the user):
 - Micro-grid/short notes (backlog I-004) are independent of this plan.
 - Sub-step automation / transition ramps for section changes: later; step by
   default.
+
+
+### Phase 6 — hybrid native + parts + overlay + complex presets ✅ (2026-12-23)
+
+- `web/hybrid-model.js` (pure): parse/write native `FORM + PARTS + SOUNDS`
+  tracks and the panel-managed RIG overlay region; `FORM[].cells`/`mods`
+  section editing, native part cells/default/sound setters, section
+  add/split/move/rename/remove with native AUTOMATION anchor cleanup and
+  overlay bar-automation shifting; overlay compiler for RIG oscillators
+  (including worklet sources and panel-only WASM presets), modules and
+  automation; no-overlay tracks fall back cleanly and removing all overlay
+  content strips the region. Tests `test:hybrid` 6/6.
+- `tracks/trip-hop/tobin-ironwood-87-v3.js`: reference hybrid conversion —
+  melody voices `sub`, `reese`, `beast`, `padA`, `padB`, `shard`, `voice`
+  moved to `PARTS`/`SOUNDS` with `phrase` constants (`P_*`) and `FORM[].cells`;
+  native drum/break/foley lanes untouched. Full-length event/gain parity with
+  v2: 5642 events, 0 mismatches. (Extra `cut` slider on Far Voice lets swapped
+  sound templates use the part's cutoff.)
+- RIG presets expanded in `web/rig-model.js`: grouped presets with badges
+  (`native` stock, Kabel worklets `acid303`/`bia` with embedded source
+  constants + select params, panel-only WASM `plaits`/`braids`/`buchla259`/
+  `morph` with select engine/model params and mono/poly defaults) plus 14
+  native `Supersaw`/Plaits-inspired presets. `test:rig` 22/22.
+- UI (`web/rig-ui.js`, `web/panel.js`, `web/index.html`, `web/phrase-parse.js`):
+  hybrid Form matrix (native part rows + overlay rows, native/overlay patterns
+  strip), grouped preset picker in TONE Voices strip (chips for native parts +
+  overlay oscillators/modules, `+` add), TONE sound-template select injected on
+  native part cards (even vol-only cards), select params rendered as `<select>`,
+  Timeline/Form shared selection, Timeline click opens `#hybridSectionPop`
+  (section meta/order/split/+after/remove + per-section pattern cells +
+  native values), matrix column header sync; `rigOverlayPhrase` added to phrase
+  scanner. Headless browser probes: v3 loads with hybrid rows/voices/sound
+  selects; timeline popup edits section/cells; add overlay oscillator via TONE
+  `+` edits code; sound swap works; section add/rename/split/remove syncs
+  Timeline + Form; pure RIG `new-track.js` still works with acid303/plaits
+  presets and select params; no console errors.
+- Next: docs/help updated; commit/push/deploy pending.

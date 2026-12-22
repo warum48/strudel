@@ -900,3 +900,25 @@
   `DEBRIS`, arrow `arc`), so native FORM panels parse nightshift v2 and lowtide;
   added `arrange-parse` test (6/6). All three v2 tracks verify/arc/gains/levels/
   cpu pass; docs/ARRANGE-MIGRATION phase note + docs/PANEL updated.
+
+- 2026-12-23: Hybrid native + parts + RIG overlay + complex presets.
+  `web/hybrid-model.js`: parse/write `FORM` + optional `PARTS`/`SOUNDS` +
+  `RIG_OVERLAY` region; section metadata/cells/mods, native part sound/cell/
+  default setters, section add/split/move/rename/remove with native
+  AUTOMATION anchor cleanup and overlay automation bar shifts; overlay compiler
+  for RIG oscillator/worklet/WASM/module/automation lanes reusing RIG presets.
+  `tracks/trip-hop/tobin-ironwood-87-v3.js` reference: seven melody voices
+  (`sub,reese,beast,padA,padB,shard,voice`) as PARTS/SOUNDS/phrases/cells,
+  untouched native drums/breaks/foley; full event/gain parity vs v2 (5642
+  events, 0 diffs). RIG presets extended (grouped picker with badges): 14
+  native Supersaw/Plaits-inspired voices, Kabel `.worklet()` Acid 303/BIA
+  (embedded source constants, select params), panel-only WASM Plaits/Braids/
+  Buchla 259/Morph (select engine/model, mono/poly defaults). Tests `test:rig`
+  22/22, `test:hybrid` 6/6, `test:phrase` 20/20. UI: TONE Voices strip chips +
+  `+` grouped picker; hybrid Form matrix native part rows + native/overlay
+  pattern strip; TONE native sound-template select injection; select params
+  as TONE selects; Timeline/Form shared selection; Timeline-click
+  `#hybridSectionPop` edits section meta/order/split/+after/remove, cells,
+  native values; column header sync. Headless probes for v3 + new-track/acid303/
+  plaits passed without console errors. Docs/PANEL/internal/plan/checklist
+  updated.

@@ -109,6 +109,14 @@
     parity vs originals over full length: 0 mismatched bars/events/gains.
     `arrange-parse` now prefers FORM-driven arrange over helper top-level
     arranges (`+` test, `test:arrange` 6/6). verify/arc/gains/levels/cpu pass.
+  - ✅ phase 6 (2026-12-23): hybrid native + parts (`web/hybrid-model.js`,
+    `test:hybrid` 6/6) and Ironwood v3 reference (event/gain parity with v2:
+    5642 events, 0 diffs); expanded grouped RIG presets (native Plaits-inspired/
+    Supersaw, Kabel worklets acid303/bia, panel-only WASM plaits/braids/
+    buchla259/morph with select params; `test:rig` 22/22); TONE Voices strip +
+    grouped picker + native sound-template select; hybrid Form matrix with
+    native parts/patterns; Timeline-click `#hybridSectionPop` section editor
+    and shared Timeline/Form selection; headless browser probes green.
   - ⬜ retire legacy timeline paths (long-term; originals remain playable).
 - ⬜ Phrase editor P3b — short notes (<1 step) + micro-grid offsets; see backlog I-004.
 - ⬜ Panel perf P2 — measure first, then optimize. Add a tiny overlay:

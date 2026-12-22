@@ -337,6 +337,87 @@ shows when `const RIG` is present.
   originals stay playable; the native-`arrange` copies are `*-v2.js`.
   Details: `.memory-bank/plans/form-workflow.md`; tests: `npm run test:rig`.
 
+### Hybrid native + parts (AI tracks) and RIG overlay
+
+Native `FORM / SCENES / arrange` tracks can stay self-contained Strudel (any
+custom synth/sample chain) while exposing editable parts and an optional
+panel-managed overlay. The reference is `tracks/trip-hop/tobin-ironwood-87-v3.js`.
+No `const RIG` is required; `parseHybrid()` (`web/hybrid-model.js`) reads:
+
+- **`const FORM = [{ name, bars, values, cells?, mods? }]`** — the single source
+  of section names, lengths, native values and per-section cells. Cells map a
+  part/lane/module key to a native pattern name, `null` (rest), or `true/false`
+  (module presence). `mods` holds sparse per-section module parameter overrides.
+- **`const PARTS = { id: { name, inst, sound, pattern } }`** — the manifest of
+  native editable parts. `inst` is the path in `instruments` (e.g. `low.sub`),
+  `sound` names a template in `SOUNDS`, `pattern` is the default phrase
+  constant. Every section can override the pattern or rest it via `cells[id]`.
+- **`const SOUNDS = { templateName: (pat, p, cut) => Pattern }`** — sound
+  templates used by native parts. The `sound` select on each native part's
+  TONE card swaps templates while keeping the notes, cells, FX chain, mix and
+  automation. Ironwood v3 also ships richer alternates (`acid303_native`,
+  `supersaw_pad`, `fm_bell`).
+- **Phrase constants** — `const P_X = phrase([...])` (bars of mini-notation
+  strings) are opened by the phrase editor; rich chords/weights are supported
+  by its layered view. A `PART_PATTERNS` lookup + `partPattern(section, id)`
+  helper resolves each scene lane from cells/default; `SCENES` passes the
+  section object into `scene(section, start)`.
+- **`RIG overlay`** — the panel appends a managed region between
+  `// ── RIG overlay (panel-managed)` and `// ── end RIG overlay`. It contains
+  `RIG_OVERLAY` metadata, overlay phrase constants (`const RP1 =
+  rigOverlayPhrase([...])`, scanned by the phrase editor), `rigOverlayInstruments`
+  (TONE sliders for overlay oscillators), `rigLive`/`RIG_AUTO` and generated
+  `arrange` lanes for overlay oscillators/modules. Cells for overlay
+  oscillators/modules live in the same `FORM[].cells`; overlay automation is
+  bar-based in `RIG_OVERLAY.automation`. The native code outside the region is
+  never rewritten except `FORM`, `PARTS` and (only for section anchor
+  cleanup/rename/removal) into an existing `AUTOMATION`. Removing all overlay
+  content deletes the region.
+
+**Form panel on hybrid tracks**:
+
+- Matrix rows: native `PARTS` (compact card: name, `native` badge, sound
+  template badge, default-pattern select + edit, per-section cells with
+  `default / — rest / pattern` + piano-roll edit) followed by overlay
+  oscillator/module rows (full RIG editing included).
+- The order column/row header is synced with the Timeline: clicking a column
+  header selects the section in Timeline (double-click opens the section
+  popup). Form does not duplicate section editing controls.
+- Pattern strip lists native phrase constants (dashed, open in phrase editor)
+  plus overlay patterns (duplicate/rename/delete).
+- Native `PARTS` sound swaps live on the native TONE cards as a `sound`
+  select (injected for hybrid parts, including vol-only instruments).
+
+**Section popup** (`#hybridSectionPop`, opened by clicking a Timeline section):
+name, bars, order ↑/↓, split, `+ after`, remove; pattern cells for every
+native part + overlay oscillator lane + module ON/—; native `values` editor
+(add/edit/remove keys). All edits go through the same `FORM` write + eval;
+Timeline, Form matrix columns and popup re-render in sync. Renaming/removing a
+section updates anchored native `AUTOMATION` points; removing a section also
+shifts overlay bar automation and later absolute native points. Removing the
+last section is disabled.
+
+**Presets** (`+` in the TONE Voices strip, grouped picker with badges):
+
+- **Native · stock Strudel** — existing 6 + `Supersaw` and Plaits-inspired
+  native macro voices (`plaits_va`, `plaits_fm`, `plaits_additive`,
+  `plaits_noise`, `plaits_wave`, `plaits_swarm`, `plaits_chord`,
+  `plaits_vcf`, `plaits_phase`, `plaits_six_a/b/c`,
+  `plaits_string_machine`, `plaits_chip`).
+- **Kabel worklets · stock `.worklet()`** — `Acid 303` and `BIA lite`; the
+  compiler emits the embedded worklet source constant once when used. Select
+  params (`wave`, `mode`) render as `<select>` in TONE, numeric params as
+  sliders.
+- **STRUDEX WASM · panel only** — `Plaits` (24-engine select, mono shared
+  voice), `Braids` (model/params), `Buchla 259`, `Morph Table`; code carries a
+  panel-only marker and won't sound in stock strudel.cc (controls/methods are
+  registered only by the panel runtime). Preset params with `options` become
+  selects in TONE/Form.
+- The Voices strip sits at the top of TONE (also Tone 2/3 in LIVE), lists
+  native parts + overlay oscillators/modules as chips with type badges; click
+  selects the row and scrolls/expands its TONE card; `+` opens the grouped
+  picker. Adding an oscillator creates its pattern/cells and TONE card.
+
 ### Timeline and automation
 
 > **Arrangement status (2026-12-11):** native `arrange` is the preferred

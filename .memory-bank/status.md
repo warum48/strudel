@@ -81,6 +81,13 @@ architecture. Do not rewrite dnb/02, breakcore/01, or idm/01 — new work = new 
   browser probes reviewed. Tobin trip-hop legacy tracks migrated to native
   arrange `*-v2.js` copies (carousel/ironwood/nightshift; originals untouched,
   event parity 0 diffs); `arrange-parse` fixed for FORM vs helper arranges.
+  Follow-up 2026-12-23: hybrid native+parts (`web/hybrid-model.js`, `test:hybrid`
+  6/6), Ironwood v3 reference (parity v2: 5642 events, 0 diffs), expanded
+  grouped RIG presets (native Plaits-inspired/Supersaw, Kabel worklets
+  acid303/bia, panel-only WASM plaits/braids/buchla259/morph; `test:rig`
+  22/22), TONE Voices strip + grouped picker + hybrid sound-template select,
+  hybrid Form matrix + Timeline-click section popup with sync selection;
+  headless browser probes green.
 - Arrange migration (I-005, `plans/arrange-migration.md`) on branch
   `arrange-migration`. Pilots: `bigbeat/04-acid-breaks-v5.js` and
   `tracks/dubstep/dubstep_140-v2.js` (originals untouched). Decisions: pure `arrange`, per-control

@@ -1,0 +1,890 @@
+// Hybrid native tracks: AI-authored Strudel tracks with an optional declarative
+// layer (FORM + PARTS + SOUNDS) plus a panel-managed RIG overlay region.
+//
+// The native code stays the source of truth and keeps arbitrary synth/sample
+// chains. The panel edits only:
+//   - const FORM (section metadata, values, per-section cells/mods)
+//   - const PARTS (editable native part manifest: inst/sound/pattern)
+//   - const AUTOMATION anchors (only when section rename/remove needs it)
+//   - the generated `RIG overlay` region (overlay oscillators/modules/patterns)
+import {
+  RIG_PRESETS,
+  presetParams,
+  defaultParams,
+  jsLiteral,
+  effectivePattern,
+  oscLanes,
+  oscVoiceLimit,
+  barsForVoice,
+  toneOwnerOf,
+  moduleLane,
+  autoMapFor,
+} from './rig-model.js';
+
+// `q` is not exported from rig-model; keep the exact same single-quote rule.
+const q = (s) => "'" + String(s).replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/\r?\n/g, '\\n') + "'";
+const num = (v) => {
+  const n = Number(v);
+  if (!Number.isFinite(n)) return '0';
+  return String(Math.round(n * 1e6) / 1e6);
+};
+const jsKey = (k) => (/^[A-Za-z_$][\w$]*$/.test(String(k)) ? String(k) : q(k));
+const clone = (x) => JSON.parse(JSON.stringify(x));
+const clampVoices = (v) => Math.max(1, Math.min(16, Math.round(Number(v) || 1)));
+const has = (o, k) => !!o && Object.prototype.hasOwnProperty.call(o, k);
+
+const OVERLAY_BEGIN = '// ── RIG overlay (panel-managed) ─────────────────────────────────';
+const OVERLAY_END = '// ── end RIG overlay ─────────────────────────────────────────────';
+
+function skipString(src, i, quote) {
+  i++;
+  while (i < src.length) {
+    if (src[i] === '\\') { i += 2; continue; }
+    if (quote === '`' && src[i] === '$' && src[i + 1] === '{') {
+      i += 2;
+      let depth = 1;
+      while (i < src.length && depth > 0) {
+        if (src[i] === '{') depth++;
+        else if (src[i] === '}') depth--;
+        i++;
+      }
+      continue;
+    }
+    if (src[i] === quote) return i + 1;
+    i++;
+  }
+  return i;
+}
+
+function balancedEnd(src, open, openCh = src[open]) {
+  const closeCh = openCh === '{' ? '}' : openCh === '[' ? ']' : openCh === '(' ? ')' : '';
+  if (!closeCh) return -1;
+  let depth = 0;
+  let lineComment = false;
+  let blockComment = false;
+  for (let i = open; i < src.length;) {
+    if (lineComment) { if (src[i] === '\n') lineComment = false; i++; continue; }
+    if (blockComment) { if (src[i] === '*' && src[i + 1] === '/') { blockComment = false; i += 2; } else i++; continue; }
+    const c = src[i];
+    if (c === '/' && src[i + 1] === '/') { lineComment = true; i += 2; continue; }
+    if (c === '/' && src[i + 1] === '*') { blockComment = true; i += 2; continue; }
+    if (c === "'" || c === '"' || c === '`') { i = skipString(src, i, c); continue; }
+    if (c === openCh) depth++;
+    else if (c === closeCh) {
+      depth--;
+      if (depth === 0) return i + 1;
+    }
+    i++;
+  }
+  return -1;
+}
+
+function findConstLiteral(src, name, openCh) {
+  const re = new RegExp(`(?:^|\\n)\\s*(?:const|let|var)\\s+${name}\\s*=\\s*`);
+  const m = re.exec(src);
+  if (!m) return null;
+  let start = m.index + m[0].length;
+  while (start < src.length && /\s/.test(src[start])) start++;
+  if (src[start] !== openCh) return null;
+  const end = balancedEnd(src, start, openCh);
+  if (end < 0) return null;
+  return { start, end, text: src.slice(start, end) };
+}
+
+function evalLiteral(text, name) {
+  return Function(`"use strict"; return (${text});`)();
+}
+
+function findOverlayRegion(src) {
+  const a = src.indexOf(OVERLAY_BEGIN);
+  if (a < 0) return null;
+  const b = src.indexOf(OVERLAY_END, a);
+  if (b < 0) return null;
+  return { start: a, end: b + OVERLAY_END.length };
+}
+
+function extractPhraseBars(src, kinds) {
+  const out = {};
+  const re = new RegExp(`\\b(?:const|let|var)\\s+([A-Za-z_$][\\w$]*)\\s*=\\s*(?:${kinds.join('|')})\\s*\\(\\s*\\[`, 'g');
+  let m;
+  while ((m = re.exec(src))) {
+    const open = src.indexOf('[', m.index + m[0].length - 1);
+    if (open < 0) continue;
+    const end = balancedEnd(src, open, '[');
+    if (end < 0) continue;
+    try {
+      const arr = evalLiteral(src.slice(open, end), `bars ${m[1]}`);
+      if (Array.isArray(arr)) out[m[1]] = arr.map((x) => String(x));
+    } catch {}
+  }
+  return out;
+}
+
+function extractSoundNames(src) {
+  const lit = findConstLiteral(src, 'SOUNDS', '{');
+  if (!lit) return [];
+  const body = lit.text;
+  const names = [];
+  let depth = 0;
+  let i = 1;
+  const end = body.length - 1;
+  while (i < end) {
+    const c = body[i];
+    if (c === '/' && body[i + 1] === '/') { while (i < end && body[i] !== '\n') i++; continue; }
+    if (c === '/' && body[i + 1] === '*') { const e = body.indexOf('*/', i + 2); i = e < 0 ? end : e + 2; continue; }
+    if (c === "'" || c === '"' || c === '`') { i = skipString(body, i, c); continue; }
+    if (c === '{' || c === '[' || c === '(') { depth++; i++; continue; }
+    if (c === '}' || c === ']' || c === ')') { depth = Math.max(0, depth - 1); i++; continue; }
+    if (depth === 0 && /[A-Za-z_$]/.test(c) && !/[\w$]/.test(body[i - 1] || '')) {
+      let j = i + 1;
+      while (j < end && /[\w$]/.test(body[j])) j++;
+      const key = body.slice(i, j);
+      let k = j;
+      while (k < end && /\s/.test(body[k])) k++;
+      if (body[k] === ':') { if (!names.includes(key)) names.push(key); i = k + 1; continue; }
+      i = j;
+      continue;
+    }
+    i++;
+  }
+  return names;
+}
+
+function parseNativeAutomation(src) {
+  const lit = findConstLiteral(src, 'AUTOMATION', '[');
+  if (!lit) return null;
+  try {
+    const arr = evalLiteral(lit.text, 'AUTOMATION');
+    return Array.isArray(arr) ? arr : null;
+  } catch {
+    return null;
+  }
+}
+
+function normalizeSection(raw, index) {
+  const values = {};
+  if (raw && raw.values && typeof raw.values === 'object') {
+    for (const [k, v] of Object.entries(raw.values)) {
+      if (typeof v === 'number' || typeof v === 'string' || typeof v === 'boolean') values[k] = v;
+    }
+  }
+  const cells = {};
+  if (raw && raw.cells && typeof raw.cells === 'object') {
+    for (const [k, v] of Object.entries(raw.cells)) {
+      if (v === null || typeof v === 'string' || typeof v === 'boolean' || typeof v === 'number') cells[k] = v;
+    }
+  }
+  const sec = {
+    name: String(raw?.name || `SEC ${index + 1}`),
+    bars: Math.max(1, Math.round(Number(raw?.bars) || 8)),
+    values,
+    cells,
+  };
+  if (raw && raw.mods && typeof raw.mods === 'object') {
+    const mods = {};
+    for (const [mid, ov] of Object.entries(raw.mods)) {
+      if (!ov || typeof ov !== 'object') continue;
+      const clean = {};
+      for (const [p, v] of Object.entries(ov)) {
+        if (v === null) clean[p] = null;
+        else if (Number.isFinite(Number(v))) clean[p] = Number(v);
+      }
+      if (Object.keys(clean).length) mods[mid] = clean;
+    }
+    if (Object.keys(mods).length) sec.mods = mods;
+  }
+  return sec;
+}
+
+function normalizeOscillator(raw, fallbackId = 'osc1') {
+  if (!raw || typeof raw !== 'object') return null;
+  const id = /^[A-Za-z_$][\w$]*$/.test(String(raw.id || '')) ? String(raw.id) : fallbackId;
+  const preset = RIG_PRESETS[raw.preset] ? raw.preset : 'acid';
+  const params = { ...defaultParams(preset) };
+  if (raw.params && typeof raw.params === 'object') {
+    for (const [k, v] of Object.entries(raw.params)) if (Number.isFinite(Number(v))) params[k] = Number(v);
+  }
+  const defPoly = RIG_PRESETS[preset].polyphony === 'mono' ? 'mono' : 'poly';
+  const polyphony = raw.polyphony === 'mono' || raw.polyphony === 'poly' ? raw.polyphony : defPoly;
+  const voices = polyphony === 'mono' ? 1 : clampVoices(raw.voices ?? RIG_PRESETS[preset].voices ?? 4);
+  const rawLanes = Array.isArray(raw.lanes) && raw.lanes.length ? raw.lanes : [{ id: 'l1', defaultPattern: raw.defaultPattern }];
+  const lanes = rawLanes.map((l, i) => ({ id: String(l?.id || `l${i + 1}`), defaultPattern: l?.defaultPattern ?? null }));
+  return {
+    id,
+    name: String(raw.name || id),
+    preset,
+    defaultPattern: lanes[0].defaultPattern ?? null,
+    lanes,
+    link: typeof raw.link === 'string' ? raw.link : '',
+    polyphony,
+    voices,
+    params,
+  };
+}
+
+function normalizeModule(raw) {
+  if (!raw || typeof raw !== 'object' || !raw.call) return null;
+  const id = /^[A-Za-z_$][\w$]*$/.test(String(raw.id || '')) ? String(raw.id) : 'mod1';
+  const params = {};
+  const ranges = {};
+  for (const [k, v] of Object.entries(raw.params && typeof raw.params === 'object' ? raw.params : {})) {
+    if (!/^[A-Za-z_$][\w$]*$/.test(k)) continue;
+    params[k] = Number.isFinite(Number(v)) ? Number(v) : 0;
+    const r = Array.isArray(raw.ranges?.[k]) ? raw.ranges[k] : [0, 1, 0.01];
+    ranges[k] = [Number(r[0]) || 0, Number(r[1]) || 1, Number(r[2]) || 0.01];
+  }
+  return {
+    id,
+    call: String(raw.call),
+    name: String(raw.name || raw.call),
+    label: String(raw.label || ''),
+    params,
+    ranges,
+  };
+}
+
+function cleanPoints(points) {
+  const out = [];
+  for (const p of Array.isArray(points) ? points : []) {
+    if (!Array.isArray(p) || p.length < 2) continue;
+    const bar = Number(p[0]);
+    const val = Number(p[1]);
+    if (!Number.isFinite(bar) || !Number.isFinite(val)) continue;
+    out.push([Math.max(0, bar), val]);
+  }
+  out.sort((a, b) => a[0] - b[0]);
+  return out;
+}
+
+function parseOverlay(src, region) {
+  const out = { patternPrefix: 'RP', oscillators: [], patterns: {}, modules: [], automation: [] };
+  if (!region) return out;
+  const text = src.slice(region.start, region.end);
+  const lit = findConstLiteral(text, 'RIG_OVERLAY', '{');
+  let raw = null;
+  if (lit) {
+    try { raw = evalLiteral(lit.text, 'RIG_OVERLAY'); } catch { raw = null; }
+  }
+  if (raw && typeof raw === 'object') {
+    if (typeof raw.patternPrefix === 'string' && /^[A-Za-z_$][\w$]*$/.test(raw.patternPrefix)) out.patternPrefix = raw.patternPrefix;
+    const pats = raw.patterns && typeof raw.patterns === 'object' ? raw.patterns : {};
+    const bars = extractPhraseBars(text, ['rigOverlayPhrase']);
+    // Metadata bars are authoritative only for names; notes come from the source.
+    for (const [id, meta] of Object.entries(pats)) {
+      if (!/^[A-Za-z_$][\w$]*$/.test(id)) continue;
+      out.patterns[id] = { name: String(meta?.name || id), bars: bars[id] || ['~'] };
+    }
+    for (const o of Array.isArray(raw.oscillators) ? raw.oscillators : []) {
+      const osc = normalizeOscillator(o);
+      if (osc) out.oscillators.push(osc);
+    }
+    // Re-read oscillator slider values from the generated instrument block so
+    // edits made in the TONE panel are not lost on the next write.
+    const instStart = text.indexOf('const rigOverlayInstruments =');
+    if (instStart >= 0) {
+      const block = text.slice(instStart);
+      const re = /^    ([A-Za-z_$][\w$]*): \{\n([\s\S]*?)^    \},$/gm;
+      let m;
+      while ((m = re.exec(block))) {
+        const osc = out.oscillators.find((o) => o.id === m[1]);
+        if (!osc) continue;
+        const pre = osc.preset || 'acid';
+        const defs = new Map(presetParams(pre).map((d) => [d.key, d]));
+        const sm = /^      ([A-Za-z_$][\w$]*): slider\(\s*(-?(?:\d+\.?\d*|\.\d+))/gm;
+        let x;
+        while ((x = sm.exec(m[2]))) {
+          if (defs.has(x[1])) osc.params[x[1]] = Number(x[2]);
+        }
+      }
+    }
+    for (const m of Array.isArray(raw.modules) ? raw.modules : []) {
+      const mod = normalizeModule(m);
+      if (mod) out.modules.push(mod);
+    }
+    // Re-read base module slider values from generated helper calls.
+    const counters = new Map();
+    const callRe = /\$:\s*([A-Za-z_$][\w$]*)\(\{/g;
+    let cm;
+    while ((cm = callRe.exec(text))) {
+      const call = cm[1];
+      const idx = counters.get(call) || 0;
+      counters.set(call, idx + 1);
+      const mod = out.modules.filter((m) => m.call === call)[idx];
+      if (!mod) continue;
+      const open = text.indexOf('{', cm.index + cm[0].length - 1);
+      const end = balancedEnd(text, open, '{');
+      if (end < 0) continue;
+      const body = text.slice(open + 1, end - 1);
+      for (const line of body.split('\n')) {
+        const pm = /^\s*([A-Za-z_$][\w$]*)\s*:\s*([\s\S]+?),?\s*$/.exec(line);
+        if (!pm || !has(mod.params, pm[1])) continue;
+        const sv = /slider\(\s*(-?(?:\d+\.?\d*|\.\d+))/.exec(pm[2]);
+        if (sv) mod.params[pm[1]] = Number(sv[1]);
+      }
+    }
+    for (const lane of Array.isArray(raw.automation) ? raw.automation : []) {
+      if (!lane || typeof lane.target !== 'string') continue;
+      const target = lane.target;
+      const valid = out.oscillators.some((o) => target.startsWith(`${o.id}.`))
+        || out.modules.some((m) => target.startsWith(`${m.id}.`));
+      if (!valid) continue;
+      if (out.automation.some((l) => l.target === target)) continue;
+      out.automation.push({
+        target,
+        points: cleanPoints(lane.points),
+        step: !!lane.step,
+        off: !!lane.off,
+      });
+    }
+  }
+  return out;
+}
+
+export function parseHybrid(src) {
+  if (!src || !/const\s+FORM\s*=/.test(src) || /const\s+RIG\s*=/.test(src)) return null;
+  const formLit = findConstLiteral(src, 'FORM', '[');
+  if (!formLit) return null;
+  let rawForm;
+  try { rawForm = evalLiteral(formLit.text, 'FORM'); } catch { return null; }
+  if (!Array.isArray(rawForm) || !rawForm.length) return null;
+  const form = rawForm.map((s, i) => normalizeSection(s, i));
+  if (!form.every((s) => s.name && Number.isFinite(s.bars))) return null;
+
+  const parts = {};
+  const partsLit = findConstLiteral(src, 'PARTS', '{');
+  if (partsLit) {
+    try {
+      const raw = evalLiteral(partsLit.text, 'PARTS');
+      if (raw && typeof raw === 'object') {
+        for (const [id, p] of Object.entries(raw)) {
+          if (!/^[A-Za-z_$][\w$]*$/.test(id) || !p || typeof p !== 'object') continue;
+          const obj = { ...p };
+          if (obj.name != null) obj.name = String(obj.name);
+          if (obj.inst != null) obj.inst = String(obj.inst);
+          if (obj.sound != null) obj.sound = String(obj.sound);
+          if (typeof obj.pattern !== 'string' || !obj.pattern) obj.pattern = null;
+          parts[id] = obj;
+        }
+      }
+    } catch {}
+  }
+
+  const overlayRange = findOverlayRegion(src);
+  let nativeSrc = src;
+  if (overlayRange) nativeSrc = src.slice(0, overlayRange.start) + src.slice(overlayRange.end);
+  const nativePatterns = {};
+  const bars = extractPhraseBars(nativeSrc, ['phrase', 'solos']);
+  for (const [id, b] of Object.entries(bars)) nativePatterns[id] = { bars: b };
+  const sounds = extractSoundNames(src);
+  const overlay = parseOverlay(src, overlayRange);
+  const nativeAutomation = parseNativeAutomation(src);
+  return {
+    hybrid: true,
+    form,
+    parts,
+    sounds,
+    nativePatterns,
+    nativeAutomation,
+    nativeAutomationDirty: false,
+    patternPrefix: overlay.patternPrefix,
+    oscillators: overlay.oscillators,
+    patterns: overlay.patterns,
+    modules: overlay.modules,
+    automation: overlay.automation,
+  };
+}
+
+// ── native part editing ──────────────────────────────────────────
+
+export function nativePatternNames(model) {
+  return Object.keys(model?.nativePatterns || {});
+}
+
+export function effectivePartPattern(model, sec, partId) {
+  const part = model?.parts?.[partId];
+  if (!part) return null;
+  const cells = sec?.cells || {};
+  const raw = has(cells, partId) ? cells[partId] : part.pattern;
+  if (raw == null || raw === false) return null;
+  return typeof raw === 'string' ? raw : null;
+}
+
+export function effectivePartPresent(model, sec, partId) {
+  const part = model?.parts?.[partId];
+  if (!part) return false;
+  const cells = sec?.cells || {};
+  const raw = has(cells, partId) ? cells[partId] : part.pattern;
+  return raw != null && raw !== false;
+}
+
+export function setPartCell(model, secIndex, partId, value) {
+  const sec = model?.form?.[secIndex];
+  if (!sec || !model?.parts?.[partId]) return false;
+  if (!sec.cells) sec.cells = {};
+  if (value === undefined || value === '') { delete sec.cells[partId]; return true; }
+  if (value === null) { sec.cells[partId] = null; return true; }
+  if (typeof value === 'string') {
+    if (!model.nativePatterns?.[value] && !model.patterns?.[value]) return false;
+    sec.cells[partId] = value;
+    return true;
+  }
+  return false;
+}
+
+export function setPartDefaultPattern(model, partId, patternId) {
+  const part = model?.parts?.[partId];
+  if (!part) return false;
+  if (patternId === null || patternId === '') { part.pattern = null; return true; }
+  if (typeof patternId !== 'string' || (!model.nativePatterns?.[patternId] && !model.patterns?.[patternId])) return false;
+  part.pattern = patternId;
+  return true;
+}
+
+export function setPartSound(model, partId, soundId) {
+  const part = model?.parts?.[partId];
+  if (!part) return false;
+  if (typeof soundId !== 'string' || !soundId) return false;
+  if (Array.isArray(model.sounds) && model.sounds.length && !model.sounds.includes(soundId)) return false;
+  part.sound = soundId;
+  return true;
+}
+
+// ── native section editing (FORM is the single source of truth) ──
+
+function updateAnchorNames(automation, fromName, toName) {
+  const changed = [];
+  for (const lane of Array.isArray(automation) ? automation : []) {
+    if (!lane || !Array.isArray(lane.points)) continue;
+    for (const p of lane.points) {
+      if (Array.isArray(p) && p.length >= 3 && p[0] === fromName) {
+        p[0] = toName;
+        changed.push(lane);
+      }
+    }
+  }
+  return changed;
+}
+
+function removeAnchoredPoints(automation, names) {
+  const set = new Set(Array.isArray(names) ? names : [names]);
+  for (const lane of Array.isArray(automation) ? automation : []) {
+    if (!lane || !Array.isArray(lane.points)) continue;
+    lane.points = lane.points.filter((p) => !(Array.isArray(p) && p.length >= 3 && set.has(p[0])));
+  }
+}
+
+function shiftAbsolutePoints(automation, fromBar, delta) {
+  for (const lane of Array.isArray(automation) ? automation : []) {
+    if (!lane || !Array.isArray(lane.points)) continue;
+    for (const p of lane.points) {
+      if (!Array.isArray(p) || p.length < 2 || typeof p[0] === 'string') continue;
+      const bar = Number(p[0]);
+      if (bar >= fromBar) p[0] = Math.max(0, bar + delta);
+    }
+  }
+}
+
+function syncNativeAutomation(model, fn) {
+  if (!model.nativeAutomation) return false;
+  fn(model.nativeAutomation);
+  model.nativeAutomationDirty = true;
+  return true;
+}
+
+export function addHybridSection(model, afterIndex = null) {
+  const at = Number.isInteger(afterIndex) && afterIndex >= 0 && afterIndex < model.form.length
+    ? afterIndex
+    : model.form.length - 1;
+  const prev = model.form[at] || null;
+  let n = model.form.length + 1;
+  const names = new Set(model.form.map((s) => s.name));
+  while (names.has(`SEC ${n}`)) n++;
+  const insertAt = at + 1;
+  model.form.splice(insertAt, 0, {
+    name: `SEC ${n}`,
+    bars: prev ? Math.max(1, Number(prev.bars) || 8) : 8,
+    values: prev ? clone(prev.values || {}) : {},
+    cells: prev ? clone(prev.cells || {}) : {},
+    ...(prev?.mods && Object.keys(prev.mods).length ? { mods: clone(prev.mods) } : {}),
+  });
+  return insertAt;
+}
+
+export function splitHybridSection(model, index) {
+  const sec = model.form[index];
+  if (!sec) return -1;
+  const bars = Math.max(1, Math.round(Number(sec.bars) || 1));
+  if (bars < 2) return -1;
+  const left = Math.floor(bars / 2);
+  const right = bars - left;
+  const next = {
+    name: `${sec.name} 2`,
+    bars: right,
+    values: clone(sec.values || {}),
+    cells: clone(sec.cells || {}),
+    ...(sec.mods && Object.keys(sec.mods).length ? { mods: clone(sec.mods) } : {}),
+  };
+  sec.bars = left;
+  model.form.splice(index + 1, 0, next);
+  return index + 1;
+}
+
+export function removeHybridSection(model, index) {
+  if (!Array.isArray(model.form) || model.form.length <= 1) return false;
+  if (index < 0 || index >= model.form.length) return false;
+  const removed = model.form[index];
+  const removedBars = Math.max(1, Math.round(Number(removed.bars) || 1));
+  const at = model.form.slice(0, index).reduce((n, s) => n + Math.max(1, Math.round(Number(s.bars) || 1)), 0);
+  model.form.splice(index, 1);
+  syncNativeAutomation(model, (au) => {
+    removeAnchoredPoints(au, removed.name);
+    shiftAbsolutePoints(au, at + removedBars, -removedBars);
+  });
+  // Overlay automation is bar-based: pull later points left by the removed span.
+  for (const lane of model.automation || []) {
+    lane.points = lane.points.map(([bar, v]) => [
+      bar >= at + removedBars ? Math.max(0, bar - removedBars) : Math.min(bar, at),
+      v,
+    ]);
+  }
+  return true;
+}
+
+function secStart(model, index) {
+  let at = 0;
+  for (let i = 0; i < index && i < model.form.length; i++) at += Math.max(1, Math.round(Number(model.form[i].bars) || 1));
+  return at;
+}
+
+export function setHybridSectionMeta(model, index, meta = {}) {
+  const sec = model.form?.[index];
+  if (!sec) return false;
+  if (meta.name !== undefined) {
+    const next = String(meta.name).trim();
+    if (!next) return false;
+    const old = sec.name;
+    if (next !== old) {
+      sec.name = next;
+      syncNativeAutomation(model, (au) => updateAnchorNames(au, old, next));
+    }
+  }
+  if (meta.bars !== undefined) {
+    const bars = Math.round(Number(meta.bars));
+    if (Number.isFinite(bars) && bars >= 1) sec.bars = bars;
+  }
+  return true;
+}
+
+export function moveHybridSection(model, index, delta) {
+  const to = index + delta;
+  if (!model.form || to < 0 || to >= model.form.length) return false;
+  const [sec] = model.form.splice(index, 1);
+  model.form.splice(to, 0, sec);
+  return true;
+}
+
+// ── formatting ───────────────────────────────────────────────────
+
+function fmtInline(value) {
+  if (value === null || value === undefined) return 'null';
+  if (typeof value === 'string') return q(value);
+  if (typeof value === 'number') return num(value);
+  if (typeof value === 'boolean') return String(value);
+  if (Array.isArray(value)) return `[${value.map(fmtInline).join(', ')}]`;
+  if (typeof value === 'object') {
+    const entries = Object.entries(value).filter(([, v]) => v !== undefined);
+    if (!entries.length) return '{}';
+    return `{ ${entries.map(([k, v]) => `${jsKey(k)}: ${fmtInline(v)}`).join(', ')} }`;
+  }
+  return q(String(value));
+}
+
+function formatForm(form) {
+  const lines = ['['];
+  for (const sec of form) {
+    const bits = [`name: ${q(sec.name)}`, `bars: ${num(sec.bars)}`, `values: ${fmtInline(sec.values || {})}`];
+    if (sec.cells && Object.keys(sec.cells).length) bits.push(`cells: ${fmtInline(sec.cells)}`);
+    if (sec.mods && Object.keys(sec.mods).length) bits.push(`mods: ${fmtInline(sec.mods)}`);
+    lines.push(`  { ${bits.join(', ')} },`);
+  }
+  lines.push(']');
+  return lines.join('\n');
+}
+
+function formatParts(parts) {
+  const lines = ['{'];
+  for (const [id, p] of Object.entries(parts || {})) {
+    const bits = [];
+    for (const [k, v] of Object.entries(p || {})) {
+      if (v === undefined) continue;
+      bits.push(`${jsKey(k)}: ${fmtInline(v)}`);
+    }
+    lines.push(`  ${jsKey(id)}: { ${bits.join(', ')} },`);
+  }
+  lines.push('}');
+  return lines.join('\n');
+}
+
+function formatAutomation(lanes, keyName = 'path') {
+  if (!Array.isArray(lanes) || !lanes.length) return '[]';
+  const lines = ['['];
+  for (const lane of lanes) {
+    const pts = Array.isArray(lane.points) ? lane.points : [];
+    const ptx = pts.map((p) => `[${p.map(fmtInline).join(', ')}]`).join(', ');
+    const bits = [`${keyName}: ${q(lane[keyName] || lane.path || lane.target)}`, `points: [${ptx}]`];
+    if (lane.off) bits.push('off: true');
+    if (lane.step) bits.push('step: true');
+    lines.push(`  { ${bits.join(', ')} },`);
+  }
+  lines.push(']');
+  return lines.join('\n');
+}
+
+function formatSourcesUsed(model) {
+  const out = new Map();
+  for (const osc of model.oscillators || []) {
+    const p = RIG_PRESETS[osc.preset];
+    if (!p?.sources) continue;
+    for (const [name, src] of Object.entries(p.sources)) out.set(name, src);
+  }
+  return out;
+}
+
+// ── overlay compiler ─────────────────────────────────────────────
+
+function overlayPresetChain(presetKey, ownerId) {
+  const preset = RIG_PRESETS[presetKey] || RIG_PRESETS.acid;
+  return preset.chain(`rigOverlay.${ownerId}`);
+}
+
+function escapeRe(s) {
+  return String(s).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+function wrapOverlayParams(line, osc, autoExprs, ownerId) {
+  const preset = RIG_PRESETS[osc.preset] || RIG_PRESETS.acid;
+  const inst = `rigOverlay.${ownerId}`;
+  let out = line;
+  for (const def of preset.params) {
+    const token = `${inst}.${def.key}`;
+    if (!out.includes(token)) continue;
+    const target = `${ownerId}.${def.key}`;
+    const base = autoExprs.has(target) ? `${token}.mul(RIG_AUTO[${q(target)}])` : token;
+    const re = new RegExp(`${escapeRe(token)}(?![A-Za-z0-9_$])`, 'g');
+    out = out.replace(re, () => `rigLive(${q(target)}, ${base})`);
+  }
+  return out;
+}
+
+function overlayLaneText(patternVar, osc, autoExprs, ownerId) {
+  const chain = overlayPresetChain(osc.preset, ownerId).map((c) => wrapOverlayParams(c, osc, autoExprs, ownerId));
+  const lines = [`note(${patternVar})`, ...chain.map((c) => `  ${c}`), `  .label(${q(`rig.${ownerId}`)})`];
+  return lines.join('\n');
+}
+
+function overlaySpans(model, osc, lane) {
+  const spans = [];
+  for (const sec of model.form || []) {
+    const pat = effectivePattern(model, sec, osc, lane);
+    const bars = Math.max(1, Math.round(Number(sec.bars) || 1));
+    const last = spans[spans.length - 1];
+    if (last && last.pat === pat) last.bars += bars;
+    else spans.push({ bars, pat });
+  }
+  return spans;
+}
+
+function indentLines(text, pad) {
+  return text.split('\n').map((line, i) => (i === 0 ? line : `${pad}${line}`)).join('\n');
+}
+
+const hasOverlay = (model) => !!(model.oscillators?.length || model.modules?.length || model.patterns?.length || model.automation?.length);
+
+function compileOverlayRegion(model) {
+  if (!hasOverlay(model)) return '';
+  const out = [];
+  out.push(OVERLAY_BEGIN);
+  out.push('// Generated by the FORM panel — edits here are rewritten from RIG_OVERLAY.');
+  const meta = {
+    patternPrefix: model.patternPrefix || 'RP',
+    oscillators: (model.oscillators || []).map((o) => ({
+      id: o.id,
+      name: o.name,
+      preset: o.preset,
+      defaultPattern: oscLanes(o)[0]?.defaultPattern ?? null,
+      lanes: oscLanes(o).map((l) => ({ id: l.id, defaultPattern: l.defaultPattern })),
+      link: toneOwnerOf(model, o) === o ? '' : toneOwnerOf(model, o).id,
+      polyphony: oscVoiceLimit(o).polyphony,
+      voices: oscVoiceLimit(o).voices,
+      params: { ...o.params },
+    })),
+    patterns: Object.fromEntries(
+      Object.entries(model.patterns || {}).map(([id, p]) => [id, { name: p.name }]),
+    ),
+    modules: (model.modules || []).map((m) => ({
+      id: m.id,
+      call: m.call,
+      name: m.name,
+      label: m.label,
+      params: { ...m.params },
+      ranges: m.ranges,
+    })),
+    automation: (model.automation || []).map((l) => ({
+      target: l.target,
+      points: l.points.map((p) => [p[0], p[1]]),
+      step: !!l.step,
+      off: !!l.off,
+    })),
+  };
+  out.push(`const RIG_OVERLAY = ${jsLiteral(meta)}`);
+  out.push('');
+  const usedSources = formatSourcesUsed(model);
+  if (usedSources.size) {
+    out.push('// worklet voice sources');
+    for (const [name, src] of usedSources) out.push(`const ${name} = ${q(src)};`);
+    out.push('');
+  }
+  const pids = Object.keys(model.patterns || {});
+  if (pids.length) {
+    out.push("const rigOverlayPhrase = (bars) => m('<' + bars.map((bar) => '[' + bar + ']').join(' ') + '>')");
+    for (const id of pids) {
+      const bars = model.patterns[id]?.bars || ['~'];
+      out.push(`const ${id} = rigOverlayPhrase([`);
+      for (const bar of bars) out.push(`  ${q(bar)},`);
+      out.push('])');
+    }
+    out.push('');
+  }
+  const autoExprs = autoMapFor(model);
+  // Voice-limited copies for mono / voice cap overlay voices.
+  const voicePhrases = new Map();
+  const extraPhrases = [];
+  for (const osc of model.oscillators || []) {
+    const used = new Set();
+    const lanes = oscVoiceLimit(osc).polyphony === 'mono' ? oscLanes(osc).slice(0, 1) : oscLanes(osc);
+    for (const lane of lanes) {
+      for (const sec of model.form || []) {
+        const pid = effectivePattern(model, sec, osc, lane);
+        if (pid) used.add(pid);
+      }
+    }
+    for (const pid of used) {
+      const bars = model.patterns[pid]?.bars || ['~'];
+      const limited = barsForVoice(bars, osc);
+      if (limited.some((b, i) => b !== bars[i])) {
+        const varName = `${pid}__${osc.id}`;
+        voicePhrases.set(`${osc.id}:${pid}`, varName);
+        extraPhrases.push({ varName, bars: limited });
+      }
+    }
+  }
+  if (extraPhrases.length) {
+    out.push('// overlay voice-limited copies (mono / voice cap)');
+    for (const extra of extraPhrases) {
+      out.push(`const ${extra.varName} = rigOverlayPhrase([`);
+      for (const bar of extra.bars) out.push(`  ${q(bar)},`);
+      out.push('])');
+    }
+    out.push('');
+  }
+  const oscs = model.oscillators || [];
+  if (oscs.length) {
+    out.push('const rigOverlayInstruments = {');
+    out.push('  rig: {');
+    out.push("    name: 'Oscillators',");
+    for (const osc of oscs) {
+      if (toneOwnerOf(model, osc) !== osc) continue;
+      const presetKey = RIG_PRESETS[osc.preset] ? osc.preset : 'acid';
+      out.push(`    ${osc.id}: {`);
+      out.push(`      name: ${q(osc.name)},`);
+      for (const def of presetParams(presetKey)) {
+        const val = Number.isFinite(Number(osc.params?.[def.key])) ? Number(osc.params[def.key]) : def.def;
+        out.push(`      ${def.key}: slider(${num(val)}, ${num(def.min)}, ${num(def.max)}, ${num(def.step)}),`);
+      }
+      out.push('    },');
+    }
+    out.push('  },');
+    out.push('}');
+    out.push('const rigOverlay = rigOverlayInstruments.rig');
+    out.push('');
+  }
+  if ((model.oscillators || []).some((o) => RIG_PRESETS[o.preset]?.panelOnly)) {
+    out.push('// panel-only voice preset: sound requires the STRUDEX panel runtime');
+  }
+  out.push('// live override hook + automation for overlay lanes');
+  out.push('const rigLive = (target, pat) => pat.fmap((v) => {');
+  out.push('  const live = globalThis.__rigLive');
+  out.push('  const o = live ? live[target] : undefined');
+  out.push('  return o === undefined ? v : o');
+  out.push('})');
+  if (autoExprs.size) {
+    out.push('const RIG_AUTO = {');
+    for (const [target, expr] of autoExprs) out.push(`  ${q(target)}: ${expr},`);
+    out.push('}');
+  }
+  out.push('');
+  const patVar = (pid, oscId) => voicePhrases.get(`${oscId}:${pid}`) || pid;
+  let laneCount = 0;
+  for (const osc of oscs) {
+    const preset = RIG_PRESETS[osc.preset] ? osc.preset : 'acid';
+    const owner = toneOwnerOf(model, osc);
+    const oscCopy = { ...osc, preset };
+    const lanes = oscVoiceLimit(osc).polyphony === 'mono' ? oscLanes(osc).slice(0, 1) : oscLanes(osc);
+    for (const lane of lanes) {
+      const spans = overlaySpans(model, oscCopy, lane);
+      if (!spans.some((s) => s.pat)) continue;
+      laneCount++;
+      if (spans.length === 1) {
+        out.push(`$: ${overlayLaneText(patVar(spans[0].pat, osc.id), oscCopy, autoExprs, owner.id)}`);
+      } else {
+        out.push('$: arrange(');
+        for (const sp of spans) {
+          if (!sp.pat) out.push(`  [${sp.bars}, silence],`);
+          else {
+            const lt = indentLines(overlayLaneText(patVar(sp.pat, osc.id), oscCopy, autoExprs, owner.id), '  ');
+            out.push(`  [${sp.bars}, ${lt}],`);
+          }
+        }
+        out.push(')');
+      }
+      out.push('');
+    }
+  }
+  for (const mod of model.modules || []) {
+    laneCount++;
+    out.push(moduleLane(model, mod, autoExprs));
+    out.push('');
+  }
+  if (!laneCount) out.push('// no active overlay lanes');
+  out.push(OVERLAY_END);
+  return out.join('\n');
+}
+
+// ── write back ───────────────────────────────────────────────────
+
+export function writeHybrid(src, model) {
+  if (!model) return src;
+  const edits = [];
+  const formLit = findConstLiteral(src, 'FORM', '[');
+  if (formLit) edits.push({ start: formLit.start, end: formLit.end, text: formatForm(model.form) });
+  const partsLit = findConstLiteral(src, 'PARTS', '{');
+  if (partsLit) edits.push({ start: partsLit.start, end: partsLit.end, text: formatParts(model.parts) });
+  if (model.nativeAutomationDirty && model.nativeAutomation) {
+    const auLit = findConstLiteral(src, 'AUTOMATION', '[');
+    if (auLit) edits.push({ start: auLit.start, end: auLit.end, text: formatAutomation(model.nativeAutomation, 'path') });
+  }
+  edits.sort((a, b) => b.start - a.start);
+  let out = src;
+  for (const e of edits) out = out.slice(0, e.start) + e.text + out.slice(e.end);
+  const region = compileOverlayRegion(model);
+  const existing = findOverlayRegion(out);
+  if (existing) {
+    if (region) out = out.slice(0, existing.start) + region + out.slice(existing.end);
+    else out = (out.slice(0, existing.start).replace(/\n{3,}$/, '\n\n') + out.slice(existing.end).replace(/^\n+/, '')).replace(/\n+$/, '\n');
+  } else if (region) {
+    out = out.replace(/\s+$/, '') + '\n\n' + region + '\n';
+  }
+  return out;
+}
+
+export { OVERLAY_BEGIN, OVERLAY_END };

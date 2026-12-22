@@ -1,0 +1,223 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import vm from 'node:vm';
+import {
+  parseHybrid,
+  writeHybrid,
+  effectivePartPattern,
+  effectivePartPresent,
+  setPartCell,
+  setPartDefaultPattern,
+  setPartSound,
+  addHybridSection,
+  splitHybridSection,
+  removeHybridSection,
+  setHybridSectionMeta,
+  moveHybridSection,
+} from '../web/hybrid-model.js';
+import { addOscillator, addModule, setCell, addAutomation, compileRig } from '../web/rig-model.js';
+import { makeContext } from './harness.mjs';
+import { wrapLabels } from './strudel-env.mjs';
+
+const V3 = fs.readFileSync('tracks/trip-hop/tobin-ironwood-87-v3.js', 'utf8');
+
+function runTrack(src) {
+  const pats = [];
+  const ctx = makeContext(pats);
+  vm.createContext(ctx);
+  vm.runInContext(wrapLabels(src), ctx);
+  return pats;
+}
+
+function countBar(pats, bar) {
+  return pats.reduce((n, p) => n + p.queryArc(bar, bar + 1)
+    .filter((h) => h.hasOnset() && Number(h.value.gain ?? 1) > 0.001).length, 0);
+}
+
+test('parses the Ironwood v3 hybrid reference (FORM, PARTS, SOUNDS, phrases)', () => {
+  const m = parseHybrid(V3);
+  assert.ok(m?.hybrid);
+  assert.deepEqual(m.form.map((s) => s.name), ['DUST', 'ROOTS', 'CRAWL', 'SWARM', 'GLASS', 'BEAST', 'SHATTER', 'TAIL']);
+  assert.deepEqual(m.form.map((s) => s.bars), [8, 8, 16, 8, 16, 16, 16, 8]);
+  assert.deepEqual(Object.keys(m.parts), ['sub', 'reese', 'beast', 'padA', 'padB', 'shard', 'voice']);
+  assert.ok(m.sounds.includes('sub_sine'));
+  assert.ok(m.sounds.includes('acid303_native'));
+  assert.ok(m.nativePatterns.P_SUB_A);
+  assert.equal(m.nativePatterns.P_PAD_A.bars.length, 4, 'P_PAD_A is 4 source bars with .slow(2)');
+  const glass = m.form.find((s) => s.name === 'GLASS');
+  assert.equal(glass.cells.sub, 'P_SUB_B');
+  assert.equal(glass.cells.padA, null);
+  assert.equal(glass.cells.padB, 'P_PAD_B');
+  assert.equal(effectivePartPattern(m, glass, 'sub'), 'P_SUB_B');
+  assert.equal(effectivePartPattern(m, glass, 'padA'), null);
+  assert.equal(effectivePartPresent(m, glass, 'padA'), false);
+  assert.equal(effectivePartPattern(m, m.form[0], 'padA'), 'P_PAD_A');
+  assert.equal(m.nativeAutomation.length, 7);
+});
+
+test('writeHybrid round-trips the reference track and preserves its events', () => {
+  const m = parseHybrid(V3);
+  const out = writeHybrid(V3, m);
+  const m2 = parseHybrid(out);
+  assert.deepEqual(m2.form, m.form);
+  assert.deepEqual(m2.parts, m.parts);
+  assert.deepEqual(m2.nativePatterns, m.nativePatterns);
+  assert.deepEqual(m2.nativeAutomation, m.nativeAutomation);
+  assert.equal(m2.form[4].cells.sub, 'P_SUB_B');
+  const a = runTrack(V3);
+  const b = runTrack(out);
+  assert.equal(countBar(a, 0), countBar(b, 0));
+  assert.equal(countBar(a, 24), countBar(b, 24));
+  assert.equal(countBar(a, 40), countBar(b, 40));
+  assert.equal(writeHybrid(out, m2), out, 'idempotent');
+});
+
+test('native part cells, default pattern and sound template edits', () => {
+  const m = parseHybrid(V3);
+  const glassIdx = m.form.findIndex((s) => s.name === 'GLASS');
+  const sub = m.parts.sub;
+  assert.equal(sub.sound, 'sub_sine');
+  assert.equal(setPartCell(m, glassIdx, 'sub', 'P_SUB_A'), true);
+  assert.equal(m.form[glassIdx].cells.sub, 'P_SUB_A');
+  assert.equal(effectivePartPattern(m, m.form[glassIdx], 'sub'), 'P_SUB_A');
+  assert.equal(setPartCell(m, glassIdx, 'sub', null), true);
+  assert.equal(m.form[glassIdx].cells.sub, null);
+  assert.equal(effectivePartPattern(m, m.form[glassIdx], 'sub'), null);
+  assert.equal(setPartCell(m, glassIdx, 'sub', undefined), true);
+  assert.equal('sub' in m.form[glassIdx].cells, false);
+  assert.equal(setPartCell(m, glassIdx, 'sub', 'NO_SUCH'), false);
+  assert.equal(setPartDefaultPattern(m, 'sub', 'P_SUB_B'), true);
+  assert.equal(m.parts.sub.pattern, 'P_SUB_B');
+  assert.equal(setPartDefaultPattern(m, 'sub', 'NO_SUCH'), false);
+  assert.equal(setPartSound(m, 'sub', 'acid303_native'), true);
+  assert.equal(m.parts.sub.sound, 'acid303_native');
+  assert.equal(setPartSound(m, 'sub', 'nope'), false);
+  const out = writeHybrid(V3, m);
+  assert.match(out, /sound: 'acid303_native'/);
+  const m2 = parseHybrid(out);
+  assert.equal(m2.parts.sub.pattern, 'P_SUB_B');
+  assert.equal(m2.parts.sub.sound, 'acid303_native');
+});
+
+test('hybrid section add/split/move/rename/remove keeps FORM + anchors coherent', () => {
+  const m = parseHybrid(V3);
+  // add after SWARM copies SWARM values/cells
+  const added = addHybridSection(m, 3);
+  assert.equal(added, 4);
+  assert.equal(m.form.length, 9);
+  assert.equal(m.form[4].name, 'SEC 9');
+  assert.deepEqual(m.form[4].values, m.form[3].values);
+  assert.deepEqual(m.form[4].cells, m.form[3].cells);
+  assert.equal(m.form[4].bars, 8);
+  // rename DUST -> DUSTX updates anchored automation on write
+  assert.equal(setHybridSectionMeta(m, 0, { name: 'DUSTX', bars: 10 }), true);
+  assert.equal(m.form[0].name, 'DUSTX');
+  assert.equal(m.form[0].bars, 10);
+  assert.equal(m.nativeAutomationDirty, true);
+  assert.ok(m.nativeAutomation[0].points.some((p) => p.length >= 3 && p[0] === 'DUSTX'));
+  assert.ok(!m.nativeAutomation[0].points.some((p) => p[0] === 'DUST'));
+  // move SEC 9 back before CRAWL
+  assert.equal(moveHybridSection(m, 4, -1), true);
+  assert.equal(m.form[3].name, 'SEC 9');
+  // split CRAWL (16 bars) into 8 + 8
+  const ci = m.form.findIndex((s) => s.name === 'CRAWL');
+  const ni = splitHybridSection(m, ci);
+  assert.equal(ni, ci + 1);
+  assert.equal(m.form[ci].bars, 8);
+  assert.equal(m.form[ni].bars, 8);
+  assert.equal(m.form[ni].name, 'CRAWL 2');
+  assert.deepEqual(m.form[ni].values, m.form[ci].values);
+  assert.deepEqual(m.form[ni].cells, m.form[ci].cells);
+  // remove section: points anchored to it disappear, native automation rewritten
+  m.automation = [{ target: 'x.cut', points: [[0, 1], [40, 2], [80, 0.5]], step: false, off: false }];
+  const ri = m.form.findIndex((s) => s.name === 'ROOTS');
+  assert.equal(removeHybridSection(m, ri), true);
+  assert.ok(!m.nativeAutomation.some((l) => l.points.some((p) => p[0] === 'ROOTS')));
+  assert.equal(m.automation[0].points[1][0], 32, 'overlay automation points after removed span shift left');
+  const out = writeHybrid(V3, m);
+  const m2 = parseHybrid(out);
+  assert.equal(m2.form.length, m.form.length);
+  assert.ok(m2.nativeAutomation.every((l) => l.points.every((p) => p[0] !== 'ROOTS')));
+  assert.ok(!out.includes("['ROOTS'"), 'removed anchor gone from AUTOMATION literal');
+  assert.match(out, /name: 'CRAWL 2'/);
+  runTrack(out);
+});
+
+test('overlay oscillator/module/automation edits compile into the native track', () => {
+  const m = parseHybrid(V3);
+  assert.equal(m.patternPrefix, 'RP');
+  const base = runTrack(V3);
+  const osc = addOscillator(m, 'saw', { name: 'Overlay Saw', patternName: 'Overlay line' });
+  assert.equal(osc.id, 'osc1');
+  assert.equal(osc.defaultPattern, 'RP1');
+  assert.ok(m.patterns.RP1);
+  setCell(m, 0, osc.id, null); // rest in DUST
+  const mod = addModule(m, {
+    call: 'idmDrummer',
+    title: 'IDM Drummer',
+    name: 'IDM overlay',
+    params: [{ key: 'dens', def: 0.5, min: 0, max: 1, step: 0.01 }],
+  });
+  assert.equal(mod.id, 'mod1');
+  assert.equal(addAutomation(m, 'osc1.cut', [[0, 1], [16, 0.4]]).target, 'osc1.cut');
+  const out = writeHybrid(V3, m);
+  assert.match(out, /const RIG_OVERLAY = \{/);
+  assert.match(out, /patternPrefix: 'RP'/);
+  assert.match(out, /const RP1 = rigOverlayPhrase\(\[/);
+  assert.match(out, /const rigOverlayInstruments = \{/);
+  assert.match(out, /\.label\('rig\.osc1'\)/);
+  assert.match(out, /\$: idmDrummer\(\{/);
+  assert.match(out, /const RIG_AUTO = \{/);
+  assert.match(out, /'osc1\.cut'/);
+  const m2 = parseHybrid(out);
+  assert.equal(m2.oscillators.length, 1);
+  assert.equal(m2.oscillators[0].name, 'Overlay Saw');
+  assert.deepEqual(m2.patterns.RP1.bars, m.patterns.RP1.bars);
+  assert.equal(m2.modules.length, 1);
+  assert.equal(m2.automation.length, 1);
+  const pats = runTrack(out);
+  assert.ok(pats.length > base.length, 'overlay lanes were added');
+  assert.equal(pats.length, base.length + 2, 'one overlay oscillator lane + one module lane');
+  const overlayHaps = pats.flatMap((p) => p.queryArc(0, 1))
+    .filter((h) => h.hasOnset() && h.value.label === 'rig.osc1');
+  assert.equal(overlayHaps.length, 0, 'osc1 rests in DUST');
+  const overlayHapsBar = runTrack(out).flatMap((p) => p.queryArc(8, 9))
+    .filter((h) => h.hasOnset() && h.value.label === 'rig.osc1');
+  assert.ok(overlayHapsBar.length > 0, 'osc1 plays in ROOTS via default pattern');
+  assert.equal(m2.form[0].cells.osc1, null);
+  assert.equal(m2.form[4].cells.osc1, undefined, 'GLASS inherits default pattern');
+  // removing all overlay content strips the managed region
+  m.oscillators.length = 0;
+  m.modules.length = 0;
+  m.patterns = {};
+  m.automation = [];
+  for (const sec of m.form) {
+    delete sec.cells.osc1;
+    delete sec.cells.mod1;
+  }
+  const cleaned = writeHybrid(V3, m);
+  assert.ok(!cleaned.includes('RIG overlay (panel-managed)'));
+  assert.equal(cleaned, V3);
+});
+
+test('overlay worklet and WASM presets compile their specific runtime code', () => {
+  const acid = parseHybrid(V3);
+  addOscillator(acid, 'acid303', { name: 'Acid overlay' });
+  const acidSrc = writeHybrid(V3, acid);
+  assert.match(acidSrc, /const ACID303_SRC = '/);
+  assert.match(acidSrc, /\.worklet\(ACID303_SRC,/);
+  assert.match(acidSrc, /const RIG_OVERLAY = \{/);
+  runTrack(acidSrc);
+
+  const wasm = parseHybrid(V3);
+  addOscillator(wasm, 'plaits', { name: 'Plaits overlay' });
+  const wasmSrc = writeHybrid(V3, wasm);
+  assert.match(wasmSrc, /\.s\('plaits'\)/);
+  assert.match(wasmSrc, /\.engine\(/);
+  assert.match(wasmSrc, /\.harmonics\(/);
+  assert.match(wasmSrc, /panel-only/);
+  const m2 = parseHybrid(wasmSrc);
+  assert.equal(m2.oscillators[0].preset, 'plaits');
+  assert.equal(m2.oscillators[0].params.engine, 0);
+});
