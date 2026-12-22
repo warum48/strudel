@@ -117,6 +117,12 @@
     grouped picker + native sound-template select; hybrid Form matrix with
     native parts/patterns; Timeline-click `#hybridSectionPop` section editor
     and shared Timeline/Form selection; headless browser probes green.
+  - ✅ phase 7 (2026-12-23): auto `🔒 code` rows from `FORM.values` (no flags),
+    `inherit / override` labels, `SOUND_PARAMS` manifest rewrites instrument
+    leaf sliders on sound swap (v3 knobs change; parity preserved), overlay-only
+    mode for legacy `TIMELINE`/`arrange` tracks (derived sections, cells/mods in
+    RIG_OVERLAY, native untouched; 152/244 tracks; `test:hybrid` 10/10; headless
+    probes green).
   - ⬜ retire legacy timeline paths (long-term; originals remain playable).
 - ⬜ Phrase editor P3b — short notes (<1 step) + micro-grid offsets; see backlog I-004.
 - ⬜ Panel perf P2 — measure first, then optimize. Add a tiny overlay:

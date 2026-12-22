@@ -193,6 +193,19 @@ const PARTS = {
   voice: { name: 'Far Voice', inst: 'keys.ghosts', sound: 'voice_far', pattern: 'P_VOICE_A' },
 }
 
+const SOUND_PARAMS = {
+  sub_sine: { vol: [0.46, 0, 1, 0.01], cut: [160, 50, 400, 5] },
+  reese_supersaw: { vol: [0.34, 0, 0.8, 0.01], cut: [420, 50, 2400, 10], drive: [1.4, 0, 4, 0.1] },
+  beast_fm: { vol: [0.75, 0, 1.6, 0.01], cut: [900, 50, 4000, 10], morph: [2.5, 0, 8, 0.1] },
+  pad_dark: { vol: [0.21, 0, 0.6, 0.01], cut: [1100, 50, 6000, 10] },
+  pad_glass: { vol: [0.2, 0, 0.6, 0.01], cut: [1600, 50, 6000, 10] },
+  shard_glass: { vol: [0.2, 0, 0.6, 0.01], cut: [2200, 50, 8000, 10] },
+  voice_far: { vol: [0.2, 0, 0.6, 0.01], cut: [1600, 50, 6000, 10] },
+  acid303_native: { vol: [0.5, 0, 1, 0.01], cut: [900, 50, 6000, 10], drive: [0.8, 0, 4, 0.1] },
+  supersaw_pad: { vol: [0.24, 0, 0.8, 0.01], cut: [1800, 50, 8000, 10], detune: [0.18, 0, 0.6, 0.01] },
+  fm_bell: { vol: [0.24, 0, 0.8, 0.01], cut: [1800, 50, 8000, 10], morph: [2.4, 0.5, 8, 0.1] },
+}
+
 const SOUNDS = {
   sub_sine: (pat, p, cut) => pat.s('sine')
     .attack(0.012).decay(0.3).sustain(0.85).release(0.08)
@@ -224,12 +237,12 @@ const SOUNDS = {
   voice_far: (pat, p, cut) => pat.s('sine').vib(4.2).vibmod(0.16).clip(1.8)
     .attack(0.9).decay(1).sustain(0.7).release(2.5),
   // richer native swaps for weak defaults
-  acid303_native: (pat, p, cut) => pat.s('sawtooth').lpf(cut).lpq(8).lpenv(2.4)
-    .attack(0.003).decay(0.18).sustain(0.05).release(0.05),
-  supersaw_pad: (pat, p, cut) => pat.s('supersaw').unison(4).detune(0.18).spread(0.8)
+  acid303_native: (pat, p, cut) => pat.s('sawtooth').distort(p.drive || pure(0.8))
+    .lpf(cut).lpq(8).lpenv(2.4).attack(0.003).decay(0.18).sustain(0.05).release(0.05),
+  supersaw_pad: (pat, p, cut) => pat.s('supersaw').unison(4).detune(p.detune || pure(0.18)).spread(0.8)
     .attack(0.4).decay(0.8).sustain(0.7).release(1.6)
     .lpf(cut).lpq(2).hpf(160),
-  fm_bell: (pat, p, cut) => pat.s('sine').fmi(2.4).fmh(2.01).vib(2.5).vibmod(0.1)
+  fm_bell: (pat, p, cut) => pat.s('sine').fmi(2.4).fmh(p.morph || pure(2.4)).vib(2.5).vibmod(0.1)
     .attack(0.004).decay(1.2).sustain(0.05).release(1.4)
     .lpf(cut),
 }

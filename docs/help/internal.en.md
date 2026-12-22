@@ -190,7 +190,14 @@ templates receive `(pattern, instrumentParams, cutSignal)` so swapping `sound`
 keeps notes/cells/FX/mix. Overlay oscillators/modules use the RIG model and
 compile into the appended region with `rigLive` / `RIG_AUTO`; reserve those
 names and `rigOverlayInstruments`. Reference:
-`tracks/trip-hop/tobin-ironwood-87-v3.js`. Tests: `npm run test:hybrid`.
+`tracks/trip-hop/tobin-ironwood-87-v3.js`. Optional `const SOUND_PARAMS =
+{sound: { param: [def, min, max, step] }}` drives the TONE knob rewrite on
+sound swap (vol preserved; other params reset to template defaults). Code-only
+rows are derived automatically from `FORM.values` keys not in `PARTS`/overlay.
+Tracks without `FORM` but with `TIMELINE` or top-level `arrange` get
+overlay-only mode: derived read-only sections, overlay cells/mods stored in
+`RIG_OVERLAY` metadata, native code untouched. Tests: `npm run test:hybrid`
+(10/10).
 RIG presets now include native Plaits-inspired voices, Kabel `.worklet()`
 voices (`acid303`, `bia`) and panel-only WASM presets (`plaits`, `braids`,
 `buchla259`, `morph`; select params use `options`).

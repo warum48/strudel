@@ -357,6 +357,13 @@ No `const RIG` is required; `parseHybrid()` (`web/hybrid-model.js`) reads:
   TONE card swaps templates while keeping the notes, cells, FX chain, mix and
   automation. Ironwood v3 also ships richer alternates (`acid303_native`,
   `supersaw_pad`, `fm_bell`).
+- **`const SOUND_PARAMS = { templateName: { key: [def, min, max, step] } }`** —
+  parameter manifest for each sound template. On a `sound` swap the panel
+  rewrites the part's leaf in `instruments` to the new manifest's sliders
+  (old keys like `morph` disappear, new keys like `drive`/`detune` appear;
+  the mix `vol` value is preserved, timbre params reset to the template
+  defaults), so the TONE knobs always match the selected sound. Templates
+  without a manifest keep the instrument params unchanged (legacy fallback).
 - **Phrase constants** — `const P_X = phrase([...])` (bars of mini-notation
   strings) are opened by the phrase editor; rich chords/weights are supported
   by its layered view. A `PART_PATTERNS` lookup + `partPattern(section, id)`
@@ -383,10 +390,30 @@ No `const RIG` is required; `parseHybrid()` (`web/hybrid-model.js`) reads:
 - The order column/row header is synced with the Timeline: clicking a column
   header selects the section in Timeline (double-click opens the section
   popup). Form does not duplicate section editing controls.
+- **Code-only rows** — native keys from `FORM[].values` that are not declared
+  in `PARTS` or as overlay voices/modules are rendered automatically as gray
+  locked rows (`🔒 code`, badge `code`, no cell selects) after the editable
+  rows, so the full track layout is visible without any manual
+  `editable:false`/`custom:true` flags from AI or the user. Only `PARTS` is
+  needed for the voices that should be editable.
+- **Cell labels** — `inherit · P_X` means the section has no own value and
+  follows the part/lane default; `override · P_X` (lime border in the matrix)
+  means an explicit per-section pattern; `— rest` means explicit `null`.
 - Pattern strip lists native phrase constants (dashed, open in phrase editor)
   plus overlay patterns (duplicate/rename/delete).
 - Native `PARTS` sound swaps live on the native TONE cards as a `sound`
   select (injected for hybrid parts, including vol-only instruments).
+
+**Overlay-only mode on legacy tracks**: tracks without `FORM` but with
+`TIMELINE` (literal sections) or a plain top-level `arrange(...)` (sections
+from `parseArrangeTrack`) get the Form panel in **overlay-only** mode. Sections
+are derived read-only from the existing track; native code is untouched. The
+TONE `+` picker adds overlay oscillators/modules; per-section cells and module
+overrides are stored as `RIG_OVERLAY.cells` / `RIG_OVERLAY.mods` keyed by
+section name and compile into the appended region, aligned to the derived
+section lengths/bars. Locked code-only rows show the native lanes/keys; no
+section editing popup and no `FORM` object are added. Removing all overlay
+content deletes the region and restores the original file exactly.
 
 **Section popup** (`#hybridSectionPop`, opened by clicking a Timeline section):
 name, bars, order ↑/↓, split, `+ after`, remove; pattern cells for every

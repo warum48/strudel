@@ -922,3 +922,20 @@
   native values; column header sync. Headless probes for v3 + new-track/acid303/
   plaits passed without console errors. Docs/PANEL/internal/plan/checklist
   updated.
+
+- 2026-12-23: Hybrid follow-up — auto locked code rows, sound-param manifests,
+  clear inherit/override labels, overlay-only legacy tracks.
+  `web/hybrid-model.js`: `codeOnlyRows(model)` derives gray `🔒 code` rows from
+  `FORM.values` keys minus PARTS/overlay (no manual flags); `SOUND_PARAMS`
+  manifests parsed and `setPartSound` rewrites the native `instruments` leaf
+  via source range scanner (`writeHybrid` instrument edits), preserving `vol`
+  and resetting timbre params; `parseHybrid` now supports tracks without FORM
+  by deriving read-only sections from literal `TIMELINE` or `parseArrangeTrack`
+  (overlay-only): cells/mods persisted in `RIG_OVERLAY` metadata, only region
+  appended/replaced, native code untouched. `rig-ui`: locked rows, labels
+  `inherit · P_X` / `override · P_X`, overlay-only info/guards. `v3` adds
+  `SOUND_PARAMS` (10 templates) and parameterized acid/supersaw/fm templates;
+  parity vs v2 still 5642 events/gain match. Tests `test:hybrid` 10/10.
+  Headless: v3 code rows/labels/sound swap knobs; `bigbeat/01-acid-breaks.js`
+  overlay-only add saw + rest cell, no Form added, no console errors.
+  Docs/PANEL, help/internal, plan, checklist updated.

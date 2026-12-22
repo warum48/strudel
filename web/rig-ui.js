@@ -55,6 +55,7 @@ import {
   removeHybridSection,
   setHybridSectionMeta,
   moveHybridSection,
+  codeOnlyRows,
 } from '/web/hybrid-model.js';
 import { openPhraseByName } from '/web/phrase.js';
 
@@ -250,8 +251,8 @@ function fillPatternSelect(sel, m, osc, currentValue, allowInherit, defaultPatte
     const o = document.createElement('option');
     o.value = '';
     const def = defaultPatternId && m.patterns[defaultPatternId]
-      ? `default · ${patternLabel(m, defaultPatternId)}`
-      : 'default · —';
+      ? `inherit · ${patternLabel(m, defaultPatternId)}`
+      : 'inherit · —';
     o.textContent = def;
     sel.appendChild(o);
   }
@@ -262,7 +263,7 @@ function fillPatternSelect(sel, m, osc, currentValue, allowInherit, defaultPatte
   for (const [id, p] of Object.entries(m.patterns || {})) {
     const o = document.createElement('option');
     o.value = id;
-    o.textContent = `${id} · ${p.name}`;
+    o.textContent = allowInherit ? `override · ${id} · ${p.name}` : `${id} · ${p.name}`;
     sel.appendChild(o);
   }
   const neu = document.createElement('option');
@@ -425,7 +426,7 @@ function renderMatrix() {
     b.addEventListener('click', () => { selectSection(i, { openPopup: false }); });
     b.addEventListener('dblclick', (e) => {
       e.preventDefault();
-      if (model.hybrid) openHybridSection(i);
+      if (model.hybrid && !model.overlayOnly) openHybridSection(i);
     });
     th.appendChild(b);
     hr.appendChild(th);
@@ -439,7 +440,9 @@ function renderMatrix() {
     const td = document.createElement('td');
     td.colSpan = model.form.length + 1;
     td.className = 'rig-empty-cell';
-    td.textContent = 'No parts yet — add an oscillator from TONE (+), or + MODULE here.';
+    td.textContent = model.overlayOnly
+      ? 'No overlay yet — press + in the TONE Voices strip to add an oscillator, or + MODULE above.'
+      : 'No parts yet — add an oscillator from TONE (+), or + MODULE here.';
     tr.appendChild(td);
     tbody.appendChild(tr);
   }
@@ -517,7 +520,7 @@ function renderMatrix() {
         sel.className = 'rig-cell-sel';
         const defOpt = document.createElement('option');
         defOpt.value = '';
-        defOpt.textContent = part.pattern ? `default · ${part.pattern}` : 'default · —';
+        defOpt.textContent = part.pattern ? `inherit · ${part.pattern}` : 'inherit · —';
         sel.appendChild(defOpt);
         const restOpt = document.createElement('option');
         restOpt.value = REST_VALUE;
@@ -526,13 +529,13 @@ function renderMatrix() {
         for (const pid of Object.keys(model.nativePatterns || {})) {
           const o = document.createElement('option');
           o.value = pid;
-          o.textContent = pid;
+          o.textContent = `override · ${pid}`;
           sel.appendChild(o);
         }
         if (value && value !== REST_VALUE && ![...sel.options].some((o) => o.value === value)) {
           const o = document.createElement('option');
           o.value = value;
-          o.textContent = value;
+          o.textContent = `override · ${value}`;
           sel.appendChild(o);
         }
         sel.value = value;
@@ -541,7 +544,7 @@ function renderMatrix() {
         if (hasOverride && value !== REST_VALUE) sel.classList.add('override');
         sel.title = hasOverride
           ? (raw === null ? 'rest in this section' : `override: ${raw}`)
-          : `inherits default: ${part.pattern || '—'}`;
+          : `inherits: ${part.pattern || '—'}`;
         sel.addEventListener('change', async () => {
           let next;
           if (sel.value === '') next = undefined;
@@ -560,6 +563,41 @@ function renderMatrix() {
         edit.addEventListener('click', () => { if (effective) openPhraseByName(effective); });
         wrap.append(sel, edit);
         td.appendChild(wrap);
+        tr.appendChild(td);
+      }
+      tbody.appendChild(tr);
+    }
+    const locked = codeOnlyRows(model);
+    for (const row of locked) {
+      const tr = document.createElement('tr');
+      tr.dataset.code = row.key;
+      tr.className = 'rig-code-row';
+      const th = document.createElement('th');
+      th.className = 'rig-osc rig-code-card';
+      th.title = `code-only lane/key "${row.key}" — not declared in PARTS; edit its code or native sliders`;
+      const top = document.createElement('div');
+      top.className = 'rig-osc-top';
+      const lock = document.createElement('span');
+      lock.className = 'rig-code-lock';
+      lock.textContent = '🔒';
+      const nm = document.createElement('b');
+      nm.className = 'rig-part-name';
+      nm.textContent = row.name;
+      const badge = document.createElement('span');
+      badge.className = 'rig-code-badge';
+      badge.textContent = 'code';
+      top.append(lock, nm, badge);
+      th.appendChild(top);
+      const sub = document.createElement('div');
+      sub.className = 'rig-code-sub';
+      sub.textContent = 'driven by native code / values';
+      th.appendChild(sub);
+      tr.appendChild(th);
+      for (let si = 0; si < model.form.length; si++) {
+        const td = document.createElement('td');
+        td.className = 'rig-cell rig-code-cell' + (si === selectedSec ? ' sel' : '');
+        td.textContent = '·';
+        td.title = 'code-only — see the section values in the section popup or the code';
         tr.appendChild(td);
       }
       tbody.appendChild(tr);
@@ -783,7 +821,7 @@ function renderMatrix() {
         if (hasOverride && value !== REST_VALUE) sel.classList.add('override');
         sel.title = (hasOverride
           ? (raw === null ? 'rest in this section' : `override: ${patternLabel(model, raw)}`)
-          : `inherits default: ${lane.defaultPattern ? patternLabel(model, lane.defaultPattern) : '—'}`)
+          : `inherits: ${lane.defaultPattern ? patternLabel(model, lane.defaultPattern) : '—'}`)
           + (lanes.length > 1 ? ` · lane ${li + 1}` : '');
         sel.addEventListener('change', async () => {
           const val = sel.value;
@@ -1233,7 +1271,7 @@ function selectSection(i, opts = {}) {
   if (!model?.form?.length) return;
   selectedSec = Math.max(0, Math.min(Number(i) || 0, model.form.length - 1));
   setTimelineSelection(selectedSec);
-  if (opts.openPopup && model.hybrid) {
+  if (opts.openPopup && model.hybrid && !model.overlayOnly) {
     hybridPopOpen = true;
     hybridPopIndex = selectedSec;
   } else if (hybridPopOpen) {
@@ -1331,7 +1369,7 @@ function popSmallButton(text, title) {
 }
 
 function renderHybridPopup() {
-  if (!hybridPopOpen || !model?.hybrid) return;
+  if (!hybridPopOpen || !model?.hybrid || model.overlayOnly) return;
   const pop = ensureHybridPop();
   const idx = Math.max(0, Math.min(hybridPopIndex >= 0 ? hybridPopIndex : selectedSec, model.form.length - 1));
   hybridPopIndex = idx;
@@ -1434,7 +1472,7 @@ function renderHybridPopup() {
     const sel = document.createElement('select');
     const defOpt = document.createElement('option');
     defOpt.value = '';
-    defOpt.textContent = part.pattern ? `default · ${part.pattern}` : 'default · —';
+    defOpt.textContent = part.pattern ? `inherit · ${part.pattern}` : 'inherit · —';
     sel.appendChild(defOpt);
     const restOpt = document.createElement('option');
     restOpt.value = REST_VALUE;
@@ -1443,7 +1481,7 @@ function renderHybridPopup() {
     for (const pid of partPatternOptions(model)) {
       const o = document.createElement('option');
       o.value = pid;
-      o.textContent = pid;
+      o.textContent = `override · ${pid}`;
       sel.appendChild(o);
     }
     sel.value = value;
@@ -1497,7 +1535,7 @@ function renderHybridPopup() {
       const sel = document.createElement('select');
       const defOpt = document.createElement('option');
       defOpt.value = '';
-      defOpt.textContent = lane.defaultPattern ? `default · ${lane.defaultPattern}` : 'default · —';
+      defOpt.textContent = lane.defaultPattern ? `inherit · ${lane.defaultPattern}` : 'inherit · —';
       sel.appendChild(defOpt);
       const restOpt = document.createElement('option');
       restOpt.value = REST_VALUE;
@@ -1506,7 +1544,7 @@ function renderHybridPopup() {
       for (const pid of Object.keys(model.patterns || {})) {
         const o = document.createElement('option');
         o.value = pid;
-        o.textContent = `${pid} · ${model.patterns[pid].name}`;
+        o.textContent = `override · ${pid} · ${model.patterns[pid].name}`;
         sel.appendChild(o);
       }
       sel.value = value;
@@ -1595,7 +1633,7 @@ function renderHybridPopup() {
 }
 
 function openHybridSection(i) {
-  if (!model?.hybrid) return false;
+  if (!model?.hybrid || model.overlayOnly) return false;
   const idx = Math.max(0, Math.min(Number(i) || 0, model.form.length - 1));
   selectedSec = idx;
   hybridPopIndex = idx;
@@ -1734,8 +1772,10 @@ function render() {
     return;
   }
   const hybrid = !!model.hybrid;
+  const overlayOnly = !!model.overlayOnly;
   panel.hidden = false;
   panel.classList.toggle('hybrid', hybrid);
+  panel.classList.toggle('overlay-only', overlayOnly);
   if (hybrid) {
     document.documentElement.classList.remove('rig-track');
     if (cap && cap.dataset.orig) {
@@ -1757,14 +1797,17 @@ function render() {
       const partCount = Object.keys(model.parts || {}).length;
       const oscCount = (model.oscillators || []).length;
       const patCount = Object.keys(model.nativePatterns || {}).length + Object.keys(model.patterns || {}).length;
-      info.textContent = `${partCount} parts${oscCount ? ` · ${oscCount} overlay` : ''}${modCount ? ` · ${modCount} module${modCount === 1 ? '' : 's'}` : ''} · ${patCount} patterns · ${model.form.length} sections · ${totalBars} bars`;
+      const ov = `${oscCount ? `${oscCount} overlay` : ''}${oscCount && modCount ? ' · ' : ''}${modCount ? `${modCount} module${modCount === 1 ? '' : 's'}` : ''}`;
+      info.textContent = overlayOnly
+        ? `overlay-only · ${ov || 'empty'}${patCount ? ` · ${patCount} patterns` : ''} · ${model.form.length} sections · ${totalBars} bars`
+        : `${partCount} parts${ov ? ` · ${ov}` : ''} · ${patCount} patterns · ${model.form.length} sections · ${totalBars} bars`;
     } else {
       info.textContent = `${model.oscillators.length} osc${modCount ? ` · ${modCount} module${modCount === 1 ? '' : 's'}` : ''} · ${Object.keys(model.patterns).length} patterns · ${model.form.length} sections · ${totalBars} bars`;
     }
   }
   selectedSec = Math.max(0, Math.min(selectedSec, model.form.length - 1));
   if (selectedModId && !(model.modules || []).some((m) => m.id === selectedModId)) selectedModId = '';
-  if (hybrid) {
+  if (hybrid && !overlayOnly) {
     if (hybridPopOpen) renderHybridPopup();
   } else if (hybridPopOpen) {
     closeHybridPop();

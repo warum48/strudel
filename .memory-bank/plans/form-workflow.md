@@ -395,3 +395,29 @@ Live override details (agreed 2026-12-22, clarified by the user):
   Timeline + Form; pure RIG `new-track.js` still works with acid303/plaits
   presets and select params; no console errors.
 - Next: docs/help updated; commit/push/deploy pending.
+
+
+### Phase 7 — auto code-only rows, dynamic sound knobs, labels, overlay-only ✅ (2026-12-23)
+
+- Form matrix auto-locks code-only native keys from `FORM[].values` that are
+  not in `PARTS`/overlay (`codeOnlyRows`, gray `🔒 code` rows with no selects;
+  no AI/user flags needed). Cell labels clarified to `inherit · P_X` /
+  `override · P_X` (lime border) / `— rest` in matrix and section popup.
+- `SOUND_PARAMS` manifest (`{ sound: { param: [def,min,max,step] } }`):
+  `setPartSound` rewrites the native instrument leaf in `writeHybrid` so TONE
+  knobs change with the template (e.g. reese drive disappears / detune appears,
+  morph appears for beast_fm); `vol` preserved, others reset to defaults;
+  templates without manifest keep old params. Ironwood v3 templates updated
+  (acid303_native uses drive, supersaw_pad uses detune, fm_bell uses morph) with
+  full v2 parity preserved (5642 events, gain sum 2627.414).
+- Overlay-only mode (`parseHybrid` without FORM): derives read-only sections
+  from literal `TIMELINE` or plain `arrange` via `parseArrangeTrack`; Form
+  panel shows overlay rows + locked native keys; overlay cells/mods persist in
+  `RIG_OVERLAY.cells`/`mods` keyed by section name; only the managed region is
+  appended/replaced, native code untouched; no FORM added; popup disabled.
+  152/244 tracks parsed overlay-only (only computed-helper carousel TIMELINE
+  unsupported), 20 hybrid-normal. Tests `test:hybrid` 10/10.
+- Headless probes: v3 shows 9 code-only rows (`kick..bed`), inherit/override
+  labels, sound swap changes TONE labels (`drive` → `detune` after reese →
+  supersaw_pad); old `bigbeat/01-acid-breaks.js` overlay-only adds saw overlay,
+  sets rest cell, no console errors. No lingering probe Chrome.

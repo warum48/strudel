@@ -15,6 +15,7 @@ import {
   removeHybridSection,
   setHybridSectionMeta,
   moveHybridSection,
+  codeOnlyRows,
 } from '../web/hybrid-model.js';
 import { addOscillator, addModule, setCell, addAutomation, compileRig } from '../web/rig-model.js';
 import { makeContext } from './harness.mjs';
@@ -220,4 +221,104 @@ test('overlay worklet and WASM presets compile their specific runtime code', () 
   const m2 = parseHybrid(wasmSrc);
   assert.equal(m2.oscillators[0].preset, 'plaits');
   assert.equal(m2.oscillators[0].params.engine, 0);
+});
+
+
+test('sound swap rewrites the instrument leaf from SOUND_PARAMS (knobs follow the sound)', () => {
+  const m = parseHybrid(V3);
+  assert.deepEqual(Object.keys(m.partInstruments.reese.params), ['vol', 'cut', 'drive']);
+  assert.equal(setPartSound(m, 'reese', 'supersaw_pad'), true);
+  const out = writeHybrid(V3, m);
+  const leaf = /reese: \{([^\n]*)\},/.exec(out);
+  assert.ok(leaf);
+  assert.match(leaf[1], /vol: slider\(0\.34, 0, 0\.8, 0\.01\)/);
+  assert.match(leaf[1], /cut: slider\(1800, 50, 8000, 10\)/);
+  assert.match(leaf[1], /detune: slider\(0\.18, 0, 0\.6, 0\.01\)/);
+  assert.doesNotMatch(leaf[1], /drive:/, 'old drive knob is removed');
+  const m2 = parseHybrid(out);
+  assert.deepEqual(Object.keys(m2.partInstruments.reese.params), ['vol', 'cut', 'detune']);
+  assert.equal(m2.partInstruments.reese.params.detune.value, 0.18);
+  assert.ok(runTrack(out).length);
+  // next swap removes detune and adds morph, keeps mix vol
+  setPartSound(m2, 'reese', 'beast_fm');
+  const out2 = writeHybrid(out, m2);
+  const leaf2 = /reese: \{([^\n]*)\},/.exec(out2);
+  assert.match(leaf2[1], /morph: slider\(2\.5, 0, 8, 0\.1\)/);
+  assert.doesNotMatch(leaf2[1], /detune:/);
+  assert.match(leaf2[1], /vol: slider\(0\.34, 0, 1\.6, 0\.01\)/);
+  assert.equal(parseHybrid(out2).parts.reese.sound, 'beast_fm');
+});
+
+test('code-only rows are derived from FORM values automatically (no editable:false flags)', () => {
+  const m = parseHybrid(V3);
+  const rows = codeOnlyRows(m).map((r) => r.key);
+  assert.deepEqual(rows, ['kick', 'snare', 'ghost', 'hat', 'brk', 'shred', 'metal', 'tabla', 'bed']);
+  for (const part of Object.keys(m.parts)) assert.ok(!rows.includes(part));
+  // adding an editable part removes its key from the locked list only if it was listed
+  const m2 = parseHybrid(V3);
+  m2.form[0].values.lead = 1;
+  m2.parts.lead = { name: 'Lead', inst: 'keys.shard', sound: 'voice_far', pattern: 'P_VOICE_A' };
+  assert.ok(!codeOnlyRows(m2).map((r) => r.key).includes('lead'));
+});
+
+test('overlay-only mode on TIMELINE tracks appends only RIG_OVERLAY, cells/mods round-trip', () => {
+  const old = `// old timeline track
+setcpm(120 / 4)
+const instruments = { drums: { name: 'Drums', kick: { name: 'Kick', vol: slider(0.5, 0, 1, 0.01) } } }
+const TIMELINE = [
+  { bars: 4, name: 'A', values: { kick: 1 } },
+  { bars: 4, name: 'B', values: { kick: 0 } },
+]
+$: s('bd').gain(instruments.drums.kick.vol)
+`;
+  const m = parseHybrid(old);
+  assert.ok(m?.overlayOnly);
+  assert.deepEqual(m.form.map((s) => `${s.name}:${s.bars}`), ['A:4', 'B:4']);
+  assert.deepEqual(codeOnlyRows(m).map((r) => r.key), ['kick']);
+  const osc = addOscillator(m, 'saw', { name: 'Saw top' });
+  const mod = addModule(m, {
+    call: 'idmDrummer', title: 'IDM Drummer', name: 'IDM overlay',
+    params: [{ key: 'dens', def: 0.5, min: 0, max: 1, step: 0.01 }],
+  });
+  setCell(m, 1, osc.id, null);
+  const out = writeHybrid(old, m);
+  assert.ok(out.startsWith(old.trimEnd()), 'native TIMELINE code untouched before the region');
+  assert.ok(out.includes('// ── RIG overlay (panel-managed)'));
+  assert.match(out, /cells:/);
+  const m2 = parseHybrid(out);
+  assert.ok(m2.overlayOnly);
+  assert.equal(m2.oscillators.length, 1);
+  assert.equal(m2.modules.length, 1);
+  assert.equal(m2.form[0].cells.osc1, undefined);
+  assert.equal(m2.form[1].cells.osc1, null);
+  assert.equal(m2.form[0].cells.mod1, true);
+  assert.deepEqual(m2.patterns.RP1.bars, m.patterns.RP1.bars);
+  const pats = runTrack(out);
+  assert.equal(pats.length, 3, 'native lane + overlay osc lane + module lane');
+  assert.ok(pats.slice(1).every((p) => p.queryArc(0, 1).length >= 0));
+  // removing overlay content restores the original file exactly
+  m2.oscillators.length = 0;
+  m2.modules.length = 0;
+  m2.patterns = {};
+  m2.automation = [];
+  for (const sec of m2.form) { sec.cells = {}; delete sec.mods; }
+  assert.equal(writeHybrid(out, m2), old);
+});
+
+test('overlay-only mode works for plain arrange tracks via parseArrangeTrack', () => {
+  const old = `// plain arrange
+let bd = s("bd")
+let sd = s("sd")
+arrange([4, bd], [8, stack(bd, sd)])
+`;
+  const m = parseHybrid(old);
+  assert.ok(m?.overlayOnly, 'sections came from arrange');
+  assert.equal(m.form.length, 2);
+  assert.equal(m.form.reduce((n, s) => n + s.bars, 0), 12);
+  addOscillator(m, 'acid', { name: 'Top Acid' });
+  const out = writeHybrid(old, m);
+  assert.match(out, /const RIG_OVERLAY = \{/);
+  assert.match(out, /const RP1 = rigOverlayPhrase\(\[/);
+  assert.ok(!out.includes('const FORM ='), 'no FORM object was added to the old track');
+  assert.equal(parseHybrid(out).oscillators.length, 1);
 });

@@ -14,12 +14,14 @@ import {
   jsLiteral,
   effectivePattern,
   oscLanes,
+  laneCellKey,
   oscVoiceLimit,
   barsForVoice,
   toneOwnerOf,
   moduleLane,
   autoMapFor,
 } from './rig-model.js';
+import { parseArrangeTrack } from './arrange-parse.js';
 
 // `q` is not exported from rig-model; keep the exact same single-quote rule.
 const q = (s) => "'" + String(s).replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/\r?\n/g, '\\n') + "'";
@@ -93,6 +95,184 @@ function findConstLiteral(src, name, openCh) {
 
 function evalLiteral(text, name) {
   return Function(`"use strict"; return (${text});`)();
+}
+
+
+// ── object / instrument-leaf scanning ────────────────────────────
+
+function skipJsSpace(src, i, end) {
+  while (i < end) {
+    const c = src[i];
+    if (/\s/.test(c)) { i++; continue; }
+    if (c === '/' && src[i + 1] === '/') { while (i < end && src[i] !== '\n') i++; continue; }
+    if (c === '/' && src[i + 1] === '*') { const e = src.indexOf('*/', i + 2); i = e < 0 ? end : e + 2; continue; }
+    break;
+  }
+  return i;
+}
+
+function objectEntriesRanges(src, open) {
+  const end = balancedEnd(src, open, '{');
+  if (end < 0) return null;
+  const out = [];
+  let i = open + 1;
+  const limit = end - 1;
+  while (i < limit) {
+    i = skipJsSpace(src, i, limit);
+    while (i < limit && src[i] === ',') i = skipJsSpace(src, i + 1, limit);
+    if (i >= limit) break;
+    let key;
+    if (src[i] === "'" || src[i] === '"' || src[i] === '`') {
+      const se = skipString(src, i, src[i]);
+      try { key = String(evalLiteral(src.slice(i, se), 'key')); } catch { key = src.slice(i + 1, se - 1); }
+      i = se;
+    } else if (/[A-Za-z_$]/.test(src[i])) {
+      let j = i;
+      while (j < limit && /[\w$]/.test(src[j])) j++;
+      key = src.slice(i, j);
+      i = j;
+    } else {
+      // computed/other member: skip one value
+      let depth = 0;
+      while (i < limit) {
+        const ch = src[i];
+        if (ch === "'" || ch === '"' || ch === '`') { i = skipString(src, i, ch); continue; }
+        if (ch === '(' || ch === '[' || ch === '{') depth++;
+        else if (ch === ')' || ch === ']' || ch === '}') depth = Math.max(0, depth - 1);
+        else if (ch === ',' && depth === 0) break;
+        i++;
+      }
+      continue;
+    }
+    i = skipJsSpace(src, i, limit);
+    if (src[i] !== ':') {
+      // skip to next top-level comma
+      let depth = 0;
+      while (i < limit) {
+        const ch = src[i];
+        if (ch === "'" || ch === '"' || ch === '`') { i = skipString(src, i, ch); continue; }
+        if (ch === '(' || ch === '[' || ch === '{') depth++;
+        else if (ch === ')' || ch === ']' || ch === '}') depth = Math.max(0, depth - 1);
+        else if (ch === ',' && depth === 0) break;
+        i++;
+      }
+      continue;
+    }
+    i = skipJsSpace(src, i + 1, limit);
+    const valueStart = i;
+    let depth = 0;
+    while (i < limit) {
+      const ch = src[i];
+      if (ch === "'" || ch === '"' || ch === '`') { i = skipString(src, i, ch); continue; }
+      if (ch === '/' && src[i + 1] === '/') { while (i < limit && src[i] !== '\n') i++; continue; }
+      if (ch === '/' && src[i + 1] === '*') { const e = src.indexOf('*/', i + 2); i = e < 0 ? limit : e + 2; continue; }
+      if (ch === '(' || ch === '[' || ch === '{') depth++;
+      else if (ch === ')' || ch === ']' || ch === '}') depth = Math.max(0, depth - 1);
+      else if (ch === ',' && depth === 0) break;
+      i++;
+    }
+    let valueEnd = i;
+    while (valueEnd > valueStart && /\s/.test(src[valueEnd - 1])) valueEnd--;
+    out.push({ key, valueStart, valueEnd, raw: src.slice(valueStart, valueEnd) });
+  }
+  return out;
+}
+
+function findInstrumentLeaf(src, path) {
+  if (!Array.isArray(path) || !path.length) return null;
+  const inst = findConstLiteral(src, 'instruments', '{');
+  if (!inst) return null;
+  let open = inst.start;
+  for (let pi = 0; pi < path.length; pi++) {
+    const entries = objectEntriesRanges(src, open);
+    if (!entries) return null;
+    const ent = entries.find((e) => e.key === path[pi]);
+    if (!ent) return null;
+    if (src[ent.valueStart] !== '{') return null;
+    if (pi === path.length - 1) return { open: ent.valueStart, end: balancedEnd(src, ent.valueStart, '{') };
+    open = ent.valueStart;
+  }
+  return null;
+}
+
+function parseInstrumentLeaf(src, leaf) {
+  const entries = objectEntriesRanges(src, leaf.open) || [];
+  const params = {};
+  const extras = [];
+  let name = '';
+  for (const e of entries) {
+    const raw = e.raw.trim();
+    if (e.key === 'name') {
+      try { name = String(evalLiteral(raw, 'name')); } catch { name = raw.replace(/^['"]|['"]$/g, ''); }
+      continue;
+    }
+    const m = /^slider\(\s*(-?(?:\d+\.?\d*|\.\d+))\s*,\s*(-?(?:\d+\.?\d*|\.\d+))\s*,\s*(-?(?:\d+\.?\d*|\.\d+))\s*,\s*(-?(?:\d+\.?\d*|\.\d+))\s*\)$/.exec(raw);
+    if (m) params[e.key] = { value: Number(m[1]), min: Number(m[2]), max: Number(m[3]), step: Number(m[4]) };
+    else extras.push({ key: e.key, raw });
+  }
+  return { name, params, extras };
+}
+
+function normalizeSoundParams(raw) {
+  const out = {};
+  if (!raw || typeof raw !== 'object') return out;
+  for (const [sound, params] of Object.entries(raw)) {
+    if (!params || typeof params !== 'object') continue;
+    const defs = {};
+    for (const [key, spec] of Object.entries(params)) {
+      if (!/^[A-Za-z_$][\w$]*$/.test(key)) continue;
+      let def, min, max, step;
+      if (Array.isArray(spec) && spec.length >= 4) {
+        [def, min, max, step] = spec.slice(0, 4).map(Number);
+      } else if (spec && typeof spec === 'object') {
+        def = Number(spec.def ?? spec.value);
+        min = Number(spec.min);
+        max = Number(spec.max);
+        step = Number(spec.step);
+      }
+      if (![def, min, max, step].every(Number.isFinite) || step <= 0 || min > max) continue;
+      def = Math.min(max, Math.max(min, def));
+      defs[key] = { def, min, max, step };
+    }
+    if (Object.keys(defs).length) out[sound] = defs;
+  }
+  return out;
+}
+
+function derivedNativeSections(src) {
+  const tlLit = findConstLiteral(src, 'TIMELINE', '[');
+  if (tlLit) {
+    try {
+      const arr = evalLiteral(tlLit.text, 'TIMELINE');
+      if (Array.isArray(arr) && arr.length) {
+        return arr.map((raw, i) => {
+          const bars = Math.max(1, Math.round(Number(raw?.bars ?? raw?.len ?? raw?.length) || 8));
+          const values = {};
+          if (raw && raw.values && typeof raw.values === 'object') {
+            for (const [k, v] of Object.entries(raw.values)) {
+              if (typeof v === 'number' || typeof v === 'string' || typeof v === 'boolean') values[k] = v;
+            }
+          }
+          return { name: String(raw?.name || `SEC ${i + 1}`), bars, values, cells: {} };
+        });
+      }
+    } catch {}
+  }
+  try {
+    const info = parseArrangeTrack(src);
+    if (info?.timeline?.length) {
+      return info.timeline.map((s) => {
+        const values = {};
+        if (s.values && typeof s.values === 'object') {
+          for (const [k, v] of Object.entries(s.values)) {
+            if (typeof v === 'number' || typeof v === 'boolean') values[k] = typeof v === 'boolean' ? (v ? 1 : 0) : v;
+          }
+        }
+        return { name: String(s.name || 'section'), bars: Math.max(1, Math.round(Number(s.length) || 8)), values, cells: {} };
+      });
+    }
+  } catch {}
+  return null;
 }
 
 function findOverlayRegion(src) {
@@ -257,7 +437,7 @@ function cleanPoints(points) {
 }
 
 function parseOverlay(src, region) {
-  const out = { patternPrefix: 'RP', oscillators: [], patterns: {}, modules: [], automation: [] };
+  const out = { patternPrefix: 'RP', oscillators: [], patterns: {}, modules: [], automation: [], cells: null, mods: null };
   if (!region) return out;
   const text = src.slice(region.start, region.end);
   const lit = findConstLiteral(text, 'RIG_OVERLAY', '{');
@@ -322,6 +502,20 @@ function parseOverlay(src, region) {
         if (sv) mod.params[pm[1]] = Number(sv[1]);
       }
     }
+    if (raw.cells && typeof raw.cells === 'object') {
+      const cells = {};
+      for (const [secName, map] of Object.entries(raw.cells)) {
+        if (map && typeof map === 'object') cells[secName] = clone(map);
+      }
+      if (Object.keys(cells).length) out.cells = cells;
+    }
+    if (raw.mods && typeof raw.mods === 'object') {
+      const mods = {};
+      for (const [secName, map] of Object.entries(raw.mods)) {
+        if (map && typeof map === 'object') mods[secName] = clone(map);
+      }
+      if (Object.keys(mods).length) out.mods = mods;
+    }
     for (const lane of Array.isArray(raw.automation) ? raw.automation : []) {
       if (!lane || typeof lane.target !== 'string') continue;
       const target = lane.target;
@@ -341,17 +535,24 @@ function parseOverlay(src, region) {
 }
 
 export function parseHybrid(src) {
-  if (!src || !/const\s+FORM\s*=/.test(src) || /const\s+RIG\s*=/.test(src)) return null;
+  if (!src || /const\s+RIG\s*=/.test(src)) return null;
   const formLit = findConstLiteral(src, 'FORM', '[');
-  if (!formLit) return null;
-  let rawForm;
-  try { rawForm = evalLiteral(formLit.text, 'FORM'); } catch { return null; }
-  if (!Array.isArray(rawForm) || !rawForm.length) return null;
-  const form = rawForm.map((s, i) => normalizeSection(s, i));
-  if (!form.every((s) => s.name && Number.isFinite(s.bars))) return null;
+  let form;
+  let overlayOnly = false;
+  if (formLit) {
+    let rawForm;
+    try { rawForm = evalLiteral(formLit.text, 'FORM'); } catch { return null; }
+    if (!Array.isArray(rawForm) || !rawForm.length) return null;
+    form = rawForm.map((s, i) => normalizeSection(s, i));
+    if (!form.every((s) => s.name && Number.isFinite(s.bars))) return null;
+  } else {
+    form = derivedNativeSections(src);
+    if (!form || !form.length) return null;
+    overlayOnly = true;
+  }
 
   const parts = {};
-  const partsLit = findConstLiteral(src, 'PARTS', '{');
+  const partsLit = overlayOnly ? null : findConstLiteral(src, 'PARTS', '{');
   if (partsLit) {
     try {
       const raw = evalLiteral(partsLit.text, 'PARTS');
@@ -376,13 +577,36 @@ export function parseHybrid(src) {
   const bars = extractPhraseBars(nativeSrc, ['phrase', 'solos']);
   for (const [id, b] of Object.entries(bars)) nativePatterns[id] = { bars: b };
   const sounds = extractSoundNames(src);
+  let soundParams = {};
+  const spLit = findConstLiteral(src, 'SOUND_PARAMS', '{');
+  if (spLit) {
+    try { soundParams = normalizeSoundParams(evalLiteral(spLit.text, 'SOUND_PARAMS')); } catch {}
+  }
+  const partInstruments = {};
+  for (const [partId, part] of Object.entries(parts)) {
+    if (!part.inst) continue;
+    const path = String(part.inst).split('.').filter(Boolean);
+    const leaf = findInstrumentLeaf(src, path);
+    if (!leaf) continue;
+    partInstruments[partId] = { path, ...parseInstrumentLeaf(src, leaf) };
+  }
   const overlay = parseOverlay(src, overlayRange);
+  if (overlayOnly) {
+    for (const sec of form) {
+      if (overlay.cells?.[sec.name] && typeof overlay.cells[sec.name] === 'object') sec.cells = clone(overlay.cells[sec.name]);
+      if (overlay.mods?.[sec.name] && typeof overlay.mods[sec.name] === 'object') sec.mods = clone(overlay.mods[sec.name]);
+    }
+  }
   const nativeAutomation = parseNativeAutomation(src);
   return {
     hybrid: true,
+    overlayOnly,
     form,
     parts,
     sounds,
+    soundParams,
+    partInstruments,
+    instrumentDirty: false,
     nativePatterns,
     nativeAutomation,
     nativeAutomationDirty: false,
@@ -446,7 +670,47 @@ export function setPartSound(model, partId, soundId) {
   if (typeof soundId !== 'string' || !soundId) return false;
   if (Array.isArray(model.sounds) && model.sounds.length && !model.sounds.includes(soundId)) return false;
   part.sound = soundId;
+  const manifest = model.soundParams?.[soundId];
+  const inst = model.partInstruments?.[partId];
+  if (manifest && inst) {
+    const prev = inst.params || {};
+    const next = {};
+    for (const [key, spec] of Object.entries(manifest)) {
+      const old = prev[key];
+      let value = spec.def;
+      // Keep the voice's mix level across sound swaps; timbre knobs reset to
+      // the new template's defaults so the new sound is actually heard.
+      if (key === 'vol' && old && Number.isFinite(Number(old.value))) {
+        value = Math.min(spec.max, Math.max(spec.min, Number(old.value)));
+      }
+      next[key] = { value, min: spec.min, max: spec.max, step: spec.step };
+    }
+    inst.params = next;
+    model.instrumentDirty = true;
+  }
   return true;
+}
+
+// Native lanes not represented by a PARTS entry or overlay voice/module.
+export function codeOnlyRows(model) {
+  if (!model?.hybrid) return [];
+  const editable = new Set();
+  for (const id of Object.keys(model.parts || {})) editable.add(id);
+  for (const osc of model.oscillators || []) {
+    editable.add(osc.id);
+    for (const lane of oscLanes(osc)) editable.add(laneCellKey(osc.id, lane.id));
+  }
+  for (const mod of model.modules || []) editable.add(mod.id);
+  const out = [];
+  const seen = new Set();
+  for (const sec of model.form || []) {
+    for (const key of Object.keys(sec.values || {})) {
+      if (editable.has(key) || seen.has(key)) continue;
+      seen.add(key);
+      out.push({ id: `code:${key}`, key, name: key, badge: 'code' });
+    }
+  }
+  return out;
 }
 
 // ── native section editing (FORM is the single source of truth) ──
@@ -736,6 +1000,16 @@ function compileOverlayRegion(model) {
       off: !!l.off,
     })),
   };
+  if (model.overlayOnly) {
+    const cells = {};
+    const mods = {};
+    for (const sec of model.form || []) {
+      if (sec.cells && Object.keys(sec.cells).length) cells[sec.name] = { ...sec.cells };
+      if (sec.mods && Object.keys(sec.mods).length) mods[sec.name] = clone(sec.mods);
+    }
+    if (Object.keys(cells).length) meta.cells = cells;
+    if (Object.keys(mods).length) meta.mods = mods;
+  }
   out.push(`const RIG_OVERLAY = ${jsLiteral(meta)}`);
   out.push('');
   const usedSources = formatSourcesUsed(model);
@@ -865,13 +1139,29 @@ function compileOverlayRegion(model) {
 export function writeHybrid(src, model) {
   if (!model) return src;
   const edits = [];
-  const formLit = findConstLiteral(src, 'FORM', '[');
-  if (formLit) edits.push({ start: formLit.start, end: formLit.end, text: formatForm(model.form) });
-  const partsLit = findConstLiteral(src, 'PARTS', '{');
-  if (partsLit) edits.push({ start: partsLit.start, end: partsLit.end, text: formatParts(model.parts) });
-  if (model.nativeAutomationDirty && model.nativeAutomation) {
-    const auLit = findConstLiteral(src, 'AUTOMATION', '[');
-    if (auLit) edits.push({ start: auLit.start, end: auLit.end, text: formatAutomation(model.nativeAutomation, 'path') });
+  if (!model.overlayOnly) {
+    const formLit = findConstLiteral(src, 'FORM', '[');
+    if (formLit) edits.push({ start: formLit.start, end: formLit.end, text: formatForm(model.form) });
+    const partsLit = findConstLiteral(src, 'PARTS', '{');
+    if (partsLit) edits.push({ start: partsLit.start, end: partsLit.end, text: formatParts(model.parts) });
+    if (model.nativeAutomationDirty && model.nativeAutomation) {
+      const auLit = findConstLiteral(src, 'AUTOMATION', '[');
+      if (auLit) edits.push({ start: auLit.start, end: auLit.end, text: formatAutomation(model.nativeAutomation, 'path') });
+    }
+  }
+  if (model.instrumentDirty) {
+    for (const inst of Object.values(model.partInstruments || {})) {
+      if (!inst?.path?.length) continue;
+      const leaf = findInstrumentLeaf(src, inst.path);
+      if (!leaf) continue;
+      const fields = [];
+      if (inst.name) fields.push(`name: ${q(inst.name)}`);
+      for (const [key, spec] of Object.entries(inst.params || {})) {
+        fields.push(`${jsKey(key)}: slider(${num(spec.value)}, ${num(spec.min)}, ${num(spec.max)}, ${num(spec.step)})`);
+      }
+      for (const ex of inst.extras || []) fields.push(`${jsKey(ex.key)}: ${ex.raw}`);
+      edits.push({ start: leaf.open, end: leaf.end, text: `{ ${fields.join(', ')} }` });
+    }
   }
   edits.sort((a, b) => b.start - a.start);
   let out = src;
