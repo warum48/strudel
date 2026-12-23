@@ -3,6 +3,8 @@
 // toolbar button and the popup; all edits go into the document via CodeMirror.
 
 import { $, clamp } from '/web/dom.js';
+import { closeButtonHTML } from '/web/ui-kit.js';
+import { registerEditor, claimEditor } from '/web/editor-dock.js';
 import {
   noteMidi as phNoteMidi,
   midiLabel as phMidiLabel,
@@ -59,6 +61,14 @@ const PH_WIN_BARS = 4; // bars rendered at once; pages for longer phrases
 
 let phList = [];
 let phSel = null;
+// Which kind the editor shows: note phrases or the drum-machine grid. The
+// toggle in the header filters the select, so reopening never silently lands
+// on a drum phrase when the user wants notes (and the other way round).
+let phMode = 'notes';
+const phLastByKind = { notes: '', drums: '' };
+try {
+  if (localStorage.getItem('strudex:phraseMode') === 'drums') phMode = 'drums';
+} catch {}
 let phGrid = 'auto'; // 'auto' keeps each bar's own steps; a number re-grids
 let phBarSteps = [];
 let phWorkingBars = [];
@@ -735,6 +745,7 @@ function phLoad(name) {
   const prevName = phSel?.name;
   phSel = phList.find((p) => p.name === name) || phSel;
   if (!phSel) { phWorkingBars = []; phBarSteps = []; phDrum = null; phRenderGrid(); return; }
+  phLastByKind[phSel.kind === 'drums' ? 'drums' : 'notes'] = phSel.name;
   try { localStorage.setItem(PH_STORE_KEY, phSel.name); } catch {}
   phWinStart = 0;
   phActiveBar = 0;
@@ -813,17 +824,57 @@ function phPhraseMeta(p) {
   return `${bars} bar${bars === 1 ? '' : 's'} · ${steps}${p.reason ? ` · ${p.reason}` : ''}`;
 }
 
+function phModeOf(p) {
+  return p.kind === 'drums' ? 'drums' : 'notes';
+}
+
+function phSyncModes() {
+  const wrap = $('phModes');
+  if (!wrap) return;
+  const has = {
+    notes: phList.some((p) => phModeOf(p) === 'notes'),
+    drums: phList.some((p) => phModeOf(p) === 'drums'),
+  };
+  wrap.querySelectorAll('[data-ph-mode]').forEach((b) => {
+    const mode = b.dataset.phMode;
+    b.classList.toggle('on', mode === phMode);
+    b.disabled = !has[mode];
+    b.title = has[mode] ? `show ${mode}` : `no ${mode} in this track`;
+  });
+}
+
+function phSetMode(mode) {
+  const next = mode === 'drums' ? 'drums' : 'notes';
+  if (next === phMode) return;
+  phMode = next;
+  try { localStorage.setItem('strudex:phraseMode', phMode); } catch {}
+  phRebuildSelect();
+  phSyncModes();
+  phRenderVoiceBadge();
+}
+
 function phRebuildSelect() {
   const sel = $('phName');
   if (!sel) return;
+  phSyncModes();
   const query = String($('phFilter')?.value || '').trim().toLowerCase();
-  const items = query
-    ? phList.filter((p) => p.name.toLowerCase().includes(query) || (p.reason || '').toLowerCase().includes(query))
-    : phList;
+  const matches = (p) => !query
+    || p.name.toLowerCase().includes(query)
+    || (p.reason || '').toLowerCase().includes(query);
+  let items = phList.filter((p) => matches(p) && phModeOf(p) === phMode);
+  if (!items.length && !query) {
+    const other = phMode === 'drums' ? 'notes' : 'drums';
+    if (phList.some((p) => phModeOf(p) === other)) {
+      phMode = other;
+      try { localStorage.setItem('strudex:phraseMode', phMode); } catch {}
+      phSyncModes();
+      items = phList.filter((p) => phModeOf(p) === other);
+    }
+  }
   sel.innerHTML = '';
   if (!items.length) {
     const o = document.createElement('option');
-    o.textContent = 'no matches';
+    o.textContent = phList.length ? `no ${phMode} phrases` : 'no phrases';
     o.disabled = true;
     sel.appendChild(o);
     return;
@@ -862,8 +913,10 @@ function phRebuildSelect() {
     sel.value = phSel.name;
     return;
   }
-  let want = '';
-  try { want = localStorage.getItem(PH_STORE_KEY) || ''; } catch {}
+  let want = phLastByKind[phMode];
+  if (!want) {
+    try { want = localStorage.getItem(PH_STORE_KEY) || ''; } catch {}
+  }
   const ok = (p) => p.kind === 'drums' || !p.unsupported || p.playable;
   const pick = items.find((p) => p.name === want && ok(p))
     || items.find((p) => ok(p) && phGroupOf(p.name, p.kind).id === 'riff')
@@ -1774,6 +1827,10 @@ function ensurePhrasePop() {
   el.setAttribute('aria-label', 'phrase editor');
   el.innerHTML = `
     <div class="ph-head">
+      <span class="ph-modes" id="phModes" role="group" aria-label="phrase kind">
+        <button type="button" data-ph-mode="notes">notes</button>
+        <button type="button" data-ph-mode="drums">drums</button>
+      </span>
       <label>phrase <select id="phName"></select></label>
       <input id="phFilter" class="ph-filter" type="search" placeholder="filter" aria-label="filter phrases" />
       <label>steps <select id="phSteps"><option value="auto" selected>auto</option><option value="4">4</option><option value="8">8</option><option value="12">12</option><option value="16">16</option></select></label>
@@ -1788,6 +1845,7 @@ function ensurePhrasePop() {
         <button type="button" id="phBarsNext" title="next bars">›</button>
       </span>
       <span class="ph-hint" id="phHint"></span>
+      ${closeButtonHTML({ id: 'phClose', label: 'close phrase editor' })}
     </div>
     <div class="ph-gen" id="phGen">
       <label>gen <select id="phGenKind"></select></label>
@@ -1819,7 +1877,6 @@ function ensurePhrasePop() {
       <span class="ph-layers" id="phLayers"></span>
       <span class="ph-status" id="phStatus"></span>
       <button type="button" class="save" id="phApply" title="apply to code">Apply</button>
-      <button type="button" id="phClose">Close</button>
     </div>`;
   document.body.appendChild(el);
   const previewBox = $('phPreview');
@@ -1926,6 +1983,10 @@ function ensurePhrasePop() {
     phLoad($('phName').value);
   });
   $('phFilter').addEventListener('input', () => phRebuildSelect());
+  $('phModes').addEventListener('click', (e) => {
+    const b = e.target.closest?.('[data-ph-mode]');
+    if (b && !b.disabled) phSetMode(b.dataset.phMode);
+  });
   $('phSteps').addEventListener('change', () => {
     if (!phSel) return;
     const value = $('phSteps').value;
@@ -2013,6 +2074,7 @@ function normalizePhVoice(voice) {
 }
 
 function openPhraseEditor(btn, pickName = '', voice = null) {
+  if (!claimEditor('phrase')) return;
   const el = ensurePhrasePop();
   phAnchor = btn || null;
   phVoice = normalizePhVoice(voice);
@@ -2030,6 +2092,11 @@ function openPhraseEditor(btn, pickName = '', voice = null) {
     phRenderGrid();
     phSetStatus('nothing to edit in this track', true);
   } else {
+    const pick = pickName ? phList.find((p) => p.name === pickName) : null;
+    if (pick) {
+      phMode = phModeOf(pick);
+      try { localStorage.setItem('strudex:phraseMode', phMode); } catch {}
+    }
     phRebuildSelect();
     if (pickName && phList.some((p) => p.name === pickName)) {
       const sel = $('phName');
@@ -2037,6 +2104,7 @@ function openPhraseEditor(btn, pickName = '', voice = null) {
       phLoad(pickName);
     }
   }
+  phSyncModes();
   phRenderVoiceBadge();
   // In the stacked layout #root can be scrolled out of view; bring it back so
   // the popup that covers it is actually visible.
@@ -2048,14 +2116,14 @@ function openPhraseEditor(btn, pickName = '', voice = null) {
 
 function closePhraseEditor() {
   const el = $('phrasePop');
-  if (!el) return;
+  if (!el) return true;
   const dirty = phDirtyBars().length;
   if (dirty) {
     const saved = phSaveDraft();
     const msg = saved
       ? `Close with ${dirty} changed bar${dirty === 1 ? '' : 's'}? They are kept as a draft.`
       : `Draft could not be saved. Close and lose ${dirty} changed bar${dirty === 1 ? '' : 's'}?`;
-    if (!window.confirm(msg)) return;
+    if (!window.confirm(msg)) return false;
   }
   phCancelDrag();
   if (phPlayRaf) cancelAnimationFrame(phPlayRaf);
@@ -2063,6 +2131,7 @@ function closePhraseEditor() {
   phPlayKey = '';
   el.classList.remove('open');
   phAnchor?.classList.remove('on');
+  return true;
 }
 
 // Playhead over the step grid: the scheduler's cycle position mapped to the
@@ -2110,6 +2179,10 @@ export function initPhraseEditor(deps = {}) {
   if (typeof deps.getTrack === 'function') getTrack = deps.getTrack;
   if (typeof deps.mini === 'function') getMini = deps.mini;
   if (typeof deps.isPlaying === 'function') getPlaying = deps.isPlaying;
+  registerEditor('phrase', {
+    isOpen: () => !!$('phrasePop')?.classList.contains('open'),
+    close: () => closePhraseEditor(),
+  });
   bindPhraseEditor();
 }
 

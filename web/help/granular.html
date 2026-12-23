@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<!-- Generated from docs/help/pages; run npm run build:help after editing. -->
+
+<link rel="icon" type="image/svg+xml" href="/web/favicon.svg" />
+<link rel="stylesheet" href="/web/help.css" />
+<title>STRUDEX · Granular Trio</title>
+</head>
+<body data-nav="public">
+<div class="layout">
+  <aside class="sidebar"></aside>
+  <script src="/web/help-nav.js"></script>
+  <div class="wrap">
+
+<header>
+  <h1>STRUDEX · Granular Trio</h1>
+  <span class="spacer"></span>
+  <a class="btn" href="/">← Back to home</a>
+</header>
+
+<div class="lead"><p>Three independent grain clouds cut from sample banks. Each voice sets where the grain window sits in the sample, how many grains fire, how long they overlap, their pitch, drift, jitter, fades and stereo spread, plus its own filter, reverb and delay. The source bank, reverse mode and rhythmic gate are selects; the five ready-made scenes are presets.</p></div>
+<h2>How it works</h2>
+<p>Every voice plays one sample bank as a stream of short grains:</p>
+<ul><li><strong>pos</strong> picks where the grain window sits in the sample; <strong>win</strong> sets its width (squared, so the small end is very fine); <strong>dens</strong> is the number of grains per cycle as <code>2^dens</code> (0 = one grain, 8 = 256).</li><li><strong>ovl</strong> is the grain length against its time slot: below 1 leaves gaps, 1 loops seamlessly, above 1 builds an overlapping cloud.</li><li><strong>pitch</strong> is playback speed in semitones, <strong>scan</strong> drifts the window slowly over the sample (negative = backwards), <strong>jit</strong> scatters each grain's position, <strong>soft</strong> shapes the grain fades, <strong>spread</strong> places grains randomly in the stereo field.</li><li><strong>src</strong> chooses the sample bank, <strong>rev</strong> plays forward, backward or alternating, <strong>gate</strong> masks the stream with a rhythm.</li></ul>
+<p>The three voices are tuned for different jobs: voice 1 is a pad, voice 2 is a rhythm, voice 3 is a texture. They all run through one master volume, one delay (time + feedback) and one reverb size.</p>
+<h2>Presets</h2>
+<p>The preset select in the Trio card loads a starting point; every slider stays live afterwards:</p>
+<ul><li><strong>cloud</strong> - dense overlapping grains on voice 1;</li><li><strong>microloop</strong> - a tiny seamless loop on voice 2;</li><li><strong>buzz</strong> - an even smaller window at high density;</li><li><strong>reverse wash</strong> - backward grains with a long, soft tail;</li><li><strong>scatter</strong> - sparse gates and heavy jitter on all three voices.</li></ul>
+<h2>In a track (panel helper)</h2>
+<p>Press <strong>ADD COMPLEX INSTRUMENT</strong> in the TONE column and choose <strong>Granular Trio</strong>: a ready block with every option wrapped in <code>slider(...)</code> is inserted. The voices then appear under <strong>TONE → Voice 1 · pad / Voice 2 · rhythm / Voice 3 · texture</strong>, the master row joins the MIXER with mute/solo and a level meter, and the preset select sits in the Trio card.</p>
+<pre><code>$: granular({
+  label: 'grain.trio',
+  vol: slider(0.8, 0, 1.5, 0.01),
+  g1_src: slider(0, 0, 7, 1),
+  g1_dens: slider(6, 0, 8, 0.25),
+  g1_ovl: slider(4, 0.2, 8, 0.1),
+  g1_jit: slider(0.35, 0, 1, 0.005),
+})</code></pre>
+<h2>Things to try</h2>
+<ul><li>Micro-loop: set scan 0, jit 0, ovl 1, a small window and low softness.</li><li>Cloud: density 5-7, overlap 3-6, jitter 0.2-0.6, softness above 0.5.</li><li>Move a voice's <code>src</code> select while it plays - the bank changes on the next grain without stopping the lane.</li></ul>
+
+<div class="footer">
+  <a class="btn" href="/">← Back to home</a>
+  <span class="spacer"></span>
+  <a class="btn" href="https://strudel.cc/" target="_blank" rel="noreferrer">Strudel ↗</a>
+</div>
+
+  </div>
+</div>
+</body>
+</html>

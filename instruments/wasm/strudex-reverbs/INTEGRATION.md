@@ -7,7 +7,7 @@ Two new stereo SFX effects, written to the contract in `docs/WASM-PLUGINS.en.md`
 
 | module | models |
 |---|---|
-| `superverb` | hall, room, chamber, cathedral, plate (Dattorro), spring (dispersive allpass lines), gated, swell |
+| `superverb` | hall, room, chamber, cathedral, plate (Dattorro), spring (dispersive allpass lines), gated, swell, reverse, tremolo, echo, mod, poly, dyna, auto-inf |
 | `shimmer` | classic (octave cascade in the loop), dual voices, pre-shift, post-shift, granular cloud, swell |
 
 ## 1. Copy files (paths are relative to instruments/wasm/strudex-wasm/)

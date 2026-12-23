@@ -1,4 +1,6 @@
 import { $ } from '/web/dom.js';
+import { closeButtonHTML } from '/web/ui-kit.js';
+import { registerEditor, claimEditor } from '/web/editor-dock.js';
 let getMirror = () => null;
 let onStatus = () => {};
 
@@ -299,12 +301,12 @@ function ensureDrumPop() {
     <div class="dg-head">
       <span class="dg-cap">grooves</span>
       <span class="dg-hint" id="dgHint"></span>
+      ${closeButtonHTML({ id: 'dgClose', label: 'close groove editor' })}
     </div>
     <div class="dg-body" id="dgBody"></div>
     <div class="dg-foot">
       <span class="dg-status" id="dgStatus"></span>
       <button type="button" class="save" id="dgApply" title="apply to code">Apply</button>
-      <button type="button" id="dgClose">Close</button>
     </div>`;
   document.body.appendChild(el);
   $('dgApply').addEventListener('click', dgApplyChanges);
@@ -314,6 +316,7 @@ function ensureDrumPop() {
 }
 
 function openDrumEditor(btn) {
+  if (!claimEditor('grooves')) return;
   const el = ensureDrumPop();
   btn?.classList.add('on');
   const src = getMirror()?.editor?.state?.doc?.toString?.() ?? '';
@@ -328,9 +331,10 @@ function openDrumEditor(btn) {
 
 function closeDrumEditor() {
   const el = $('drumPop');
-  if (!el) return;
+  if (!el) return true;
   el.classList.remove('open');
   document.getElementById('drumBtn')?.classList.remove('on');
+  return true;
 }
 
 function bindDrumEditor() {
@@ -348,5 +352,9 @@ function bindDrumEditor() {
 export function initDrumEditor(deps = {}) {
   if (typeof deps.getMirror === 'function') getMirror = deps.getMirror;
   if (typeof deps.status === 'function') onStatus = deps.status;
+  registerEditor('grooves', {
+    isOpen: () => !!$('drumPop')?.classList.contains('open'),
+    close: () => closeDrumEditor(),
+  });
   bindDrumEditor();
 }

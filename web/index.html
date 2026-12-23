@@ -304,10 +304,10 @@
     text-overflow: ellipsis;
     white-space: nowrap;
   }
-  #modPop .xclose {
-    position: absolute;
-    top: 6px;
-    right: 6px;
+  /* one close button for every popup (web/ui-kit.js) */
+  .pop-close {
+    flex: none;
+    margin-left: auto;
     width: 20px;
     height: 20px;
     min-width: 0;
@@ -321,8 +321,14 @@
     color: var(--dim);
     font-size: 13px;
     line-height: 1;
+    cursor: pointer;
   }
-  #modPop .xclose:hover { color: var(--text); border-color: var(--bad); }
+  .pop-close:hover { color: var(--text); border-color: var(--bad); }
+  #modPop .pop-close {
+    position: absolute;
+    top: 6px;
+    right: 6px;
+  }
   #modPop .mod-tabs { display: flex; gap: 4px; margin-bottom: 8px; }
   #modPop .mod-tabs .tab {
     flex: 1;
@@ -443,6 +449,7 @@
   }
   .mod-btn:hover { color: var(--text); border-color: #4a5340; }
   .mod-btn.on { color: #0d0f0c; background: var(--accent); border-color: var(--accent); }
+  .mod-btn.bypass { color: var(--accent); background: transparent; border-color: var(--accent); }
   /* the A button sits in the arc opening, under the readout, between the arc ends */
   .rk-cell .mod-btn {
     position: absolute;
@@ -659,10 +666,25 @@
   .sfx-row.has-mod { grid-template-columns: minmax(0, 2fr) minmax(0, 4fr) auto 20px; }
   .sfx-mod-btn { font-size: 10px; padding: 0 4px; border-radius: 3px; color: var(--dim); line-height: 1.4; }
   .sfx-mod-btn.on { background: var(--warn); border-color: var(--warn); color: #0d0f0c; font-weight: 700; }
-  .sfx-mod-row { display: flex; align-items: center; gap: 3px; flex-wrap: wrap; margin: 1px 0 3px 4px; font-size: 9px; color: var(--dim); }
-  .sfx-mod-row select, .sfx-mod-num { background: #11140f; color: var(--text); border: 1px solid var(--line); border-radius: 3px; font-size: 9px; padding: 1px 2px; width: auto; max-width: 64px; }
+  .sfx-mod-btn.bypass { background: transparent; border-color: var(--warn); color: var(--warn); }
+  .sfx-mod-byp { width: auto; margin: 0 1px; accent-color: var(--warn); }
+  /* shared confirm modal (web/ui-kit.js) */
+  .confirm-pop { position: fixed; inset: 0; z-index: 1000; display: flex; align-items: center; justify-content: center; background: rgba(0,0,0,.55); }
+  .confirm-pop[hidden] { display: none; }
+  .confirm-box { min-width: 260px; max-width: min(420px, 90vw); background: #0d0f0c; border: 1px solid var(--line); border-radius: 6px; padding: 14px; box-shadow: 0 12px 40px rgba(0,0,0,.6); }
+  .confirm-title { font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; margin-bottom: 8px; }
+  .confirm-text { font-size: 12px; color: var(--dim); margin-bottom: 14px; white-space: pre-wrap; }
+  .confirm-actions { display: flex; justify-content: flex-end; gap: 8px; }
+  .confirm-actions button { font: inherit; font-size: 11px; padding: 4px 10px; border-radius: 4px; border: 1px solid var(--line); background: transparent; color: var(--text); cursor: pointer; }
+  .confirm-actions .confirm-ok { border-color: var(--bad); color: var(--bad); }
+  .confirm-actions .confirm-ok:hover { background: var(--bad); color: #0d0f0c; }
+  .sfx-item.dragging { opacity: 0.5; }
+  .sfx-item.drop-target > summary { outline: 1px dashed var(--warn); outline-offset: -1px; }
+  .sfx-mod-row { display: flex; align-items: center; gap: 3px; flex-wrap: wrap; margin: 1px 0 3px 4px; font-size: 11px; color: var(--dim); }
+  .sfx-mod-row select, .sfx-mod-num { background: #11140f; color: var(--text); border: 1px solid var(--line); border-radius: 3px; font-size: 11px; padding: 1px 2px; width: auto; max-width: 64px; }
   .sfx-mod-num { width: 44px; }
   .sfx-mod-lbl { text-transform: uppercase; letter-spacing: 0.06em; }
+  .sfx-mod-range { font-size: 10px; color: var(--text); opacity: 0.75; white-space: nowrap; font-variant-numeric: tabular-nums; }
   .sfx-mod-off { font-size: 11px; padding: 0 4px; color: var(--bad); }
   .sfx-menu { position: fixed; z-index: 5000; min-width: 160px; background: #151814; border: 1px solid var(--line); border-radius: 5px; box-shadow: 0 8px 26px rgba(0,0,0,.6); padding: 4px; }
   .sfx-menu[hidden] { display: none; }
@@ -672,7 +694,6 @@
   #sfxPopup[hidden] { display: none; }
   .sfx-pop-box { width: min(460px, 94vw); max-height: 86vh; display: flex; flex-direction: column; background: #151814; border: 1px solid var(--line); border-radius: 6px; box-shadow: 0 14px 44px rgba(0,0,0,.65); }
   .sfx-pop-head { display: flex; align-items: center; justify-content: space-between; padding: 9px 12px; border-bottom: 1px solid var(--line); font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); }
-  .sfx-pop-head button { font-size: 18px; line-height: 1; padding: 1px 8px; }
   .sfx-pop-body { padding: 8px 12px 12px; overflow: auto; }
   .sfx-shared-note { font-size: 10px; color: var(--dim); line-height: 1.4; padding: 2px 0; }
   #sfxSharePopup { position: fixed; inset: 0; z-index: 6500; background: rgba(0,0,0,.45); display: grid; place-items: center; }
@@ -912,7 +933,6 @@
   #sectionPop.open { display: block; }
   #sectionPop .sp-head { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
   #sectionPop .sp-title { flex: 1; color: var(--warn); font-size: 11px; letter-spacing: 0.07em; text-transform: uppercase; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  #sectionPop #spClose { padding: 0 8px; font-size: 14px; line-height: 20px; }
   #sectionPop .sp-body { max-height: calc(41vh - 62px); overflow-y: auto; overflow-x: hidden; }
   #sectionPop .sp-summary { border: 1px solid #262b22; background: #11140f; border-radius: 5px; padding: 10px 12px; margin-bottom: 12px; }
   #sectionPop .sp-playing .sp-line { display: flex; gap: 12px; font-size: 11px; line-height: 1.7; }
@@ -2053,7 +2073,15 @@
     --ph-cell: 24px; --ph-row-h: 16px; --ph-key-w: 30px;
   }
   #phrasePop.open { display: flex; }
-  #phrasePop .ph-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; flex: none; }
+  #phrasePop .ph-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; flex: none; padding-right: 26px; }
+  #phrasePop .pop-close { position: absolute; top: 10px; right: 10px; }
+  #phrasePop .ph-modes { display: inline-flex; gap: 2px; }
+  #phrasePop .ph-modes button {
+    padding: 2px 7px; font-size: 9px; letter-spacing: 0.06em; text-transform: uppercase;
+    background: #11140f; border: 1px solid var(--line); border-radius: 3px; color: var(--dim); cursor: pointer;
+  }
+  #phrasePop .ph-modes button.on { background: var(--accent); border-color: var(--accent); color: #0d0f0c; font-weight: 700; }
+  #phrasePop .ph-modes button:disabled { opacity: 0.35; cursor: default; }
   #phrasePop .ph-head label { display: flex; align-items: center; gap: 5px; color: var(--dim); }
   #phrasePop .ph-head .ph-filter {
     width: 96px; padding: 2px 6px; font-size: 11px;
@@ -2223,7 +2251,8 @@
     --dg-cell: 18px; --dg-key-w: 56px;
   }
   #drumPop.open { display: flex; }
-  #drumPop .dg-head { display: flex; align-items: center; gap: 8px; flex: none; }
+  #drumPop .dg-head { display: flex; align-items: center; gap: 8px; flex: none; padding-right: 26px; }
+  #drumPop .pop-close { position: absolute; top: 10px; right: 10px; }
   #drumPop .dg-cap { color: var(--dim); font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase; }
   #drumPop .dg-hint { color: var(--dim); font-size: 10px; }
   #drumPop .dg-body {
@@ -2695,7 +2724,6 @@
   #hybridSectionPop.open { display: flex; flex-direction: column; }
   #hybridSectionPop .sp-head { flex: none; display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-bottom: 1px solid var(--line); }
   #hybridSectionPop .sp-title { flex: 1; color: var(--warn); font-size: 10px; letter-spacing: 0.07em; text-transform: uppercase; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  #hybridSectionPop #hybridPopClose { padding: 0 7px; font-size: 14px; line-height: 20px; background: #171b14; color: var(--text); border: 1px solid #39402f; border-radius: 4px; cursor: pointer; }
   #hybridSectionPop .sp-body { overflow-y: auto; padding: 8px 10px 10px; }
   #hybridSectionPop .sp-row { display: flex; align-items: center; gap: 6px; margin-bottom: 7px; flex-wrap: wrap; }
   #hybridSectionPop .sp-row label { color: var(--dim); min-width: 42px; font-size: 9px; text-transform: uppercase; letter-spacing: 0.07em; }

@@ -2,6 +2,7 @@
 // Reads `const RIG` + phrase constants from the document, edits the model,
 // compiles back to native Strudel and re-evaluates the track.
 import { $ } from '/web/dom.js';
+import { closeButtonHTML, confirmAction } from '/web/ui-kit.js';
 import {
   RIG_PRESETS,
   parseRig,
@@ -385,6 +386,7 @@ function renderDrumPatternChips(wrap) {
     del.title = 'delete drum pattern (only if unused)';
     del.textContent = '×';
     del.addEventListener('click', async () => {
+      if (!(await confirmAction({ title: 'Delete drum pattern?', text: `Delete ${id}? It can only be removed when unused.`, ok: 'Delete' }))) return;
       let removed = false;
       await commit((m) => { removed = removeDrumPattern(m, id); },
         removed ? { msg: `removed ${id}` } : { msg: `${id} is in use — clear it first`, err: true });
@@ -426,6 +428,7 @@ function renderDrumsRow(tbody) {
   rm.title = 'remove drum machine';
   rm.textContent = '×';
   rm.addEventListener('click', async () => {
+    if (!(await confirmAction({ title: 'Remove drum machine?', text: 'The drum machine and its patterns will be removed from this track.', ok: 'Remove' }))) return;
     await commit((m) => removeDrums(m), { msg: 'drum machine removed' });
     render();
   });
@@ -625,6 +628,7 @@ function renderPatterns() {
     del.title = 'delete pattern (only if unused)';
     del.textContent = '×';
     del.addEventListener('click', async () => {
+      if (!(await confirmAction({ title: 'Delete pattern?', text: `Delete ${id}? It can only be removed when unused.`, ok: 'Delete' }))) return;
       let removed = false;
       await commit((m) => { removed = removePattern(m, id); },
         removed ? { msg: `removed ${id}` } : { msg: `${id} is in use — clear it first`, err: true });
@@ -868,6 +872,7 @@ function renderMatrix() {
     rm.title = 'remove oscillator';
     rm.textContent = '×';
     rm.addEventListener('click', async () => {
+      if (!(await confirmAction({ title: 'Remove oscillator?', text: `Delete ${osc.name} (${osc.id}) and its lanes?`, ok: 'Remove' }))) return;
       await commit((m) => removeOscillator(m, osc.id), { msg: 'oscillator removed' });
     });
     top.append(nameInp, badge, rm);
@@ -969,6 +974,7 @@ function renderMatrix() {
       laneRm.textContent = '×';
       laneRm.disabled = li === 0;
       laneRm.addEventListener('click', async () => {
+        if (!(await confirmAction({ title: 'Remove lane?', text: `Remove lane ${li + 1} from ${osc.name}?`, ok: 'Remove' }))) return;
         await commit((m) => removeLane(m, osc.id, lane.id), { msg: `lane ${li + 1} removed` });
       });
       laneRow.append(tag, defSel, defEdit, laneRm);
@@ -1128,6 +1134,7 @@ function renderMatrix() {
     rm.title = 'remove module';
     rm.textContent = '×';
     rm.addEventListener('click', async () => {
+      if (!(await confirmAction({ title: 'Remove module?', text: `Remove ${mod.name || mod.call} from this track?`, ok: 'Remove' }))) return;
       await commit((m) => removeModule(m, mod.id), { msg: 'module removed' });
       if (selectedModId === mod.id) selectedModId = '';
       render();
@@ -1289,6 +1296,7 @@ function renderAutomationPanel() {
     del.textContent = '×';
     del.title = 'remove automation lane';
     del.addEventListener('click', async () => {
+      if (!(await confirmAction({ title: 'Remove automation?', text: `Remove the automation lane for ${lane.target}?`, ok: 'Remove' }))) return;
       await commit((m) => removeAutomation(m, lane.target), { msg: `automation removed: ${lane.target}` });
     });
     head.append(nm, tgt, mode, power, del);
@@ -1540,7 +1548,7 @@ function ensureHybridPop() {
   hybridPop.innerHTML = `
     <div class="sp-head">
       <span class="sp-title" id="hybridSecTitle"></span>
-      <button type="button" id="hybridPopClose" title="close">×</button>
+      ${closeButtonHTML({ id: 'hybridPopClose', label: 'close section editor' })}
     </div>
     <div class="sp-body" id="hybridSecBody"></div>`;
   document.body.appendChild(hybridPop);
@@ -2290,6 +2298,8 @@ function initRigEditor(deps = {}) {
   });
   $('rigSecDel')?.addEventListener('click', async () => {
     const at = selectedSec;
+    const name = model?.form?.[at]?.name || at + 1;
+    if (!(await confirmAction({ title: 'Remove section?', text: `Remove section ${name}? Its content is dropped from the form.`, ok: 'Remove' }))) return;
     await commit((m) => (m.hybrid ? removeHybridSection(m, at) : removeSection(m, at)), { msg: 'section removed' });
     selectedSec = Math.max(0, Math.min(at, (model?.form.length || 1) - 1));
     setTimelineSelection(selectedSec);

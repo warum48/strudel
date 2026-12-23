@@ -2,6 +2,57 @@
 
 ## Ideas
 
+### I-007 — Live keys: MIDI in, velocity, note-off, piano, REC → pattern [MED, IDEA, 2026-12-23]
+
+**Why:** the panel can play tracks but cannot be played from a keyboard. Stock
+Strudel has WebMIDI helpers, the vendored engine already ships GM soundfonts,
+and the missing part is panel wiring + a live voice path. Research so far is in
+`docs/theory.en.html` §16 (live keys / recording keys → pattern).
+
+**Verified facts:**
+- Stock Strudel (`@strudel/midi`): `midikeys(device)` returns a function;
+  calling it with a duration gives the latest notes + velocities;
+  `midin(device)` exposes CC values (`cc(64)` = sustain pedal);
+  `.midi('device')` sends MIDI out.
+- Velocity is a normal control: 0–1, multiplies `gain` (MIDI 1–127 → 0–1), and
+  can drive other params with `withValue`.
+- Piano = polyphonic soundfont: `gm_piano`, `gm_epiano1/2`; `sustainpedal`,
+  `clip`/`legato` and `release` shape note length.
+- `midikeys` notes have a fixed duration: a pattern is queried ahead of time
+  (~0.1 s lookahead) and an event is scheduled with a span; note-off arrives
+  after that and cannot shorten it.
+- Our panel: no `requestMIDIAccess` anywhere in `web/*.js`; live input is only
+  the momentary pads (`// @pads a,b,c`, keys 1–4 hold). `web/vendor/strudel.js`
+  exports `soundfonts` (`loadSoundfont`, `getFontBufferSource`,
+  `soundfontList`) and core has `velocity`, `clip`, `release`, `sustainpedal`,
+  `keyDown`/`whenKey`; the high-level `midin`/`midikeys` helpers are **not** in
+  the panel's eval scope.
+
+**Scope, in order:**
+- [ ] MIDI access in the panel (`navigator.requestMIDIAccess`), device select,
+      graceful no-device state; route CC to existing sliders/pads first.
+- [ ] Live voice manager: one voice per note (soundfont source → gain →
+      destination), velocity → gain, note-off → release + stop, CC64 pedal
+      (defer releases), polyphony cap + voice stealing. Fits the per-note voice
+      architecture of the WASM instruments.
+- [ ] REC: timestamp note-on/off (stack open notes per pitch), pair into notes,
+      quantize (1/16 or exact), emit
+      `stack(note().s().velocity().late().clip()).slow(totalCycles)` or
+      `arrange` per bar; insert into the editor.
+- [ ] Optional: a `midikeys`-like pattern source so live input also feeds the
+      normal scheduler/visualizers.
+
+**Open questions:** which audio-context handle the soundfont sources should
+use; sample vs soundfont piano; where REC state lives (panel vs track);
+retrigger stack pairing; how much is `// @pads` vs a new live bus.
+
+**DoD:** plug a MIDI keyboard → velocity-sensitive polyphonic piano, correct
+hold/release and pedal; REC produces code that plays the take back (within the
+chosen quantization); with no MIDI device the panel behaves exactly as today.
+
+**Notes:** the live path needs no engine change beyond exposing the soundfont
+loader; true note-off lives outside the pattern scheduler by design.
+
 ### I-006 — Phrase editor grid performance (DOM cells vs canvas) [MED, IDEA, 2026-12-22]
 
 **Why:** the phrase roll builds one `<button>` per (bar × step × pitch row).

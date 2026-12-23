@@ -707,7 +707,7 @@ const MANIFEST = {
  "superverb": {
   "title": "Superverb",
   "kind": "effect",
-  "description": "Multi-model algorithmic reverb: hall, room, chamber, cathedral, plate, spring, gated, swell. Shared decay / size / damping / modulation / early reflections, freeze, ducking and filters.",
+  "description": "Multi-model algorithmic reverb: hall, room, chamber, cathedral, plate, spring, gated, swell, reverse, tremolo, echo, mod, poly, dyna, auto-inf. Shared decay / size / damping / modulation / early reflections, freeze, ducking and filters.",
   "actions": [],
   "params": [
    {
@@ -715,7 +715,7 @@ const MANIFEST = {
     "name": "mode",
     "label": "Model",
     "min": 0,
-    "max": 7,
+    "max": 14,
     "default": 0,
     "type": "switch",
     "options": [
@@ -726,7 +726,14 @@ const MANIFEST = {
      "plate",
      "spring",
      "gated",
-     "swell"
+     "swell",
+     "reverse",
+     "tremolo",
+     "echo",
+     "mod",
+     "poly",
+     "dyna",
+     "auto-inf"
     ],
     "rate": "k",
     "group": "Model"
@@ -820,7 +827,8 @@ const MANIFEST = {
     "type": "knob",
     "rate": "k",
     "step": 0.001,
-    "group": "Motion"
+    "group": "Motion",
+    "hint": "tank modulation; tremolo: tremolo depth"
    },
    {
     "id": 8,
@@ -834,7 +842,8 @@ const MANIFEST = {
     "step": 0.01,
     "unit": "Hz",
     "scale": "log",
-    "group": "Motion"
+    "group": "Motion",
+    "hint": "tremolo: LFO rate"
    },
    {
     "id": 9,
@@ -860,7 +869,7 @@ const MANIFEST = {
     "rate": "k",
     "step": 0.001,
     "group": "Motion",
-    "hint": "gated: hold time; swell: ramp time; spring: drive / boing"
+    "hint": "gated: hold time; swell: ramp time; spring: drive / boing; reverse: grain length; echo: feedback; poly: shifter window"
    },
    {
     "id": 11,
@@ -1349,6 +1358,598 @@ const MANIFEST = {
    }
   ]
  },
+ "rainbow": {
+  "title": "Rainbow",
+  "kind": "effect",
+  "description": "Polyphonic pitch mesmerizer: two pitch-shifted voices over the dry signal with a magic feedback path that glides and self-oscillates.",
+  "actions": [],
+  "params": [
+   {
+    "id": 0,
+    "name": "pitch1",
+    "label": "Pitch 1",
+    "min": -24,
+    "max": 24,
+    "default": 7,
+    "type": "knob",
+    "rate": "k",
+    "step": 1,
+    "unit": "st",
+    "group": "Voices"
+   },
+   {
+    "id": 1,
+    "name": "pitch2",
+    "label": "Pitch 2",
+    "min": -24,
+    "max": 24,
+    "default": 12,
+    "type": "knob",
+    "rate": "k",
+    "step": 1,
+    "unit": "st",
+    "group": "Voices"
+   },
+   {
+    "id": 2,
+    "name": "primary",
+    "label": "Primary",
+    "min": 0,
+    "max": 1,
+    "default": 0.6,
+    "type": "knob",
+    "rate": "k",
+    "step": 0.001,
+    "group": "Voices"
+   },
+   {
+    "id": 3,
+    "name": "secondary",
+    "label": "Secondary",
+    "min": 0,
+    "max": 1,
+    "default": 0.35,
+    "type": "knob",
+    "rate": "k",
+    "step": 0.001,
+    "group": "Voices"
+   },
+   {
+    "id": 4,
+    "name": "tracking",
+    "label": "Tracking",
+    "min": 0,
+    "max": 1,
+    "default": 0.5,
+    "type": "knob",
+    "rate": "k",
+    "step": 0.001,
+    "group": "Voices",
+    "hint": "high tracks fast and grainy, low is smooth"
+   },
+   {
+    "id": 5,
+    "name": "tone",
+    "label": "Tone",
+    "min": 200,
+    "max": 12000,
+    "default": 6000,
+    "type": "knob",
+    "rate": "k",
+    "step": 1,
+    "unit": "Hz",
+    "scale": "log",
+    "group": "Tone"
+   },
+   {
+    "id": 6,
+    "name": "magic",
+    "label": "Magic",
+    "min": 0,
+    "max": 1,
+    "default": 0.25,
+    "type": "knob",
+    "rate": "k",
+    "step": 0.001,
+    "group": "Magic",
+    "hint": "feedback: repeats pile up into glissando / oscillation"
+   },
+   {
+    "id": 7,
+    "name": "mix",
+    "label": "Dry / wet",
+    "min": 0,
+    "max": 1,
+    "default": 0.85,
+    "type": "knob",
+    "rate": "k",
+    "step": 0.001,
+    "group": "Output"
+   },
+   {
+    "id": 8,
+    "name": "out_gain",
+    "label": "Out gain",
+    "min": 0,
+    "max": 1.5,
+    "default": 1,
+    "type": "knob",
+    "rate": "k",
+    "step": 0.01,
+    "group": "Output"
+   }
+  ]
+ },
+ "avalanche": {
+  "title": "Avalanche",
+  "kind": "effect",
+  "description": "Stereo delay + reverb: a modulated tape-like delay feeding a small FDN reverb.",
+  "actions": [],
+  "params": [
+   {
+    "id": 0,
+    "name": "time",
+    "label": "Time",
+    "min": 10,
+    "max": 2000,
+    "default": 375,
+    "type": "knob",
+    "rate": "k",
+    "step": 1,
+    "unit": "ms",
+    "scale": "log",
+    "group": "Delay"
+   },
+   {
+    "id": 1,
+    "name": "repeats",
+    "label": "Repeats",
+    "min": 0,
+    "max": 0.95,
+    "default": 0.45,
+    "type": "knob",
+    "rate": "k",
+    "step": 0.001,
+    "group": "Delay"
+   },
+   {
+    "id": 2,
+    "name": "tone",
+    "label": "Tone",
+    "min": 100,
+    "max": 16000,
+    "default": 5000,
+    "type": "knob",
+    "rate": "k",
+    "step": 1,
+    "unit": "Hz",
+    "scale": "log",
+    "group": "Delay"
+   },
+   {
+    "id": 3,
+    "name": "delay_mix",
+    "label": "Delay mix",
+    "min": 0,
+    "max": 1,
+    "default": 0.6,
+    "type": "knob",
+    "rate": "k",
+    "step": 0.001,
+    "group": "Delay"
+   },
+   {
+    "id": 4,
+    "name": "reverb",
+    "label": "Reverb",
+    "min": 0,
+    "max": 1,
+    "default": 0.35,
+    "type": "knob",
+    "rate": "k",
+    "step": 0.001,
+    "group": "Reverb"
+   },
+   {
+    "id": 5,
+    "name": "decay",
+    "label": "Decay (T60)",
+    "min": 0.3,
+    "max": 30,
+    "default": 4,
+    "type": "knob",
+    "rate": "k",
+    "step": 0.01,
+    "unit": "s",
+    "scale": "log",
+    "group": "Reverb"
+   },
+   {
+    "id": 6,
+    "name": "mod_depth",
+    "label": "Mod depth",
+    "min": 0,
+    "max": 1,
+    "default": 0.15,
+    "type": "knob",
+    "rate": "k",
+    "step": 0.001,
+    "group": "Motion"
+   },
+   {
+    "id": 7,
+    "name": "mod_rate",
+    "label": "Mod rate",
+    "min": 0.05,
+    "max": 6,
+    "default": 0.35,
+    "type": "knob",
+    "rate": "k",
+    "step": 0.01,
+    "unit": "Hz",
+    "scale": "log",
+    "group": "Motion"
+   },
+   {
+    "id": 8,
+    "name": "width",
+    "label": "Width",
+    "min": 0,
+    "max": 1,
+    "default": 0.7,
+    "type": "knob",
+    "rate": "k",
+    "step": 0.001,
+    "group": "Output"
+   },
+   {
+    "id": 9,
+    "name": "mix",
+    "label": "Dry / wet",
+    "min": 0,
+    "max": 1,
+    "default": 0.5,
+    "type": "knob",
+    "rate": "k",
+    "step": 0.001,
+    "group": "Output"
+   },
+   {
+    "id": 10,
+    "name": "out_gain",
+    "label": "Out gain",
+    "min": 0,
+    "max": 1.5,
+    "default": 1,
+    "type": "knob",
+    "rate": "k",
+    "step": 0.01,
+    "group": "Output"
+   }
+  ]
+ },
+ "phase": {
+  "title": "Phase",
+  "kind": "effect",
+  "description": "Classic analog-style phaser: 4 / 6 / 8 allpass stages swept by a sine LFO, with feedback resonance and a stereo LFO offset.",
+  "actions": [],
+  "params": [
+   {
+    "id": 0,
+    "name": "rate",
+    "label": "Rate",
+    "min": 0.02,
+    "max": 10,
+    "default": 0.4,
+    "type": "knob",
+    "rate": "k",
+    "step": 0.01,
+    "unit": "Hz",
+    "scale": "log",
+    "group": "Sweep"
+   },
+   {
+    "id": 1,
+    "name": "depth",
+    "label": "Depth",
+    "min": 0,
+    "max": 1,
+    "default": 0.6,
+    "type": "knob",
+    "rate": "k",
+    "step": 0.001,
+    "group": "Sweep"
+   },
+   {
+    "id": 2,
+    "name": "feedback",
+    "label": "Feedback",
+    "min": 0,
+    "max": 0.95,
+    "default": 0.2,
+    "type": "knob",
+    "rate": "k",
+    "step": 0.001,
+    "group": "Sweep",
+    "hint": "resonance of the allpass chain"
+   },
+   {
+    "id": 3,
+    "name": "stages",
+    "label": "Stages",
+    "min": 0,
+    "max": 2,
+    "default": 0,
+    "type": "switch",
+    "options": [
+     "4",
+     "6",
+     "8"
+    ],
+    "rate": "k",
+    "group": "Sweep"
+   },
+   {
+    "id": 4,
+    "name": "width",
+    "label": "Width",
+    "min": 0,
+    "max": 1,
+    "default": 0.6,
+    "type": "knob",
+    "rate": "k",
+    "step": 0.001,
+    "group": "Output"
+   },
+   {
+    "id": 5,
+    "name": "mix",
+    "label": "Dry / wet",
+    "min": 0,
+    "max": 1,
+    "default": 0.5,
+    "type": "knob",
+    "rate": "k",
+    "step": 0.001,
+    "group": "Output"
+   },
+   {
+    "id": 6,
+    "name": "out_gain",
+    "label": "Out gain",
+    "min": 0,
+    "max": 1.5,
+    "default": 1,
+    "type": "knob",
+    "rate": "k",
+    "step": 0.01,
+    "group": "Output"
+   }
+  ]
+ },
+ "phase12": {
+  "title": "Phase 12",
+  "kind": "effect",
+  "description": "Long 6 / 12-stage phaser with feedback resonance, input drive and a sine or triangle sweep (in the spirit of the 12-stage Moogerfooger).",
+  "actions": [],
+  "params": [
+   {
+    "id": 0,
+    "name": "rate",
+    "label": "Rate",
+    "min": 0.02,
+    "max": 10,
+    "default": 0.35,
+    "type": "knob",
+    "rate": "k",
+    "step": 0.01,
+    "unit": "Hz",
+    "scale": "log",
+    "group": "Sweep"
+   },
+   {
+    "id": 1,
+    "name": "mode",
+    "label": "Mode",
+    "min": 0,
+    "max": 1,
+    "default": 1,
+    "type": "switch",
+    "options": [
+     "6-stage",
+     "12-stage"
+    ],
+    "rate": "k",
+    "group": "Sweep"
+   },
+   {
+    "id": 2,
+    "name": "depth",
+    "label": "Depth",
+    "min": 0,
+    "max": 1,
+    "default": 0.7,
+    "type": "knob",
+    "rate": "k",
+    "step": 0.001,
+    "group": "Sweep"
+   },
+   {
+    "id": 3,
+    "name": "feedback",
+    "label": "Feedback",
+    "min": 0,
+    "max": 0.95,
+    "default": 0.35,
+    "type": "knob",
+    "rate": "k",
+    "step": 0.001,
+    "group": "Sweep"
+   },
+   {
+    "id": 5,
+    "name": "shape",
+    "label": "Shape",
+    "min": 0,
+    "max": 1,
+    "default": 0,
+    "type": "switch",
+    "options": [
+     "sine",
+     "triangle"
+    ],
+    "rate": "k",
+    "group": "Sweep"
+   },
+   {
+    "id": 4,
+    "name": "drive",
+    "label": "Drive",
+    "min": 0,
+    "max": 1,
+    "default": 0.25,
+    "type": "knob",
+    "rate": "k",
+    "step": 0.001,
+    "group": "Tone"
+   },
+   {
+    "id": 6,
+    "name": "mix",
+    "label": "Dry / wet",
+    "min": 0,
+    "max": 1,
+    "default": 0.5,
+    "type": "knob",
+    "rate": "k",
+    "step": 0.001,
+    "group": "Output"
+   },
+   {
+    "id": 7,
+    "name": "out_gain",
+    "label": "Out gain",
+    "min": 0,
+    "max": 1.5,
+    "default": 1,
+    "type": "knob",
+    "rate": "k",
+    "step": 0.01,
+    "group": "Output"
+   }
+  ]
+ },
+ "chorus": {
+  "title": "Chorus",
+  "kind": "effect",
+  "description": "Analog BBD-style chorus / vibrato: two modulated short-delay taps per channel, quadrature stereo LFO, warm input low-pass and optional feedback.",
+  "actions": [],
+  "params": [
+   {
+    "id": 0,
+    "name": "rate",
+    "label": "Rate",
+    "min": 0.02,
+    "max": 12,
+    "default": 0.4,
+    "type": "knob",
+    "rate": "k",
+    "step": 0.01,
+    "unit": "Hz",
+    "scale": "log",
+    "group": "Modulation"
+   },
+   {
+    "id": 1,
+    "name": "depth",
+    "label": "Depth",
+    "min": 0,
+    "max": 1,
+    "default": 0.5,
+    "type": "knob",
+    "rate": "k",
+    "step": 0.001,
+    "group": "Modulation"
+   },
+   {
+    "id": 2,
+    "name": "delay",
+    "label": "Delay",
+    "min": 0,
+    "max": 1,
+    "default": 0.35,
+    "type": "knob",
+    "rate": "k",
+    "step": 0.001,
+    "group": "Modulation",
+    "hint": "base delay, 5..30 ms"
+   },
+   {
+    "id": 3,
+    "name": "feedback",
+    "label": "Feedback",
+    "min": 0,
+    "max": 0.9,
+    "default": 0,
+    "type": "knob",
+    "rate": "k",
+    "step": 0.001,
+    "group": "Modulation",
+    "hint": "0 = chorus, higher = flanger-ish"
+   },
+   {
+    "id": 4,
+    "name": "mode",
+    "label": "Mode",
+    "min": 0,
+    "max": 1,
+    "default": 0,
+    "type": "switch",
+    "options": [
+     "chorus",
+     "vibrato"
+    ],
+    "rate": "k",
+    "group": "Output"
+   },
+   {
+    "id": 5,
+    "name": "width",
+    "label": "Width",
+    "min": 0,
+    "max": 1,
+    "default": 0.8,
+    "type": "knob",
+    "rate": "k",
+    "step": 0.001,
+    "group": "Output"
+   },
+   {
+    "id": 6,
+    "name": "mix",
+    "label": "Dry / wet",
+    "min": 0,
+    "max": 1,
+    "default": 0.5,
+    "type": "knob",
+    "rate": "k",
+    "step": 0.001,
+    "group": "Output"
+   },
+   {
+    "id": 7,
+    "name": "out_gain",
+    "label": "Out gain",
+    "min": 0,
+    "max": 1.5,
+    "default": 1,
+    "type": "knob",
+    "rate": "k",
+    "step": 0.01,
+    "group": "Output"
+   }
+  ]
+ },
  "warps": {
   "title": "Warps",
   "kind": "effect",
@@ -1381,7 +1982,7 @@ const MANIFEST = {
     "label": "Modulator",
     "min": 0,
     "max": 2,
-    "default": 0,
+    "default": 1,
     "type": "switch",
     "options": [
      "oscillator",
@@ -1441,7 +2042,7 @@ const MANIFEST = {
     "label": "Osc blend",
     "min": 0,
     "max": 1,
-    "default": 0.3,
+    "default": 0,
     "type": "knob",
     "rate": "k",
     "step": 0.001,
@@ -1453,7 +2054,7 @@ const MANIFEST = {
     "label": "Drive",
     "min": 0,
     "max": 1,
-    "default": 0.4,
+    "default": 0.25,
     "type": "knob",
     "rate": "k",
     "step": 0.001,
@@ -1465,7 +2066,7 @@ const MANIFEST = {
     "label": "Dry / wet",
     "min": 0,
     "max": 1,
-    "default": 0.7,
+    "default": 0.5,
     "type": "knob",
     "rate": "k",
     "step": 0.001,
@@ -1497,7 +2098,7 @@ const MANIFEST = {
     "label": "Position",
     "min": 0,
     "max": 1,
-    "default": 0.4,
+    "default": 0.2,
     "type": "knob",
     "rate": "k",
     "step": 0.001,
@@ -1509,7 +2110,7 @@ const MANIFEST = {
     "label": "Size",
     "min": 0,
     "max": 1,
-    "default": 0.5,
+    "default": 0.35,
     "type": "knob",
     "rate": "k",
     "step": 0.001,
@@ -1560,7 +2161,7 @@ const MANIFEST = {
     "label": "Spread",
     "min": 0,
     "max": 1,
-    "default": 0.5,
+    "default": 0.3,
     "type": "knob",
     "rate": "k",
     "step": 0.001,
@@ -1572,7 +2173,7 @@ const MANIFEST = {
     "label": "Feedback",
     "min": 0,
     "max": 1,
-    "default": 0.25,
+    "default": 0.15,
     "type": "knob",
     "rate": "k",
     "step": 0.001,
@@ -1615,7 +2216,7 @@ const MANIFEST = {
     "label": "Dry / wet",
     "min": 0,
     "max": 1,
-    "default": 0.5,
+    "default": 0.4,
     "type": "knob",
     "rate": "k",
     "step": 0.001,

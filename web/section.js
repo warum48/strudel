@@ -8,6 +8,7 @@
 // are used by panel.js.
 
 import { $, clamp, EPS } from '/web/dom.js';
+import { closeButtonHTML, confirmAction } from '/web/ui-kit.js';
 
 let ctx = null;
 let pop = null;
@@ -22,7 +23,7 @@ function spEnsure() {
   pop.innerHTML = `
     <div class="sp-head">
       <span class="sp-title" id="spTitle"></span>
-      <button type="button" id="spClose" title="close">×</button>
+      ${closeButtonHTML({ id: 'spClose', label: 'close section details' })}
     </div>
     <div class="sp-body" id="spBody"></div>`;
   document.body.appendChild(pop);
@@ -281,7 +282,8 @@ function spRender() {
   delSec.type = 'button';
   delSec.className = 'sp-del';
   delSec.textContent = 'remove section';
-  delSec.addEventListener('click', () => {
+  delSec.addEventListener('click', async () => {
+    if (!(await confirmAction({ title: 'Remove section?', text: `Remove section ${sec.name || i + 1}? Its values are dropped.`, ok: 'Remove' }))) return;
     secs.splice(i, 1);
     ctx.setSelected(-1);
     ctx.commit();

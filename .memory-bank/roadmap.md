@@ -10,6 +10,22 @@
 - Paused: phrase editor v2 — P0–P2 except playhead/zoom + P3a done; P3b I-004.
 
 ## Done
+- SFX chain order: drag & drop + persistent per-target order, applied before
+  routing; Warps input-driven defaults, tighter Beads defaults;
+  `plans/done/sfx-chain-order-and-defaults.md`.
+- Phase + Phase 12 + Chorus SFX: shared `phaser_core.h`, `phase.c` (4/6/8),
+  `phase12.c` (6/12 + drive), `chorus.c` (BBD chorus/vibrato), manifest + wasm,
+  DSP tests, help; `plans/done/phase-chorus-sfx.md`.
+- Rainbow + Avalanche SFX: `src/rainbow.c` (two pitch voices, magic feedback)
+  and `src/avalanche.c` (stereo delay + FDN reverb), manifest + wasm, DSP tests,
+  help; `plans/done/rainbow-avalanche-sfx.md`.
+- Granular Trio complex instrument: `web/granular.js` (three grain voices,
+  switches -> selects, scenes -> presets), panel TONE/MIXER integration, demo
+  `instruments/strudel/granular/granular-trio-helper.js`, help page;
+  `plans/done/granular-complex-instrument.md`.
+- Superverb character models: reverse / tremolo / echo / mod / poly / dyna /
+  auto-inf added to `superverb.c` (15 modes), manifest + wasm rebuilt, DSP suite
+  extended; `plans/done/superverb-ocean-models.md`.
 - LIVE / STATIC layout switch: three equal TONE stacks, per-stack ADD, code
   overlay with drag/close, Tensions/Automation checkboxes; `plans/done/live-mode.md`.
 - Header UI cleanup + timeline pause: theme / CODE tools moved to the editor

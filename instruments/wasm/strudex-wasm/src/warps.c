@@ -65,9 +65,9 @@ EXPORT(init) void init(float sr) {
   g_sr = sr;
   g_isr = 1.f / sr;
   for (int i = 0; i < P_COUNT; i++) prm[i] = 0.f;
-  prm[P_ALGO] = 1; prm[P_MOD_SRC] = 0; prm[P_WAVE] = 2; prm[P_PITCH] = 0;
-  prm[P_TIMBRE] = 0.5f; prm[P_OSC_MIX] = 0.3f; prm[P_DRIVE] = 0.4f;
-  prm[P_MIX] = 0.7f; prm[P_OUT_GAIN] = 0.9f;
+  prm[P_ALGO] = 1; prm[P_MOD_SRC] = 1; prm[P_WAVE] = 2; prm[P_PITCH] = 0;
+  prm[P_TIMBRE] = 0.5f; prm[P_OSC_MIX] = 0.f; prm[P_DRIVE] = 0.25f;
+  prm[P_MIX] = 0.5f; prm[P_OUT_GAIN] = 0.9f;
   phase_ = 0.f;
   sm_timbre_ = prm[P_TIMBRE]; sm_mix_ = prm[P_MIX];
   sm_out_ = prm[P_OUT_GAIN]; sm_drive_ = prm[P_DRIVE];

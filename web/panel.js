@@ -80,6 +80,7 @@ import { createDnbDrummerViz } from '/web/dnb-drummer-viz.js';
 import { createJungleDrummerViz } from '/web/jungle-drummer-viz.js';
 import { attachFlyoutControl, beginFlyoutRender, collapseAllFlyouts, endFlyoutRender, expandAllFlyouts, getFlyoutPrefs, resetFlyouts, setFlyoutScope } from '/web/flyout.js';
 import { $, cap, clamp, clamp01, EPS } from '/web/dom.js';
+import { closeButtonHTML, confirmAction } from '/web/ui-kit.js';
 import { clearBuses, listBuses, readBus } from '/web/cv-bus.js';
 import { readHarmonyState, readHarmonyLeader, readActiveHarmony, roleName, ROLE_OPTIONS, mod12, publishTrackHarmony, parseTrackHarmony, normalizeTrackHarmony, trackHarmonyAt, isTrackHarmonyStale } from '/web/harmony-bus.js';
 
@@ -273,6 +274,13 @@ try {
   marblesCv = makeMarblesCv({ core, mini });
 } catch (err) {
   console.warn('[marblesCv] setup failed', err);
+}
+let granular = null;
+try {
+  const { makeGranular } = await import('/web/granular.js');
+  granular = makeGranular({ core, mini });
+} catch (err) {
+  console.warn('[granular] setup failed', err);
 }
 
 let aetherPads = null;
@@ -1402,6 +1410,24 @@ const HELPER_INSTRUMENTS = {
     inst: 'cv',
     labels: { marbles: 'Marbles', 'marbles.cv': 'Marbles CV' },
   },
+  granular: {
+    group: 'grain',
+    inst: 'trio',
+    presetInst: 'trio',
+    presets: () => granular?.presets || {},
+    instFor: (key) => {
+      if (key === 'vol') return 'trio';
+      const m = /^g([123])_/.exec(key);
+      return m ? `g${m[1]}` : 'trio';
+    },
+    labels: {
+      grain: 'Granular Trio',
+      'grain.trio': 'Granular Trio',
+      'grain.g1': 'Voice 1 · pad',
+      'grain.g2': 'Voice 2 · rhythm',
+      'grain.g3': 'Voice 3 · texture',
+    },
+  },
   jazzPad: {
     group: 'jazzpad',
     inst: 'pad',
@@ -1466,7 +1492,7 @@ function helperParamDef(path, key) {
   const factories = {
     windchimes, idmDrummer, baliDrummer, khmerDrummer, koreanDrummer, eweDrummer, thaiDrummer, dnbDrummer, jungleDrummer, dubstep, gabber, morphTable, technoRiff, grids,
     benjolin, rings, marbles, aetherPads, jazzPad, jazzBass, jazzSolo, jazzDrummer,
-    glassHat, ghostWood, foleyBed,
+    glassHat, ghostWood, foleyBed, granular,
   };
   for (const [call, spec] of Object.entries(HELPER_INSTRUMENTS)) {
     if (spec.group !== group) continue;
@@ -5529,9 +5555,10 @@ function renderTone(groups, internalSwitches = new Map()) {
       del.textContent = '×';
       del.title = `remove ${groupLabel(g)} from the track`;
       del.addEventListener('pointerdown', (e) => e.stopPropagation());
-      del.addEventListener('click', (e) => {
+      del.addEventListener('click', async (e) => {
         e.preventDefault();
         e.stopPropagation();
+        if (!(await confirmAction({ title: 'Remove instrument?', text: `Remove ${groupLabel(g)} from the track?`, ok: 'Remove' }))) return;
         removeComplexInstrument(helperCall, g);
       });
       gs.appendChild(del);
@@ -5987,6 +6014,14 @@ function modTick(ts) {
   for (const [path, m] of modLive) {
     if (modBaked.has(path)) continue; // code owns this path
     const k = knobByPath(path);
+    if (m.bypass) {
+      // kept in the list, but the knob returns to its own value
+      if (k) {
+        if (!k.virtual) values['slider_' + k.anchor] = k.value;
+        setKnobUIValue(k, k.value);
+      }
+      continue;
+    }
     if (!k) continue;
     const v = modValue(k, m, ts);
     if (k.virtual) {
@@ -6031,7 +6066,10 @@ function stopLiveMod(path, k) {
 function paintModButtons() {
   document.querySelectorAll('.mod-btn').forEach((b) => {
     const p = b.dataset.path;
-    b.classList.toggle('on', modLive.has(p) || modBaked.has(p) || modVisual.has(p));
+    const state = modBaked.get(p) || modLive.get(p) || modVisual.get(p);
+    const bypass = !!state?.bypass;
+    b.classList.toggle('on', !!state && !bypass);
+    b.classList.toggle('bypass', bypass);
   });
 }
 
@@ -6146,10 +6184,10 @@ function panelObjectLiteral(name, map, asGlobal = false) {
       const steps = m.steps.map((v) => fmtCode(v)).join(', ');
       const rate = Number(m.rate) > 0 ? Number(m.rate) : 16;
       const mult = Number(m.mult) > 0 ? Number(m.mult) : 1;
-      lines.push(`  '${path}': { steps: [${steps}], rate: ${rate}, mult: ${mult}, triplet: ${m.triplet ? 'true' : 'false'} },`);
+      lines.push(`  '${path}': { steps: [${steps}], rate: ${rate}, mult: ${mult}, triplet: ${m.triplet ? 'true' : 'false'}${m.bypass ? ', bypass: true' : ''} },`);
     } else {
       const cycles = Math.max(0.01, Number(m.seconds) * cps);
-      lines.push(`  '${path}': { from: ${fmtCode(m.from)}, to: ${fmtCode(m.to)}, cycles: ${fmtCode(cycles)}, shape: '${m.shape}' },`);
+      lines.push(`  '${path}': { from: ${fmtCode(m.from)}, to: ${fmtCode(m.to)}, cycles: ${fmtCode(cycles)}, shape: '${m.shape}'${m.bypass ? ', bypass: true' : ''} },`);
     }
   }
   lines.push('};');
@@ -6179,6 +6217,7 @@ function panelModApplyText(hasInstruments, map) {
   if (hasInstruments) {
     return [
       'for (const [path, m] of Object.entries(panelMod)) {',
+      '  if (m.bypass) continue;',
       "  const keys = path.split('.');",
       '  let node = instruments;',
       '  for (const key of keys.slice(0, -1)) node = node[key];',
@@ -6198,6 +6237,7 @@ function panelModApplyText(hasInstruments, map) {
   const cps = modCps();
   const out = [];
   for (const [path, m] of map) {
+    if (m.bypass) continue;
     if (Array.isArray(m.steps) && m.steps.length) {
       const args = m.steps.map((v) => fmtCode(v)).join(', ');
       out.push(`${path} = cat(${args}).slow(${fmtCode(modStepCycles(m))})`);
@@ -6296,8 +6336,9 @@ async function evalMod() {
 }
 
 function modReadFields(k) {
+  const bypass = !!$('modBypass')?.checked;
   if (modMode === 'bus') {
-    return { kind: 'bus', bus: $('modBusSelect')?.value || '' };
+    return { kind: 'bus', bus: $('modBusSelect')?.value || '', bypass };
   }
   if (modMode === 'steps') {
     const fallback = k ? k.value : 0;
@@ -6310,6 +6351,7 @@ function modReadFields(k) {
       rate: Number(modRateVal) > 0 ? Number(modRateVal) : 16,
       mult: Number(modMultVal) > 0 ? Number(modMultVal) : 1,
       triplet: $('modTriplet').checked,
+      bypass,
     };
   }
   const num = (id, fallback) => {
@@ -6322,6 +6364,7 @@ function modReadFields(k) {
     to: num('modTo', 1),
     seconds: Math.max(0.1, num('modCycle', 8)),
     shape: MOD_SHAPES[$('modShape').value] ? $('modShape').value : 'sine',
+    bypass,
   };
   if (k) {
     f.from = clamp(f.from, k.min, k.max);
@@ -6470,8 +6513,9 @@ function ensureModPop() {
   const el = document.createElement('div');
   el.id = 'modPop';
   el.innerHTML = `
-    <button type="button" class="xclose" id="modClose" aria-label="Close" title="Close">×</button>
+    ${closeButtonHTML({ id: 'modClose', label: 'close modulation' })}
     <div class="ttl" id="modPopTitle"></div>
+    <div class="row"><label for="modBypass">bypass</label><label class="chk"><input type="checkbox" id="modBypass" /> keep it but do not apply</label></div>
     <div class="mod-tabs">
       <button type="button" class="tab" id="modTabLfo">LFO</button>
       <button type="button" class="tab" id="modTabSteps">Steps</button>
@@ -6562,6 +6606,7 @@ function openModPopover(k, anchorBtn) {
   const isSteps = Array.isArray(cur.steps) && cur.steps.length > 0;
   const isBus = cur.kind === 'bus';
   $('modPopTitle').textContent = path;
+  $('modBypass').checked = !!cur.bypass;
   $('modFrom').value = String(fmt(cur.from ?? k.min));
   $('modTo').value = String(fmt(cur.to ?? k.max));
   $('modCycle').value = String(fmt(cur.seconds ?? 8));
@@ -8025,7 +8070,7 @@ async function boot() {
   showTrackInfo(track, code);
 
   // like loadModules() in strudel.cc: everything that must be visible in eval
-  await core.evalScope(core, mini, tonal, wa, cm, { sliderWithID, slider, windchimes, idmDrummer, baliDrummer, khmerDrummer, koreanDrummer, eweDrummer, thaiDrummer, dnbDrummer, jungleDrummer, dubstep, gabber, morphTable, breaksDrummer, jazzPad, jazzBass, jazzSolo, jazzDrummer, technoRiff, grids, benjolin, rings, marbles, marblesCv, aetherPads, glassHat, ghostWood, foleyBed });
+  await core.evalScope(core, mini, tonal, wa, cm, { sliderWithID, slider, windchimes, idmDrummer, baliDrummer, khmerDrummer, koreanDrummer, eweDrummer, thaiDrummer, dnbDrummer, jungleDrummer, dubstep, gabber, morphTable, breaksDrummer, jazzPad, jazzBass, jazzSolo, jazzDrummer, technoRiff, grids, benjolin, rings, marbles, marblesCv, aetherPads, granular, glassHat, ghostWood, foleyBed });
   registerInlineViz(); // _pianoroll / _spiral / ... на нашем Pattern.prototype
 
   const CDN = 'https://strudel.b-cdn.net';
@@ -8598,6 +8643,18 @@ function marblesBlock() {
   return lines.join('\n');
 }
 
+function granularBlock() {
+  const params = granular?.params || [];
+  const lines = ['$: granular({', "  label: 'grain.trio',"];
+  for (const p of params) {
+    const vm = /^(g[123])_src$/.exec(p.key);
+    if (vm) lines.push(`  // ${vm[1]}`);
+    lines.push(`  ${p.key}: slider(${p.def}, ${p.min}, ${p.max}, ${p.step}),`);
+  }
+  lines.push('})');
+  return lines.join('\n');
+}
+
 function dnbDrummerBlock() {
   const params = dnbDrummer?.params || [];
   const lines = ['$: dnbDrummer({', "  label: 'dnb.drums',"];
@@ -8828,6 +8885,12 @@ const COMPLEX_INSTRUMENTS = {
     call: 'marbles',
     available: () => !!marbles?.params?.length,
     block: () => marblesBlock(),
+  },
+  granular: {
+    title: 'Granular Trio',
+    call: 'granular',
+    available: () => !!granular?.params?.length,
+    block: () => granularBlock(),
   },
   aetherpads: {
     title: 'Aether Pads',

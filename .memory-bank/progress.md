@@ -981,3 +981,26 @@
   selector/Timeline sync kept. Tests `test:perc` 4/4, `test:hybrid` 13/13;
   v3 verify/arc/gains/cpu exit 0; headless probe green (16 voices, filters,
   Form 7 parts/9 code rows, sound swap). Docs/help/memory updated.
+
+- 2026-12-23: Shared popup chrome and editor dock. New `web/ui-kit.js`
+  (`closeButton` / `closeButtonHTML`, one `.pop-close` style) replaces the
+  per-popup × buttons in the phrase editor, groove editor, section details,
+  hybrid section editor, MOD popover and SFX popup. New `web/editor-dock.js`
+  keeps the phrase and groove editors from stacking in the same overlay slot.
+  The phrase editor header gained a `notes / drums` mode switch (filtered
+  select, per-mode last phrase, remembered in localStorage), and both editors
+  moved Close from the footer to the top-right corner. `test:phrase` 20/20,
+  `test:drums` 7/7, `test:rig` 23/23; headless dock probe green, mode switch
+  checked in a browser. Docs: `docs/PANEL.md`.
+
+- 2026-12-23: Live keys / MIDI research recorded as backlog I-007. Findings:
+  stock Strudel has `midikeys` (notes + velocity, fixed duration), `midin` (CC,
+  pedal CC64) and `.midi()` out; velocity is a 0–1 control multiplying gain;
+  piano is the polyphonic `gm_piano` soundfont. No true note-off in the pattern
+  scheduler (events are scheduled ahead with fixed spans), but recorded
+  on/off pairs can be converted to a duration pattern (`stack(...late/clip)` +
+  `slow(total)`) or a live voice manager can release per note. Our panel has no
+  MIDI wiring (only `// @pads`, keys 1–4) but the bundle exports `soundfonts`
+  (`getFontBufferSource`) and core has `velocity`/`clip`/`release`/
+  `sustainpedal`; `midin`/`midikeys` are not in the eval scope. Theory:
+  `docs/theory.en.html` §16.

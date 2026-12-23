@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<!-- Generated from docs/help/pages; run npm run build:help after editing. -->
+
+<link rel="icon" type="image/svg+xml" href="/web/favicon.svg" />
+<link rel="stylesheet" href="/web/help.css" />
+<title>STRUDEX · Rainbow</title>
+</head>
+<body data-nav="public">
+<div class="layout">
+  <aside class="sidebar"></aside>
+  <script src="/web/help-nav.js"></script>
+  <div class="wrap">
+
+<header>
+  <h1>STRUDEX · Rainbow</h1>
+  <span class="spacer"></span>
+  <a class="btn" href="/">← Back to home</a>
+</header>
+
+<div class="lead"><p>A polyphonic pitch mesmerizer: two pitch-shifted voices layered over the dry signal, with a <strong>Magic</strong> feedback path that piles repeats into glissando and self-oscillation. Add it from the <strong>SFX</strong> menu on the master bus or an instrument.</p></div>
+<h2>How it works</h2>
+<p>The input is fed to two independent pitch shifters at once. Each voice has its own interval in semitones and its own level, so you can stack a fifth and an octave, detune two voices against each other, or use one voice as a harmonizer and the other as a shimmer.</p>
+<p><strong>Tracking</strong> sets the shifter window: a short window follows fast but sounds grainy, a long window is smooth and a little lazy. <strong>Magic</strong> feeds the shifted output back into the shifters: at low values it thickens the sound, higher up the repeats climb (or fall) in pitch and the effect starts to sing on its own. <strong>Tone</strong> tames the shifted and feedback signal.</p>
+<h2>Controls</h2>
+<table><tr><th>control</th><th>what it does</th></tr><tr><td>Pitch 1 / Pitch 2</td><td>interval of each shifted voice, -24..24 semitones</td></tr><tr><td>Primary / Secondary</td><td>level of each voice</td></tr><tr><td>Tracking</td><td>shifter window: fast/grainy ↔ smooth/slow</td></tr><tr><td>Tone</td><td>low-pass on the shifted and feedback signal</td></tr><tr><td>Magic</td><td>feedback amount: thickening → glissando → self-oscillation</td></tr><tr><td>Dry / wet, Out gain</td><td>output stage</td></tr></table>
+<h2>Things to try</h2>
+<ul><li>Fifth + octave, Magic low: a lush organ-like layer.</li><li>Pitch 1 +12, Pitch 2 -12, Magic 0.6: shimmer that slowly rises and falls.</li><li>Small Tracking and high Magic: wild alien glissando.</li><li>Pitch 1 = Pitch 2 = 0, Magic high: a resonant comb that rings after the note.</li></ul>
+
+<div class="footer">
+  <a class="btn" href="/">← Back to home</a>
+  <span class="spacer"></span>
+  <a class="btn" href="https://strudel.cc/" target="_blank" rel="noreferrer">Strudel ↗</a>
+</div>
+
+  </div>
+</div>
+</body>
+</html>

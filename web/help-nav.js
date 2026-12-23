@@ -111,6 +111,10 @@
           "href": "/web/help/marbles.html"
         },
         {
+          "label": "Granular Trio",
+          "href": "/web/help/granular.html"
+        },
+        {
           "label": "DnB Drummer",
           "href": "/web/help/dnb-drummer.html"
         },
@@ -191,6 +195,26 @@
         {
           "label": "Shimmer (SFX)",
           "href": "/web/help/shimmer.html"
+        },
+        {
+          "label": "Rainbow (SFX)",
+          "href": "/web/help/rainbow.html"
+        },
+        {
+          "label": "Avalanche (SFX)",
+          "href": "/web/help/avalanche.html"
+        },
+        {
+          "label": "Phase (SFX)",
+          "href": "/web/help/phase.html"
+        },
+        {
+          "label": "Phase 12 (SFX)",
+          "href": "/web/help/phase12.html"
+        },
+        {
+          "label": "Chorus (SFX)",
+          "href": "/web/help/chorus.html"
         },
         {
           "label": "Afterneath (SFX)",

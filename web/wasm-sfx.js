@@ -8,13 +8,14 @@
 //             panel.js -> meteredOutput) to a private orbit; the orbit's output
 //             node is tapped into this effect instance before the master bus.
 import { $, clamp } from '/web/dom.js';
+import { closeButtonHTML, confirmAction } from '/web/ui-kit.js';
 
 const LOADER_URL = '/instruments/wasm/strudex-wasm/dist/strudex-dsp.js';
 import { createGlitchViz } from '/web/glitch-viz.js';
 import { createWarpsViz } from '/web/warps-viz.js';
 import { createCloudsViz, CLOUDS_MODES, MONSOON_MODES } from '/web/clouds-viz.js';
 
-const EFFECTS = ['clouds', 'monsoon', 'glitch', 'superverb', 'shimmer', 'afterneath', 'warps', 'beads'];
+const EFFECTS = ['clouds', 'monsoon', 'glitch', 'superverb', 'shimmer', 'afterneath', 'rainbow', 'avalanche', 'phase', 'phase12', 'chorus', 'warps', 'beads'];
 
 let waRef = null;
 let coreRef = null;
@@ -30,6 +31,7 @@ let ctxSeen = null;
 // of the same target are wired in `order` (glitch -> shimmer -> ...).
 const assignments = new Map(); // slotId -> { key, target, order, effect, orbit, bypass, values, label, source, mods }
 const instances = new Map(); // slotId -> { api, ctx }
+const chainOrder = new Map(); // target -> [effect, ...] manual order, kept across re-evals
 const sfxVizByHost = new WeakMap(); // controls host element -> mounted SFX viz
 const SFX_VIZ = {
   glitch: (opts) => createGlitchViz(opts),
@@ -92,12 +94,17 @@ function paramFromRaw(p, v) {
 function normalizeMod(m) {
   const wave = ['sine', 'tri', 'saw', 'square', 'random'].includes(m?.wave) ? m.wave : 'sine';
   const mode = m?.mode === 'hz' ? 'hz' : 'bars';
+  const amode = ['around', 'to', 'mul'].includes(m?.amode) ? m.amode : 'around';
   let rate = Number(m?.rate);
   if (!Number.isFinite(rate) || rate <= 0) rate = mode === 'hz' ? 0.2 : 4;
   let depth = Number(m?.depth);
   if (!Number.isFinite(depth)) depth = 0.25;
   depth = Math.max(0, Math.min(1, depth));
-  return { wave, mode, rate, depth };
+  const to = Number.isFinite(Number(m?.to)) ? Number(m.to) : null;
+  let factor = Number(m?.factor);
+  if (!Number.isFinite(factor) || factor <= 0) factor = 2;
+  const bypass = !!m?.bypass;
+  return { wave, mode, rate, depth, amode, to, factor, bypass };
 }
 
 function valueToMap(p, v) {
@@ -138,6 +145,38 @@ function setParam(key, pname, value) {
     syncSfxTempo();
     if (pname === tempo.switch) safe(() => setTimeout(() => rerenderControls(key), 0));
   }
+  refreshModRanges();
+  refreshModParams(ass);
+}
+
+// The SFX LFO swings around the current value: show the resulting min/max next
+// to the depth box so 0.75 reads as "± 75% of the range", not "goes to 0.75".
+function paintModRange(el) {
+  const ass = assignments.get(el.dataset.key);
+  const p = schema?.[ass?.effect]?.params.find((x) => x.name === el.dataset.pname);
+  if (!ass || !p) return;
+  const spec = normalizeMod(ass.mods?.[p.name]);
+  const base = Number(ass.values[p.name] ?? p.default);
+  if (spec.amode === 'to') {
+    const target = paramClamp(p, spec.to ?? base);
+    el.textContent = `${fmt(p, base)} → ${fmt(p, target)}`;
+    el.title = `from the current value to ${fmt(p, target)} (${spec.wave}, ${spec.mode === 'hz' ? spec.rate + ' Hz' : spec.rate + ' bars'})`;
+    return;
+  }
+  if (spec.amode === 'mul') {
+    const target = paramClamp(p, base * spec.factor);
+    el.textContent = `${fmt(p, base)} ×${spec.factor} → ${fmt(p, target)}`;
+    el.title = `from the current value multiplied by ${spec.factor} (${spec.wave}, ${spec.mode === 'hz' ? spec.rate + ' Hz' : spec.rate + ' bars'})`;
+    return;
+  }
+  const half = spec.depth * (p.max - p.min) / 2;
+  const lo = paramClamp(p, base - half);
+  const hi = paramClamp(p, base + half);
+  el.textContent = `${fmt(p, lo)}–${fmt(p, hi)}`;
+  el.title = `base ${fmt(p, base)} ± ${fmt(p, half)} (depth ${spec.depth})`;
+}
+function refreshModRanges() {
+  for (const el of document.querySelectorAll('.sfx-mod-range')) paintModRange(el);
 }
 
 function applyValues(ass, api) {
@@ -211,6 +250,8 @@ function clearMods(ass) {
     safe(() => m.src.stop());
     safe(() => m.src.disconnect());
     safe(() => m.gain.disconnect());
+    safe(() => m.off?.stop());
+    safe(() => m.off?.disconnect());
   }
   ass._modAudio.clear();
 }
@@ -228,9 +269,21 @@ function applyMods(ass) {
     const param = inst.api.param(pname);
     if (!param) continue;
     const spec = normalizeMod(rawSpec);
+    if (spec.bypass) continue;
+    const base = Number(ass.values[pname] ?? p.default);
+    let gainV = spec.depth * (p.max - p.min) * 0.5;
+    let offV = 0;
+    if (spec.amode !== 'around') {
+      const target = spec.amode === 'to'
+        ? paramClamp(p, spec.to ?? base)
+        : paramClamp(p, base * spec.factor);
+      gainV = (target - base) * 0.5;
+      offV = gainV;
+    }
     const gain = ctx.createGain();
-    gain.gain.value = spec.depth * (p.max - p.min) * 0.5;
+    gain.gain.value = gainV;
     let src = null;
+    let off = null;
     try {
       if (spec.wave === 'random') {
         const rateHz = spec.mode === 'hz' ? spec.rate : Math.max(0.02, modCps() / Math.max(0.05, spec.rate));
@@ -253,11 +306,36 @@ function applyMods(ass) {
       src.connect(gain);
       gain.connect(param);
       src.start();
-      ass._modAudio.set(pname, { src, gain });
+      if (offV !== 0) {
+        off = ctx.createConstantSource();
+        off.offset.value = offV;
+        off.connect(param);
+        off.start();
+      }
+      ass._modAudio.set(pname, { src, gain, off });
     } catch {
       safe(() => src?.disconnect());
       safe(() => gain.disconnect());
+      safe(() => off?.disconnect());
     }
+  }
+}
+
+// The base value moved: retarget → / × mods without restarting their LFO.
+function refreshModParams(ass) {
+  if (!ass?._modAudio?.size) return;
+  const def = schema?.[ass.effect];
+  if (!def) return;
+  for (const [pname, nodes] of ass._modAudio) {
+    const p = def.params.find((x) => x.name === pname);
+    if (!p) continue;
+    const spec = normalizeMod(ass.mods?.[pname]);
+    if (spec.amode === 'around') continue;
+    const base = Number(ass.values[pname] ?? p.default);
+    const target = spec.amode === 'to' ? paramClamp(p, spec.to ?? base) : paramClamp(p, base * spec.factor);
+    const v = (target - base) * 0.5;
+    nodes.gain.gain.value = v;
+    if (nodes.off) nodes.off.offset.value = v;
   }
 }
 
@@ -546,7 +624,7 @@ function applyTrackSpecs() {
       void ensureModuleFor(key);
     }
   }
-  for (const target of affected) routeTarget(target);
+  for (const target of affected) { applyChainOrder(target); routeTarget(target); }
 }
 
 // Track declares: const UI = { sfx: { master: { effect:'monsoon', ... } or [effect1, effect2], 'keys.voice': {...} } }
@@ -757,6 +835,12 @@ function buildModRow(key, ass, p, spec) {
   const lbl = document.createElement('span');
   lbl.className = 'sfx-mod-lbl';
   lbl.textContent = 'mod';
+  const byp = document.createElement('input');
+  byp.type = 'checkbox';
+  byp.className = 'sfx-mod-byp';
+  byp.checked = !!spec.bypass;
+  byp.title = 'bypass: keep the modulation but do not apply it';
+  byp.addEventListener('change', () => upd({ bypass: byp.checked }));
   const wave = document.createElement('select');
   for (const [val, text] of [['sine', 'sine'], ['tri', 'tri'], ['saw', 'saw'], ['square', 'sq'], ['random', 'rnd']]) {
     const o = document.createElement('option');
@@ -772,9 +856,35 @@ function buildModRow(key, ass, p, spec) {
   const rate = document.createElement('input');
   rate.type = 'number'; rate.step = '0.1'; rate.min = '0.05'; rate.value = String(spec.rate);
   rate.className = 'sfx-mod-num'; rate.title = 'mod rate (bars or Hz)';
-  const depth = document.createElement('input');
-  depth.type = 'number'; depth.step = '0.05'; depth.min = '0'; depth.max = '1'; depth.value = String(spec.depth);
-  depth.className = 'sfx-mod-num'; depth.title = 'mod depth (fraction of parameter range)';
+  const amode = document.createElement('select');  for (const [val, text] of [['around', '±'], ['to', '→'], ['mul', '×']]) {
+    const o = document.createElement('option');
+    o.value = val; o.textContent = text; amode.append(o);
+  }
+  amode.value = spec.amode;
+  amode.title = 'modulation shape: ± around the value · → from the value to a target · × multiply the value';
+  const amount = document.createElement('input');
+  amount.type = 'number';
+  amount.className = 'sfx-mod-num';
+  const paintAmount = () => {
+    const cur = normalizeMod(ass.mods?.[p.name] || spec);
+    if (cur.amode === 'to') {
+      amount.min = String(p.min); amount.max = String(p.max); amount.step = 'any';
+      amount.value = String(cur.to ?? p.default);
+      amount.title = 'target value: the LFO goes from the current value to this one';
+    } else if (cur.amode === 'mul') {
+      amount.min = '0.1'; amount.max = '4'; amount.step = '0.05';
+      amount.value = String(cur.factor);
+      amount.title = 'multiplier: the LFO goes from 1x to this factor of the current value';
+    } else {
+      amount.min = '0'; amount.max = '1'; amount.step = '0.05';
+      amount.value = String(cur.depth);
+      amount.title = '± depth as a fraction of the parameter range around the current value';
+    }
+  };
+  paintAmount();
+  const range = document.createElement('span');
+  range.className = 'sfx-mod-range';
+  range.dataset.key = key; range.dataset.pname = p.name;
   const rm = document.createElement('button');
   rm.type = 'button'; rm.textContent = '×'; rm.className = 'sfx-mod-off'; rm.title = 'remove modulation';
   const upd = (patch) => {
@@ -782,13 +892,26 @@ function buildModRow(key, ass, p, spec) {
     ass.mods ||= {};
     ass.mods[p.name] = normalizeMod({ ...cur, ...patch });
     applyMods(ass);
+    paintModRange(range);
+    const next = ass.mods[p.name];
     const btn = wrap.previousElementSibling?.querySelector?.('.sfx-mod-btn');
-    if (btn) btn.classList.add('on');
+    if (btn) {
+      btn.classList.toggle('on', !next.bypass);
+      btn.classList.toggle('bypass', !!next.bypass);
+    }
   };
   wave.addEventListener('change', () => upd({ wave: wave.value }));
   mode.addEventListener('change', () => upd({ mode: mode.value }));
   rate.addEventListener('change', () => upd({ rate: Number(rate.value) }));
-  depth.addEventListener('change', () => upd({ depth: Number(depth.value) }));
+  amode.addEventListener('change', () => { upd({ amode: amode.value }); paintAmount(); });
+  amount.addEventListener('change', () => {
+    const cur = normalizeMod(ass.mods?.[p.name] || spec);
+    const v = Number(amount.value);
+    if (!Number.isFinite(v)) return;
+    if (cur.amode === 'to') upd({ to: v });
+    else if (cur.amode === 'mul') upd({ factor: v });
+    else upd({ depth: v });
+  });
   rm.addEventListener('click', (e) => {
     e.preventDefault(); e.stopPropagation();
     if (ass.mods) delete ass.mods[p.name];
@@ -796,7 +919,8 @@ function buildModRow(key, ass, p, spec) {
     applyMods(ass);
     rerenderControls(key);
   });
-  wrap.append(lbl, wave, mode, rate, depth, rm);
+  wrap.append(lbl, byp, wave, mode, rate, amode, amount, range, rm);
+  paintModRange(range);
   return wrap;
 }
 
@@ -873,10 +997,10 @@ function buildControls(key, host) {
         const mod = ass.mods?.[p.name];
         const btn = document.createElement('button');
         btn.type = 'button';
-        btn.className = 'sfx-mod-btn' + (mod ? ' on' : '');
+        btn.className = 'sfx-mod-btn' + (mod ? (mod.bypass ? ' bypass' : ' on') : '');
         btn.textContent = mod ? '∿' : 'M';
         btn.title = mod
-          ? `mod: ${mod.wave}, ${mod.mode === 'hz' ? mod.rate + ' Hz' : mod.rate + ' bars'}, depth ${mod.depth}`
+          ? `mod: ${mod.wave}, ${mod.mode === 'hz' ? mod.rate + ' Hz' : mod.rate + ' bars'}, ${mod.amode === 'to' ? `to ${mod.to}` : mod.amode === 'mul' ? `x${mod.factor}` : `depth ${mod.depth}`}${mod.bypass ? ' (bypassed)' : ''}`
           : 'add LFO modulation';
         btn.addEventListener('click', (e) => {
           e.preventDefault(); e.stopPropagation();
@@ -966,19 +1090,41 @@ function decorateInstrumentButtons() {
 function moveSlot(key, dir) {
   const ass = assignments.get(key);
   if (!ass || ass.shareKey) return;
+  const own = slotsOfTarget(ass.target).filter((a) => !a.shareKey);
+  moveSlotTo(key, own.indexOf(ass) + dir);
+}
+
+function moveSlotTo(key, toIdx) {
+  const ass = assignments.get(key);
+  if (!ass || ass.shareKey) return;
   const all = slotsOfTarget(ass.target);
-  const slots = all.filter((a) => !a.shareKey);
-  const i = slots.indexOf(ass);
-  const j = i + dir;
-  if (i < 0 || j < 0 || j >= slots.length) return;
-  const tmp = slots[i].order;
-  slots[i].order = slots[j].order;
-  slots[j].order = tmp;
+  const own = all.filter((a) => !a.shareKey);
+  const from = own.indexOf(ass);
+  if (from < 0 || toIdx < 0 || toIdx >= own.length || toIdx === from) return;
+  const [moved] = own.splice(from, 1);
+  own.splice(toIdx, 0, moved);
+  own.forEach((a, i) => { a.order = i; });
   const linked = all.find((a) => a.shareKey);
-  if (linked) linked.order = Math.max(linked.order, slots.reduce((m, a) => Math.max(m, a.order), -1) + 1);
+  if (linked) linked.order = own.length;
+  chainOrder.set(ass.target, own.map((a) => a.effect));
   routeAllTargets();
   listDirty = true;
   refreshSfxUi();
+}
+
+// Re-apply the manual order after a track re-eval reset the orders.
+function applyChainOrder(target) {
+  const pref = chainOrder.get(target);
+  if (!pref?.length) return;
+  const all = slotsOfTarget(target);
+  const own = all.filter((a) => !a.shareKey);
+  if (own.length < 2) return;
+  const rank = new Map(pref.map((e, i) => [e, i]));
+  own.sort((a, b) => (rank.has(a.effect) ? rank.get(a.effect) : 1e6)
+    - (rank.has(b.effect) ? rank.get(b.effect) : 1e6) || a.order - b.order);
+  own.forEach((a, i) => { a.order = i; });
+  const linked = all.find((a) => a.shareKey);
+  if (linked) linked.order = own.length;
 }
 
 function renderSfxList() {
@@ -1043,8 +1189,47 @@ function renderSfxList() {
       del.className = 'sfx-del';
       del.textContent = '×';
       del.title = ass.shareKey ? 'disconnect from shared SFX' : 'remove SFX';
-      del.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); removeSfx(key); });
+      del.addEventListener('click', async (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        if (!ass.shareKey) {
+          const title = schema?.[ass.effect]?.title || ass.effect;
+          const gone = await confirmAction({
+            title: 'Remove SFX?',
+            text: `Remove ${title} from ${targetLabel(target)}?`,
+            ok: 'Remove',
+          });
+          if (!gone) return;
+        }
+        removeSfx(key);
+      });
       sum.append(nm, bypassLab);
+      // Drag the summary to reorder the chain (the order drives the routing).
+      sum.draggable = !ass.shareKey;
+      sum.addEventListener('dragstart', (e) => {
+        if (ass.shareKey) return;
+        e.dataTransfer?.setData('text/plain', key);
+        if (e.dataTransfer) e.dataTransfer.effectAllowed = 'move';
+        item.classList.add('dragging');
+      });
+      sum.addEventListener('dragend', () => item.classList.remove('dragging'));
+      sum.addEventListener('dragover', (e) => {
+        if (ass.shareKey) return;
+        e.preventDefault();
+        if (e.dataTransfer) e.dataTransfer.dropEffect = 'move';
+        item.classList.add('drop-target');
+      });
+      sum.addEventListener('dragleave', () => item.classList.remove('drop-target'));
+      sum.addEventListener('drop', (e) => {
+        e.preventDefault();
+        item.classList.remove('drop-target');
+        const fromKey = e.dataTransfer?.getData('text/plain');
+        if (!fromKey || fromKey === key) return;
+        const src = assignments.get(fromKey);
+        if (!src || src.target !== ass.target) return;
+        const own = slotsOfTarget(ass.target).filter((a) => !a.shareKey);
+        moveSlotTo(fromKey, own.indexOf(ass));
+      });
       const ownSlots = slots.filter((a) => !a.shareKey);
       const ownIdx = ownSlots.indexOf(ass);
       if (!ass.shareKey && ownSlots.length > 1) {
@@ -1292,7 +1477,7 @@ function ensureShell() {
     popup = document.createElement('div');
     popup.id = 'sfxPopup';
     popup.hidden = true;
-    popup.innerHTML = '<div class="sfx-pop-box" role="dialog" aria-modal="true"><div class="sfx-pop-head"><span id="sfxPopupTitle"></span><button type="button" id="sfxPopupClose" aria-label="close">×</button></div><div id="sfxPopupBody" class="sfx-pop-body"></div></div>';
+    popup.innerHTML = `<div class="sfx-pop-box" role="dialog" aria-modal="true"><div class="sfx-pop-head"><span id="sfxPopupTitle"></span>${closeButtonHTML({ id: 'sfxPopupClose', label: 'close' })}</div><div id="sfxPopupBody" class="sfx-pop-body"></div></div>`;
     document.body.appendChild(popup);
   }
   let sharePopup = $('sfxSharePopup');

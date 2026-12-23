@@ -63,10 +63,10 @@ EXPORT(init) void init(float sr) {
   g_sr = sr;
   g_isr = 1.f / sr;
   for (int i = 0; i < P_COUNT; i++) prm[i] = 0.f;
-  prm[P_POSITION] = 0.4f; prm[P_SIZE] = 0.5f; prm[P_PITCH] = 0;
-  prm[P_DENSITY] = 0.6f; prm[P_SHAPE] = 0.2f; prm[P_SPREAD] = 0.5f;
-  prm[P_FEEDBACK] = 0.25f; prm[P_FREEZE] = 0; prm[P_TAP] = 0;
-  prm[P_MIX] = 0.5f; prm[P_OUT_GAIN] = 0.9f; prm[P_IN_GAIN] = 1.f;
+  prm[P_POSITION] = 0.2f; prm[P_SIZE] = 0.35f; prm[P_PITCH] = 0;
+  prm[P_DENSITY] = 0.6f; prm[P_SHAPE] = 0.2f; prm[P_SPREAD] = 0.3f;
+  prm[P_FEEDBACK] = 0.15f; prm[P_FREEZE] = 0; prm[P_TAP] = 0;
+  prm[P_MIX] = 0.4f; prm[P_OUT_GAIN] = 0.9f; prm[P_IN_GAIN] = 1.f;
   for (int ch = 0; ch < 2; ch++)
     for (int i = 0; i < BUF_LEN; i++) buf[ch][i] = 0.f;
   for (int i = 0; i < MAX_GRAINS; i++) grains[i].active = 0;

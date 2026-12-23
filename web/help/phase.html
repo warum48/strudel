@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<!-- Generated from docs/help/pages; run npm run build:help after editing. -->
+
+<link rel="icon" type="image/svg+xml" href="/web/favicon.svg" />
+<link rel="stylesheet" href="/web/help.css" />
+<title>STRUDEX · Phase</title>
+</head>
+<body data-nav="public">
+<div class="layout">
+  <aside class="sidebar"></aside>
+  <script src="/web/help-nav.js"></script>
+  <div class="wrap">
+
+<header>
+  <h1>STRUDEX · Phase</h1>
+  <span class="spacer"></span>
+  <a class="btn" href="/">← Back to home</a>
+</header>
+
+<div class="lead"><p>A classic analog-style phaser: a chain of allpass stages swept by a sine LFO, with feedback for resonance and a stereo offset between the channels. Add it from the <strong>SFX</strong> menu on the master bus or an instrument.</p></div>
+<h2>How it works</h2>
+<p>Each allpass stage shifts the phase by up to 180 degrees, and where the shifted signal meets the dry signal the phase cancels into notches. The LFO moves those notches up and down the spectrum, which is the whooshing phaser sound. More stages = more notches = a deeper, more liquid sweep.</p>
+<p><strong>Feedback</strong> routes the chain output back into its input, sharpening the notches into resonances. <strong>Width</strong> offsets the right-channel LFO from the left, so the sweep moves across the stereo field.</p>
+<h2>Controls</h2>
+<table><tr><th>control</th><th>what it does</th></tr><tr><td>Rate / Depth</td><td>LFO speed and sweep range</td></tr><tr><td>Feedback</td><td>resonance of the allpass chain</td></tr><tr><td>Stages</td><td>4 / 6 / 8 allpass stages</td></tr><tr><td>Width</td><td>stereo offset of the two LFOs</td></tr><tr><td>Dry / wet, Out gain</td><td>output stage</td></tr></table>
+<h2>Things to try</h2>
+<ul><li>4 stages, slow rate, feedback 0.3: the classic one-speed swirl.</li><li>8 stages, fast rate: a watery, almost flanger-like motion.</li><li>Width 1 with headphones: the sweep walks from side to side.</li></ul>
+
+<div class="footer">
+  <a class="btn" href="/">← Back to home</a>
+  <span class="spacer"></span>
+  <a class="btn" href="https://strudel.cc/" target="_blank" rel="noreferrer">Strudel ↗</a>
+</div>
+
+  </div>
+</div>
+</body>
+</html>

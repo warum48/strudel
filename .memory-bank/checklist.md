@@ -1,6 +1,35 @@
 # Checklist
 
 ## Done (recent)
+- ✅ Confirm before destructive deletes: shared `confirmAction()` modal in
+  `web/ui-kit.js` (one element, Promise API, Esc/backdrop cancels); wired into
+  SFX removal, RIG oscillator / module / pattern / lane / drum pattern / drum
+  machine / section / automation lane, complex-instrument group removal and
+  section popup removal.
+- ✅ SFX chain order: drag & drop + ↑/↓, order remembered per target across
+  re-evals and applied before routing; Warps now defaults to input-driven
+  (no internal-osc blast), Beads defaults tightened. Plan:
+  `plans/done/sfx-chain-order-and-defaults.md`
+- ✅ Panel UI: SFX mod row shows the computed min/max next to depth (and a
+  `base ± half` tooltip), bigger row font, three shapes (± around · → from the
+  value to a target · × multiply) with a bypass checkbox; MOD popover has a
+  bypass checkbox too (kept but not applied, works for live and baked) and the
+  A / M buttons turn into outlines instead of filled dots when bypassed.
+- ✅ Phase + Phase 12 + Chorus SFX (`phaser_core.h`, `phase.c`, `phase12.c`,
+  `chorus.c`, manifest, wasm, DSP tests, help pages) —
+  plan: `plans/done/phase-chorus-sfx.md`
+- ✅ Rainbow + Avalanche SFX (`src/rainbow.c` pitch mesmerizer with magic
+  feedback, `src/avalanche.c` stereo delay + FDN reverb, manifest, wasm,
+  DSP tests, help pages) — plan: `plans/done/rainbow-avalanche-sfx.md`
+- ✅ Granular Trio complex instrument (`web/granular.js`, panel registration,
+  demo track, help page) — plan: `plans/done/granular-complex-instrument.md`
+- ✅ Superverb character models reverse/tremolo/echo/mod/poly/dyna/auto-inf
+  (15 modes, manifest + wasm rebuilt, DSP tests green) —
+  plan: `plans/done/superverb-ocean-models.md`
+- ✅ Shared popup close button (`web/ui-kit.js`, one `.pop-close` style) and
+  phrase/groove editor dock (`web/editor-dock.js`); phrase header
+  `notes / drums` mode switch; Close moved to the top-right corner. Docs:
+  `docs/PANEL.md`; browser dock probe green.
 - ✅ Afterneath smear-reverb WASM SFX (C DSP, manifest, `EFFECTS`, python +
   worklet tests, README/playbook docs) — plan: `plans/done/afterneath-sfx.md`
 - ✅ Harmony Bus: passive bar-level harmony registry with roles Auto/Lead/

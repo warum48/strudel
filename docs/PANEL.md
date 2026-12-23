@@ -291,7 +291,8 @@ shows when `const RIG` is present.
   stock-Strudel compatible. Hybrid/overlay tracks store the kit metadata in
   `RIG_OVERLAY.drums`; pure RIG tracks keep it in `RIG.drums`. The old
   `grooves` grid button (`drumEditor` dev flag) remains for legacy `grooves`
-  objects.
+  objects; the phrase and groove editors share one overlay slot, so opening one
+  closes the other (a dirty phrase asks before closing).
 - **Automation** — the FORM panel has an Automation block (`+ LANE`):
   choose any oscillator or module parameter (`osc1.cut`, `mod1.dens`, …) and
   edit `[bar, multiplier]` points, `lin`/`step` interpolation, on/off and
@@ -647,6 +648,12 @@ const ACID_C = phrase([ 'c3 c3 c3 db3 …', … ])
 const SOLO_A = solos([ 'c4 ~ ~ c4 …', … ])
 ```
 
+- **Mode switch** — the `notes / drums` buttons in the header choose which kind
+  the select lists: note phrases (piano roll) or drum-machine constants
+  (`drumPhrase`, drum grid). The mode is remembered
+  (`localStorage strudex:phraseMode`) and each mode remembers its own last
+  phrase, so reopening does not silently land on a drum phrase when you wanted
+  notes. A mode with no phrases in the track is disabled.
 - **Phrase select** — one `<select>` with an `<optgroup>` per instrument
   (Riff lead / Pulse echo / Bass / Stabs / Pad / Solo). One grouped select was
   chosen over "instrument first, then phrase": a single action, no half-filled

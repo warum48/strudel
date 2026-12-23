@@ -16,6 +16,18 @@ architecture. Do not rewrite dnb/02, breakcore/01, or idm/01 — new work = new 
 
 ## Roadmap
 ### ✅ Done
+- SFX chain order (drag & drop, persistent) + Warps/Beads default fixes -
+  `plans/done/sfx-chain-order-and-defaults.md`.
+- Phase + Phase 12 + Chorus SFX (shared phaser core, MF-103-spirit 12-stage,
+  BBD chorus/vibrato, manifest, wasm, DSP tests, help) -
+  `plans/done/phase-chorus-sfx.md`.
+- Rainbow + Avalanche SFX (pitch mesmerizer with magic feedback, stereo delay
+  + FDN reverb, manifest, wasm, DSP tests, help) -
+  `plans/done/rainbow-avalanche-sfx.md`.
+- Granular Trio complex instrument (three grain voices, selects + presets,
+  demo track, help) - `plans/done/granular-complex-instrument.md`.
+- Superverb character models: reverse, tremolo, echo, mod, poly, dyna, auto-inf
+  (15 modes, wasm rebuilt, tests) - `plans/done/superverb-ocean-models.md`.
 - Afterneath smear-reverb WASM SFX (smear tank + lo-fi long delay, V2-style
   tuned modes, manifest/EFFECTS wiring, DSP + worklet tests, docs) -
   `plans/done/afterneath-sfx.md`.

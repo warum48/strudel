@@ -435,6 +435,11 @@ Headless panel probe (no audio listening needed):
   `marbles.brain` / `marbles.t` / `marbles.x`, `vol` row `marbles.machine`; the
   visualizer draws the gate strip, X/Y curves, degrees and repeat distances
   from the same `planBar()`.
+- `web/granular.js` — three independent grain clouds from sample banks (window
+  position/size, grains per cycle, overlap, pitch, scan drift, jitter, fades,
+  stereo spread, per-voice filter / reverb / delay); source, reverse and gate
+  are select params, the five scenes are presets; `instFor` split into
+  `grain.trio` (master `vol`, delay, reverb size) and `grain.g1/g2/g3`.
 - `web/complex-pads.js` + `web/pads-viz.js` - harmony-first pad instrument:
   one seeded simulation (`planPad` / `padsTimeline`) with a pairwise interval
   filter and tension cap shared by the sound and a TONE ribbon; `instFor` split

@@ -21,6 +21,7 @@ import { makeBenjolin } from '../web/benjolin.js';
 import { makeRings } from '../web/rings.js';
 import { makeMarbles } from '../web/marbles.js';
 import { makeMarblesCv } from '../web/marbles.js';
+import { makeGranular } from '../web/granular.js';
 import { makeJazzPad } from '../web/jazz-pad.js';
 import { makeJazzBass } from '../web/jazz-bass.js';
 import { makeJazzSolo } from '../web/jazz-solo.js';
@@ -52,6 +53,7 @@ export function panelHelpers(core, mini) {
     rings: makeRings({ core, mini }),
     marbles: makeMarbles({ core, mini }),
     marblesCv: makeMarblesCv({ core, mini }),
+    granular: makeGranular({ core, mini }),
     jazzPad: makeJazzPad({ core, mini }),
     jazzBass: makeJazzBass({ core, mini }),
     jazzSolo: makeJazzSolo({ core, mini }),

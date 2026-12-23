@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<!-- Generated from docs/help/pages; run npm run build:help after editing. -->
+
+<link rel="icon" type="image/svg+xml" href="/web/favicon.svg" />
+<link rel="stylesheet" href="/web/help.css" />
+<title>STRUDEX · Avalanche</title>
+</head>
+<body data-nav="public">
+<div class="layout">
+  <aside class="sidebar"></aside>
+  <script src="/web/help-nav.js"></script>
+  <div class="wrap">
+
+<header>
+  <h1>STRUDEX · Avalanche</h1>
+  <span class="spacer"></span>
+  <a class="btn" href="/">← Back to home</a>
+</header>
+
+<div class="lead"><p>A stereo delay with a reverb on its tail: a modulated, tape-like echo feeds a small FDN reverb. Add it from the <strong>SFX</strong> menu on the master bus or an instrument.</p></div>
+<h2>How it works</h2>
+<p>The delay line is stereo and cross-fed, so repeats drift between the channels instead of copying one side. <strong>Mod depth</strong> and <strong>Mod rate</strong> wobble the delay time like a tape machine, <strong>Tone</strong> filters the repeats, and <strong>Repeats</strong> pushes the loop toward self-oscillation. The delay output is then sent into a compact 4-line feedback-delay-network reverb; <strong>Reverb</strong> sets its level and <strong>Decay</strong> its T60.</p>
+<h2>Controls</h2>
+<table><tr><th>control</th><th>what it does</th></tr><tr><td>Time</td><td>delay time, 10..2000 ms</td></tr><tr><td>Repeats</td><td>delay feedback (self-oscillates near the top)</td></tr><tr><td>Tone</td><td>low-pass inside the delay loop</td></tr><tr><td>Delay mix</td><td>level of the delay</td></tr><tr><td>Reverb / Decay</td><td>reverb level and T60</td></tr><tr><td>Mod depth / Mod rate</td><td>tape-like wobble of the delay time</td></tr><tr><td>Width</td><td>stereo width of the wet signal</td></tr><tr><td>Dry / wet, Out gain</td><td>output stage</td></tr></table>
+<h2>Things to try</h2>
+<ul><li>Time 375 ms, Repeats 0.5, Reverb 0.3: a classic dubby throw.</li><li>Time 100 ms, Repeats 0.8, Tone low: a thick slap that melts into the reverb.</li><li>Mod depth high, Mod rate slow: drifting tape echoes.</li><li>Reverb 1, Delay mix 0: the reverb alone on the tail of the instrument.</li></ul>
+
+<div class="footer">
+  <a class="btn" href="/">← Back to home</a>
+  <span class="spacer"></span>
+  <a class="btn" href="https://strudel.cc/" target="_blank" rel="noreferrer">Strudel ↗</a>
+</div>
+
+  </div>
+</div>
+</body>
+</html>

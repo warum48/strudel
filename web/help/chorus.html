@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<!-- Generated from docs/help/pages; run npm run build:help after editing. -->
+
+<link rel="icon" type="image/svg+xml" href="/web/favicon.svg" />
+<link rel="stylesheet" href="/web/help.css" />
+<title>STRUDEX · Chorus</title>
+</head>
+<body data-nav="public">
+<div class="layout">
+  <aside class="sidebar"></aside>
+  <script src="/web/help-nav.js"></script>
+  <div class="wrap">
+
+<header>
+  <h1>STRUDEX · Chorus</h1>
+  <span class="spacer"></span>
+  <a class="btn" href="/">← Back to home</a>
+</header>
+
+<div class="lead"><p>An analog BBD-style chorus and vibrato: two modulated short-delay taps per channel, a quadrature stereo LFO, a warm input low-pass and optional feedback. Add it from the <strong>SFX</strong> menu on the master bus or an instrument.</p></div>
+<h2>How it works</h2>
+<p>A short delay (5-30 ms) is slowly modulated, and mixing it with the dry signal gives the classic doubled, shimmering chorus. Two taps per channel, half a cycle apart, make the modulation denser than a single-voice pedal; the right channel runs its LFO offset from the left for stereo width. The input low-pass and the soft-clipped feedback path give it the slightly dark, warm BBD character.</p>
+<p>In <strong>vibrato</strong> mode the dry signal is removed, so you hear the pitch wobble alone. <strong>Feedback</strong> turns the chorus toward a flanger.</p>
+<h2>Controls</h2>
+<table><tr><th>control</th><th>what it does</th></tr><tr><td>Rate / Depth</td><td>LFO speed and modulation amount</td></tr><tr><td>Delay</td><td>base delay, 5..30 ms</td></tr><tr><td>Feedback</td><td>delay feedback (0 = chorus, higher = flanger-ish)</td></tr><tr><td>Mode</td><td>chorus (dry + wet) or vibrato (wet only)</td></tr><tr><td>Width</td><td>stereo offset of the LFOs</td></tr><tr><td>Dry / wet, Out gain</td><td>output stage</td></tr></table>
+<h2>Things to try</h2>
+<ul><li>Slow rate, medium depth: a wide, lush chorus on pads.</li><li>Fast rate, deep, vibrato mode: a Leslie-ish wobble.</li><li>Feedback 0.6, short delay: a metallic flanger.</li></ul>
+
+<div class="footer">
+  <a class="btn" href="/">← Back to home</a>
+  <span class="spacer"></span>
+  <a class="btn" href="https://strudel.cc/" target="_blank" rel="noreferrer">Strudel ↗</a>
+</div>
+
+  </div>
+</div>
+</body>
+</html>

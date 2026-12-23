@@ -50,11 +50,13 @@ menu; the worklet's legacy branch handles its static buffers, `setParam` and
 `src/reverb_core.h` is the shared FDN / allpass / early-reflection / dual-tap
 pitch-shifter core used by both reverbs (from `instruments/wasm/strudex-reverbs/`).
 
-- **Superverb** (effect): 8 models - hall, room, chamber, cathedral, plate
-  (Dattorro), spring (dispersive allpass lines), gated, swell. Controls: mode,
+- **Superverb** (effect): 15 models - hall, room, chamber, cathedral, plate
+  (Dattorro), spring (dispersive allpass lines), gated, swell, reverse
+  (backwards grains), tremolo, echo, mod, poly, dyna, auto-inf. Controls: mode,
   decay (T60 0.1..60 s), size, predelay, diffusion, damping, bass x, mod
-  depth/rate, early, character (gated hold / swell ramp / spring drive),
-  freeze, duck, low/high cut, width, dry/wet, out gain.
+  depth/rate, early, character (gated hold / swell ramp / spring drive / reverse
+  grain / echo feedback / poly window), freeze, duck, low/high cut, width,
+  dry/wet, out gain.
 - **Shimmer** (effect): 6 models - classic (octave cascade in the loop), dual
   voices, pre-shift, post-shift, granular cloud, swell. Controls: mode, decay,
   size, predelay, diffusion, damping, mod depth, shimmer amount, pitch, pitch 2,
@@ -67,6 +69,30 @@ pitch-shifter core used by both reverbs (from `instruments/wasm/strudex-reverbs/
 
 Both are in the SFX menu (`EFFECTS` in `web/wasm-sfx.js`); tests are
 `test/test_superverb.py` and `test/test_shimmer.py`.
+
+## Rainbow and Avalanche (pitch + delay)
+
+- **Rainbow** (effect): polyphonic pitch mesmerizer - two dual-tap shifters with
+  independent interval/level and a feedback ("magic") path. Controls: pitch 1,
+  pitch 2, primary, secondary, tracking (window), tone, magic, dry/wet, out gain.
+- **Avalanche** (effect): stereo cross-fed delay into a 4-line FDN reverb.
+  Controls: time, repeats, tone, delay mix, reverb, decay (T60), mod depth/rate,
+  width, dry/wet, out gain.
+
+Tests: `test/test_rainbow.py`, `test/test_avalanche.py`.
+
+## Phase, Phase 12 and Chorus (modulation)
+
+- **Phase** (effect): 4 / 6 / 8 allpass stages, sine LFO, feedback resonance,
+  stereo LFO offset. Controls: rate, depth, feedback, stages, width, dry/wet,
+  out gain.
+- **Phase 12** (effect): 6 / 12 stages with drive, feedback and sine/triangle
+  sweep. Controls: rate, mode, depth, feedback, shape, drive, dry/wet, out gain.
+- **Chorus** (effect): two modulated BBD-style taps per channel, quadrature
+  stereo LFO, warm input filter, optional feedback, chorus/vibrato. Controls:
+  rate, depth, delay, feedback, mode, width, dry/wet, out gain.
+
+Tests: `test/test_phase.py` (Phase + Phase 12), `test/test_chorus.py`.
 
 ## Afterneath (smear reverb)
 
