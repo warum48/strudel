@@ -454,7 +454,9 @@ The **Symphony** panel under the Timeline (`web/perc-ui.js`, markup/CSS in
   phase window to that section.
 - **Phase view** — the busiest (or selected) section expanded to its bars, with
   every voice's event positions drawn as ticks (velocity opacity), so
-  polyrhythms and fills are visible together.
+  polyrhythms and fills are visible together. Change the section with the
+  `phase` select in the panel summary, by clicking the map header/bar, or by
+  clicking a Timeline section.
 - **Inspector** — voice chips grouped by `PERC.groups`; selected voice card
   with `M`/`S` (wired to the existing panel mute/solo state), `open code`,
   gate values per section, and live sliders for `inst.*` (including the new

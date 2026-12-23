@@ -2292,6 +2292,13 @@
   #percPanel[open] > summary::before { content: '▾'; }
   .perc-summary { color: var(--text); font-size: 10px; letter-spacing: 0.04em; text-transform: none; }
   .perc-hint { color: var(--dim); font-size: 9px; letter-spacing: 0.04em; text-transform: none; }
+  .perc-phase-pick { display: inline-flex; align-items: center; gap: 4px; color: var(--dim); font-size: 9px; letter-spacing: 0.06em; text-transform: uppercase; }
+  .perc-phase-pick select {
+    height: 20px; max-width: 150px; padding: 0 4px; background: #11150f; color: var(--text);
+    border: 1px solid var(--line); border-radius: 3px; font: inherit; font-size: 10px; letter-spacing: 0;
+    text-transform: none;
+  }
+  .perc-phase-pick select:focus { outline: none; border-color: var(--accent); }
   .perc-body { display: grid; grid-template-columns: minmax(0, 1fr) 272px; gap: 10px; padding: 0 12px 10px; }
   .perc-map-wrap { min-width: 0; overflow: auto; border: 1px solid var(--line); border-radius: 5px; background: #0b0d0a; }
   #percCanvas { display: block; width: 100%; min-width: 520px; cursor: pointer; }
@@ -2963,6 +2970,7 @@
   <summary>
     <span class="tl-cap">Symphony</span>
     <span id="percSummary" class="perc-summary"></span>
+    <span class="perc-phase-pick" title="phase view section"><span>phase</span><select id="percPhaseSel" aria-label="phase view section"></select></span>
     <span class="sp"></span>
     <span class="perc-hint">click voices · M/S mute/solo · sliders live · static canvas</span>
   </summary>

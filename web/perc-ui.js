@@ -255,6 +255,27 @@ function updateSummary() {
   els.summary.textContent = `${manifest.voices.length} voices · ${manifest.groups.length} groups · ${totalBars} bars${hits}`;
 }
 
+function populatePhaseSelect() {
+  const sel = els.phaseSel;
+  if (!sel) return;
+  sel.innerHTML = '';
+  timeline.forEach((sec, i) => {
+    const o = document.createElement('option');
+    o.value = String(i);
+    o.textContent = `${sec.name} · ${sec.at}–${sec.at + sec.length}`;
+    sel.appendChild(o);
+  });
+  if (phaseSec >= 0 && phaseSec < timeline.length) sel.value = String(phaseSec);
+}
+
+function setPhaseSection(idx) {
+  const n = Number(idx);
+  if (!Number.isFinite(n) || n < 0 || n >= timeline.length || n === phaseSec) return;
+  phaseSec = n;
+  if (els.phaseSel) els.phaseSel.value = String(phaseSec);
+  drawCanvas();
+}
+
 export function refreshPercPanel() {
   if (!inited) return;
   const src = deps.getSource?.() || '';
@@ -289,6 +310,7 @@ export function refreshPercPanel() {
     phaseSec = activity ? busiestSection(activity, manifest) : 0;
     if (phaseSec < 0) phaseSec = 0;
   }
+  populatePhaseSelect();
   if (els.panel) els.panel.hidden = false;
   updateSummary();
   renderVoiceList();
@@ -507,6 +529,7 @@ function drawCanvas() {
   const map = drawMap(ctx, W, x0, x1, mapTop, rowH);
   const phase = drawPhase(ctx, W, x0, x1, phaseTop, pRowH);
   geom = { W, H, ...map, ...phase };
+  canvas.dataset.phase = timeline[phaseSec]?.name || '';
   paintCount++;
   if (typeof window !== 'undefined') window.__percPaintCount = paintCount;
   if (els.panel) els.panel.dataset.paints = String(paintCount);
@@ -521,6 +544,12 @@ function onCanvasClick(e) {
   const inMapRows = y >= geom.mapTop && viMap >= 0 && viMap < manifest.voices.length;
   const viPhase = Math.floor((y - geom.rowsTop) / geom.pRowH);
   const inPhaseRows = geom.rowsTop !== undefined && y >= geom.rowsTop && viPhase >= 0 && viPhase < manifest.voices.length;
+  if (y < geom.mapTop && x >= geom.x0) {
+    const bar = clamp(Math.floor((x - geom.x0) / Math.max(0.001, geom.barW)), 0, geom.totalBars - 1);
+    const next = sectionIndexForBar(timeline, bar);
+    if (next >= 0) setPhaseSection(next);
+    return;
+  }
   if (inMapRows) {
     const v = manifest.voices[viMap];
     let changed = false;
@@ -555,7 +584,20 @@ function bind() {
   els.voices = document.getElementById('percVoices');
   els.detail = document.getElementById('percDetail');
   els.canvas = document.getElementById('percCanvas');
+  els.phaseSel = document.getElementById('percPhaseSel');
   if (!els.panel || !els.canvas) return false;
+  els.phaseSel?.addEventListener('pointerdown', (e) => e.stopPropagation());
+  els.phaseSel?.addEventListener('click', (e) => e.stopPropagation());
+  els.phaseSel?.addEventListener('change', () => setPhaseSection(Number(els.phaseSel.value)));
+  // Clicking a Timeline section also moves the phase window there (capture
+  // phase so we see the block before the Timeline rebuilds its children).
+  document.getElementById('tlSections')?.addEventListener('click', (e) => {
+    const block = e.target?.closest?.('.tl-block');
+    if (!block) return;
+    const host = document.getElementById('tlSections');
+    const idx = [...(host?.children || [])].indexOf(block);
+    if (idx >= 0) setPhaseSection(idx);
+  }, true);
   els.panel.addEventListener('toggle', () => { if (els.panel.open) drawCanvas(); });
   els.voices?.addEventListener('click', (e) => {
     const b = e.target.closest?.('button[data-voice]');
