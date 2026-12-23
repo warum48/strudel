@@ -142,6 +142,16 @@
     voices in Symphony with group filter; parity/gates green; branch
     `refactor/unified-voices`.
   - ⬜ retire legacy timeline paths (long-term; originals remain playable).
+- ⬜ Lazy-load complex instruments / viz (low priority, revisit near ~2 MB compressed JS).
+  Measured 2026-12-23 cold load: 87 `/web/*.js` modules, ~3.76 MB decoded / ~0.90 MB
+  transfer (br/gzip); vendor `strudel.js` 2.18 MB decoded / 462 KB transfer;
+  app JS ~1.58 MB decoded; 26 helper modules are imported eagerly and sequentially
+  at startup (~387 KB decoded), 16 `*-viz.js` statically (~137 KB decoded).
+  User decision: не критично, до ~2 МБ можно не париться — eager-загрузка даёт
+  быструю/полную инициализацию. Если перевалим за бюджет: pre-scan источника
+  трека на вызовы helper'ов (грузить только нужные, остальное по menu open),
+  `Promise.all` параллельно вместо цепочки `await import`, ленивые viz по группе
+  в `renderTone`.
 - ⬜ Phrase editor P3b — short notes (<1 step) + micro-grid offsets; see backlog I-004.
 - ⬜ Panel perf P2 — measure first, then optimize. Add a tiny overlay:
   `PerformanceObserver(longtask)` + timing around `activityTick` / `timelineTick`;
