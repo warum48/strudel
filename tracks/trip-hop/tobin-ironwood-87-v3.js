@@ -64,23 +64,32 @@ const instruments = {
 }
 const { drums, breaks, foley, low, keys, fx } = instruments
 
-// ── percussion manifest: what the Symphony map/inspector reads ───
-const PERC = {
+// ── voices: one manifest for Form + Symphony ───────────────────
+const VOICES = {
   groups: {
-    kit: { name: 'Kit', color: '#d4ff3f' },
+    drums: { name: 'Kit', color: '#d4ff3f' },
     breaks: { name: 'Breaks', color: '#7fb0ff' },
     foley: { name: 'Foley', color: '#ffb46a' },
+    low: { name: 'Low', color: '#c89bff' },
+    keys: { name: 'Harmony', color: '#6fe3b0' },
   },
   voices: {
-    kick: { name: 'Kick', group: 'kit', inst: 'drums.kick', gate: 'kick', label: 'drums.kick', cycle: 4, role: 'anchor' },
-    snare: { name: 'Iron Snare', group: 'kit', inst: 'drums.snare', gate: 'snare', label: 'drums.snare', cycle: 4, role: 'backbeat' },
-    ghost: { name: 'Ghosts', group: 'kit', inst: 'drums.ghost', gate: 'ghost', label: 'drums.ghost', engine: 'ghostWood', cycle: 1, role: 'shaker' },
-    hat: { name: 'Glass Hats', group: 'kit', inst: 'drums.hat', gate: 'hat', label: 'drums.hat', engine: 'glassHat', cycle: 4, role: 'top' },
-    brk: { name: 'Break', group: 'breaks', inst: 'breaks.brk', gate: 'brk', label: 'breaks.brk', cycle: 4, role: 'slice' },
-    shred: { name: 'Shred', group: 'breaks', inst: 'breaks.shred', gate: 'shred', label: 'breaks.shred', cycle: 4, role: 'slice' },
-    metal: { name: 'Scrap', group: 'foley', inst: 'foley.metal', gate: 'metal', label: 'foley.metal', cycle: 2, role: 'texture' },
-    tabla: { name: 'Deep Skin', group: 'foley', inst: 'foley.tabla', gate: 'tabla', label: 'foley.tabla', cycle: 4, role: 'hand' },
-    bed: { name: 'Night Bed', group: 'foley', inst: 'foley.bed', gate: 'bed', label: 'foley.bed', engine: 'foleyBed', cycle: 4, role: 'bed' },
+    kick: { inst: 'drums.kick', cycle: 4, role: 'anchor' },
+    snare: { inst: 'drums.snare', cycle: 4, role: 'backbeat' },
+    ghost: { inst: 'drums.ghost', engine: 'ghostWood', cycle: 1, role: 'shaker' },
+    hat: { inst: 'drums.hat', engine: 'glassHat', cycle: 4, role: 'top' },
+    brk: { inst: 'breaks.brk', cycle: 4, role: 'slice' },
+    shred: { inst: 'breaks.shred', cycle: 4, role: 'slice' },
+    metal: { inst: 'foley.metal', cycle: 2, role: 'texture' },
+    tabla: { inst: 'foley.tabla', cycle: 4, role: 'hand' },
+    bed: { inst: 'foley.bed', engine: 'foleyBed', cycle: 4, role: 'bed' },
+    sub: { inst: 'low.sub', sound: 'sub_sine', pattern: 'P_SUB_A' },
+    reese: { inst: 'low.reese', sound: 'reese_supersaw', pattern: 'P_REESE' },
+    beast: { inst: 'low.beast', sound: 'beast_fm', pattern: 'P_BEAST' },
+    padA: { inst: 'keys.padA', sound: 'pad_dark', pattern: 'P_PAD_A' },
+    padB: { inst: 'keys.padB', sound: 'pad_glass', pattern: 'P_PAD_B' },
+    shard: { inst: 'keys.shard', sound: 'shard_glass', pattern: 'P_SHARD_A' },
+    voice: { inst: 'keys.ghosts', sound: 'voice_far', pattern: 'P_VOICE_A' },
   },
 }
 
@@ -203,68 +212,75 @@ const P_VOICE_B = phrase(['f5', '~', 'eb5', '~', 'd5', '~', 'eb5', '~'])
 const SCENE_DEFAULTS = { kick: 0, snare: 0, ghost: 0, hat: 0, brk: 0, shred: 0, metal: 0, tabla: 0, bed: 0, sub: 0, reese: 0, beast: 0, padA: 0, padB: 0, shard: 0, voice: 0 }
 const audible = (hap) => (hap.value?.gain ?? 1) > 0.001
 
-const PARTS = {
-  sub: { name: 'Sub', inst: 'low.sub', sound: 'sub_sine', pattern: 'P_SUB_A' },
-  reese: { name: 'Reese', inst: 'low.reese', sound: 'reese_supersaw', pattern: 'P_REESE' },
-  beast: { name: 'Beast', inst: 'low.beast', sound: 'beast_fm', pattern: 'P_BEAST' },
-  padA: { name: 'Dark Pad', inst: 'keys.padA', sound: 'pad_dark', pattern: 'P_PAD_A' },
-  padB: { name: 'Glass Pad', inst: 'keys.padB', sound: 'pad_glass', pattern: 'P_PAD_B' },
-  shard: { name: 'Shards', inst: 'keys.shard', sound: 'shard_glass', pattern: 'P_SHARD_A' },
-  voice: { name: 'Far Voice', inst: 'keys.ghosts', sound: 'voice_far', pattern: 'P_VOICE_A' },
-}
-
-const SOUND_PARAMS = {
-  sub_sine: { vol: [0.46, 0, 1, 0.01], cut: [160, 50, 400, 5] },
-  reese_supersaw: { vol: [0.34, 0, 0.8, 0.01], cut: [420, 50, 2400, 10], drive: [1.4, 0, 4, 0.1] },
-  beast_fm: { vol: [0.75, 0, 1.6, 0.01], cut: [900, 50, 4000, 10], morph: [2.5, 0, 8, 0.1] },
-  pad_dark: { vol: [0.21, 0, 0.6, 0.01], cut: [1100, 50, 6000, 10] },
-  pad_glass: { vol: [0.2, 0, 0.6, 0.01], cut: [1600, 50, 6000, 10] },
-  shard_glass: { vol: [0.2, 0, 0.6, 0.01], cut: [2200, 50, 8000, 10] },
-  voice_far: { vol: [0.2, 0, 0.6, 0.01], cut: [1600, 50, 6000, 10] },
-  acid303_native: { vol: [0.5, 0, 1, 0.01], cut: [900, 50, 6000, 10], drive: [0.8, 0, 4, 0.1] },
-  supersaw_pad: { vol: [0.24, 0, 0.8, 0.01], cut: [1800, 50, 8000, 10], detune: [0.18, 0, 0.6, 0.01] },
-  fm_bell: { vol: [0.24, 0, 0.8, 0.01], cut: [1800, 50, 8000, 10], morph: [2.4, 0.5, 8, 0.1] },
-}
-
 const SOUNDS = {
-  sub_sine: (pat, p, cut) => pat.s('sine')
-    .attack(0.012).decay(0.3).sustain(0.85).release(0.08)
-    .lpf(cut),
-  reese_supersaw: (pat, p, cut) => pat.s('supersaw').unison(3).detune(0.22).spread(0.5)
-    .attack(0.03).decay(0.5).sustain(0.8).release(0.12)
-    .lpf(cut).lpq(7)
-    .lpenv(m('<1.5 -1 2 0.5 -1.5>')).lpa(0.5).lpd(0.6)
-    .hpf(75).distort(p.drive || pure(1.4)).postgain(0.6),
-  beast_fm: (pat, p, cut) => {
-    const morph = p.morph || pure(2.5)
-    return pat.s('sawtooth')
-      .fm(morph.mul(perlin.range(0.3, 1.6).fast(5))).fmh(m('<0.5 1.5 0.5 2.01 1>*3'))
-      .vowel(m('<o a u e o i a>*5'))
-      .attack(0.008).decay(0.22).sustain(0.6).release(0.06)
-      .lpf(cut).lpq(6)
-      .shape(0.45).postgain(0.9)
+  sub_sine: {
+    params: { vol: [0.46, 0, 1, 0.01], cut: [160, 50, 400, 5] },
+    render: (pat, p, cut) => pat.s('sine')
+      .attack(0.012).decay(0.3).sustain(0.85).release(0.08)
+      .lpf(cut),
   },
-  pad_dark: (pat, p, cut) => pat.s('supersaw').unison(3).detune(0.14).spread(0.8)
-    .attack(1.1).decay(1.5).sustain(0.75).release(2.2)
-    .lpf(cut).lpq(2).hpf(180),
-  pad_glass: (pat, p, cut) => pat.s('triangle')
-    .fm(0.6).fmh(2.003).vib(3.5).vibmod(0.09)
-    .attack(1.4).decay(2).sustain(0.8).release(2.5)
-    .lpf(cut).hpf(150),
-  shard_glass: (pat, p, cut) => pat.s('square').decay(0.07).sustain(0).release(0.04)
-    .degradeBy(0.45)
-    .lpf(cut).bpf(perlin.range(900, 3800).fast(2)).bpq(3),
-  voice_far: (pat, p, cut) => pat.s('sine').vib(4.2).vibmod(0.16).clip(1.8)
-    .attack(0.9).decay(1).sustain(0.7).release(2.5),
+  reese_supersaw: {
+    params: { vol: [0.34, 0, 0.8, 0.01], cut: [420, 50, 2400, 10], drive: [1.4, 0, 4, 0.1] },
+    render: (pat, p, cut) => pat.s('supersaw').unison(3).detune(0.22).spread(0.5)
+      .attack(0.03).decay(0.5).sustain(0.8).release(0.12)
+      .lpf(cut).lpq(7)
+      .lpenv(m('<1.5 -1 2 0.5 -1.5>')).lpa(0.5).lpd(0.6)
+      .hpf(75).distort(p.drive || pure(1.4)).postgain(0.6),
+  },
+  beast_fm: {
+    params: { vol: [0.75, 0, 1.6, 0.01], cut: [900, 50, 4000, 10], morph: [2.5, 0, 8, 0.1] },
+    render: (pat, p, cut) => {
+      const morph = p.morph || pure(2.5)
+      return pat.s('sawtooth')
+        .fm(morph.mul(perlin.range(0.3, 1.6).fast(5))).fmh(m('<0.5 1.5 0.5 2.01 1>*3'))
+        .vowel(m('<o a u e o i a>*5'))
+        .attack(0.008).decay(0.22).sustain(0.6).release(0.06)
+        .lpf(cut).lpq(6)
+        .shape(0.45).postgain(0.9)
+    },
+  },
+  pad_dark: {
+    params: { vol: [0.21, 0, 0.6, 0.01], cut: [1100, 50, 6000, 10] },
+    render: (pat, p, cut) => pat.s('supersaw').unison(3).detune(0.14).spread(0.8)
+      .attack(1.1).decay(1.5).sustain(0.75).release(2.2)
+      .lpf(cut).lpq(2).hpf(180),
+  },
+  pad_glass: {
+    params: { vol: [0.2, 0, 0.6, 0.01], cut: [1600, 50, 6000, 10] },
+    render: (pat, p, cut) => pat.s('triangle')
+      .fm(0.6).fmh(2.003).vib(3.5).vibmod(0.09)
+      .attack(1.4).decay(2).sustain(0.8).release(2.5)
+      .lpf(cut).hpf(150),
+  },
+  shard_glass: {
+    params: { vol: [0.2, 0, 0.6, 0.01], cut: [2200, 50, 8000, 10] },
+    render: (pat, p, cut) => pat.s('square').decay(0.07).sustain(0).release(0.04)
+      .degradeBy(0.45)
+      .lpf(cut).bpf(perlin.range(900, 3800).fast(2)).bpq(3),
+  },
+  voice_far: {
+    params: { vol: [0.2, 0, 0.6, 0.01], cut: [1600, 50, 6000, 10] },
+    render: (pat, p, cut) => pat.s('sine').vib(4.2).vibmod(0.16).clip(1.8)
+      .attack(0.9).decay(1).sustain(0.7).release(2.5),
+  },
   // richer native swaps for weak defaults
-  acid303_native: (pat, p, cut) => pat.s('sawtooth').distort(p.drive || pure(0.8))
-    .lpf(cut).lpq(8).lpenv(2.4).attack(0.003).decay(0.18).sustain(0.05).release(0.05),
-  supersaw_pad: (pat, p, cut) => pat.s('supersaw').unison(4).detune(p.detune || pure(0.18)).spread(0.8)
-    .attack(0.4).decay(0.8).sustain(0.7).release(1.6)
-    .lpf(cut).lpq(2).hpf(160),
-  fm_bell: (pat, p, cut) => pat.s('sine').fmi(2.4).fmh(p.morph || pure(2.4)).vib(2.5).vibmod(0.1)
-    .attack(0.004).decay(1.2).sustain(0.05).release(1.4)
-    .lpf(cut),
+  acid303_native: {
+    params: { vol: [0.5, 0, 1, 0.01], cut: [900, 50, 6000, 10], drive: [0.8, 0, 4, 0.1] },
+    render: (pat, p, cut) => pat.s('sawtooth').distort(p.drive || pure(0.8))
+      .lpf(cut).lpq(8).lpenv(2.4).attack(0.003).decay(0.18).sustain(0.05).release(0.05),
+  },
+  supersaw_pad: {
+    params: { vol: [0.24, 0, 0.8, 0.01], cut: [1800, 50, 8000, 10], detune: [0.18, 0, 0.6, 0.01] },
+    render: (pat, p, cut) => pat.s('supersaw').unison(4).detune(p.detune || pure(0.18)).spread(0.8)
+      .attack(0.4).decay(0.8).sustain(0.7).release(1.6)
+      .lpf(cut).lpq(2).hpf(160),
+  },
+  fm_bell: {
+    params: { vol: [0.24, 0, 0.8, 0.01], cut: [1800, 50, 8000, 10], morph: [2.4, 0.5, 8, 0.1] },
+    render: (pat, p, cut) => pat.s('sine').fmi(2.4).fmh(p.morph || pure(2.4)).vib(2.5).vibmod(0.1)
+      .attack(0.004).decay(1.2).sustain(0.05).release(1.4)
+      .lpf(cut),
+  },
 }
 
 const PART_PATTERNS = {
@@ -272,7 +288,7 @@ const PART_PATTERNS = {
   P_SHARD_A, P_SHARD_B, P_VOICE_A, P_VOICE_B,
 }
 const partPattern = (section, id) => {
-  const part = PARTS[id]
+  const part = VOICES.voices[id]
   if (!part) return null
   const cells = section.cells || {}
   const pid = Object.prototype.hasOwnProperty.call(cells, id) ? cells[id] : part.pattern
@@ -283,10 +299,10 @@ const scene = (section, start) => {
   const v = { ...SCENE_DEFAULTS, ...(section.values || {}) }
   const autoAt = (path) => autoCurve(path)
   const lane = (id, inst, cut) => {
-    const part = PARTS[id]
-    const fn = SOUNDS[part?.sound] || SOUNDS.sub_sine
+    const part = VOICES.voices[id]
+    const snd = SOUNDS[part?.sound] || SOUNDS.sub_sine
     const pat = partPattern(section, id)
-    return pat ? fn(note(pat), inst, cut) : silence
+    return pat ? snd.render(note(pat), inst, cut) : silence
   }
   return stack(
     s('ktick').n(0).struct(KICK)

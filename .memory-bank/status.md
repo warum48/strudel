@@ -100,7 +100,11 @@ architecture. Do not rewrite dnb/02, breakcore/01, or idm/01 — new work = new 
   M/S/gates/live sliders/open-code; pattern-instruments `glassHat` /
   `ghostWood` / `foleyBed` with `plan*` + params in `web/perc-patterns.js`;
   Ironwood v3 migrated ghost/hat/bed with exact 24-bar percussion parity;
-  `test:perc` 4/4; headless probes green.
+  `test:perc` 4/4; headless probes green. Phase 10 refactor on branch
+  `refactor/unified-voices`: unified `VOICES = { groups, voices }` (replaces
+  PARTS+PERC) and merged `SOUNDS = { params, render }` (replaces SOUNDS+
+  SOUND_PARAMS); all 16 v3 voices in Symphony with group filter; parity/gates
+  green.
 - Arrange migration (I-005, `plans/arrange-migration.md`) on branch
   `arrange-migration`. Pilots: `bigbeat/04-acid-breaks-v5.js` and
   `tracks/dubstep/dubstep_140-v2.js` (originals untouched). Decisions: pure `arrange`, per-control

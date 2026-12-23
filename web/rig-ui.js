@@ -800,7 +800,7 @@ function renderMatrix() {
       tr.className = 'rig-code-row';
       const th = document.createElement('th');
       th.className = 'rig-osc rig-code-card';
-      th.title = `code-only lane/key "${row.key}" — not declared in PARTS; edit its code or native sliders`;
+      th.title = `code-only lane/key "${row.key}" — declared in VOICES without pattern/sound; edit its code or native sliders`;
       const top = document.createElement('div');
       top.className = 'rig-osc-top';
       const lock = document.createElement('span');

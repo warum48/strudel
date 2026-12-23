@@ -13,12 +13,12 @@ import {
   FOLEY_BED_PARAMS,
 } from '../web/perc-patterns.js';
 import {
-  parsePercManifest,
   collectVoiceEvents,
   busiestSection,
   findVoiceCodeLine,
   voiceKnobs,
 } from '../web/perc-model.js';
+import { parseVoicesManifest, validateVoicesManifest } from '../web/voice-manifest.js';
 
 const V3 = fs.readFileSync('tracks/trip-hop/tobin-ironwood-87-v3.js', 'utf8');
 const perc = makePercPatterns({ core, mini });
@@ -30,20 +30,46 @@ function runHelper(code) {
   return pats;
 }
 
-test('Ironwood v3 PERC manifest exposes groups, gates, engines and code lines', () => {
-  const m = parsePercManifest(V3);
+test('Ironwood v3 VOICES manifest exposes all 16 voices, defaults and validation', () => {
+  const m = parseVoicesManifest(V3, { labels: { 'drums.kick': 'Kick', 'keys.ghosts': 'Far Voice' } });
   assert.ok(m);
-  assert.deepEqual(m.groups.map((g) => g.id), ['kit', 'breaks', 'foley']);
-  assert.deepEqual(m.voices.map((v) => v.id), ['kick', 'snare', 'ghost', 'hat', 'brk', 'shred', 'metal', 'tabla', 'bed']);
+  assert.deepEqual(m.groups.map((g) => g.id), ['drums', 'breaks', 'foley', 'low', 'keys']);
+  assert.deepEqual(m.groups.map((g) => g.name), ['Kit', 'Breaks', 'Foley', 'Low', 'Harmony']);
+  assert.deepEqual(m.voices.map((v) => v.id), [
+    'kick', 'snare', 'ghost', 'hat', 'brk', 'shred', 'metal', 'tabla', 'bed',
+    'sub', 'reese', 'beast', 'padA', 'padB', 'shard', 'voice',
+  ]);
+  assert.equal(m.byId.get('kick').name, 'Kick');
+  assert.equal(m.byId.get('voice').name, 'Far Voice');
   assert.equal(m.byId.get('ghost').engine, 'ghostWood');
   assert.equal(m.byId.get('hat').engine, 'glassHat');
   assert.equal(m.byId.get('bed').engine, 'foleyBed');
   assert.equal(m.byId.get('kick').engine, null);
   assert.equal(m.byId.get('kick').gate, 'kick');
+  assert.equal(m.byId.get('kick').label, 'drums.kick');
   assert.equal(m.byId.get('hat').label, 'drums.hat');
+  assert.equal(m.byId.get('voice').inst, 'keys.ghosts');
+  assert.equal(m.byId.get('voice').label, 'keys.ghosts');
+  assert.equal(m.byId.get('voice').gate, 'voice');
+  assert.equal(m.byId.get('sub').sound, 'sub_sine');
+  assert.equal(m.byId.get('sub').pattern, 'P_SUB_A');
+  assert.equal(m.byId.get('sub').group, 'low');
   assert.ok(findVoiceCodeLine(V3, m.byId.get('ghost')) > 1);
-  assert.equal(parsePercManifest('const X = { voices: {} }'), null);
-  assert.equal(parsePercManifest(''), null);
+  assert.equal(parseVoicesManifest('const X = { voices: {} }'), null);
+  assert.equal(parseVoicesManifest(''), null);
+  const issues = validateVoicesManifest(m, {
+    instruments: ['drums.kick', 'drums.snare', 'drums.ghost', 'drums.hat', 'breaks.brk', 'breaks.shred', 'foley.metal', 'foley.tabla', 'foley.bed', 'low.sub', 'low.reese', 'low.beast', 'keys.padA', 'keys.padB', 'keys.shard', 'keys.ghosts'],
+    sounds: ['sub_sine', 'reese_supersaw', 'beast_fm', 'pad_dark', 'pad_glass', 'shard_glass', 'voice_far', 'acid303_native', 'supersaw_pad', 'fm_bell'],
+    gates: ['kick', 'snare', 'ghost', 'hat', 'brk', 'shred', 'metal', 'tabla', 'bed', 'sub', 'reese', 'beast', 'padA', 'padB', 'shard', 'voice'],
+    patterns: ['P_SUB_A', 'P_SUB_B', 'P_REESE', 'P_BEAST', 'P_PAD_A', 'P_PAD_B', 'P_SHARD_A', 'P_SHARD_B', 'P_VOICE_A', 'P_VOICE_B'],
+  });
+  assert.deepEqual(issues, []);
+  assert.ok(!/const PARTS\s*=/.test(V3), 'PARTS merged into VOICES');
+  assert.ok(!/const PERC\s*=/.test(V3), 'PERC replaced by VOICES');
+  assert.ok(!/SOUND_PARAMS/.test(V3), 'SOUND_PARAMS merged into SOUNDS');
+  assert.match(V3, /const SOUNDS = \{/);
+  assert.match(V3, /render: \(pat, p, cut\)/);
+  assert.match(V3, /params: \{ vol: \[/);
 });
 
 test('pure plans give deterministic, parameter-sensitive scores for all 3 voices', () => {
@@ -94,7 +120,7 @@ test('pattern-instrument helpers emit native labelled patterns and respect vol/d
 });
 
 test('activity model buckets labelled haps by bar/voice and picks a phase section', () => {
-  const m = parsePercManifest(V3);
+  const m = parseVoicesManifest(V3);
   const timeline = [
     { at: 0, length: 4, name: 'A', values: { kick: 1, hat: 0 } },
     { at: 4, length: 4, name: 'B', values: { kick: 1, hat: 1 } },

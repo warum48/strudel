@@ -179,21 +179,24 @@ must not play: gate at the pattern level and `.filter(audible)`.
 Full rules: `docs/rules.en.md`, `docs/pitfalls.en.md`, `docs/PANEL.md`,
 `docs/TIMELINE-MIGRATION.md`, `docs/ARRANGE-PARSER.md`.
 
-### Hybrid native tracks (`FORM + PARTS + SOUNDS` + RIG overlay)
+### Hybrid native tracks (`FORM + VOICES + SOUNDS` + RIG overlay)
 
-`web/hybrid-model.js` parses/writes native tracks with `const FORM` plus
-optional `const PARTS`, `const SOUNDS`, standard `const P_X = phrase([...])`
-constants and a panel-managed `RIG_OVERLAY` region. `PARTS` maps editable voice
-ids to `{ name, inst, sound, pattern }`; `FORM[].cells` selects a phrase (or
-`null` rest) per section and `FORM[].mods` holds module overrides; `SOUNDS`
-templates receive `(pattern, instrumentParams, cutSignal)` so swapping `sound`
-keeps notes/cells/FX/mix. Overlay oscillators/modules use the RIG model and
-compile into the appended region with `rigLive` / `RIG_AUTO`; reserve those
-names and `rigOverlayInstruments`. Reference:
-`tracks/trip-hop/tobin-ironwood-87-v3.js`. Optional `const SOUND_PARAMS =
-{sound: { param: [def, min, max, step] }}` drives the TONE knob rewrite on
-sound swap (vol preserved; other params reset to template defaults). Code-only
-rows are derived automatically from `FORM.values` keys not in `PARTS`/overlay.
+`web/hybrid-model.js` parses/writes native tracks with `const FORM`, one
+`const VOICES = { groups, voices }` manifest (`web/voice-manifest.js`),
+`const SOUNDS = { name: { params, render } }`, standard `const P_X =
+phrase([...])` constants and a panel-managed `RIG_OVERLAY` region. `VOICES`
+lists every native voice once with minimal fields: `inst` is required; `group`
+defaults from its prefix, `label = inst`, `gate = id`, `name` from instrument
+labels; optional `sound` + `pattern` mark an editable Form part, `engine`
+marks pattern-instruments (`glassHat` / `ghostWood` / `foleyBed`). `FORM[].cells`
+selects a phrase (or `null` rest) per section; `FORM[].mods` holds module
+overrides. `SOUNDS` entries own both `params` (`{ key: [def,min,max,step] }`)
+and `render(pat, p, cut)`; swapping a voice's `sound` rewrites the instrument
+leaf from the new `params` (vol preserved, other params reset). Defaults and
+validation: `parseVoicesManifest` / `validateVoicesManifest`. Overlay
+oscillators/modules use the RIG model and compile into the appended region
+with `rigLive` / `RIG_AUTO`; reserve those names and `rigOverlayInstruments`.
+Reference: `tracks/trip-hop/tobin-ironwood-87-v3.js` (16 voices, 5 groups).
 Tracks without `FORM` but with `TIMELINE` or top-level `arrange` get
 overlay-only mode: derived read-only sections, overlay cells/mods stored in
 `RIG_OVERLAY` metadata, native code untouched. Drum machine: `+ DRUMS` adds
@@ -203,18 +206,13 @@ stock sample lanes (`.struct(drumHits(DP1.kick)).velocity(drumVelocity(...))`);
 the phrase editor renders its step grid (`#phrasePop.drum-mode`), click =
 `x`, shift-click = accent `X` / ghost `o`, bars 1–8, cells `inherit / rest /
 override` in FORM. Tests: `npm run test:hybrid` (20/20), `npm run test:drums`
-(7/7), `npm run test:rig` (23/23). PERC/Symphony: optional `const PERC =
-{ groups, voices }` manifest (`web/perc-model.js`) feeds the static one-canvas
-Symphony map + phase view and voice inspector (`web/perc-ui.js` under
-Timeline; real pattern events per section, M/S via existing mute system, gate
-chips, live sliders, open-code jump; no rAF loop). Pattern-instruments
-`glassHat` / `ghostWood` / `foleyBed` live in `web/perc-patterns.js` with pure
-`plan*` scores, `PARAMS`, panel/ADD COMPLEX INSTRUMENT/`panel-helpers`
-registration; Ironwood v3 uses them for ghost/hat/bed and declares
-`PERC` (gates/engine/cycle). Tests: `npm run test:perc` (4/4).
-RIG presets now include native Plaits-inspired voices, Kabel `.worklet()`
-voices (`acid303`, `bia`) and panel-only WASM presets (`plaits`, `braids`,
-`buchla259`, `morph`; select params use `options`).
+(7/7), `npm run test:rig` (23/23). Symphony: `VOICES` feeds the static
+one-canvas map + phase view and voice inspector (`web/perc-ui.js` under
+Timeline; all 16 voices, group filter, real pattern events per section, M/S
+via existing mute system, gate chips, live sliders, open-code jump; no rAF
+loop). Pattern-instruments `glassHat` / `ghostWood` / `foleyBed` live in
+`web/perc-patterns.js` with pure `plan*` scores, `PARAMS`, panel/ADD COMPLEX
+INSTRUMENT/`panel-helpers` registration. Tests: `npm run test:perc` (4/4).
 
 ## Checks
 

@@ -136,6 +136,11 @@
     `foleyBed` (`web/perc-patterns.js` + `plan*` + params + ADD COMPLEX menu);
     Ironwood v3 migrated ghost/hat/bed with exact percussion parity (24 bars);
     `test:perc` 4/4; headless probe green; no animation loop.
+  - ✅ phase 10 (2026-12-23): unified `VOICES = { groups, voices }` manifest
+    (replaces PARTS + PERC; defaults for group/label/gate/name), merged
+    `SOUNDS = { params, render }` (replaces SOUNDS + SOUND_PARAMS); all 16 v3
+    voices in Symphony with group filter; parity/gates green; branch
+    `refactor/unified-voices`.
   - ⬜ retire legacy timeline paths (long-term; originals remain playable).
 - ⬜ Phrase editor P3b — short notes (<1 step) + micro-grid offsets; see backlog I-004.
 - ⬜ Panel perf P2 — measure first, then optimize. Add a tiny overlay:

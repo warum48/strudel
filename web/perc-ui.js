@@ -1,7 +1,7 @@
-// Symphony panel: static one-canvas ensemble map + phase view + PERC inspector.
+// Symphony panel: static one-canvas ensemble map + phase view + voice inspector.
 // No animation loop: paint happens once per track eval / resize / selection.
+import { parseVoicesManifest } from '/web/voice-manifest.js';
 import {
-  parsePercManifest,
   normalizeTimeline,
   collectVoiceEvents,
   busiestSection,
@@ -19,6 +19,7 @@ let manifest = null;
 let activity = null;
 let timeline = [];
 let selectedId = '';
+let groupFilter = '';
 let phaseSec = -1;
 let dataKey = '';
 let paintCount = 0;
@@ -28,7 +29,19 @@ let resizeRaf = 0;
 let ro = null;
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-const escText = (s) => String(s ?? '');
+
+function visibleVoices() {
+  const all = manifest?.voices || [];
+  return groupFilter ? all.filter((v) => v.group === groupFilter) : all;
+}
+
+function ensureVisibleSelection() {
+  const vis = visibleVoices();
+  if (!vis.length) return;
+  if (!selectedId || !manifest?.byId?.has(selectedId) || !vis.some((v) => v.id === selectedId)) {
+    selectedId = vis[0].id;
+  }
+}
 
 function colorForGroup(groupId) {
   const list = manifest?.groups || [];
@@ -76,6 +89,7 @@ function renderVoiceList() {
   if (!wrap || !manifest) return;
   wrap.innerHTML = '';
   for (const g of manifest.groups) {
+    if (groupFilter && g.id !== groupFilter) continue;
     const voices = manifest.voices.filter((v) => v.group === g.id);
     if (!voices.length) continue;
     const row = document.createElement('div');
@@ -130,6 +144,8 @@ function renderDetail() {
   const bits = [grp];
   if (v.inst) bits.push(v.inst);
   if (v.gate) bits.push(`gate ${v.gate}`);
+  if (v.sound) bits.push(`sound ${v.sound}`);
+  if (v.pattern) bits.push(`pattern ${v.pattern}`);
   if (v.cycle) bits.push(`cycle ${v.cycle}b`);
   sub.textContent = bits.join(' · ');
   box.appendChild(sub);
@@ -252,7 +268,9 @@ function updateSummary() {
   if (!els.summary || !manifest) return;
   const totalBars = activity?.totalBars || Math.max(0, ...timeline.map((s) => s.at + s.length));
   const hits = activity ? ` · ${activity.totalEvents} hits` : '';
-  els.summary.textContent = `${manifest.voices.length} voices · ${manifest.groups.length} groups · ${totalBars} bars${hits}`;
+  const vis = visibleVoices().length;
+  const vc = groupFilter ? `${vis}/${manifest.voices.length} voices` : `${manifest.voices.length} voices`;
+  els.summary.textContent = `${vc} · ${manifest.groups.length} groups · ${totalBars} bars${hits}`;
 }
 
 function populatePhaseSelect() {
@@ -276,15 +294,49 @@ function setPhaseSection(idx) {
   drawCanvas();
 }
 
+function populateGroupSelect() {
+  const sel = els.groupSel;
+  if (!sel) return;
+  sel.innerHTML = '';
+  const all = document.createElement('option');
+  all.value = '';
+  all.textContent = `all (${manifest?.voices?.length || 0})`;
+  sel.appendChild(all);
+  for (const g of manifest?.groups || []) {
+    const n = (manifest.voices || []).filter((v) => v.group === g.id).length;
+    if (!n) continue;
+    const o = document.createElement('option');
+    o.value = g.id;
+    o.textContent = `${g.name} (${n})`;
+    sel.appendChild(o);
+  }
+  if (groupFilter && ![...sel.options].some((o) => o.value === groupFilter)) groupFilter = '';
+  sel.value = groupFilter;
+}
+
+function setGroupFilter(value) {
+  const next = String(value || '');
+  if (next === groupFilter) return;
+  groupFilter = next;
+  ensureVisibleSelection();
+  populateGroupSelect();
+  updateSummary();
+  renderVoiceList();
+  renderDetail();
+  drawCanvas();
+}
+
 export function refreshPercPanel() {
   if (!inited) return;
   const src = deps.getSource?.() || '';
-  const next = parsePercManifest(src);
+  const next = parseVoicesManifest(src, { labels: deps.getLabels?.() || {} });
   if (!next) {
     manifest = null;
     activity = null;
     timeline = [];
     dataKey = '';
+    selectedId = '';
+    groupFilter = '';
     if (els.panel) els.panel.hidden = true;
     return;
   }
@@ -299,7 +351,7 @@ export function refreshPercPanel() {
     activity = null;
     phaseSec = -1;
   }
-  if (!selectedId || !manifest.byId.has(selectedId)) selectedId = manifest.voices[0]?.id || '';
+  ensureVisibleSelection();
   if (!activity) {
     const pat = deps.getPattern?.();
     if (pat && typeof pat.queryArc === 'function') {
@@ -311,6 +363,7 @@ export function refreshPercPanel() {
     if (phaseSec < 0) phaseSec = 0;
   }
   populatePhaseSelect();
+  populateGroupSelect();
   if (els.panel) els.panel.hidden = false;
   updateSummary();
   renderVoiceList();
@@ -318,7 +371,7 @@ export function refreshPercPanel() {
   if (els.panel?.open !== false) drawCanvas();
 }
 
-function drawMap(ctx, W, x0, x1, mapTop, rowH) {
+function drawMap(ctx, W, x0, x1, mapTop, rowH, voices) {
   const totalBars = Math.max(1, activity?.totalBars || Math.max(0, ...timeline.map((s) => s.at + s.length)));
   const mapW = Math.max(40, x1 - x0);
   const barW = mapW / totalBars;
@@ -326,7 +379,6 @@ function drawMap(ctx, W, x0, x1, mapTop, rowH) {
   const text = cssVar('--text', '#e8ecdf');
   const dim = cssVar('--dim', '#8a9480');
   const line = cssVar('--line', '#2a3324');
-  const voices = manifest.voices;
 
   // section backgrounds + names
   timeline.forEach((sec, i) => {
@@ -414,14 +466,13 @@ function drawMap(ctx, W, x0, x1, mapTop, rowH) {
   return { x0, x1, mapW, barW, mapTop, rowH, totalBars };
 }
 
-function drawPhase(ctx, W, x0, x1, phaseTop, pRowH) {
+function drawPhase(ctx, W, x0, x1, phaseTop, pRowH, voices) {
   const accent = cssVar('--accent', '#d4ff3f');
   const dim = cssVar('--dim', '#8a9480');
   const text = cssVar('--text', '#e8ecdf');
   const sec = timeline[phaseSec] || timeline[0];
   if (!sec) return;
   const phaseW = Math.max(40, x1 - x0);
-  const voices = manifest.voices;
   const headY = phaseTop + 10;
   ctx.fillStyle = dim;
   ctx.font = '9px ui-monospace, SFMono-Regular, Menlo, monospace';
@@ -503,7 +554,8 @@ function drawCanvas() {
   const canvas = els.canvas;
   const wrap = canvas.parentElement;
   const W = Math.max(360, Math.floor(wrap?.clientWidth || canvas.clientWidth || 900));
-  const voices = manifest.voices;
+  const voices = visibleVoices();
+  if (!voices.length) return;
   const rowH = 17;
   const pRowH = 15;
   const mapTop = 24;
@@ -526,8 +578,8 @@ function drawCanvas() {
   ctx.fillRect(0, 0, W, H);
   const x0 = 108;
   const x1 = W - 10;
-  const map = drawMap(ctx, W, x0, x1, mapTop, rowH);
-  const phase = drawPhase(ctx, W, x0, x1, phaseTop, pRowH);
+  const map = drawMap(ctx, W, x0, x1, mapTop, rowH, voices);
+  const phase = drawPhase(ctx, W, x0, x1, phaseTop, pRowH, voices);
   geom = { W, H, ...map, ...phase };
   canvas.dataset.phase = timeline[phaseSec]?.name || '';
   paintCount++;
@@ -537,13 +589,14 @@ function drawCanvas() {
 
 function onCanvasClick(e) {
   if (!geom || !manifest) return;
+  const voices = visibleVoices();
   const rect = els.canvas.getBoundingClientRect();
   const x = e.clientX - rect.left;
   const y = e.clientY - rect.top;
   const viMap = Math.floor((y - geom.mapTop) / geom.rowH);
-  const inMapRows = y >= geom.mapTop && viMap >= 0 && viMap < manifest.voices.length;
+  const inMapRows = y >= geom.mapTop && viMap >= 0 && viMap < voices.length;
   const viPhase = Math.floor((y - geom.rowsTop) / geom.pRowH);
-  const inPhaseRows = geom.rowsTop !== undefined && y >= geom.rowsTop && viPhase >= 0 && viPhase < manifest.voices.length;
+  const inPhaseRows = geom.rowsTop !== undefined && y >= geom.rowsTop && viPhase >= 0 && viPhase < voices.length;
   if (y < geom.mapTop && x >= geom.x0) {
     const bar = clamp(Math.floor((x - geom.x0) / Math.max(0.001, geom.barW)), 0, geom.totalBars - 1);
     const next = sectionIndexForBar(timeline, bar);
@@ -551,7 +604,7 @@ function onCanvasClick(e) {
     return;
   }
   if (inMapRows) {
-    const v = manifest.voices[viMap];
+    const v = voices[viMap];
     let changed = false;
     if (v && v.id !== selectedId) {
       selectedId = v.id;
@@ -573,7 +626,7 @@ function onCanvasClick(e) {
     return;
   }
   if (inPhaseRows) {
-    const v = manifest.voices[viPhase];
+    const v = voices[viPhase];
     if (v) selectVoice(v.id);
   }
 }
@@ -585,10 +638,14 @@ function bind() {
   els.detail = document.getElementById('percDetail');
   els.canvas = document.getElementById('percCanvas');
   els.phaseSel = document.getElementById('percPhaseSel');
+  els.groupSel = document.getElementById('percGroupSel');
   if (!els.panel || !els.canvas) return false;
   els.phaseSel?.addEventListener('pointerdown', (e) => e.stopPropagation());
   els.phaseSel?.addEventListener('click', (e) => e.stopPropagation());
   els.phaseSel?.addEventListener('change', () => setPhaseSection(Number(els.phaseSel.value)));
+  els.groupSel?.addEventListener('pointerdown', (e) => e.stopPropagation());
+  els.groupSel?.addEventListener('click', (e) => e.stopPropagation());
+  els.groupSel?.addEventListener('change', () => setGroupFilter(els.groupSel.value));
   // Clicking a Timeline section also moves the phase window there (capture
   // phase so we see the block before the Timeline rebuilds its children).
   document.getElementById('tlSections')?.addEventListener('click', (e) => {

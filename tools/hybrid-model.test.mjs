@@ -45,7 +45,7 @@ function countBar(pats, bar) {
     .filter((h) => h.hasOnset() && Number(h.value.gain ?? 1) > 0.001).length, 0);
 }
 
-test('parses the Ironwood v3 hybrid reference (FORM, PARTS, SOUNDS, phrases)', () => {
+test('parses the Ironwood v3 hybrid reference (FORM, VOICES, SOUNDS, phrases)', () => {
   const m = parseHybrid(V3);
   assert.ok(m?.hybrid);
   assert.deepEqual(m.form.map((s) => s.name), ['DUST', 'ROOTS', 'CRAWL', 'SWARM', 'GLASS', 'BEAST', 'SHATTER', 'TAIL']);
@@ -233,7 +233,7 @@ test('overlay worklet and WASM presets compile their specific runtime code', () 
 });
 
 
-test('sound swap rewrites the instrument leaf from SOUND_PARAMS (knobs follow the sound)', () => {
+test('sound swap rewrites the instrument leaf from SOUNDS.params (knobs follow the sound)', () => {
   const m = parseHybrid(V3);
   assert.deepEqual(Object.keys(m.partInstruments.reese.params), ['vol', 'cut', 'drive']);
   assert.equal(setPartSound(m, 'reese', 'supersaw_pad'), true);

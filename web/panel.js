@@ -9223,6 +9223,7 @@ initPercPanel({
     label: k.label || k.name,
   })),
   getPattern: () => mirror?.repl?.state?.pattern || mirror?.repl?.scheduler?.pattern || null,
+  getLabels: () => labels,
   toggleMs: (scope, id, which) => toggleMs(scope, id, which),
   msOn: (scope, id, which) => msIsOn(scope, id, which),
   setKnobPath: (path, value) => {

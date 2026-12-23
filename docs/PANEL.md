@@ -356,33 +356,35 @@ shows when `const RIG` is present.
   originals stay playable; the native-`arrange` copies are `*-v2.js`.
   Details: `.memory-bank/plans/form-workflow.md`; tests: `npm run test:rig`.
 
-### Hybrid native + parts (AI tracks) and RIG overlay
+### Hybrid native + voices (AI tracks) and RIG overlay
 
 Native `FORM / SCENES / arrange` tracks can stay self-contained Strudel (any
-custom synth/sample chain) while exposing editable parts and an optional
+custom synth/sample chain) while exposing editable parts/voices and an optional
 panel-managed overlay. The reference is `tracks/trip-hop/tobin-ironwood-87-v3.js`.
 No `const RIG` is required; `parseHybrid()` (`web/hybrid-model.js`) reads:
 
 - **`const FORM = [{ name, bars, values, cells?, mods? }]`** — the single source
   of section names, lengths, native values and per-section cells. Cells map a
-  part/lane/module key to a native pattern name, `null` (rest), or `true/false`
-  (module presence). `mods` holds sparse per-section module parameter overrides.
-- **`const PARTS = { id: { name, inst, sound, pattern } }`** — the manifest of
-  native editable parts. `inst` is the path in `instruments` (e.g. `low.sub`),
-  `sound` names a template in `SOUNDS`, `pattern` is the default phrase
-  constant. Every section can override the pattern or rest it via `cells[id]`.
-- **`const SOUNDS = { templateName: (pat, p, cut) => Pattern }`** — sound
-  templates used by native parts. The `sound` select on each native part's
-  TONE card swaps templates while keeping the notes, cells, FX chain, mix and
-  automation. Ironwood v3 also ships richer alternates (`acid303_native`,
-  `supersaw_pad`, `fm_bell`).
-- **`const SOUND_PARAMS = { templateName: { key: [def, min, max, step] } }`** —
-  parameter manifest for each sound template. On a `sound` swap the panel
-  rewrites the part's leaf in `instruments` to the new manifest's sliders
-  (old keys like `morph` disappear, new keys like `drive`/`detune` appear;
-  the mix `vol` value is preserved, timbre params reset to the template
-  defaults), so the TONE knobs always match the selected sound. Templates
-  without a manifest keep the instrument params unchanged (legacy fallback).
+  voice/lane/module key to a native pattern name, `null` (rest), or
+  `true/false` (module presence). `mods` holds sparse per-section module
+  parameter overrides.
+- **`const VOICES = { groups, voices }`** — one manifest for **all** native
+  voices (`web/voice-manifest.js`). Each voice has `inst` (path in
+  `instruments`, e.g. `low.sub`) and optional `name`, `group`, `label`, `gate`,
+  `sound`, `pattern`, `engine`, `cycle`, `role`, `desc`. Defaults derive
+  `group` from the `inst` prefix, `label = inst`, `gate = id`, `name` from the
+  instrument label. A voice with `sound`/`pattern` is an editable Form part
+  (`pattern` = default phrase, `sound` = `SOUNDS` template); voices without
+  them (perc, foley, engine voices) are shown in Symphony/inspector and Form's
+  code-only rows. Form cells override/rest patterns via `cells[voiceId]`.
+- **`const SOUNDS = { templateName: { params, render } }`** — each sound
+  template owns both its parameter manifest `params: { key: [def, min, max,
+  step] }` and `render: (pat, p, cut) => Pattern`. On a `sound` swap the panel
+  rewrites the voice's leaf in `instruments` to the new `params` (old keys
+  like `morph` disappear, new keys like `drive`/`detune` appear; mix `vol`
+  is preserved, timbre params reset to defaults), so TONE knobs always match
+  the selected sound. Ironwood v3 also ships richer alternates
+  (`acid303_native`, `supersaw_pad`, `fm_bell`).
 - **Phrase constants** — `const P_X = phrase([...])` (bars of mini-notation
   strings) are opened by the phrase editor; rich chords/weights are supported
   by its layered view. A `PART_PATTERNS` lookup + `partPattern(section, id)`
@@ -396,31 +398,30 @@ No `const RIG` is required; `parseHybrid()` (`web/hybrid-model.js`) reads:
   `arrange` lanes for overlay oscillators/modules. Cells for overlay
   oscillators/modules live in the same `FORM[].cells`; overlay automation is
   bar-based in `RIG_OVERLAY.automation`. The native code outside the region is
-  never rewritten except `FORM`, `PARTS` and (only for section anchor
+  never rewritten except `FORM`, `VOICES` and (only for section anchor
   cleanup/rename/removal) into an existing `AUTOMATION`. Removing all overlay
   content deletes the region.
 
 **Form panel on hybrid tracks**:
 
-- Matrix rows: native `PARTS` (compact card: name, `native` badge, sound
+- Matrix rows: editable `VOICES` (compact card: name, `native` badge, sound
   template badge, default-pattern select + edit, per-section cells with
   `default / — rest / pattern` + piano-roll edit) followed by overlay
   oscillator/module rows (full RIG editing included).
 - The order column/row header is synced with the Timeline: clicking a column
   header selects the section in Timeline (double-click opens the section
   popup). Form does not duplicate section editing controls.
-- **Code-only rows** — native keys from `FORM[].values` that are not declared
-  in `PARTS` or as overlay voices/modules are rendered automatically as gray
-  locked rows (`🔒 code`, badge `code`, no cell selects) after the editable
-  rows, so the full track layout is visible without any manual
-  `editable:false`/`custom:true` flags from AI or the user. Only `PARTS` is
-  needed for the voices that should be editable.
+- **Code-only rows** — native keys from `FORM[].values` that are not editable
+  Form parts (no `sound`/`pattern` in `VOICES`) and not overlay voices/modules
+  are rendered automatically as gray locked rows (`🔒 code`, badge `code`, no
+  cell selects) after the editable rows, so the full track layout is visible
+  without any manual `editable:false`/`custom:true` flags from AI or the user.
 - **Cell labels** — `inherit · P_X` means the section has no own value and
   follows the part/lane default; `override · P_X` (lime border in the matrix)
   means an explicit per-section pattern; `— rest` means explicit `null`.
 - Pattern strip lists native phrase constants (dashed, open in phrase editor)
   plus overlay patterns (duplicate/rename/delete).
-- Native `PARTS` sound swaps live on the native TONE cards as a `sound`
+- Native voice sound swaps live on the native TONE cards as a `sound`
   select (injected for hybrid parts, including vol-only instruments).
 
 **Drum machine in the overlay**: adding `+ DRUMS` writes `RIG_OVERLAY.drums`
@@ -435,34 +436,40 @@ machine (`×` on its matrix card) cleans cells/patterns/lanes and removes the
 region content; on a legacy track with no other overlay the original file is
 restored byte-for-byte.
 
-### PERC manifest, Symphony map and pattern-instruments
+### VOICES manifest, Symphony map and pattern-instruments
 
-Ironwood v3 (`tracks/trip-hop/tobin-ironwood-87-v3.js`) also declares a
-`const PERC = { groups, voices }` manifest. Each voice lists `name`, `group`,
-`inst` (TONE path), `gate` (`FORM` value key), `label` (lane `.label()`),
-optional `engine` (`glassHat` / `ghostWood` / `foleyBed`), `cycle` and `role`.
-`web/perc-model.js` parses it, maps sliders to a voice and collects actual
+Ironwood v3 (`tracks/trip-hop/tobin-ironwood-87-v3.js`) declares
+`const VOICES = { groups, voices }` with 5 groups (`drums` Kit, `breaks`,
+`foley`, `low`, `keys` Harmony) and all 16 voices (9 percussion/foley + 7
+tonal). `web/voice-manifest.js` parses it with defaults (`group` from `inst`
+prefix, `label = inst`, `gate = id`, `name` from instrument labels) and
+`validateVoicesManifest()` checks `inst`/`gate`/`sound`/`pattern` against the
+track. `web/perc-model.js` maps sliders to a voice and collects actual
 evaluated pattern events per bar/voice (`queryArc` once per section, cached by
 source/version).
 
 The **Symphony** panel under the Timeline (`web/perc-ui.js`, markup/CSS in
 `index.html`) is a static **one-canvas** view plus an HTML inspector:
 
-- **Symphony map** — all voices (including code-only ones) as rows × form bars;
-  per-bar density from real events, group colors, section headers, selected
-  voice ticks. Clicking a row selects the voice; clicking a bar changes the
-  phase window to that section.
+- **Symphony map** — all voices (percussion, foley and tonal) as rows × form
+  bars; per-bar density from real events, group colors, section headers,
+  selected voice ticks. Clicking a row selects the voice; clicking a bar
+  changes the phase window to that section.
+- **Group filter** — `group` select in the summary (`all / Kit / Breaks /
+  Foley / Low / Harmony`) narrows the map, phase view and voice list; the
+  summary shows `N/total voices`.
 - **Phase view** — the busiest (or selected) section expanded to its bars, with
   every voice's event positions drawn as ticks (velocity opacity), so
   polyrhythms and fills are visible together. Change the section with the
   `phase` select in the panel summary, by clicking the map header/bar, or by
   clicking a Timeline section.
-- **Inspector** — voice chips grouped by `PERC.groups`; selected voice card
+- **Inspector** — voice chips grouped by `VOICES.groups`; selected voice card
   with `M`/`S` (wired to the existing panel mute/solo state), `open code`,
-  gate values per section, and live sliders for `inst.*` (including the new
-  macros `dens / fill / spread / room`). The canvas paints only on eval,
-  selection/phase click or resize (ResizeObserver debounced to one rAF) — no
-  animation loop, so idle CPU stays at zero once drawn.
+  gate values per section, sound/pattern info for editable parts, and live
+  sliders for `inst.*` (including macros `dens / fill / spread / room`). The
+  canvas paints only on eval, selection/phase/group change or resize
+  (ResizeObserver debounced to one rAF) — no animation loop, so idle CPU stays
+  at zero once drawn.
 
 `web/perc-patterns.js` contains three reusable **pattern-instruments**:
 `glassHat`, `ghostWood`, `foleyBed`. Each exports `PARAMS` (defaults/ranges),

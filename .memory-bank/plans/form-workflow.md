@@ -479,3 +479,25 @@ Live override details (agreed 2026-12-22, clarified by the user):
   add-complex insertion of Ghost Wood works; no console errors. Tests:
   `test:perc` 4/4, `test:rig` 23/23, `test:hybrid` 20/20, `test:phrase` 20/20,
   `test:arrange` 6/6; v3 verify/arc/gains/cpu exit 0.
+
+
+### Phase 10 — unified VOICES + merged SOUNDS ✅ (2026-12-23)
+
+- `web/voice-manifest.js`: parses `const VOICES = { groups, voices }` with
+  defaults (group from inst prefix, label=inst, gate=id, name from labels),
+  source formatter (`formatVoices`), validation (`validateVoicesManifest`).
+- Ironwood v3 migrated: one VOICES manifest lists all 16 voices (Kit/Breaks/
+  Foley/Low/Harmony), PARTS/PERC removed; `SOUNDS` entries now own `params`
+  and `render`; `SOUND_PARAMS` removed. Scene lane calls `SOUNDS[...].render`;
+  defaults preserve exact percussion parity.
+- `hybrid-model.js`: derives editable `parts` from VOICES entries with
+  sound/pattern; writes VOICES via `formatVoices`; sound swap uses
+  `SOUNDS[name].params`; voices expose all 16 for validation; overlay/drum
+  machine/RIG untouched.
+- Symphony (`web/perc-ui.js` + `perc-model.js`): reads VOICES, shows all 16
+  voices with group filter (`all/Kit/Breaks/Foley/Low/Harmony`), labels from
+  panel instrument names; phase selector/timeline sync kept; tonal voices show
+  sound/pattern info in inspector. Headless probe: 16 voices, filter Low (3)/
+  Harmony (4), canvas height adapts, Form still 7 parts/9 code rows, sound
+  swap rewrites VOICES + instrument leaf (`detune`), evalError null.
+- Tests: `test:perc` 4/4, `test:hybrid` 20/20, v3 verify/arc/gains/cpu exit 0.

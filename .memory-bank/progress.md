@@ -971,3 +971,13 @@
   bars (counts & gains), verify/arc/gains/cpu pass. Tests: `test:perc` 4/4.
   Headless probes for v3 Symphony + new-track Ghost Wood insertion green,
   no console errors, paint count stable idle.
+
+- 2026-12-23: VOICES/SOUNDS manifest unification (branch refactor/unified-voices).
+  New `web/voice-manifest.js` (parse/format/validate `VOICES = { groups, voices }`
+  with defaults). Ironwood v3 now has one VOICES manifest for all 16 voices,
+  merged `SOUNDS = { params, render }`, removed PARTS/PERC/SOUND_PARAMS;
+  hybrid-model derives `parts` for editable voices and writes VOICES;
+  perc-ui shows all 16 voices + group filter and instrument labels; phase
+  selector/Timeline sync kept. Tests `test:perc` 4/4, `test:hybrid` 13/13;
+  v3 verify/arc/gains/cpu exit 0; headless probe green (16 voices, filters,
+  Form 7 parts/9 code rows, sound swap). Docs/help/memory updated.

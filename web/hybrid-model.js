@@ -1,10 +1,10 @@
 // Hybrid native tracks: AI-authored Strudel tracks with an optional declarative
-// layer (FORM + PARTS + SOUNDS) plus a panel-managed RIG overlay region.
+// layer (FORM + VOICES + SOUNDS) plus a panel-managed RIG overlay region.
 //
 // The native code stays the source of truth and keeps arbitrary synth/sample
 // chains. The panel edits only:
 //   - const FORM (section metadata, values, per-section cells/mods)
-//   - const PARTS (editable native part manifest: inst/sound/pattern)
+//   - const VOICES (voice manifest: inst/group/label/gate + optional sound/pattern/engine)
 //   - const AUTOMATION anchors (only when section rename/remove needs it)
 //   - the generated `RIG overlay` region (overlay oscillators/modules/patterns)
 import {
@@ -22,6 +22,7 @@ import {
   autoMapFor,
 } from './rig-model.js';
 import { parseArrangeTrack } from './arrange-parse.js';
+import { parseVoicesManifest, formatVoices } from './voice-manifest.js';
 import {
   DRUM_CELL_KEY,
   DRUM_GROUP,
@@ -336,34 +337,23 @@ function extractPhraseBars(src, kinds) {
   return out;
 }
 
-function extractSoundNames(src) {
+function parseSoundsManifest(src) {
   const lit = findConstLiteral(src, 'SOUNDS', '{');
-  if (!lit) return [];
-  const body = lit.text;
+  if (!lit) return { names: [], params: {} };
+  let raw;
+  try { raw = evalLiteral(lit.text, 'SOUNDS'); } catch { return { names: [], params: {} }; }
+  if (!raw || typeof raw !== 'object') return { names: [], params: {} };
   const names = [];
-  let depth = 0;
-  let i = 1;
-  const end = body.length - 1;
-  while (i < end) {
-    const c = body[i];
-    if (c === '/' && body[i + 1] === '/') { while (i < end && body[i] !== '\n') i++; continue; }
-    if (c === '/' && body[i + 1] === '*') { const e = body.indexOf('*/', i + 2); i = e < 0 ? end : e + 2; continue; }
-    if (c === "'" || c === '"' || c === '`') { i = skipString(body, i, c); continue; }
-    if (c === '{' || c === '[' || c === '(') { depth++; i++; continue; }
-    if (c === '}' || c === ']' || c === ')') { depth = Math.max(0, depth - 1); i++; continue; }
-    if (depth === 0 && /[A-Za-z_$]/.test(c) && !/[\w$]/.test(body[i - 1] || '')) {
-      let j = i + 1;
-      while (j < end && /[\w$]/.test(body[j])) j++;
-      const key = body.slice(i, j);
-      let k = j;
-      while (k < end && /\s/.test(body[k])) k++;
-      if (body[k] === ':') { if (!names.includes(key)) names.push(key); i = k + 1; continue; }
-      i = j;
-      continue;
-    }
-    i++;
+  const params = {};
+  for (const [name, entry] of Object.entries(raw)) {
+    if (!/^[A-Za-z_$][\w$]*$/.test(name)) continue;
+    names.push(name);
+    const spec = entry && typeof entry === 'object' && entry.params ? entry.params : null;
+    if (!spec) continue;
+    const defs = normalizeSoundParams({ [name]: spec })[name];
+    if (defs) params[name] = defs;
   }
-  return names;
+  return { names, params };
 }
 
 function parseNativeAutomation(src) {
@@ -606,37 +596,22 @@ export function parseHybrid(src) {
     overlayOnly = true;
   }
 
-  const parts = {};
-  const partsLit = overlayOnly ? null : findConstLiteral(src, 'PARTS', '{');
-  if (partsLit) {
-    try {
-      const raw = evalLiteral(partsLit.text, 'PARTS');
-      if (raw && typeof raw === 'object') {
-        for (const [id, p] of Object.entries(raw)) {
-          if (!/^[A-Za-z_$][\w$]*$/.test(id) || !p || typeof p !== 'object') continue;
-          const obj = { ...p };
-          if (obj.name != null) obj.name = String(obj.name);
-          if (obj.inst != null) obj.inst = String(obj.inst);
-          if (obj.sound != null) obj.sound = String(obj.sound);
-          if (typeof obj.pattern !== 'string' || !obj.pattern) obj.pattern = null;
-          parts[id] = obj;
-        }
-      }
-    } catch {}
-  }
-
   const overlayRange = findOverlayRegion(src);
   let nativeSrc = src;
   if (overlayRange) nativeSrc = src.slice(0, overlayRange.start) + src.slice(overlayRange.end);
+
+  const voicesManifest = overlayOnly ? null : parseVoicesManifest(nativeSrc);
+  const voices = voicesManifest ? voicesManifest.voices : [];
+  const parts = {};
+  for (const v of voices) {
+    if (!v.sound && !v.pattern) continue;
+    parts[v.id] = v;
+  }
+
   const nativePatterns = {};
   const bars = extractPhraseBars(nativeSrc, ['phrase', 'solos']);
   for (const [id, b] of Object.entries(bars)) nativePatterns[id] = { bars: b };
-  const sounds = extractSoundNames(src);
-  let soundParams = {};
-  const spLit = findConstLiteral(src, 'SOUND_PARAMS', '{');
-  if (spLit) {
-    try { soundParams = normalizeSoundParams(evalLiteral(spLit.text, 'SOUND_PARAMS')); } catch {}
-  }
+  const { names: sounds, params: soundParams } = parseSoundsManifest(src);
   const partInstruments = {};
   for (const [partId, part] of Object.entries(parts)) {
     if (!part.inst) continue;
@@ -644,6 +619,9 @@ export function parseHybrid(src) {
     const leaf = findInstrumentLeaf(src, path);
     if (!leaf) continue;
     partInstruments[partId] = { path, ...parseInstrumentLeaf(src, leaf) };
+  }
+  for (const [partId, info] of Object.entries(partInstruments)) {
+    if (info.name && !voicesManifest?.explicit?.[partId]?.name && parts[partId]) parts[partId].name = info.name;
   }
   const overlay = parseOverlay(src, overlayRange);
   if (overlayOnly) {
@@ -658,6 +636,9 @@ export function parseHybrid(src) {
     overlayOnly,
     form,
     parts,
+    voices,
+    voiceGroups: voicesManifest?.groups || [],
+    voiceExplicit: voicesManifest?.explicit || {},
     sounds,
     soundParams,
     partInstruments,
@@ -754,7 +735,7 @@ export function effectiveDrumPattern(model, sec) {
   return drumEffectivePattern(model?.drums, sec);
 }
 
-// Native lanes not represented by a PARTS entry or overlay voice/module.
+// Native lanes not represented by an editable voice/overlay voice/module.
 export function codeOnlyRows(model) {
   if (!model?.hybrid) return [];
   const editable = new Set();
@@ -936,20 +917,6 @@ function formatForm(form) {
     lines.push(`  { ${bits.join(', ')} },`);
   }
   lines.push(']');
-  return lines.join('\n');
-}
-
-function formatParts(parts) {
-  const lines = ['{'];
-  for (const [id, p] of Object.entries(parts || {})) {
-    const bits = [];
-    for (const [k, v] of Object.entries(p || {})) {
-      if (v === undefined) continue;
-      bits.push(`${jsKey(k)}: ${fmtInline(v)}`);
-    }
-    lines.push(`  ${jsKey(id)}: { ${bits.join(', ')} },`);
-  }
-  lines.push('}');
   return lines.join('\n');
 }
 
@@ -1257,8 +1224,14 @@ export function writeHybrid(src, model) {
   if (!model.overlayOnly) {
     const formLit = findConstLiteral(src, 'FORM', '[');
     if (formLit) edits.push({ start: formLit.start, end: formLit.end, text: formatForm(model.form) });
-    const partsLit = findConstLiteral(src, 'PARTS', '{');
-    if (partsLit) edits.push({ start: partsLit.start, end: partsLit.end, text: formatParts(model.parts) });
+    const voicesLit = findConstLiteral(src, 'VOICES', '{');
+    if (voicesLit && Array.isArray(model.voices) && model.voices.length) {
+      edits.push({
+        start: voicesLit.start,
+        end: voicesLit.end,
+        text: formatVoices({ groups: model.voiceGroups, voices: model.voices, explicit: model.voiceExplicit }),
+      });
+    }
     if (model.nativeAutomationDirty && model.nativeAutomation) {
       const auLit = findConstLiteral(src, 'AUTOMATION', '[');
       if (auLit) edits.push({ start: auLit.start, end: auLit.end, text: formatAutomation(model.nativeAutomation, 'path') });

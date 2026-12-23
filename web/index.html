@@ -2279,7 +2279,7 @@
   #drumPop .dg-foot button { padding: 5px 10px; font-size: 10px; letter-spacing: 0.06em; text-transform: uppercase; }
   #drumPop .dg-foot button.save { background: var(--accent); border-color: var(--accent); color: #0d0f0c; font-weight: 700; }
   /* ── FORM panel: UI-first oscillator × section matrix ──────────── */
-  /* ── SYMPHONY: PERC manifest inspector + static map canvas ── */
+  /* ── SYMPHONY: VOICES inspector + static map canvas ── */
   #percPanel { flex: none; border-bottom: 1px solid var(--line); background: #0f120d; }
   #percPanel[hidden] { display: none; }
   #percPanel > summary {
@@ -2965,11 +2965,12 @@
   </div>
 </details>
 
-<!-- ── SYMPHONY: PERC manifest inspector + static ensemble map / phase view ── -->
+<!-- ── SYMPHONY: VOICES inspector + static ensemble map / phase view ── -->
 <details id="percPanel" open hidden>
   <summary>
     <span class="tl-cap">Symphony</span>
     <span id="percSummary" class="perc-summary"></span>
+    <span class="perc-phase-pick" title="show only one voice group"><span>group</span><select id="percGroupSel" aria-label="voice group filter"></select></span>
     <span class="perc-phase-pick" title="phase view section"><span>phase</span><select id="percPhaseSel" aria-label="phase view section"></select></span>
     <span class="sp"></span>
     <span class="perc-hint">click voices · M/S mute/solo · sliders live · static canvas</span>
