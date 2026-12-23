@@ -70,6 +70,7 @@
   <a href="#bank-count">13.2 Sample count: darbuka(20) and hearing all</a>
   <a href="#native">14. Strudel, TidalCycles and native desktop</a>
   <a href="#modules">15. Modules: control inputs vs event inputs</a>
+  <a href="#live-keys">16. Live keys: MIDI in, velocity, piano</a>
 </div>
 
 <h2 id="cycle">1. Cycle = bar</h2>
@@ -799,6 +800,73 @@ s(m('bd*4')).sometimesBy(slider(0.3, 0, 1, 0.01), (x) => x.fast(2))</code></pre>
   inputs into <code>instruments</code> (or add a declaration-rewrite bake mode)
   before expecting live + baked modulation on it.
 </div>
+
+<h2 id="live-keys">16. Live keys: MIDI in, velocity, piano</h2>
+<p>
+  The pattern engine is built for scheduled patterns, so live playing is a
+  pattern fed by an input device, not a separate “instrument mode”. Upstream
+  Strudel exposes WebMIDI helpers in <code>@strudel/midi</code>:
+</p>
+<ul>
+  <li><code>midikeys(device)</code> — opens a MIDI keyboard input and returns a
+    function. Call it with a duration (or a duration pattern) to get the most
+    recently played notes plus their velocities:
+    <code>const kb = await midikeys('Arturia KeyStep 32'); kb(.25).s('saw')</code>.</li>
+  <li><code>midin(device)</code> — CC input: <code>const cc = await midin()</code>,
+    then <code>cc(0)</code> is the last value of CC 0 (0–1) and
+    <code>cc(64)</code> is the sustain pedal.</li>
+  <li><code>.midi('device')</code> — MIDI <em>output</em> to external gear or a
+    DAW (with <code>midichan</code>, <code>midicmd</code>,
+    <code>midiport</code>…).</li>
+</ul>
+<p>
+  Velocity rides along in the event as a normal control: <code>velocity</code>
+  is 0–1 and multiplies <code>gain</code> (MIDI 1–127 → 0–1), so a MIDI keyboard
+  is velocity-sensitive by default. Any other control can be derived from it
+  with <code>withValue</code>:
+</p>
+<pre><code>const kb = await midikeys()
+kb(.25).s('gm_piano')
+  .withValue((v) => ({ ...v, lpf: 400 + (v.velocity ?? 1) * 4000 }))</code></pre>
+<p>
+  A piano is just a polyphonic soundfont: <code>gm_piano</code> (acoustic
+  grand), <code>gm_epiano1</code>/<code>gm_epiano2</code> (electric). Soundfonts
+  stream from the soundfont server, samples play polyphonically, and
+  <code>sustainpedal</code> (or CC 64 through <code>midin</code>) holds notes
+  like a pedal. What you do <em>not</em> get is note-off / true key release: the
+  note length is fixed at query time, so it is a jam and sketching instrument,
+  not a low-latency stage piano.
+</p>
+<p>
+  In our local panel there is no MIDI input wired yet and no note keyboard: the
+  only live controls are the momentary pads (<code>// @pads a,b,c</code>, held
+  with keys 1–4) that write slider values. The engine bundle already contains
+  the GM soundfonts and the MIDI signals, so wiring WebMIDI into the panel and
+  feeding a note pattern is a panel feature, not an engine limit.
+</p>
+<h3>Recording keys → pattern</h3>
+<p>
+  A note-off cannot cancel an already scheduled event, but it can be
+  <em>recorded</em>. Keep timestamped note-on/off messages (one open note per
+  pitch), pair them into notes with a start and an end, and rebuild the pattern
+  afterwards: by then all timings are known before anything is scheduled.
+</p>
+<pre><code>// seconds → cycles (1 cycle = 1 bar here)
+const cps = bpm / 60 / 4
+const take = notes.map((n) => ({ ...n, begin: n.start * cps, end: n.end * cps }))
+
+// one long cycle: late() places each note, clip() sets its length
+stack(...take.map((n) =>
+  note(n.pitch).s('gm_piano').velocity(n.vel)
+    .late(n.begin).clip(n.end - n.begin)
+)).slow(Math.ceil(maxEnd))   // the whole take loops as one cycle</code></pre>
+<p>
+  Quantize to a grid (1/16) for readable code, or keep fractional positions for
+  the exact performance. For a take longer than a bar, either stretch it with
+  <code>slow(totalCycles)</code> as above, or split it per bar and
+  <code>arrange</code> the bars. The pedal is just duration extension: a
+  released key keeps its note open until CC 64 goes back to 0.
+</p>
 
 <h2>Links to the official theory</h2>
 <ul>
