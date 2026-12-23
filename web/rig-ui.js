@@ -987,7 +987,6 @@ function renderMatrix() {
       await commit((m) => { added = addLane(m, osc.id); }, { msg: 'lane added' });
       if (added?.defaultPattern) openPhraseByName(added.defaultPattern, voiceCtx(osc));
     });
-    lanesWrap.appendChild(addLaneBtn);
 
     const polyRow = document.createElement('div');
     polyRow.className = 'rig-osc-poly';
@@ -1026,7 +1025,7 @@ function renderMatrix() {
         msg: `${osc.name}: ${Math.max(1, Math.min(16, Math.round(v)))} voices`,
       });
     });
-    polyRow.append(polySel, capLab, capInp);
+    polyRow.append(polySel, capLab, capInp, addLaneBtn);
     th.append(top, toneRow, lanesWrap, polyRow);
     tr.appendChild(th);
 

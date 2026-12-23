@@ -2463,7 +2463,7 @@
   .rig-osc-del:hover { color: var(--bad); border-color: var(--bad); }
   .rig-mini-btn:disabled { opacity: 0.3; cursor: default; }
   .rig-osc-default { display: flex; gap: 4px; margin-top: 5px; }
-  .rig-osc-poly { display: flex; align-items: center; gap: 4px; margin-top: 4px; }
+  .rig-osc-poly { display: flex; align-items: center; gap: 3px; margin-top: 4px; }
   .rig-osc-tone { display: flex; align-items: center; gap: 4px; margin-top: 4px; }
   .rig-osc-tone-sel {
     flex: 1; min-width: 0; height: 22px; background: #0b0d0a; color: var(--text);
@@ -2474,7 +2474,7 @@
   .rig-lane-tag { color: var(--dim); font-size: 8px; letter-spacing: 0.06em; min-width: 15px; flex: none; }
   .rig-lane-row .rig-mini-btn { flex: none; min-width: 20px; padding: 0 3px; }
   .rig-lane-add {
-    align-self: flex-start; margin-top: 1px; min-width: 0; padding: 0 6px;
+    flex: none; margin-top: 0; min-width: 0; padding: 0 5px; height: 22px; line-height: 20px;
     font-size: 9px; text-transform: uppercase; letter-spacing: 0.04em;
   }
   .lane-muted { opacity: 0.45; }
@@ -2482,12 +2482,12 @@
   .rig-lane-cell:last-child { margin-bottom: 0; }
   .rig-osc-mode {
     height: 22px; background: #0b0d0a; color: var(--text); border: 1px solid #303a28;
-    border-radius: 4px; font: inherit; font-size: 10px; padding: 1px 4px; min-width: 0; flex: 1;
+    border-radius: 4px; font: inherit; font-size: 10px; padding: 1px 4px; min-width: 0; flex: 1 1 46px;
   }
   .rig-osc-mode:focus { outline: none; border-color: var(--accent); }
-  .rig-osc-cap-lab { color: var(--dim); font-size: 9px; letter-spacing: 0.04em; white-space: nowrap; }
+  .rig-osc-cap-lab { flex: none; color: var(--dim); font-size: 9px; letter-spacing: 0.04em; white-space: nowrap; }
   .rig-osc-voices {
-    width: 46px; height: 22px; background: #0b0d0a; color: var(--text); border: 1px solid #303a28;
+    flex: none; width: 40px; height: 22px; background: #0b0d0a; color: var(--text); border: 1px solid #303a28;
     border-radius: 4px; font: inherit; font-size: 10px; padding: 1px 4px;
   }
   .rig-osc-voices:focus { outline: none; border-color: var(--accent); }
