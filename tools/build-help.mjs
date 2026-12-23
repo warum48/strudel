@@ -83,6 +83,8 @@ const PUBLIC_NAV = [
       { slug: 'phase', label: 'Phase (SFX)', src: 'pages/effects/phase.md' },
       { slug: 'phase12', label: 'Phase 12 (SFX)', src: 'pages/effects/phase12.md' },
       { slug: 'chorus', label: 'Chorus (SFX)', src: 'pages/effects/chorus.md' },
+      { slug: 'envelope-filter', label: 'Envelope Filter (SFX)', src: 'pages/effects/envelope-filter.md' },
+      { slug: 'filter-bank', label: 'Filter Bank (SFX)', src: 'pages/effects/filter-bank.md' },
       { slug: 'afterneath', label: 'Afterneath (SFX)', src: 'pages/effects/afterneath.md' },
     ],
   },

@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<!-- Generated from docs/help/pages; run npm run build:help after editing. -->
+
+<link rel="icon" type="image/svg+xml" href="/web/favicon.svg" />
+<link rel="stylesheet" href="/web/help.css" />
+<title>STRUDEX · Envelope Filter</title>
+</head>
+<body data-nav="public">
+<div class="layout">
+  <aside class="sidebar"></aside>
+  <script src="/web/help-nav.js"></script>
+  <div class="wrap">
+
+<header>
+  <h1>STRUDEX · Envelope Filter</h1>
+  <span class="spacer"></span>
+  <a class="btn" href="/">← Back to home</a>
+</header>
+
+<div class="lead"><p>An auto-wah: a four-pole ladder low-pass whose cutoff follows the level of the input. Play harder and the filter opens; let it decay and it closes. Add it from the <strong>SFX</strong> menu on the master bus or an instrument.</p></div>
+<h2>How it works</h2>
+<p>The input is rectified into an envelope follower with separate attack and release times. That envelope opens the filter above the base cutoff, up to six octaves at full envelope amount. A resonant ladder feedback gives the classic "wah" peak, and the drive knob saturates the input before the ladder.</p>
+<p>Short attack + medium release = funky auto-wah on drums and bass. Long attack = slow filter swells. High resonance + high drive = squelchy synth-like sweeps.</p>
+<h2>Controls</h2>
+<table><tr><th>control</th><th>what it does</th></tr><tr><td>Cutoff</td><td>base cutoff of the filter</td></tr><tr><td>Env amount</td><td>how far the envelope opens it</td></tr><tr><td>Resonance</td><td>ladder feedback</td></tr><tr><td>Drive</td><td>input saturation</td></tr><tr><td>Attack / Release</td><td>envelope follower speed</td></tr><tr><td>Dry / wet, Out gain</td><td>output stage</td></tr></table>
+<h2>Things to try</h2>
+<ul><li>Bass or drums, cutoff 300, env 0.8, attack 5 ms, release 150 ms: classic wah.</li><li>Pad, attack 300 ms, release 1 s: slow filter breathing.</li><li>High resonance, drive 0.7: squelchy resonant pops.</li></ul>
+
+<div class="footer">
+  <a class="btn" href="/">← Back to home</a>
+  <span class="spacer"></span>
+  <a class="btn" href="https://strudel.cc/" target="_blank" rel="noreferrer">Strudel ↗</a>
+</div>
+
+  </div>
+</div>
+</body>
+</html>

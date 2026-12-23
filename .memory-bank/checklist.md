@@ -1,6 +1,9 @@
 # Checklist
 
 ## Done (recent)
+- ✅ Envelope Filter + Filter Bank SFX (`src/envelope.c` ladder auto-wah,
+  `src/filterbank.c` 8-band MuRF-style sequencer, manifest, wasm, tests, help)
+  — plan: `plans/done/moog-style-filter-sfx.md`
 - ✅ Confirm before destructive deletes: shared `confirmAction()` modal in
   `web/ui-kit.js` (one element, Promise API, Esc/backdrop cancels); wired into
   SFX removal, RIG oscillator / module / pattern / lane / drum pattern / drum

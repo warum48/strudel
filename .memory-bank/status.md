@@ -16,6 +16,8 @@ architecture. Do not rewrite dnb/02, breakcore/01, or idm/01 — new work = new 
 
 ## Roadmap
 ### ✅ Done
+- Envelope Filter + Filter Bank SFX (ladder auto-wah, 8-band rhythmic filter
+  bank, manifest, wasm, tests, help) - `plans/done/moog-style-filter-sfx.md`.
 - SFX chain order (drag & drop, persistent) + Warps/Beads default fixes -
   `plans/done/sfx-chain-order-and-defaults.md`.
 - Phase + Phase 12 + Chorus SFX (shared phaser core, MF-103-spirit 12-stage,

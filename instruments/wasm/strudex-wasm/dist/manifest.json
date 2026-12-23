@@ -1947,6 +1947,205 @@
       }
     ]
   },
+  "envelope": {
+    "title": "Envelope Filter",
+    "kind": "effect",
+    "description": "Moog-style ladder low-pass driven by the input envelope: an auto-wah with resonance, input drive and adjustable envelope attack / release.",
+    "actions": [],
+    "params": [
+      {
+        "id": 0,
+        "name": "cutoff",
+        "label": "Cutoff",
+        "min": 50,
+        "max": 8000,
+        "default": 400,
+        "type": "knob",
+        "rate": "k",
+        "step": 1,
+        "unit": "Hz",
+        "scale": "log",
+        "group": "Filter"
+      },
+      {
+        "id": 1,
+        "name": "env",
+        "label": "Env amount",
+        "min": 0,
+        "max": 1,
+        "default": 0.6,
+        "type": "knob",
+        "rate": "k",
+        "step": 0.001,
+        "group": "Filter",
+        "hint": "how far the envelope opens the filter (up to 6 octaves)"
+      },
+      {
+        "id": 4,
+        "name": "resonance",
+        "label": "Resonance",
+        "min": 0,
+        "max": 0.95,
+        "default": 0.3,
+        "type": "knob",
+        "rate": "k",
+        "step": 0.001,
+        "group": "Filter"
+      },
+      {
+        "id": 5,
+        "name": "drive",
+        "label": "Drive",
+        "min": 0,
+        "max": 1,
+        "default": 0.2,
+        "type": "knob",
+        "rate": "k",
+        "step": 0.001,
+        "group": "Filter"
+      },
+      {
+        "id": 2,
+        "name": "attack",
+        "label": "Attack",
+        "min": 0.0005,
+        "max": 1,
+        "default": 0.01,
+        "type": "knob",
+        "rate": "k",
+        "step": 0.0005,
+        "unit": "s",
+        "scale": "log",
+        "group": "Envelope"
+      },
+      {
+        "id": 3,
+        "name": "release",
+        "label": "Release",
+        "min": 0.002,
+        "max": 2,
+        "default": 0.15,
+        "type": "knob",
+        "rate": "k",
+        "step": 0.001,
+        "unit": "s",
+        "scale": "log",
+        "group": "Envelope"
+      },
+      {
+        "id": 6,
+        "name": "mix",
+        "label": "Dry / wet",
+        "min": 0,
+        "max": 1,
+        "default": 0.8,
+        "type": "knob",
+        "rate": "k",
+        "step": 0.001,
+        "group": "Output"
+      },
+      {
+        "id": 7,
+        "name": "out_gain",
+        "label": "Out gain",
+        "min": 0,
+        "max": 1.5,
+        "default": 1,
+        "type": "knob",
+        "rate": "k",
+        "step": 0.01,
+        "group": "Output"
+      }
+    ]
+  },
+  "filterbank": {
+    "title": "Filter Bank",
+    "kind": "effect",
+    "description": "Rhythmic resonant filter bank: eight band-pass resonators opened and closed by a step sequencer (sweep, down, pulse, random, chord).",
+    "actions": [],
+    "params": [
+      {
+        "id": 0,
+        "name": "rate",
+        "label": "Rate",
+        "min": 0.02,
+        "max": 12,
+        "default": 1,
+        "type": "knob",
+        "rate": "k",
+        "step": 0.01,
+        "unit": "Hz",
+        "scale": "log",
+        "group": "Sequence"
+      },
+      {
+        "id": 1,
+        "name": "mode",
+        "label": "Mode",
+        "min": 0,
+        "max": 4,
+        "default": 0,
+        "type": "switch",
+        "options": [
+          "sweep",
+          "down",
+          "pulse",
+          "random",
+          "chord"
+        ],
+        "rate": "k",
+        "group": "Sequence"
+      },
+      {
+        "id": 2,
+        "name": "depth",
+        "label": "Depth",
+        "min": 0,
+        "max": 1,
+        "default": 0.8,
+        "type": "knob",
+        "rate": "k",
+        "step": 0.001,
+        "group": "Sequence"
+      },
+      {
+        "id": 3,
+        "name": "resonance",
+        "label": "Resonance",
+        "min": 0,
+        "max": 1,
+        "default": 0.4,
+        "type": "knob",
+        "rate": "k",
+        "step": 0.001,
+        "group": "Filter"
+      },
+      {
+        "id": 4,
+        "name": "mix",
+        "label": "Dry / wet",
+        "min": 0,
+        "max": 1,
+        "default": 0.8,
+        "type": "knob",
+        "rate": "k",
+        "step": 0.001,
+        "group": "Output"
+      },
+      {
+        "id": 5,
+        "name": "out_gain",
+        "label": "Out gain",
+        "min": 0,
+        "max": 1.5,
+        "default": 1,
+        "type": "knob",
+        "rate": "k",
+        "step": 0.01,
+        "group": "Output"
+      }
+    ]
+  },
   "warps": {
     "title": "Warps",
     "kind": "effect",

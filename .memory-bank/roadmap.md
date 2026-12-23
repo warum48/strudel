@@ -10,6 +10,9 @@
 - Paused: phrase editor v2 — P0–P2 except playhead/zoom + P3a done; P3b I-004.
 
 ## Done
+- Envelope Filter + Filter Bank SFX: `src/envelope.c` (ladder auto-wah),
+  `src/filterbank.c` (8-band rhythmic filter bank), manifest + wasm, tests,
+  help; `plans/done/moog-style-filter-sfx.md`.
 - SFX chain order: drag & drop + persistent per-target order, applied before
   routing; Warps input-driven defaults, tighter Beads defaults;
   `plans/done/sfx-chain-order-and-defaults.md`.

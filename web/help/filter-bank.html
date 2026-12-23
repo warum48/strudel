@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<!-- Generated from docs/help/pages; run npm run build:help after editing. -->
+
+<link rel="icon" type="image/svg+xml" href="/web/favicon.svg" />
+<link rel="stylesheet" href="/web/help.css" />
+<title>STRUDEX · Filter Bank</title>
+</head>
+<body data-nav="public">
+<div class="layout">
+  <aside class="sidebar"></aside>
+  <script src="/web/help-nav.js"></script>
+  <div class="wrap">
+
+<header>
+  <h1>STRUDEX · Filter Bank</h1>
+  <span class="spacer"></span>
+  <a class="btn" href="/">← Back to home</a>
+</header>
+
+<div class="lead"><p>A rhythmic bank of eight resonant band-pass filters, opened and closed by a step sequencer - the formant-machine idea of the classic MuRF. Add it from the <strong>SFX</strong> menu on the master bus or an instrument.</p></div>
+<h2>How it works</h2>
+<p>Eight band-pass resonators sit at fixed frequencies from 110 Hz to about 2 kHz. A sequencer walks through them and sets each band's level every step, so the input is re-coloured into vowel-like peaks instead of a plain filter sweep. Smoothing between steps keeps it liquid rather than clicky.</p>
+<h2>Modes</h2>
+<ul><li><strong>sweep</strong> - the active band climbs upward;</li><li><strong>down</strong> - the same walk backwards;</li><li><strong>pulse</strong> - one band at a time, on the step;</li><li><strong>random</strong> - a new hand of band levels every step (deterministic);</li><li><strong>chord</strong> - all bands open, alternating levels.</li></ul>
+<p><strong>Depth</strong> pulls the sequence back toward all bands open. <strong>Resonance</strong> narrows the peaks. <strong>Rate</strong> is the sequencer speed in Hz.</p>
+<h2>Controls</h2>
+<table><tr><th>control</th><th>what it does</th></tr><tr><td>Rate</td><td>sequencer speed</td></tr><tr><td>Mode</td><td>sweep / down / pulse / random / chord</td></tr><tr><td>Depth</td><td>how strongly the sequence modulates the bands</td></tr><tr><td>Resonance</td><td>Q of the resonators</td></tr><tr><td>Dry / wet, Out gain</td><td>output stage</td></tr></table>
+<h2>Things to try</h2>
+<ul><li>Pad, sweep, slow rate: a talking, vowel-like wash.</li><li>Drums, pulse, fast rate: rhythmic filter stabs.</li><li>Random, high resonance: bubbling resonator textures on noise.</li></ul>
+
+<div class="footer">
+  <a class="btn" href="/">← Back to home</a>
+  <span class="spacer"></span>
+  <a class="btn" href="https://strudel.cc/" target="_blank" rel="noreferrer">Strudel ↗</a>
+</div>
+
+  </div>
+</div>
+</body>
+</html>

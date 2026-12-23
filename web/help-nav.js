@@ -217,6 +217,14 @@
           "href": "/web/help/chorus.html"
         },
         {
+          "label": "Envelope Filter (SFX)",
+          "href": "/web/help/envelope-filter.html"
+        },
+        {
+          "label": "Filter Bank (SFX)",
+          "href": "/web/help/filter-bank.html"
+        },
+        {
           "label": "Afterneath (SFX)",
           "href": "/web/help/afterneath.html"
         }

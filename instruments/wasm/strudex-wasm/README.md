@@ -94,6 +94,17 @@ Tests: `test/test_rainbow.py`, `test/test_avalanche.py`.
 
 Tests: `test/test_phase.py` (Phase + Phase 12), `test/test_chorus.py`.
 
+## Envelope Filter and Filter Bank (filter effects)
+
+- **Envelope Filter** (effect): 4-pole ladder low-pass driven by the input
+  envelope (auto-wah) with resonance, drive and attack/release. Controls:
+  cutoff, env amount, resonance, drive, attack, release, dry/wet, out gain.
+- **Filter Bank** (effect): eight resonant band-passes opened by an 8-step
+  sequencer (sweep / down / pulse / random / chord). Controls: rate, mode,
+  depth, resonance, dry/wet, out gain.
+
+Tests: `test/test_envelope.py`, `test/test_filterbank.py`.
+
 ## Afterneath (smear reverb)
 
 - **Afterneath** (effect): own implementation inspired by the EQD Afterneath
