@@ -10,10 +10,11 @@
 //     // ...brain params, see RIFF_BRAIN_PARAMS
 //   })
 //
-// The riff is generated, not written: a seeded loop (Turing Machine /
-// shift-register idea) is built from a pseudo-random walk in a scale, gated by
-// a soft Euclidean mask, anchored to chord tones on beats, and then transformed
-// per bar (rotate / transpose / invert / retrograde / fill) and mutated per
+// The riff is generated, not written: a seeded loop inspired by the Music
+// Thing Modular Turing Machine (probabilistic loop mutation, not a literal
+// shift register) is built from a pseudo-random walk in a scale, gated by a
+// soft Euclidean mask, anchored to chord tones on beats, and then transformed
+// per bar (rotate / transpose / invert / retrograde / fill) and re-rolled per
 // 4-bar phrase (drift). Everything is deterministic from the sliders and
 // `seed`, so the same settings replay the same riff. No AI, no randomness at
 // play time, no samples: the stock voice is a plain saw/square synth.

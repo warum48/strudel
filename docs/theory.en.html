@@ -71,6 +71,7 @@
   <a href="#native">14. Strudel, TidalCycles and native desktop</a>
   <a href="#modules">15. Modules: control inputs vs event inputs</a>
   <a href="#live-keys">16. Live keys: MIDI in, velocity, piano</a>
+  <a href="#turing-riff">17. Generative riff: Turing drift + Euclidean mask</a>
 </div>
 
 <h2 id="cycle">1. Cycle = bar</h2>
@@ -866,6 +867,48 @@ stack(...take.map((n) =>
   <code>slow(totalCycles)</code> as above, or split it per bar and
   <code>arrange</code> the bars. The pedal is just duration extension: a
   released key keeps its note open until CC 64 goes back to 0.
+</p>
+
+<h2 id="turing-riff">17. Generative riff: Turing drift + Euclidean mask</h2>
+<p>
+  <strong>Techno Riff</strong> (<code>web/techno-riff.js</code>,
+  <code>planBar()</code>) is a deterministic generative sequencer, not a
+  written phrase. It is <em>inspired by</em> two ideas: the
+  <a href="https://www.musicthing.co.uk/Turing-Machine" target="_blank" rel="noreferrer">Music Thing Modular Turing Machine</a>
+  and
+  <a href="https://en.wikipedia.org/wiki/Euclidean_rhythm" target="_blank" rel="noreferrer">Euclidean rhythms</a>
+  (Bjorklund / Toussaint).
+</p>
+<ul>
+  <li><strong>Turing Machine.</strong> The Eurorack module is a 16-bit shift
+    register: each clock shifts bits, and the fed-back bit is copied or flipped
+    with a probability set by the LOOP knob, so a loop can lock or slip. Our
+    riff borrows the idea (a repeating loop that mutates with probability), not
+    the circuit: there is no shift register or carried state. Every 4 bars a
+    seeded hash re-rolls some slots of the base motif: gate flip with
+    probability <code>vary × 0.22</code>, degree move by ±1–2 with probability
+    <code>vary × 0.5</code>; <code>vary = 0</code> freezes the riff.</li>
+  <li><strong>Euclidean gate.</strong> <code>pulses = round(dens × len)</code>,
+    <code>mask[k] = ((k × pulses) % len) &lt; pulses</code> spreads the hits
+    evenly; <code>gateP[k] = euclid × mask[k] + (1 − euclid) × dens</code> mixes
+    that mask with seeded randomness. <code>euclid = 1</code> is the exact
+    Euclidean mask, <code>0</code> is pure seeded gate probability.</li>
+  <li><strong>Pitch and bar rules.</strong> The motif is a seeded scale-degree
+    random walk inside <code>span</code>, pulled toward root/fifth/octave on
+    every 4th slot (<code>anchor</code>). Bars 2–4 of each 4-bar phrase get a
+    transform with probability <code>turn</code>: rotate, transpose, invert,
+    retrograde or fill.</li>
+  <li><strong>Determinism.</strong> All “randomness” is
+    <code>hash4(seed, tag, bar-or-phrase, slot)</code> — no
+    <code>Math.random()</code>, no carried state; the same sliders and
+    <code>seed</code> replay the same riff after seek or reload. The step-grid
+    visualizer calls the same <code>planBar()</code>.</li>
+</ul>
+<p>
+  Background: the module is named after Alan Turing’s abstract
+  <a href="https://en.wikipedia.org/wiki/Turing_machine" target="_blank" rel="noreferrer">Turing machine</a>;
+  Euclidean rhythms follow Godfried T. Toussaint (2005). Full algorithm notes
+  and links: <a href="/web/help/techno-riff.html">Techno Riff help</a>.
 </p>
 
 <h2>Links to the official theory</h2>

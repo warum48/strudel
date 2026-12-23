@@ -11,54 +11,137 @@ No samples and no AI. The voice can be switched inside the same riff —
 each voice keeps its own knob values.
 :::
 
-## How it works
+## How the brain works
 
-**0. Track key.** With `follow = 1` (the default) the riff follows the host
-track's key: first the key named in its comments (`A minor pentatonic`,
-`KEY: F# dorian`), otherwise a note-histogram analysis of the track's note
-strings. If nothing is found (or `follow = 0`), the `root` and `mode` sliders
-are used. The header shows `· auto` when the track key is active.
+The brain is one pure function, `planBar(P, bar, key)`, in
+`web/techno-riff.js`. The sound helper and the step-grid visualizer both call
+it, so the picture is the exact plan that plays. No state is carried between
+bars: every bar is computed from the sliders and `seed`, so seeking or
+reloading reproduces the same note grid exactly.
 
-**1. The loop.** The riff works on a 16-step (16th-note) grid and a loop of
-`len` steps (4–16). Shorter loops cross the bar line, so the pattern can
-polymeter against the 4/4 bar.
+### 1. Key source
 
-**2. The gate (rhythm).** Notes are placed by mixing two rules:
+With `follow = 1` (the default) the riff follows the host track's key: first a
+key named in its comments (`A minor pentatonic`, `KEY: F# dorian`), otherwise a
+note-histogram analysis of the track's note strings. The Harmony Bus can
+override this when a leader is present (see **Harmony Bus** below). With
+`follow = 0`, or when nothing is detected, the `root` and `mode` sliders are
+used. `root` is a pitch class (0 = C … 11 = B); `oct` shifts the whole riff in
+octaves (−2…+2).
 
-- a Euclidean mask (Bjorklund) with `round(dens × len)` pulses, and
-- a seeded random gate at density `dens`.
+### 2. Grid and loop
 
-`euclid` sets the mix: `1` plays the exact Euclidean pattern, `0` plays pure
-seeded randomness, values in between bias the random gate toward the Euclidean
-mask. The first loop slot is always anchored (when `dens > 0`). Rhythm
-generation for drums comes later; this gate only decides where riff notes land.
+The riff lives on a 16-step (16th-note) grid. The loop is the first `len`
+slots (4–16) of that grid; a shorter loop wraps inside the bar and continues
+across the next bar (`slot = (bar × 16 + step) mod len`). With `len = 7` or
+`12` the loop drifts against the 4/4 bar (polymeter).
 
-**3. The pitches (motif).** A seeded random walk in scale degrees inside the
-chosen mode and `span` (scale steps, 0 is the root). `leap` sets how often it
-jumps 3–5 scale steps instead of moving stepwise. On every 4th loop slot (the
-beats) the walk is pulled toward a chord tone (root / fifth / octave) with
-probability `anchor`; slot 0 is always the root. The result is folded back into
-the span, so the riff stays in register.
+### 3. Seeded hash — how randomness works
 
-**4. Phrase drift (Turing Machine idea).** Every 4-bar phrase (`epoch`) a few
-loop slots are re-rolled relative to the base motif: `vary` sets how many gates
-flip and how many degrees shift by 1–2 scale steps. `vary = 0` freezes the riff
-forever; around `0.3` it evolves slowly; `1` is a wilder mutation.
+There is no `Math.random()` at play time. Every random choice is a stateless
+32-bit hash `hash4(seed, tag, phrase-or-bar, slot)` returning a number in
+`[0, 1)`. A decision fires when that number is below a threshold (for example
+`hash4(…) < vary × 0.22`). `seed` is the first input, so changing `seed`
+re-rolls the whole riff, while the same sliders and seed always replay the
+same riff. Each decision also has its own `tag`, which keeps the gate, pitch
+walk, drift, bar rules and accents independent of one another.
 
-**5. Bar rules.** Bar 1 of every 4-bar phrase is always the theme (`A`). Each
-later bar may be transformed, with probability `turn`:
+### 4. Base rhythm (gate)
 
-- `rot+N` — rotate the loop by N steps,
-- `tr+N` — transpose by N scale steps (folded at the edges),
-- `inv` — invert the contour around the span,
-- `ret` — retrograde (reverse the loop),
-- `fill` — add notes in the gaps at neighbouring pitches.
+`dens` sets `pulses = round(dens × len)` and the Euclidean mask is:
 
-`turn = 0` gives `A A A A`; `turn = 1` transforms every bar 2–4.
+```text
+mask[k] = ((k × pulses) % len) < pulses
+```
 
-**6. Accents.** `acc` is the chance a note is accented: an accent raises level
-and filter envelope amount, the classic acid lilt. Everything is deterministic
-from the sliders and `seed` — the same settings always replay the same riff.
+This spreads the pulses as evenly as possible around the loop (a Euclidean
+rhythm, Bjorklund / Toussaint). Each slot's gate is then a hash threshold
+against a mix of the Euclidean mask and free seeded probability:
+
+```text
+gateP[k] = euclid × mask[k] + (1 − euclid) × dens
+gate[k]  = hash4(seed, 101, k, 0) < gateP[k]
+```
+
+`euclid = 1` plays exactly the Euclidean mask; `euclid = 0` plays a pure seeded
+random gate at density `dens`; in between the Euclidean slots are favoured.
+Slot 0 is forced on whenever `dens > 0` (the riff always has an anchor at the
+loop start).
+
+### 5. Base pitches (motif)
+
+A seeded random walk in scale degrees, starting on degree 0 (the root) at
+slot 0, inside the chosen `mode` and `span` (4–16 scale steps):
+
+- each slot `k = 1…len−1` reads four hashes (`tags 201–204`);
+- before the move, direction flips with probability 0.45;
+- with probability `leap` the walk jumps 3, 4 or 5 degrees up/down; otherwise
+  it moves 1 degree in the current direction, or 2 degrees with probability
+  0.22;
+- the walk is folded back into `0…span−1` by reflection at the edges;
+- on every 4th loop slot (`k = 4, 8, 12`), with probability `anchor`, the walk
+  is snapped to the nearest chord tone — root, fifth or octave (degrees `0`,
+  the fifth degree and the scale length), whichever are inside `span`;
+- if all slots end up on the same degree, slot 4 (or the last slot on a short
+  loop) is lifted to the fifth, so the riff is not one repeated pitch.
+
+### 6. Phrase drift — the Turing Machine idea
+
+Every 4 bars form a phrase (`epoch = floor(bar / 4)`). Phrase 0 has no drift
+(though bar rules may still transform its bars 2–4). In later phrases, when
+`vary > 0`, each loop slot `k = 1…len−1` is independently re-rolled relative
+to the base motif (slot 0 stays the root):
+
+- **gate flip** — probability `vary × 0.22` (`hash4(seed, 301, epoch, k)`);
+- **degree move** — probability `vary × 0.5` (`hash4(seed, 302, epoch, k)`):
+  direction ±1 (tag 303), jump size 1 or 2 (tag 304; 2 with probability 0.3),
+  reflected into `span`.
+
+Both effects count into `drift` (the number in the visualizer footer; bar
+rules are not counted). `vary = 0` freezes the riff forever; the default `0.35`
+re-rolls roughly one gate and two–three degrees per phrase at `len = 16`;
+`vary = 1` can
+mutate every slot.
+
+This is **inspired by** the Music Thing Modular Turing Machine sequencer,
+not a literal copy. The module is a 16-bit shift register that moves bits one
+step on every clock and flips the fed-back bit with a probability set by its
+LOOP knob (clockwise locks the loop, noon turns it random). Our brain is
+stateless: it does not shift a register or carry mutations between phrases —
+each phrase is derived from the same base motif by hashes keyed to the phrase
+number. The audible idea is the same: a repeating loop that "slips" and evolves
+gradually as you raise a probability control.
+
+### 7. Bar rules
+
+Bar 1 of every 4-bar phrase is always the theme (`rule = A`). Each later bar
+(`barInPhrase = 1, 2, 3`) is transformed with probability `turn`
+(`hash4(seed, 401, bar, 0)`); when it triggers, one of five rules is picked
+uniformly (`tag 402`):
+
+| rule | what changes |
+|---|---|
+| `rot+N` | rotate gates and degrees together by N slots (N = 1–3) |
+| `tr+N` | raise every degree by N (2 degrees or the fifth, 50/50) and fold at the span edges |
+| `inv` | invert the contour: `degree = span−1−degree` |
+| `ret` | retrograde: reverse the loop's gate and degree arrays |
+| `fill` | each resting slot turns on with probability 0.35 and takes the previous slot's degree +1 or +2 |
+
+`turn = 0` gives `A A A A`; `turn = 1` transforms every bar 2–4. The chosen
+rule is shown per bar in the phrase strip of the visualizer.
+
+### 8. Accents and pitches
+
+`acc` is the chance that an active note gets an accent
+(`hash4(seed, 501, bar, step) < acc`). The accent flag is passed to the active
+voice kit: Stock Synth raises its level, decay and filter envelope; Acid 303
+boosts its filter envelope and level and extends decay; BIA lite boosts the
+level.
+
+Scale degree `d` maps to MIDI `36 + root + 12 × oct + 12 × floor(d / S) +
+scale.steps[d % S]`, where `S` is the number of notes in the mode; degree 0 is
+C2 (MIDI 36) before `root` and `oct`. The visualizer labels every degree row
+with the resulting note name.
 
 ## In a track (panel helper)
 
@@ -96,8 +179,9 @@ Opening the Techno Riff group shows a live riff display:
 - **Phrase strip** — the four bars of the current phrase with each bar's rule
   (`A`, `rot+2`, `tr+4`, `inv`, `ret`, `fill`); the current bar fills as it
   plays.
-- **Footer** — bar, phrase (epoch), rule, drift count, Euclidean pulses
-  `E(pulses/len)` and the current `dens` / `euclid`.
+- **Footer** — bar, phrase (epoch), rule, drift count (gate flips + degree
+  changes from phrase drift), Euclidean pulses `E(pulses/len)` and the current
+  `dens` / `euclid`.
 
 The picture is computed from the same `planBar()` the audio uses, so it matches
 every knob move immediately.
@@ -118,9 +202,11 @@ every knob move immediately.
   (−2…+2); `span` — pitch range in scale steps (4–16).
 - `leap` — chance of a 3–5-step leap instead of a step.
 - `anchor` — pull toward root/fifth/octave on every 4th loop slot.
-- `vary` — phrase drift (mutation) amount; 0 = frozen.
-- `turn` — chance that bars 2–4 get a transform.
-- `acc` — accent probability.
+- `vary` — phrase drift amount: chance per slot per phrase of a gate flip
+  (`vary × 0.22`) and a degree move (`vary × 0.5`); 0 = frozen.
+- `turn` — chance that bars 2–4 get a transform (rotate / transpose / invert /
+  retrograde / fill).
+- `acc` — accent probability for active notes.
 - `seed` — the riff's random character; change it for a new riff.
 - `vol` — output level (MIXER row).
 
@@ -169,6 +255,27 @@ Full voice notes and clean-sound recipes: [Acid 303](/web/help/acid-303.html).
   detected key and use `root`/`mode` manually.
 - Keep the same `seed`/brain and switch `voice`: compare Stock, Acid 303 and
   BIA lite on the same riff; each voice remembers its own knob values.
+
+## Influences and further reading
+
+- **Music Thing Modular — Turing Machine** (Eurorack): a 16-bit shift-register
+  random looping sequencer by Tom Whitwell; the LOOP knob sets how often the
+  fed-back bit is flipped, so the loop slips between locked repetition and
+  randomness. [Module page](https://www.musicthing.co.uk/Turing-Machine) ·
+  [manual (PDF)](https://www.musicthing.co.uk/collateral/TuringRev1Docs.pdf) ·
+  [source](https://github.com/TomWhitwell/TuringMachine). This is the
+  inspiration for phrase drift; our brain is a stateless hash re-roll, not a
+  shift register.
+- **Turing machine** (the abstract model the module is named after):
+  [Wikipedia](https://en.wikipedia.org/wiki/Turing_machine).
+- **Euclidean rhythms** — Bjorklund's even-distribution algorithm as described
+  by Godfried T. Toussaint, The Euclidean Algorithm Generates Traditional
+  Musical Rhythms (2005):
+  [Wikipedia](https://en.wikipedia.org/wiki/Euclidean_rhythm) ·
+  [paper (PDF)](https://archive.bridgesmathart.org/2005/bridges2005-47.pdf).
+- **Roland TB-303 / acid house** — the accent-and-filter-envelope target of
+  the Acid 303 voice: [Wikipedia](https://en.wikipedia.org/wiki/Roland_TB-303) ·
+  internal voice notes [Acid 303](/web/help/acid-303.html).
 
 ## Harmony Bus
 
