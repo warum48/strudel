@@ -955,3 +955,19 @@
   `test:rig` 23/23, `test:phrase` 20/20. Headless probes on v3, bigbeat
   acid-breaks (overlay-only) and new-track (pure RIG) green, no console errors;
   docs/PANEL + help/internal + plan/checklist/status updated.
+
+- 2026-12-23: Symphony/PERC feature (3 user-approved points). New modular
+  files: `web/perc-patterns.js` (reusable pattern-instruments glassHat,
+  ghostWood, foleyBed with params/defaults, pure `plan*` functions,
+  makePercPatterns; helper registration in evalScope, panel-helpers and ADD
+  COMPLEX INSTRUMENT), `web/perc-model.js` (PERC parser, `collectVoiceEvents`
+  from real pattern haps per section, busiest-section chooser, knob/code line
+  helpers), `web/perc-ui.js` (one-canvas static Symphony map + phase view and
+  HTML inspector; click/selection repaint only; ResizeObserver one rAF; no
+  rAF loop). Index markup/CSS adds `#percPanel` under Timeline. Ironwood v3:
+  `const PERC` groups/voices (gates, labels, engines, cycles), ghost/hat/bed
+  instrument macro sliders (`dens/fill/spread/room`), lane bodies replaced by
+  helper calls inside `scene()`, percussion parity with old v3 exact over 24
+  bars (counts & gains), verify/arc/gains/cpu pass. Tests: `test:perc` 4/4.
+  Headless probes for v3 Symphony + new-track Ghost Wood insertion green,
+  no console errors, paint count stable idle.

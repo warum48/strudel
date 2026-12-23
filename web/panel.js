@@ -46,6 +46,7 @@
 import { initPhraseEditor, scanPhrases } from '/web/phrase.js';
 import { initDrumEditor } from '/web/drums.js';
 import { initRigEditor, refreshRigEditor, openHybridSection } from '/web/rig-ui.js';
+import { initPercPanel, refreshPercPanel } from '/web/perc-ui.js';
 import { parseRig, RIG_PRESETS } from '/web/rig-model.js';
 import { parseHybrid } from '/web/hybrid-model.js';
 import { initSectionEditor, openSectionEditor, syncSectionEditor } from '/web/section.js';
@@ -172,6 +173,18 @@ try {
   morphTable = makeMorphTable({ core, mini });
 } catch (err) {
   console.warn('[morphTable] setup failed', err);
+}
+let glassHat = null;
+let ghostWood = null;
+let foleyBed = null;
+try {
+  const { makePercPatterns } = await import('/web/perc-patterns.js');
+  const perc = makePercPatterns({ core, mini });
+  glassHat = perc.glassHat;
+  ghostWood = perc.ghostWood;
+  foleyBed = perc.foleyBed;
+} catch (err) {
+  console.warn('[perc-patterns] setup failed', err);
 }
 let gabber = null;
 try {
@@ -1053,6 +1066,21 @@ const HELPER_INSTRUMENTS = {
     harmony: { roleKey: 'harmonyRole', roleDefault: 'auto', bus: 'Harmony', outBus: 'Harmony' },
     labels: { windchimes: 'Windchimes', 'windchimes.bells': 'Windchimes' },
   },
+  glassHat: {
+    group: 'glassHat',
+    inst: 'hat',
+    labels: { glassHat: 'Glass Hat', 'glassHat.hat': 'Glass Hat' },
+  },
+  ghostWood: {
+    group: 'ghostWood',
+    inst: 'ghost',
+    labels: { ghostWood: 'Ghost Wood', 'ghostWood.ghost': 'Ghost Wood' },
+  },
+  foleyBed: {
+    group: 'foleyBed',
+    inst: 'bed',
+    labels: { foleyBed: 'Foley Bed', 'foleyBed.bed': 'Foley Bed' },
+  },
   idmDrummer: {
     group: 'idm',
     inst: 'drums',
@@ -1438,6 +1466,7 @@ function helperParamDef(path, key) {
   const factories = {
     windchimes, idmDrummer, baliDrummer, khmerDrummer, koreanDrummer, eweDrummer, thaiDrummer, dnbDrummer, jungleDrummer, dubstep, gabber, morphTable, technoRiff, grids,
     benjolin, rings, marbles, aetherPads, jazzPad, jazzBass, jazzSolo, jazzDrummer,
+    glassHat, ghostWood, foleyBed,
   };
   for (const [call, spec] of Object.entries(HELPER_INSTRUMENTS)) {
     if (spec.group !== group) continue;
@@ -7978,7 +8007,7 @@ async function boot() {
   showTrackInfo(track, code);
 
   // like loadModules() in strudel.cc: everything that must be visible in eval
-  await core.evalScope(core, mini, tonal, wa, cm, { sliderWithID, slider, windchimes, idmDrummer, baliDrummer, khmerDrummer, koreanDrummer, eweDrummer, thaiDrummer, dnbDrummer, jungleDrummer, dubstep, gabber, morphTable, breaksDrummer, jazzPad, jazzBass, jazzSolo, jazzDrummer, technoRiff, grids, benjolin, rings, marbles, marblesCv, aetherPads });
+  await core.evalScope(core, mini, tonal, wa, cm, { sliderWithID, slider, windchimes, idmDrummer, baliDrummer, khmerDrummer, koreanDrummer, eweDrummer, thaiDrummer, dnbDrummer, jungleDrummer, dubstep, gabber, morphTable, breaksDrummer, jazzPad, jazzBass, jazzSolo, jazzDrummer, technoRiff, grids, benjolin, rings, marbles, marblesCv, aetherPads, glassHat, ghostWood, foleyBed });
   registerInlineViz(); // _pianoroll / _spiral / ... на нашем Pattern.prototype
 
   const CDN = 'https://strudel.b-cdn.net';
@@ -8047,6 +8076,7 @@ async function boot() {
       buildKnobs();
       syncDrawer(editorCode());
       refreshRigEditor();
+      refreshPercPanel();
     },
   });
 
@@ -8643,7 +8673,36 @@ function jazzDrummerBlock() {
   return lines.join('\n');
 }
 
+function percHelperBlock(name, label) {
+  const params = (name === 'glassHat' ? glassHat : name === 'ghostWood' ? ghostWood : foleyBed)?.params || [];
+  const lines = [`$: ${name}({`, `  label: '${label}',`];
+  for (const p of params) lines.push(`  ${p.key}: slider(${p.def}, ${p.min}, ${p.max}, ${p.step}),`);
+  lines.push('})');
+  return lines.join('\n');
+}
+function glassHatBlock() { return percHelperBlock('glassHat', 'glassHat.hat'); }
+function ghostWoodBlock() { return percHelperBlock('ghostWood', 'ghostWood.ghost'); }
+function foleyBedBlock() { return percHelperBlock('foleyBed', 'foleyBed.bed'); }
+
 const COMPLEX_INSTRUMENTS = {
+  glasshat: {
+    title: 'Glass Hat',
+    call: 'glassHat',
+    available: () => !!glassHat?.params?.length,
+    block: () => glassHatBlock(),
+  },
+  ghostwood: {
+    title: 'Ghost Wood',
+    call: 'ghostWood',
+    available: () => !!ghostWood?.params?.length,
+    block: () => ghostWoodBlock(),
+  },
+  foleybed: {
+    title: 'Foley Bed',
+    call: 'foleyBed',
+    available: () => !!foleyBed?.params?.length,
+    block: () => foleyBedBlock(),
+  },
   windchimes: {
     title: 'Windchimes',
     call: 'windchimes',
@@ -9152,6 +9211,30 @@ if (panelFeature('sectionDetails')) {
     status: (t, e) => setStatus(t, e),
   });
 }
+initPercPanel({
+  getSource: () => mirror?.editor?.state?.doc?.toString?.() || '',
+  getTimeline: () => timeline.map((s) => ({ at: s.at, length: s.length, name: s.name, values: s.values })),
+  getKnobs: () => knobs.map((k) => ({
+    path: k.path.join('.'),
+    value: k.value,
+    min: k.min,
+    max: k.max,
+    step: k.step,
+    label: k.label || k.name,
+  })),
+  getPattern: () => mirror?.repl?.state?.pattern || mirror?.repl?.scheduler?.pattern || null,
+  toggleMs: (scope, id, which) => toggleMs(scope, id, which),
+  msOn: (scope, id, which) => msIsOn(scope, id, which),
+  setKnobPath: (path, value) => {
+    const k = knobs.find((x) => x.path.join('.') === path);
+    if (k) queueKnob(k, value);
+  },
+  openLine: (line) => {
+    scrollEditorToLine(line);
+    mirror?.editor?.focus?.();
+  },
+});
+
 audioReady = boot().catch((e) => {
   console.error(e);
   setStatus(e.message, true);

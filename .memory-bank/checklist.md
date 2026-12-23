@@ -130,6 +130,12 @@
     `RIG_OVERLAY.drums` / `RIG.drums`; grid mode click/shift-click/drag, 1–8
     bars, bar tools/undo/apply; `test:drums` 7/7, `test:hybrid` 20/20,
     `test:rig` 23/23; headless probes green (v3, acid-breaks overlay, new-track).
+  - ✅ phase 9 (2026-12-23): PERC manifest + Symphony panel (static canvas map
+    & phase view under Timeline, grouped voice inspector with M/S, gates, live
+    sliders, open-code) and pattern-instruments `glassHat` / `ghostWood` /
+    `foleyBed` (`web/perc-patterns.js` + `plan*` + params + ADD COMPLEX menu);
+    Ironwood v3 migrated ghost/hat/bed with exact percussion parity (24 bars);
+    `test:perc` 4/4; headless probe green; no animation loop.
   - ⬜ retire legacy timeline paths (long-term; originals remain playable).
 - ⬜ Phrase editor P3b — short notes (<1 step) + micro-grid offsets; see backlog I-004.
 - ⬜ Panel perf P2 — measure first, then optimize. Add a tiny overlay:

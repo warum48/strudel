@@ -2279,6 +2279,87 @@
   #drumPop .dg-foot button { padding: 5px 10px; font-size: 10px; letter-spacing: 0.06em; text-transform: uppercase; }
   #drumPop .dg-foot button.save { background: var(--accent); border-color: var(--accent); color: #0d0f0c; font-weight: 700; }
   /* ── FORM panel: UI-first oscillator × section matrix ──────────── */
+  /* ── SYMPHONY: PERC manifest inspector + static map canvas ── */
+  #percPanel { flex: none; border-bottom: 1px solid var(--line); background: #0f120d; }
+  #percPanel[hidden] { display: none; }
+  #percPanel > summary {
+    display: flex; align-items: center; gap: 8px; padding: 7px 12px; cursor: pointer;
+    font-size: 10px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--dim);
+    user-select: none; list-style: none;
+  }
+  #percPanel > summary::-webkit-details-marker { display: none; }
+  #percPanel > summary::before { content: '▸'; color: var(--accent); font-size: 11px; }
+  #percPanel[open] > summary::before { content: '▾'; }
+  .perc-summary { color: var(--text); font-size: 10px; letter-spacing: 0.04em; text-transform: none; }
+  .perc-hint { color: var(--dim); font-size: 9px; letter-spacing: 0.04em; text-transform: none; }
+  .perc-body { display: grid; grid-template-columns: minmax(0, 1fr) 272px; gap: 10px; padding: 0 12px 10px; }
+  .perc-map-wrap { min-width: 0; overflow: auto; border: 1px solid var(--line); border-radius: 5px; background: #0b0d0a; }
+  #percCanvas { display: block; width: 100%; min-width: 520px; cursor: pointer; }
+  .perc-side {
+    min-width: 0; max-height: 380px; overflow: auto; display: flex; flex-direction: column; gap: 8px;
+    border: 1px solid var(--line); border-radius: 5px; background: #0b0d0a; padding: 8px;
+  }
+  .perc-voices { display: flex; flex-direction: column; gap: 6px; }
+  .perc-vgroup { display: flex; align-items: flex-start; gap: 6px; }
+  .perc-vgroup-name {
+    flex: 0 0 52px; padding-top: 3px; color: var(--dim); font-size: 8px; letter-spacing: 0.08em;
+    text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .perc-vchips { display: flex; flex-wrap: wrap; gap: 3px; min-width: 0; }
+  .perc-vchip {
+    display: inline-flex; align-items: center; gap: 4px; padding: 2px 6px; font: inherit; font-size: 9px;
+    background: #12150f; color: #b7c0ab; border: 1px solid #2b3426; border-radius: 4px; cursor: pointer;
+    white-space: nowrap;
+  }
+  .perc-vchip:hover { border-color: var(--pc, var(--accent)); color: var(--text); }
+  .perc-vchip.sel { background: #1d2417; border-color: var(--pc, var(--accent)); color: var(--text); font-weight: 700; }
+  .perc-dot { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--pc, var(--accent)); flex: none; }
+  .perc-detail { display: flex; flex-direction: column; gap: 6px; border-top: 1px solid var(--line); padding-top: 7px; }
+  .perc-d-head { display: flex; align-items: center; gap: 6px; }
+  .perc-d-head b { font-size: 11px; color: var(--text); }
+  .perc-badge {
+    margin-left: auto; padding: 1px 5px; border: 1px solid #303a28; border-radius: 3px;
+    color: var(--dim); font-size: 8px; letter-spacing: 0.05em; text-transform: uppercase;
+  }
+  .perc-badge.engine { color: var(--accent); border-color: #3a4a2a; }
+  .perc-d-sub { color: var(--dim); font-size: 9px; word-break: break-word; }
+  .perc-d-desc { color: #9aa58c; font-size: 9px; line-height: 1.35; }
+  .perc-d-plan { color: #7e8b74; font-size: 9px; font-style: italic; }
+  .perc-d-actions { display: flex; align-items: center; gap: 4px; }
+  .perc-d-actions button {
+    padding: 2px 6px; font: inherit; font-size: 9px; background: #171b14; color: var(--dim);
+    border: 1px solid #303a28; border-radius: 3px; cursor: pointer;
+  }
+  .perc-d-actions button.perc-ms { min-width: 22px; font-weight: 700; }
+  .perc-d-actions button.perc-ms.m.on { background: #4a2a22; border-color: #b06a55; color: #ffb4a0; }
+  .perc-d-actions button.perc-ms.s.on { background: #2a3a1a; border-color: var(--accent); color: var(--accent); }
+  .perc-d-actions button.perc-open-code { margin-left: auto; color: var(--text); }
+  .perc-d-actions button:hover { border-color: var(--warn); color: var(--text); }
+  .perc-sec-cap {
+    display: block; margin: 2px 0 3px; color: var(--dim); font-size: 8px; letter-spacing: 0.08em; text-transform: uppercase;
+  }
+  .perc-gates { display: flex; flex-wrap: wrap; gap: 3px; align-items: center; }
+  .perc-gates .perc-sec-cap { flex: 1 1 100%; margin-bottom: 0; }
+  .perc-gate {
+    padding: 1px 4px; border: 1px solid #2a3424; border-radius: 3px; font-size: 8px;
+    background: #0e120c; color: #6c7764;
+  }
+  .perc-gate.on { border-color: #4b5a35; color: #c9d7b3; background: #151c10; }
+  .perc-gate.off { opacity: 0.55; }
+  .perc-knobs { display: flex; flex-direction: column; gap: 4px; }
+  .perc-knob-row {
+    display: grid; grid-template-columns: 56px minmax(0, 1fr) 42px; align-items: center; gap: 5px;
+    color: var(--dim); font-size: 9px;
+  }
+  .perc-knob-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #aab49e; }
+  .perc-knob-row input[type=range] { width: 100%; min-width: 0; height: 14px; accent-color: var(--accent); }
+  .perc-knob-val { text-align: right; color: var(--text); font-variant-numeric: tabular-nums; }
+  .perc-d-empty { color: var(--dim); font-size: 9px; font-style: italic; }
+  @media (max-width: 1000px) {
+    .perc-body { grid-template-columns: minmax(0, 1fr); }
+    .perc-side { max-height: 240px; }
+  }
+
   #rigPanel { flex: none; border-bottom: 1px solid var(--line); background: #0f120d; }
   #rigPanel[hidden] { display: none; }
   html:not(.feat-form) #rigPanel { display: none !important; }
@@ -2874,6 +2955,23 @@
       <div class="tl-sections" id="tlSections"></div>
       <div class="tl-playhead" id="tlPlayhead"></div>
     </div>
+  </div>
+</details>
+
+<!-- ── SYMPHONY: PERC manifest inspector + static ensemble map / phase view ── -->
+<details id="percPanel" open hidden>
+  <summary>
+    <span class="tl-cap">Symphony</span>
+    <span id="percSummary" class="perc-summary"></span>
+    <span class="sp"></span>
+    <span class="perc-hint">click voices · M/S mute/solo · sliders live · static canvas</span>
+  </summary>
+  <div class="perc-body">
+    <div class="perc-map-wrap"><canvas id="percCanvas" aria-label="symphony map and phase view"></canvas></div>
+    <aside class="perc-side">
+      <div id="percVoices" class="perc-voices"></div>
+      <div id="percDetail" class="perc-detail"></div>
+    </aside>
   </div>
 </details>
 

@@ -455,3 +455,27 @@ Live override details (agreed 2026-12-22, clarified by the user):
   drums/grid 6×16/toggle+apply/TONE sample swap; `bigbeat/01-acid-breaks.js`
   overlay-only add/apply/note-switch/remove restores; `new-track.js` pure RIG
   add, 2-bar apply, note/drum mode switch, undo; no console errors.
+
+
+### Phase 9 — PERC manifest, pattern-instruments & Symphony map ✅ (2026-12-23)
+
+- Modular additions: `web/perc-patterns.js` (`glassHat`, `ghostWood`,
+  `foleyBed` + `plan*` + params + `makePercPatterns`, registered in panel
+  evalScope, `panel-helpers.mjs`, `COMPLEX_INSTRUMENTS`/`HELPER_INSTRUMENTS`),
+  `web/perc-model.js` (PERC manifest parser, activity collector, phase section
+  picker, voice knob/code helpers), `web/perc-ui.js` (static canvas map +
+  phase view + inspector, ResizeObserver single rAF, no animation loop).
+- Ironwood v3 declares `const PERC` (3 groups, 9 voices with gates/labels/
+  engines/cycles), adds macro sliders `dens/fill/spread/room` to ghost/hat/bed
+  instrument cards and replaces those 3 lane bodies with helper calls inside
+  `scene()`. Defaults preserve percussion counts/gains exactly over 24 bars
+  (bed uses per-layer density/fill so time-0 gravel/gust events stay intact).
+- Symphony panel under Timeline: one static canvas (map of all voices × bars
+  from actual `queryArc` events per section, phase ticks for peak section),
+  grouped voice chips, inspector with M/S (existing mute/solo state + mixer
+  sync), gate chips, live sliders (`queueKnob`), open-code jump. Headless probe:
+  9 voices, 96 bars/4489 hits, canvas 1172×360, paint count stable after idle,
+  selection/phase click repaints once, M/S syncs mixer, slider writes code,
+  add-complex insertion of Ghost Wood works; no console errors. Tests:
+  `test:perc` 4/4, `test:rig` 23/23, `test:hybrid` 20/20, `test:phrase` 20/20,
+  `test:arrange` 6/6; v3 verify/arc/gains/cpu exit 0.

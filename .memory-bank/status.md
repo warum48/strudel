@@ -95,7 +95,12 @@ architecture. Do not rewrite dnb/02, breakcore/01, or idm/01 — new work = new 
   grid (click/shift-click/drag, 1–8 bars, bar tools/undo/apply), kit TONE cards
   with sample/bank selects, native sample lanes; `test:drums` 7/7, `test:hybrid`
   20/20, `test:rig` 23/23; headless probes on v3, acid-breaks overlay and
-  new-track green.
+  new-track green. PERC/Symphony phase 9: `PERC` manifest, static canvas
+  Symphony map + phase view under Timeline (no rAF loop), voice inspector with
+  M/S/gates/live sliders/open-code; pattern-instruments `glassHat` /
+  `ghostWood` / `foleyBed` with `plan*` + params in `web/perc-patterns.js`;
+  Ironwood v3 migrated ghost/hat/bed with exact 24-bar percussion parity;
+  `test:perc` 4/4; headless probes green.
 - Arrange migration (I-005, `plans/arrange-migration.md`) on branch
   `arrange-migration`. Pilots: `bigbeat/04-acid-breaks-v5.js` and
   `tracks/dubstep/dubstep_140-v2.js` (originals untouched). Decisions: pure `arrange`, per-control

@@ -435,6 +435,45 @@ machine (`×` on its matrix card) cleans cells/patterns/lanes and removes the
 region content; on a legacy track with no other overlay the original file is
 restored byte-for-byte.
 
+### PERC manifest, Symphony map and pattern-instruments
+
+Ironwood v3 (`tracks/trip-hop/tobin-ironwood-87-v3.js`) also declares a
+`const PERC = { groups, voices }` manifest. Each voice lists `name`, `group`,
+`inst` (TONE path), `gate` (`FORM` value key), `label` (lane `.label()`),
+optional `engine` (`glassHat` / `ghostWood` / `foleyBed`), `cycle` and `role`.
+`web/perc-model.js` parses it, maps sliders to a voice and collects actual
+evaluated pattern events per bar/voice (`queryArc` once per section, cached by
+source/version).
+
+The **Symphony** panel under the Timeline (`web/perc-ui.js`, markup/CSS in
+`index.html`) is a static **one-canvas** view plus an HTML inspector:
+
+- **Symphony map** — all voices (including code-only ones) as rows × form bars;
+  per-bar density from real events, group colors, section headers, selected
+  voice ticks. Clicking a row selects the voice; clicking a bar changes the
+  phase window to that section.
+- **Phase view** — the busiest (or selected) section expanded to its bars, with
+  every voice's event positions drawn as ticks (velocity opacity), so
+  polyrhythms and fills are visible together.
+- **Inspector** — voice chips grouped by `PERC.groups`; selected voice card
+  with `M`/`S` (wired to the existing panel mute/solo state), `open code`,
+  gate values per section, and live sliders for `inst.*` (including the new
+  macros `dens / fill / spread / room`). The canvas paints only on eval,
+  selection/phase click or resize (ResizeObserver debounced to one rAF) — no
+  animation loop, so idle CPU stays at zero once drawn.
+
+`web/perc-patterns.js` contains three reusable **pattern-instruments**:
+`glassHat`, `ghostWood`, `foleyBed`. Each exports `PARAMS` (defaults/ranges),
+a pure `plan*(P, bar)` score shared by tests/visualizers, and a factory
+returned by `makePercPatterns({ core, mini })`. Helpers accept slider refs or
+numbers and preserve the host pattern's controls (`vol`, `gate`, `dens`,
+`fill`, `spread`, `room`; `foleyBed` also `cut`, `roomSize`). They are
+registered in the panel eval scope, `tools/panel-helpers.mjs` (Node gates) and
+`ADD COMPLEX INSTRUMENT`; in Ironwood v3 they replace the native `ghost`,
+`hat` and `bed` lane bodies inside `scene()` while the track keeps its own
+score/patterns and values. Default parameters reproduce the original voice
+events (parity on percussion counts/gains over 24 bars).
+
 **Overlay-only mode on legacy tracks**: tracks without `FORM` but with
 `TIMELINE` (literal sections) or a plain top-level `arrange(...)` (sections
 from `parseArrangeTrack`) get the Form panel in **overlay-only** mode. Sections

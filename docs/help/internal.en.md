@@ -203,7 +203,15 @@ stock sample lanes (`.struct(drumHits(DP1.kick)).velocity(drumVelocity(...))`);
 the phrase editor renders its step grid (`#phrasePop.drum-mode`), click =
 `x`, shift-click = accent `X` / ghost `o`, bars 1–8, cells `inherit / rest /
 override` in FORM. Tests: `npm run test:hybrid` (20/20), `npm run test:drums`
-(7/7), `npm run test:rig` (23/23).
+(7/7), `npm run test:rig` (23/23). PERC/Symphony: optional `const PERC =
+{ groups, voices }` manifest (`web/perc-model.js`) feeds the static one-canvas
+Symphony map + phase view and voice inspector (`web/perc-ui.js` under
+Timeline; real pattern events per section, M/S via existing mute system, gate
+chips, live sliders, open-code jump; no rAF loop). Pattern-instruments
+`glassHat` / `ghostWood` / `foleyBed` live in `web/perc-patterns.js` with pure
+`plan*` scores, `PARAMS`, panel/ADD COMPLEX INSTRUMENT/`panel-helpers`
+registration; Ironwood v3 uses them for ghost/hat/bed and declares
+`PERC` (gates/engine/cycle). Tests: `npm run test:perc` (4/4).
 RIG presets now include native Plaits-inspired voices, Kabel `.worklet()`
 voices (`acid303`, `bia`) and panel-only WASM presets (`plaits`, `braids`,
 `buchla259`, `morph`; select params use `options`).

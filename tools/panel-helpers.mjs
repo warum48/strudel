@@ -25,10 +25,12 @@ import { makeJazzPad } from '../web/jazz-pad.js';
 import { makeJazzBass } from '../web/jazz-bass.js';
 import { makeJazzSolo } from '../web/jazz-solo.js';
 import { makeJazzDrummer } from '../web/jazz-drummer.js';
+import { makePercPatterns } from '../web/perc-patterns.js';
 import { clearBuses } from '../web/cv-bus.js';
 
 export function panelHelpers(core, mini) {
   clearBuses();
+  const perc = makePercPatterns({ core, mini });
   return {
     windchimes: makeWindchimes({ core, mini }),
     idmDrummer: makeIdmDrummer({ core, mini }),
@@ -54,5 +56,8 @@ export function panelHelpers(core, mini) {
     jazzBass: makeJazzBass({ core, mini }),
     jazzSolo: makeJazzSolo({ core, mini }),
     jazzDrummer: makeJazzDrummer({ core, mini }),
+    glassHat: perc.glassHat,
+    ghostWood: perc.ghostWood,
+    foleyBed: perc.foleyBed,
   };
 }

@@ -440,6 +440,13 @@ Headless panel probe (no audio listening needed):
   filter and tension cap shared by the sound and a TONE ribbon; `instFor` split
   into `aether.pads` / `aether.harmony` / `aether.voice`; imports
   `./techno-riff.js` and `./key-detect.js` relatively.
+- `web/perc-patterns.js` — light percussion pattern-instruments
+  (`glassHat`, `ghostWood`, `foleyBed`): exported `*_PARAMS` + pure
+  `planGlassHat` / `planGhostWood` / `planFoleyBed` + `makePercPatterns({ core, mini })`;
+  helpers take `vol/gate/dens/fill/spread/room` (plus `cut`/`roomSize` on
+  `foleyBed`) and emit native sample patterns with `.label(...)`. Registered in
+  `ADD COMPLEX INSTRUMENT` (Glass Hat / Ghost Wood / Foley Bed) and paired with
+  the `PERC` manifest + Symphony map (`web/perc-model.js`, `web/perc-ui.js`).
 - `instruments/strudel/windchimes/windchimes-100.js`,
   `instruments/strudel/idm-drummer/idm-drummer-140.js` — full standalone tracks.
 

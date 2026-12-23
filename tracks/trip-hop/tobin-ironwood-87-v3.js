@@ -31,8 +31,8 @@ const instruments = {
     name: 'Drums',
     kick: { name: 'Kick', vol: slider(0.46, 0, 1.2, 0.01), cut: slider(2400, 50, 8000, 10) },
     snare: { name: 'Iron Snare', vol: slider(0.31, 0, 1, 0.01), cut: slider(7500, 50, 12000, 50) },
-    ghost: { name: 'Ghosts', vol: slider(0.3, 0, 0.8, 0.01) },
-    hat: { name: 'Glass Hats', vol: slider(0.95, 0, 2, 0.01) },
+    ghost: { name: 'Ghosts', vol: slider(0.3, 0, 0.8, 0.01), dens: slider(0.8, 0, 1, 0.01), fill: slider(0.18, 0, 1, 0.01), spread: slider(0.5, 0, 1, 0.01), room: slider(0, 0, 1, 0.01) },
+    hat: { name: 'Glass Hats', vol: slider(0.95, 0, 2, 0.01), dens: slider(1, 0, 1, 0.01), fill: slider(1, 0, 1, 0.01), spread: slider(0.6, 0, 1, 0.01), room: slider(0, 0, 1, 0.01) },
   },
   breaks: {
     name: 'Breaks',
@@ -43,7 +43,7 @@ const instruments = {
     name: 'Foley',
     metal: { name: 'Scrap', vol: slider(0.24, 0, 0.8, 0.01) },
     tabla: { name: 'Deep Skin', vol: slider(0.55, 0, 1.2, 0.01) },
-    bed: { name: 'Night Bed', vol: slider(0.2, 0, 0.7, 0.01), cut: slider(2600, 50, 9000, 50) },
+    bed: { name: 'Night Bed', vol: slider(0.2, 0, 0.7, 0.01), cut: slider(2600, 50, 9000, 50), dens: slider(1, 0, 1, 0.01), fill: slider(1, 0, 1, 0.01), spread: slider(1, 0, 1, 0.01), room: slider(0.4, 0, 1, 0.01) },
   },
   low: {
     name: 'Low',
@@ -63,6 +63,26 @@ const instruments = {
   },
 }
 const { drums, breaks, foley, low, keys, fx } = instruments
+
+// ── percussion manifest: what the Symphony map/inspector reads ───
+const PERC = {
+  groups: {
+    kit: { name: 'Kit', color: '#d4ff3f' },
+    breaks: { name: 'Breaks', color: '#7fb0ff' },
+    foley: { name: 'Foley', color: '#ffb46a' },
+  },
+  voices: {
+    kick: { name: 'Kick', group: 'kit', inst: 'drums.kick', gate: 'kick', label: 'drums.kick', cycle: 4, role: 'anchor' },
+    snare: { name: 'Iron Snare', group: 'kit', inst: 'drums.snare', gate: 'snare', label: 'drums.snare', cycle: 4, role: 'backbeat' },
+    ghost: { name: 'Ghosts', group: 'kit', inst: 'drums.ghost', gate: 'ghost', label: 'drums.ghost', engine: 'ghostWood', cycle: 1, role: 'shaker' },
+    hat: { name: 'Glass Hats', group: 'kit', inst: 'drums.hat', gate: 'hat', label: 'drums.hat', engine: 'glassHat', cycle: 4, role: 'top' },
+    brk: { name: 'Break', group: 'breaks', inst: 'breaks.brk', gate: 'brk', label: 'breaks.brk', cycle: 4, role: 'slice' },
+    shred: { name: 'Shred', group: 'breaks', inst: 'breaks.shred', gate: 'shred', label: 'breaks.shred', cycle: 4, role: 'slice' },
+    metal: { name: 'Scrap', group: 'foley', inst: 'foley.metal', gate: 'metal', label: 'foley.metal', cycle: 2, role: 'texture' },
+    tabla: { name: 'Deep Skin', group: 'foley', inst: 'foley.tabla', gate: 'tabla', label: 'foley.tabla', cycle: 4, role: 'hand' },
+    bed: { name: 'Night Bed', group: 'foley', inst: 'foley.bed', gate: 'bed', label: 'foley.bed', engine: 'foleyBed', cycle: 4, role: 'bed' },
+  },
+}
 
 // ── form: 96 bars ───────────────────────────────────────────────
 const FORM = [
@@ -287,21 +307,24 @@ const scene = (section, start) => {
       .room(verb.mul(0.55)).roomsize(fx.reverb.size)
       .gain(drums.snare.vol.mul(0.8).mul(v.snare))
       .label('drums.snare'),
-    s('wood').n(m('0 1 1 0 1')).struct(m('x(5,16,3)'))
-      .speed(perlin.range(0.8, 1.7).fast(3)).degradeBy(0.2)
-      .sometimesBy(0.18, (p) => p.ply(3))
-      .pan(sine.range(0.25, 0.75).slow(3))
-      .velocity(perlin.range(0.35, 1).fast(8))
-      .gain(drums.ghost.vol.mul(v.ghost))
-      .label('drums.ghost'),
-    s('glass').n(m('<0 2 1 3 2>*16'))
-      .struct(m('<[x ~ x x ~ x x ~ x ~ x x ~ x x x] [x x ~ x x ~ x ~ x x ~ x [x x] ~ x ~]>'))
-      .speed(m('2.4 1.9 3.1 2.2 2.7')).clip(0.6)
-      .velocity(m('1 0.4 0.65 0.35 0.8 0.45 0.55'))
-      .lastOf(4, (p) => p.ply(m('1 1 2 4')))
-      .hpf(2500).pan(rand.range(0.2, 0.8))
-      .gain(drums.hat.vol.mul(v.hat))
-      .label('drums.hat'),
+    ghostWood({
+      label: 'drums.ghost',
+      gate: v.ghost,
+      vol: drums.ghost.vol,
+      dens: drums.ghost.dens,
+      fill: drums.ghost.fill,
+      spread: drums.ghost.spread,
+      room: drums.ghost.room,
+    }),
+    glassHat({
+      label: 'drums.hat',
+      gate: v.hat,
+      vol: drums.hat.vol,
+      dens: drums.hat.dens,
+      fill: drums.hat.fill,
+      spread: drums.hat.spread,
+      room: drums.hat.room,
+    }),
     s('squib')
       .splice(16, m('<[0 1 2 3 4 5 2 3 8 9 10 11 12 13 14 15] [0 1 8 9 4 4 6 7 2 3 10 11 12 14 14 15] [0 1 2 3 12 13 2 3 8 8 8 11 4 5 6 7] [8 9 10 11 0 1 4 4 12 13 14 15 6 [6 6] 14 [15 15 15 15]]>'))
       .hpf(120).lpf(breaks.brk.cut.mul(autoAt('breaks.brk.cut')))
@@ -333,15 +356,17 @@ const scene = (section, start) => {
       .room(verb.mul(0.45)).roomsize(fx.reverb.size)
       .gain(foley.tabla.vol.mul(v.tabla))
       .label('foley.tabla'),
-    stack(
-        s('gravel').slow(4).begin(m('<0.05 0.42 0.23 0.71>').slow(4)).end(m('<0.17 0.54 0.35 0.83>').slow(4)).speed(0.45).attack(0.8).release(1.5),
-        s('gust').n(m('<0 1>')).speed(0.35).slow(2).attack(0.9).release(1.4),
-        s('bug').n(m('<0 1>')).struct(m('x(5,16,2)')).speed(m('<1 0.5 1.5>')).velocity(0.45).pan(rand),
-      )
-      .lpf(foley.bed.cut.mul(autoAt('foley.bed.cut')))
-      .room(verb).roomsize(fx.reverb.size)
-      .gain(foley.bed.vol.mul(v.bed))
-      .label('foley.bed'),
+    foleyBed({
+      label: 'foley.bed',
+      gate: v.bed,
+      vol: foley.bed.vol,
+      cut: foley.bed.cut.mul(autoAt('foley.bed.cut')),
+      dens: foley.bed.dens,
+      fill: foley.bed.fill,
+      spread: foley.bed.spread,
+      room: foley.bed.room,
+      roomSize: fx.reverb.size,
+    }),
     lane('sub', low.sub, low.sub.cut)
       .gain(low.sub.vol)
       .label('low.sub'),
