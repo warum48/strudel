@@ -45,7 +45,7 @@
 // codemirror и draw; никаких esm.sh в рантайме.
 import { initPhraseEditor, scanPhrases } from '/web/phrase.js';
 import { initDrumEditor } from '/web/drums.js';
-import { initRigEditor, refreshRigEditor, openHybridSection } from '/web/rig-ui.js';
+import { initRigEditor, refreshRigEditor, openHybridSection, selectSection as selectRigSection } from '/web/rig-ui.js';
 import { initPercPanel, refreshPercPanel } from '/web/perc-ui.js';
 import { parseRig, RIG_PRESETS } from '/web/rig-model.js';
 import { parseHybrid } from '/web/hybrid-model.js';
@@ -3477,17 +3477,30 @@ function buildKnobs() {
   rigTrackActive = !!rigModelActive && (rigTrack
     || !!(rigModelActive.oscillators?.length || rigModelActive.modules?.length || rigModelActive.drums));
   if (!rigTrackActive && typeof window !== 'undefined' && window.__rigLive) window.__rigLive = {};
-  const explicitTimeline = rigTrack ? [] : scanTimelineLiteral(src);
+  const rigTimeline = rigTrack && Array.isArray(rigModelActive?.form) && rigModelActive.form.length
+    ? (() => {
+        let at = 0;
+        return rigModelActive.form.map((s, i) => {
+          const length = Math.max(1, Math.round(Number(s.bars) || 8));
+          const sec = { at, length, name: String(s.name || `SEC ${i + 1}`), values: {} };
+          at += length;
+          return sec;
+        });
+      })()
+    : [];
+  const explicitTimeline = rigTrack ? rigTimeline : scanTimelineLiteral(src);
   importedArrange = (rigTrack || explicitTimeline.length) ? null : parseArrangeTrack(src);
   timeline = explicitTimeline.length ? explicitTimeline : (importedArrange?.timeline || []);
-  timelineReadOnly = !rigTrack && !explicitTimeline.length && !!importedArrange;
+  timelineReadOnly = rigTrack ? true : (!explicitTimeline.length && !!importedArrange);
   rebuildPhraseMap(src);
   automation = scanAutomation(src);
   syncTrackSfx(ui);
   timelineLines = scanTimelineLines(src);
   automationLines = scanAutomationLines(src, automation);
   renderAutomation();
-  if (timelineSel >= timeline.length) timelineSel = timeline.length - 1;
+  if (rigTrack) {
+    if (timelineSel < 0 || timelineSel >= timeline.length) timelineSel = timeline.length ? 0 : -1;
+  } else if (timelineSel >= timeline.length) timelineSel = timeline.length - 1;
   scenes = scanScenes(src, ui);
   renderScenes();
   const ws = mirror.widgets.filter((w) => w.type === 'slider').sort((a, b) => a.from - b.from);
@@ -4171,7 +4184,8 @@ function renderTimeline() {
     b.style.left = `${(sec.at / total) * 100}%`;
     b.style.width = `${Math.max(1.5, (sec.length / total) * 100)}%`;
     const hybridTimeline = !!rigModelActive?.hybrid;
-    b.title = `${sec.name} · bars ${sec.at}–${sec.at + sec.length}${hybridTimeline ? ' · click to edit section' : timelineReadOnly ? ' · imported arrange' : ''}`;
+    const rigDerived = !!rigModelActive && !rigModelActive.hybrid;
+    b.title = `${sec.name} · bars ${sec.at}–${sec.at + sec.length}${rigDerived ? ' · click to select section in Form' : hybridTimeline ? ' · click to edit section' : timelineReadOnly ? ' · imported arrange' : ''}`;
     const nm = document.createElement('span');
     nm.className = 'nm';
     nm.textContent = sec.name;
@@ -4191,6 +4205,10 @@ function renderTimeline() {
         setSceneStatus(`hold: ${sec.name} @${sec.at}`);
       }
       renderTimeline();
+      if (rigModelActive && !rigModelActive.hybrid) {
+        selectRigSection(i);
+        return;
+      }
       if (timelineReadOnly) {
         openHybridSection(i);
         return;

@@ -323,6 +323,7 @@ function renderSections() {
     b.title = `short for: ${sec.name} · ${sec.bars} bars`;
     b.addEventListener('click', () => {
       selectedSec = i;
+      setTimelineSelection(i);
       render();
     });
     strip.appendChild(b);
@@ -2256,7 +2257,8 @@ function initRigEditor(deps = {}) {
     await commit((m) => { idx = m.hybrid ? addHybridSection(m, selectedSec) : addSection(m); }, { msg: 'section added' });
     if (idx >= 0) {
       selectedSec = idx;
-      if (model?.hybrid) { setTimelineSelection(idx); if (hybridPopOpen) hybridPopIndex = idx; }
+      setTimelineSelection(idx);
+      if (model?.hybrid && hybridPopOpen) hybridPopIndex = idx;
       render();
     }
   });
@@ -2285,12 +2287,13 @@ function initRigEditor(deps = {}) {
   $('rigSecSplit')?.addEventListener('click', async () => {
     let idx = -1;
     await commit((m) => { idx = m.hybrid ? splitHybridSection(m, selectedSec) : splitSection(m, selectedSec); }, { msg: 'section split' });
-    if (idx >= 0) { selectedSec = idx; render(); }
+    if (idx >= 0) { selectedSec = idx; setTimelineSelection(idx); render(); }
   });
   $('rigSecDel')?.addEventListener('click', async () => {
     const at = selectedSec;
     await commit((m) => (m.hybrid ? removeHybridSection(m, at) : removeSection(m, at)), { msg: 'section removed' });
     selectedSec = Math.max(0, Math.min(at, (model?.form.length || 1) - 1));
+    setTimelineSelection(selectedSec);
     render();
   });
 
@@ -2299,4 +2302,4 @@ function initRigEditor(deps = {}) {
   refreshRigEditor();
 }
 
-export { initRigEditor, refreshRigEditor, openHybridSection };
+export { initRigEditor, refreshRigEditor, openHybridSection, selectSection };
