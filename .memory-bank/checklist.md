@@ -85,6 +85,11 @@
   doc) — plan: `plans/track-harmony.md`
 
 ## Active
+- 🔄 panel:fx native FX rack prototype — plan: `plans/panel-fx-rack.md`
+  - ✅ region parse/write, phaser catalog, +FX / remove UI, lane `.apply` opt-in
+  - ✅ generated region runs in the real engine (verify/arc)
+  - ⬜ browser probe (buttons, knob write, re-eval)
+  - ⬜ KFX backend blocked: `.worklet()` is a voice source, not an insert
 - 🔄 Arrange migration — plan: `plans/arrange-migration.md` (backlog I-005)
   - ✅ merge feature/tension-arc → main, branch `arrange-migration`
   - ✅ decisions: pure `arrange`, per-control AUTOMATION lanes, lane `off`,

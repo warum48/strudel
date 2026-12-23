@@ -678,6 +678,17 @@
   .confirm-actions button { font: inherit; font-size: 11px; padding: 4px 10px; border-radius: 4px; border: 1px solid var(--line); background: transparent; color: var(--text); cursor: pointer; }
   .confirm-actions .confirm-ok { border-color: var(--bad); color: var(--bad); }
   .confirm-actions .confirm-ok:hover { background: var(--bad); color: #0d0f0c; }
+  /* native FX rack rows inside a TONE card */
+  .fx-rack { margin-top: 6px; border-top: 1px solid var(--line); padding-top: 5px; grid-column: 1 / -1; }
+  .fx-rack-head { display: flex; align-items: center; gap: 6px; font-size: 10px; text-transform: uppercase; letter-spacing: .08em; color: var(--dim); }
+  .fx-add { font-size: 10px; padding: 1px 6px; border-radius: 3px; border: 1px solid var(--line); background: transparent; color: var(--accent); cursor: pointer; }
+  .fx-add:hover { border-color: var(--accent); }
+  .fx-card { margin: 4px 0 2px; border: 1px solid var(--line); border-radius: 4px; padding: 4px 6px; background: #0f120d; }
+  .fx-card-head { display: flex; justify-content: space-between; align-items: center; font-size: 10px; color: var(--text); margin-bottom: 2px; }
+  .fx-del { border: none; background: transparent; color: var(--bad); cursor: pointer; font-size: 12px; padding: 0 2px; }
+  .fx-row { display: grid; grid-template-columns: 52px 1fr 34px; gap: 5px; align-items: center; font-size: 10px; color: var(--dim); }
+  .fx-row .v { color: var(--text); text-align: right; font-variant-numeric: tabular-nums; }
+  .fx-row input[type="range"] { width: 100%; }
   .sfx-item.dragging { opacity: 0.5; }
   .sfx-item.drop-target > summary { outline: 1px dashed var(--warn); outline-offset: -1px; }
   .sfx-mod-row { display: flex; align-items: center; gap: 3px; flex-wrap: wrap; margin: 1px 0 3px 4px; font-size: 11px; color: var(--dim); }

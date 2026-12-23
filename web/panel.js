@@ -3198,6 +3198,8 @@ const modLive = new Map(); // path → { kind:'lfo', from, to, seconds, shape, p
 const autoCvDismissed = new Set(); // auto CV-bus paths the user turned off
 let modBaked = new Map(); // path → lfo | steps (no phase0)
 let modVisual = new Map(); // saved slider-animation mode (code comments only)
+let panelFx = new Map(); // 'group.inst' -> [{ effect, ...values }] from the panel:fx region
+let panelFxTimer = 0;
 let modRaf = 0;
 let modLastPaint = 0;
 let modPopEl = null;
@@ -3459,6 +3461,7 @@ function buildKnobs() {
   // live entry so the code and the panel never modulate the same param twice.
   modBaked = parsePanelObject(src, 'panelMod');
   modVisual = parsePanelObject(src, 'panelAnim');
+  panelFx = parsePanelFx(src);
   const modId = typeof track === 'string' ? track : 'untitled';
   if (modId !== modTrackId) {
     modLive.clear();
@@ -5461,6 +5464,84 @@ function paintHarmonyUi(force = false) {
   }
 }
 
+// Native FX rows inside a TONE instrument card: the + buttons add an effect to
+// the `panel:fx` region (and the lane opt-in), the knobs rewrite it.
+function fxBlock(g, inst) {
+  const id = `${g}.${inst}`;
+  const list = panelFx.get(id) || [];
+  const lane = laneForInstrument(g, inst);
+  if (!list.length && !lane) return null;
+  const box = document.createElement('div');
+  box.className = 'fx-rack';
+  const head = document.createElement('div');
+  head.className = 'fx-rack-head';
+  const title = document.createElement('span');
+  title.textContent = 'FX';
+  head.appendChild(title);
+  if (lane) {
+    for (const [name, def] of Object.entries(NATIVE_FX)) {
+      if (list.some((e) => e.effect === name)) continue;
+      const add = document.createElement('button');
+      add.type = 'button';
+      add.className = 'fx-add';
+      add.textContent = `+ ${def.title}`;
+      add.title = 'add a native Strudel effect to this lane';
+      add.addEventListener('click', () => {
+        const next = new Map(panelFx);
+        const entry = { effect: name };
+        for (const p of def.params) entry[p.key] = p.def;
+        next.set(id, [...list, entry]);
+        commitPanelFx(next, { ensureId: id, on: true, delay: 0 });
+      });
+      head.appendChild(add);
+    }
+  }
+  box.appendChild(head);
+  list.forEach((fx, fi) => {
+    const def = NATIVE_FX[fx.effect];
+    const card = document.createElement('div');
+    card.className = 'fx-card';
+    const ch = document.createElement('div');
+    ch.className = 'fx-card-head';
+    const nm = document.createElement('span');
+    nm.textContent = def.title;
+    const rm = document.createElement('button');
+    rm.type = 'button'; rm.className = 'fx-del'; rm.textContent = '×'; rm.title = `remove ${def.title}`;
+    rm.addEventListener('click', async () => {
+      if (!(await confirmAction({ title: 'Remove FX?', text: `Remove ${def.title} from ${id}?`, ok: 'Remove' }))) return;
+      const next = new Map(panelFx);
+      const rest = (next.get(id) || []).filter((_, i2) => i2 !== fi);
+      if (rest.length) next.set(id, rest); else next.delete(id);
+      commitPanelFx(next, { ensureId: id, on: rest.length > 0, delay: 0 });
+    });
+    ch.append(nm, rm);
+    card.appendChild(ch);
+    for (const p of def.params) {
+      const row = document.createElement('div');
+      row.className = 'fx-row';
+      const lab = document.createElement('span');
+      lab.textContent = p.label;
+      const inp = document.createElement('input');
+      inp.type = 'range'; inp.min = p.min; inp.max = p.max; inp.step = p.step;
+      inp.value = String(fx[p.key]);
+      const out = document.createElement('span');
+      out.className = 'v'; out.textContent = fmt(fx[p.key]);
+      inp.addEventListener('input', () => { out.textContent = fmt(Number(inp.value)); });
+      inp.addEventListener('change', () => {
+        const next = new Map(panelFx);
+        const arr = (next.get(id) || []).slice();
+        arr[fi] = { ...arr[fi], [p.key]: Number(inp.value) };
+        next.set(id, arr);
+        commitPanelFx(next);
+      });
+      row.append(lab, inp, out);
+      card.appendChild(row);
+    }
+    box.appendChild(card);
+  });
+  return box;
+}
+
 function renderTone(groups, internalSwitches = new Map()) {
   const roots = [$('tonelist'), $('tonelist2'), $('tonelist3')].filter(Boolean);
   for (const viz of grainVizInstances) viz.destroy();
@@ -5915,6 +5996,8 @@ function renderTone(groups, internalSwitches = new Map()) {
         body.appendChild(sel);
       }
       for (const p of own) body.appendChild(makeRow(p, p.virtual && p.label ? p.label : paramLabel(p.name), { round: useKnobs }));
+      const fx = fxBlock(g, inst);
+      if (fx) body.appendChild(fx);
       // Instrument-owned switches sit at the bottom of the card, so collapsing
       // the card (or moving it between stacks / into a flyout) carries them.
       const inner = internalSwitches.get(key);
@@ -6200,6 +6283,144 @@ const PANEL_ANIM_START = '// panel:anim:start — generated, edit in the A popov
 const PANEL_ANIM_END = '// panel:anim:end';
 const PANEL_MOD_RE = /\/\/\s*panel:mod:start[^\n]*\n[\s\S]*?\/\/\s*panel:mod:end/;
 const PANEL_ANIM_RE = /\/\/\s*panel:anim:start[^\n]*\n[\s\S]*?\/\/\s*panel:anim:end/;
+
+// ── NATIVE FX RACK: the `panel:fx` region ─────────────────────────────
+// The UI owns an ordered list of native Strudel effects per instrument and
+// writes it into a generated region. A lane opts in once with
+//   .apply(panelFxApply('group.inst'))
+// so adding / removing / reordering effects never touches the lane again.
+const PANEL_FX_START = '// panel:fx:start — generated, edit with the +FX buttons';
+const PANEL_FX_END = '// panel:fx:end';
+const PANEL_FX_RE = /\/\/\s*panel:fx:start[^\n]*\n[\s\S]*?\/\/\s*panel:fx:end/;
+
+// One entry per native effect: the knobs the panel shows and the Strudel chain
+// it writes. Adding an effect here is enough for the UI and the region.
+const NATIVE_FX = {
+  phaser: {
+    title: 'Phaser',
+    params: [
+      { key: 'rate', label: 'rate', def: 0.4, min: 0.05, max: 8, step: 0.01 },
+      { key: 'depth', label: 'depth', def: 0.6, min: 0, max: 1, step: 0.01 },
+      { key: 'center', label: 'center', def: 800, min: 100, max: 8000, step: 10 },
+      { key: 'sweep', label: 'sweep', def: 0.5, min: 0, max: 1, step: 0.01 },
+    ],
+    line: (v) => `.phaser(${v}.rate).phaserdepth(${v}.depth).phasercenter(${v}.center).phasersweep(${v}.sweep)`,
+  },
+};
+
+const fxEscapeRe = (s) => String(s).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+function panelFxLiteral(src) {
+  const found = findObjectLiteral(src, 'panelFx');
+  return found ? src.slice(found.open, found.end) : null;
+}
+
+function parsePanelFx(src) {
+  const map = new Map();
+  const lit = panelFxLiteral(src);
+  if (!lit) return map;
+  let obj = null;
+  try { obj = Function('"use strict"; return (' + lit + ')')(); } catch { obj = null; }
+  if (!obj || typeof obj !== 'object') return map;
+  for (const [id, list] of Object.entries(obj)) {
+    const arr = (Array.isArray(list) ? list : [list])
+      .filter((e) => e && NATIVE_FX[e.effect])
+      .map((e) => {
+        const out = { effect: e.effect };
+        for (const p of NATIVE_FX[e.effect].params) {
+          const v = Number(e[p.key]);
+          out[p.key] = Number.isFinite(v) ? clamp(v, p.min, p.max) : p.def;
+        }
+        return out;
+      });
+    if (arr.length) map.set(id, arr);
+  }
+  return map;
+}
+
+function panelFxRegion(map) {
+  if (!map.size) return '';
+  const lines = [PANEL_FX_START, 'const panelFx = {'];
+  for (const [id, list] of map) {
+    lines.push(`  ${JSON.stringify(id)}: [`);
+    for (const e of list) {
+      const def = NATIVE_FX[e.effect];
+      const vals = def.params.map((p) => `${p.key}: ${fmtCode(e[p.key])}`).join(', ');
+      lines.push(`    { effect: '${e.effect}', ${vals} },`);
+    }
+    lines.push('  ],');
+  }
+  lines.push('};');
+  lines.push('const panelFxApply = (id) => (pat) => {');
+  lines.push('  let out = pat;');
+  lines.push('  for (const fx of panelFx[id] || []) {');
+  for (const [name, def] of Object.entries(NATIVE_FX)) {
+    lines.push(`    if (fx.effect === '${name}') out = out${def.line('fx')};`);
+  }
+  lines.push('  }');
+  lines.push('  return out;');
+  lines.push('};', PANEL_FX_END);
+  return lines.join('\n');
+}
+
+function writePanelFx(map) {
+  if (!mirror?.editor) return false;
+  const src = mirror.editor.state.doc.toString();
+  const region = panelFxRegion(map);
+  const found = PANEL_FX_RE.exec(src);
+  if (found) {
+    if (!region) {
+      let to = found.index + found[0].length;
+      if (src[to] === '\n') to += 1;
+      mirror.editor.dispatch({ changes: { from: found.index, to, insert: '' } });
+    } else {
+      mirror.editor.dispatch({ changes: { from: found.index, to: found.index + found[0].length, insert: region } });
+    }
+    return true;
+  }
+  if (!region) return false;
+  const at = modInsertPos(src);
+  const base = src.slice(0, at).replace(/\s+$/, '');
+  const ins = (base ? '\n\n' : '') + region + '\n\n';
+  mirror.editor.dispatch({ changes: { from: at, to: at, insert: ins } });
+  return true;
+}
+
+// Add / remove the one-line `.apply(panelFxApply('id'))` opt-in on the lane.
+function ensureFxApply(id, on) {
+  if (!mirror?.editor) return;
+  const src = mirror.editor.state.doc.toString();
+  const call = `panelFxApply('${id}')`;
+  const re = new RegExp(`\\s*\\.apply\\(\\s*${fxEscapeRe(call)}\\s*\\)`, 'g');
+  if (!on) {
+    const edits = [];
+    let hit;
+    while ((hit = re.exec(src))) edits.push({ from: hit.index, to: hit.index + hit[0].length, insert: '' });
+    for (const ch of edits.reverse()) mirror.editor.dispatch({ changes: ch });
+    return;
+  }
+  if (new RegExp(`\\.apply\\(\\s*${fxEscapeRe(call)}\\s*\\)`).test(src)) return;
+  const lane = activityLanes.find((l) => l.insts?.has(id) || l.label === id);  if (!lane || lane.from < 0) { setStatus(`no lane for ${id}`, true); return; }
+  const text = src.slice(lane.from, lane.to);
+  const lines = text.split('\n');
+  let last = lines.length - 1;
+  while (last >= 0 && !lines[last].trim()) last--;
+  const viz = /^\s*\._[A-Za-z0-9_]+\([^)]*\)\s*$/.test(lines[last] || '');
+  const at = lane.from + lines.slice(0, viz ? last : last + 1).join('\n').length;
+  mirror.editor.dispatch({ changes: { from: at, to: at, insert: `\n  .apply(${call})` } });
+}
+
+function commitPanelFx(map, { ensureId = '', on = false, delay = 350 } = {}) {
+  panelFx = map;
+  if (!writePanelFx(map)) return;
+  if (ensureId) ensureFxApply(ensureId, on);
+  clearTimeout(panelFxTimer);
+  panelFxTimer = setTimeout(() => {
+    const ev = mirror?.evaluate?.();
+    ev?.catch?.((err) => setStatus(err.message, true));
+  }, delay);
+}
+
 
 // Older builds dropped the newline after a regenerated panel:mod / panel:anim
 // region, gluing the next line (often `$: ...`) onto the `// panel:...:end`
