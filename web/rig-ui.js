@@ -162,6 +162,21 @@ function catalogTitle(call) {
   return getModuleCatalog().find((c) => c.call === call)?.title || call;
 }
 
+function placeRigMenu(menu, anchor) {
+  const margin = 8;
+  const rect = anchor.getBoundingClientRect();
+  const w = menu.offsetWidth || 240;
+  const h = menu.offsetHeight || 220;
+  const left = Math.max(margin, Math.min(window.innerWidth - w - margin, rect.left));
+  let top = rect.bottom + 4;
+  if (top + h > window.innerHeight - margin) {
+    const above = rect.top - 4 - h;
+    top = above >= margin ? above : Math.max(margin, window.innerHeight - h - margin);
+  }
+  menu.style.left = `${Math.round(left)}px`;
+  menu.style.top = `${Math.round(top)}px`;
+}
+
 function openModuleMenu(anchor) {
   const menu = $('rigModuleMenu');
   if (!menu || !anchor) return;
@@ -200,11 +215,7 @@ function openModuleMenu(anchor) {
     menu.appendChild(b);
   }
   menu.hidden = false;
-  const rect = anchor.getBoundingClientRect();
-  const w = menu.offsetWidth || 260;
-  const h = menu.offsetHeight || 260;
-  menu.style.left = `${Math.max(8, Math.min(window.innerWidth - w - 8, rect.left))}px`;
-  menu.style.top = `${Math.max(8, Math.min(window.innerHeight - h - 8, rect.bottom + 4))}px`;
+  placeRigMenu(menu, anchor);
   moduleMenuOpen = true;
 }
 
@@ -253,11 +264,7 @@ function openPresetMenu(anchor) {
     }
   }
   menu.hidden = false;
-  const rect = anchor.getBoundingClientRect();
-  const w = menu.offsetWidth || 240;
-  const h = menu.offsetHeight || 220;
-  menu.style.left = `${Math.max(8, Math.min(window.innerWidth - w - 8, rect.left))}px`;
-  menu.style.top = `${Math.max(8, Math.min(window.innerHeight - h - 8, rect.bottom + 4))}px`;
+  placeRigMenu(menu, anchor);
   presetMenuOpen = true;
 }
 
@@ -2236,7 +2243,13 @@ function initRigEditor(deps = {}) {
     }
   });
   window.addEventListener('resize', () => { closePresetMenu(); closeModuleMenu(); });
-  window.addEventListener('scroll', () => { closePresetMenu(); closeModuleMenu(); }, true);
+  window.addEventListener('scroll', (e) => {
+    // Scrolling inside an open picker must scroll the picker, not dismiss it.
+    const t = e.target;
+    if (t && typeof t.closest === 'function' && t.closest('.rig-menu')) return;
+    closePresetMenu();
+    closeModuleMenu();
+  }, true);
 
   $('rigAddSec')?.addEventListener('click', async () => {
     let idx = -1;
