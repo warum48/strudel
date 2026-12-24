@@ -6296,13 +6296,19 @@ const PANEL_FX_RE = /\/\/\s*panel:fx:start[^\n]*\n[\s\S]*?\/\/\s*panel:fx:end/;
 // One entry per native effect: the knobs the panel shows and the Strudel chain
 // it writes. Adding an effect here is enough for the UI and the region.
 const NATIVE_FX = {
+  // Units come from superdough's Hse() in vendor/strudel.js:
+  //   phaserrate   = LFO frequency in Hz (worklet phase += freq / sampleRate)
+  //   phasersweep  = LFO depth in CENTS feeding the notch detune (0..4000, default 2000)
+  //   phasercenter = notch base frequency in Hz (default 1000)
+  //   phaserdepth  = notch Q (2 - 2*depth) AND the gate (phaserdepth === 0 disables phaser)
+  // A sweep of 0..1 gives ~1 cent of detune -> effectively a static notch.
   phaser: {
     title: 'Phaser',
     params: [
-      { key: 'rate', label: 'rate', def: 0.4, min: 0.05, max: 8, step: 0.01 },
-      { key: 'depth', label: 'depth', def: 0.6, min: 0, max: 1, step: 0.01 },
-      { key: 'center', label: 'center', def: 800, min: 100, max: 8000, step: 10 },
-      { key: 'sweep', label: 'sweep', def: 0.5, min: 0, max: 1, step: 0.01 },
+      { key: 'rate', label: 'rate', def: 2, min: 0.05, max: 12, step: 0.05 },
+      { key: 'depth', label: 'depth', def: 0.75, min: 0, max: 1, step: 0.01 },
+      { key: 'center', label: 'center', def: 1000, min: 100, max: 8000, step: 10 },
+      { key: 'sweep', label: 'sweep', def: 2000, min: 0, max: 4000, step: 10 },
     ],
     line: (v) => `.phaser(${v}.rate).phaserdepth(${v}.depth).phasercenter(${v}.center).phasersweep(${v}.sweep)`,
   },
@@ -6342,7 +6348,9 @@ function panelFxRegion(map) {
   if (!map.size) return '';
   const lines = [PANEL_FX_START, 'const panelFx = {'];
   for (const [id, list] of map) {
-    lines.push(`  ${JSON.stringify(id)}: [`);
+    // Single quotes: the Strudel transpiler rewrites double-quoted literals
+    // into m('...'), which is invalid as an object property key.
+    lines.push(`  '${String(id).replace(/\\/g, '\\\\').replace(/'/g, "\\'")}': [`);
     for (const e of list) {
       const def = NATIVE_FX[e.effect];
       const vals = def.params.map((p) => `${p.key}: ${fmtCode(e[p.key])}`).join(', ');
@@ -6400,7 +6408,13 @@ function ensureFxApply(id, on) {
     return;
   }
   if (new RegExp(`\\.apply\\(\\s*${fxEscapeRe(call)}\\s*\\)`).test(src)) return;
-  const lane = activityLanes.find((l) => l.insts?.has(id) || l.label === id);  if (!lane || lane.from < 0) { setStatus(`no lane for ${id}`, true); return; }
+  // writePanelFx() just inserted/removed the region above, shifting every
+  // offset in activityLanes. Rescan the current document so lane.from/to are
+  // valid; otherwise .apply(...) lands inside the freshly written region.
+  const { sites } = scanSliders(src);
+  const lanes = scanLanes(src, sites);
+  const lane = lanes.find((l) => l.insts?.has(id) || l.label === id);
+  if (!lane || lane.from < 0) { setStatus(`no lane for ${id}`, true); return; }
   const text = src.slice(lane.from, lane.to);
   const lines = text.split('\n');
   let last = lines.length - 1;

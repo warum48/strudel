@@ -715,9 +715,13 @@ function phEnsureWorking() {
   const supported = phSel.tokens.every((t) => t !== null);
   const want = phSel.tokens.map((t, i) => {
     if (t !== null) return barStepsFor(t, phGrid);
-    const ev = phSel.events?.[i];
-    const end = ev && ev.length ? Math.max(...ev.map((e) => e.end)) : 16;
-    return Math.max(1, Math.ceil(end));
+    // barEvents() always queries rich bars on a 16-step grid (its default
+    // `steps = 16`). Deriving `want` from the last event's end ignores trailing
+    // rests (13 instead of 16), which truncates layers and makes Apply write
+    // weight-13 mini-notation; on rescan m() stretches 13 units over the whole
+    // cycle -> fractional positions -> layersFromEvents returns null -> grid
+    // disappears with "mini-notation accents". Keep rich bars on 16 steps.
+    return 16;
   });
   const saved = phEdits.get(phKey);
   if (supported && saved && saved.length === phSel.bars.length && saved.every((b, i) => b.length === want[i])) {
@@ -1777,7 +1781,10 @@ async function phApply() {
     // Canonical: layers sorted, so promoting a layer does not rewrite the bar.
     const layers = phLayersOf(i).map((t) => phSerializeTokens(t)).sort();
     const inner = layers.length <= 1 ? (layers[0] || '') : `[${layers.join(', ')}]`;
-    const text = phComposeBar(info.bars[i], inner);
+    // Multi-layer bars already carry their own `[ ... ]` wrapper; composing
+    // onto an original wrapped bar (e.g. '[g3,bb3,d4]') would double-wrap it
+    // into '[[...]]'. For a single layer, preserve the original outer wrapper.
+    const text = layers.length <= 1 ? phComposeBar(info.bars[i], inner) : inner;
     if (text === info.bars[i]) continue;
     const s = info.strings[i];
     if (!s) continue;
