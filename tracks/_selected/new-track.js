@@ -66,6 +66,7 @@ const instruments = {
       cut: slider(900, 50, 8000, 10),
       res: slider(6, 0, 20, 0.5),
       decay: slider(0.18, 0.03, 1, 0.01),
+      formant: slider(0, 0, 14, 1),
     },
   },
 }
@@ -84,6 +85,8 @@ $: note(P1)
   .gain(rigLive('osc1.vol', rig.osc1.vol))
   .lpf(rigLive('osc1.cut', rig.osc1.cut))
   .lpq(rigLive('osc1.res', rig.osc1.res))
+  .vowel(vowelOf(rigLive('osc1.formant', rig.osc1.formant)))
+  .gain(0.9)
   .lpenv(2)
   .attack(0.003)
   .decay(rigLive('osc1.decay', rig.osc1.decay))

@@ -291,6 +291,14 @@ try {
   console.warn('[aetherPads] setup failed', err);
 }
 
+let vowelOf = null;
+try {
+  const { makeVowelOf } = await import('/web/vowel.js');
+  vowelOf = makeVowelOf({ core });
+} catch (err) {
+  console.warn('[vowelOf] setup failed', err);
+}
+
 // Faithful Plaits: custom s('plaits') source + controls in this exact instance.
 try {
   const { setupPlaits } = await import('/web/plaits.js');
@@ -6312,6 +6320,64 @@ const NATIVE_FX = {
     ],
     line: (v) => `.phaser(${v}.rate).phaserdepth(${v}.depth).phasercenter(${v}.center).phasersweep(${v}.sweep)`,
   },
+  // superdough's delay branch (superdough.mjs):
+  //   if (key !== 'main' && delay > 0 && delaytime > 0 && delayfeedback > 0)
+  //     delayfeedback = clamp(delayfeedback, 0, 0.98)
+  //     createFeedbackDelay(1, delaytime, delayfeedback)
+  //   delaytime is in SECONDS (an explicit value overrides delaysync, default 3/16
+  //   cycle); delay is the linear wet mix gain (dry stays at dry ?? 1).
+  // So all three must be > 0 or the whole delay is skipped.
+  delay: {
+    title: 'Delay',
+    params: [
+      { key: 'mix', label: 'mix', def: 0.35, min: 0, max: 1, step: 0.01 },
+      { key: 'time', label: 'time', def: 0.375, min: 0.02, max: 1.5, step: 0.005 },
+      { key: 'fb', label: 'feedback', def: 0.4, min: 0, max: 0.95, step: 0.01 },
+    ],
+    line: (v) => `.delay(${v}.mix).delaytime(${v}.time).delayfeedback(${v}.fb)`,
+  },
+  // superdough's reverb branch (superdough.mjs + reverb.mjs):
+  //   if (key !== 'main' && room > 0)
+  //     createReverb(roomsize, roomfade, roomlp, roomdim, ir, irspeed, irbegin)
+  //   room = linear wet mix (dry stays at dry ?? 1); roomsize = IR decay time
+  //   in SECONDS (default 2); roomfade = fade-in seconds (default 0.1);
+  //   roomlp = lowpass start Hz (default 15000); roomdim = lowpass end Hz (default 1000).
+  // Each param change regenerates the IR, so expose only mix + the two useful
+  // tone knobs (size, lp) and leave roomfade / roomdim at their defaults.
+  reverb: {
+    title: 'Reverb',
+    params: [
+      { key: 'mix', label: 'mix', def: 0.35, min: 0, max: 1, step: 0.01 },
+      { key: 'size', label: 'size', def: 2, min: 0.2, max: 8, step: 0.1 },
+      { key: 'lp', label: 'lp', def: 12000, min: 1000, max: 20000, step: 500 },
+    ],
+    line: (v) => `.room(${v}.mix).roomsize(${v}.size).roomlp(${v}.lp)`,
+  },
+  // superdough's tremolo branch (superdough.mjs):
+  //   let tremolo = fx.tremolo; if (fx.tremolosync != null) tremolo = cps * fx.tremolosync;
+  //   if (tremolo !== undefined) getLfo({ frequency: tremolo, depth: tremolodepth, ... })
+  // tremolo = LFO rate in Hz (explicit value overrides tremolosync); tremolodepth
+  // 0..1 (default 1) is AM depth — amGain = max(1 - depth, 0), LFO swings 0..1.
+  // Unlike phaser/delay/reverb there is no zero-gate: presence of `tremolo`
+  // enables it, so × delete is the off switch.
+  tremolo: {
+    title: 'Tremolo',
+    params: [
+      { key: 'rate', label: 'rate', def: 4, min: 0.1, max: 20, step: 0.1 },
+      { key: 'depth', label: 'depth', def: 0.5, min: 0, max: 1, step: 0.01 },
+    ],
+    line: (v) => `.tremolo(${v}.rate).tremolodepth(${v}.depth)`,
+  },
+  // superdough's pan branch (superdough.mjs):
+  //   if (fx.pan !== undefined) { panner.pan.value = 2 * fx.pan - 1; }
+  // pan is 0..1 (0 = left, 0.5 = center, 1 = right), mapped to -1..1.
+  pan: {
+    title: 'Pan',
+    params: [
+      { key: 'pos', label: 'pos', def: 0.5, min: 0, max: 1, step: 0.01 },
+    ],
+    line: (v) => `.pan(${v}.pos)`,
+  },
 };
 
 const fxEscapeRe = (s) => String(s).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -8305,7 +8371,7 @@ async function boot() {
   showTrackInfo(track, code);
 
   // like loadModules() in strudel.cc: everything that must be visible in eval
-  await core.evalScope(core, mini, tonal, wa, cm, { sliderWithID, slider, windchimes, idmDrummer, baliDrummer, khmerDrummer, koreanDrummer, eweDrummer, thaiDrummer, dnbDrummer, jungleDrummer, dubstep, gabber, morphTable, breaksDrummer, jazzPad, jazzBass, jazzSolo, jazzDrummer, technoRiff, grids, benjolin, rings, marbles, marblesCv, aetherPads, granular, glassHat, ghostWood, foleyBed });
+  await core.evalScope(core, mini, tonal, wa, cm, { sliderWithID, slider, windchimes, idmDrummer, baliDrummer, khmerDrummer, koreanDrummer, eweDrummer, thaiDrummer, dnbDrummer, jungleDrummer, dubstep, gabber, morphTable, breaksDrummer, jazzPad, jazzBass, jazzSolo, jazzDrummer, technoRiff, grids, benjolin, rings, marbles, marblesCv, aetherPads, granular, glassHat, ghostWood, foleyBed, vowelOf });
   registerInlineViz(); // _pianoroll / _spiral / ... на нашем Pattern.prototype
 
   const CDN = 'https://strudel.b-cdn.net';
