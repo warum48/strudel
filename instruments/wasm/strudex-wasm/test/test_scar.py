@@ -7,10 +7,23 @@ SR = 48000
 PATH = '../dist/scar.wasm'
 P = dict(palette=0, rate=1, length=2, scatter=3, register=4, amp=5, tear=6,
          decim=7, drop=8, feedback=9, drive=10, tone=11, space=12,
-         density=13, mix=14, out=15)
-BASE = dict(palette=3, rate=0.55, length=0.35, scatter=0.6, register=0.45,
+         density=13, mix=14, out=15, wave=16)
+BASE = dict(palette=3, rate=0.35, length=0.55, scatter=0.6, register=0.45,
             amp=0.5, tear=0.4, decim=0.3, drop=0.25, feedback=0.3, drive=0.35,
-            tone=0.55, space=0.3, density=0.5, mix=0.7, out=0.65)
+            tone=0.55, space=0.3, density=0.5, mix=0.7, out=0.65, wave=0.4)
+
+def envelope(x, win=240):
+    return np.sqrt(np.convolve(np.square(x), np.ones(win, dtype=np.float64) / win, 'same'))
+
+def longest_run_ms(x, thr=0.01):
+    best = cur = 0
+    for v in envelope(x) > thr:
+        if v:
+            cur += 1
+            if cur > best: best = cur
+        else:
+            cur = 0
+    return best / SR * 1000.0
 
 def mk(**kw):
     m = Mod(PATH, SR)
@@ -50,6 +63,30 @@ long = mk(length=0.95, mix=1.0, out=1.0).run(sil)
 check('length changes event sustain', spec_diff(short[0], long[0], SR) > 1.5,
       f'{spec_diff(short[0], long[0], SR):.1f} dB')
 
+bus_off = dict(tear=0, decim=0, drop=0, feedback=0, density=0, drive=0,
+               rate=0.15, amp=0.9, mix=1.0, out=1.0)
+clicky = mk(wave=0.0, length=0.05, **bus_off).run(sil)[0]
+chunky = mk(wave=1.0, length=0.95, **bus_off).run(sil)[0]
+r_click, r_chunk = longest_run_ms(clicky), longest_run_ms(chunky)
+check('length + wave turn clicks into sustained glitch waves', r_chunk > 80 and r_click < 12,
+      f'longest run {r_click:.1f} ms -> {r_chunk:.1f} ms')
+def run_coverage(x, min_ms=20.0, thr=0.01):
+    cur = total = 0
+    min_n = int(min_ms / 1000.0 * SR)
+    for v in envelope(x) > thr:
+        if v:
+            cur += 1
+        else:
+            if cur >= min_n: total += cur
+            cur = 0
+    if cur >= min_n: total += cur
+    return total / len(x)
+c0, c1 = run_coverage(mk(wave=0.0, length=0.6, **bus_off).run(sil)[0]), run_coverage(mk(wave=1.0, length=0.6, **bus_off).run(sil)[0])
+check('wave knob increases the share of sustained chunks', c1 > c0 + 0.05,
+      f'coverage {c0:.3f} -> {c1:.3f}')
+check('default settings are not click-only', longest_run_ms(mk().run(sil)[0]) > 20,
+      f'default longest run {longest_run_ms(mk().run(sil)[0]):.1f} ms')
+
 data = mk(palette=0, mix=1.0, out=1.0).run(sil)
 voltage = mk(palette=1, mix=1.0, out=1.0).run(sil)
 fault = mk(palette=2, mix=1.0, out=1.0).run(sil)
@@ -85,7 +122,7 @@ check('feedback changes the fault tail', spec_diff(norev[0], rev[0], SR) > 1.5,
       f'{spec_diff(norev[0], rev[0], SR):.1f} dB')
 
 hot = (np.random.default_rng(5).standard_normal((2, SR * 2)) * 0.7).astype(np.float32)
-extreme = mk(palette=3, rate=1, length=1, scatter=1, register=1, amp=1, tear=1,
+extreme = mk(palette=3, rate=1, length=1, wave=1, scatter=1, register=1, amp=1, tear=1,
              decim=1, drop=1, feedback=1, drive=1, tone=1, space=1, density=1,
              mix=1, out=1.5).run(hot)
 check('stable at extreme settings', np.isfinite(extreme).all() and np.abs(extreme).max() <= 1.0001,

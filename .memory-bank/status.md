@@ -16,6 +16,10 @@ architecture. Do not rewrite dnb/02, breakcore/01, or idm/01 — new work = new 
 
 ## Roadmap
 ### ✅ Done
+- Data Scar v2: `Wave` knob (share of sustained glitch waves) and `Length`
+  1 ms..1 s with plateau envelope + slow inharmonic drift; lower default rate
+  so it is no longer click-only; 18 contracts + browser probe green —
+  `plans/done/digital-absurd-waves.md`.
 - Data Scar SFX (`scar` native C WASM: 16 knobs, stochastic clinical events
   + continuous fault bus, Alva Noto / Pan Sonic palette, 15 contracts + worklet
   tests, help, 74x realtime) — `plans/done/digital-absurd-sfx.md`.

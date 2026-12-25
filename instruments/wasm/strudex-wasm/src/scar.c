@@ -18,12 +18,13 @@
 
 enum {
   P_PALETTE, P_RATE, P_LENGTH, P_SCATTER, P_REGISTER, P_AMP, P_TEAR, P_DECIM,
-  P_DROP, P_FEEDBACK, P_DRIVE, P_TONE, P_SPACE, P_DENSITY, P_MIX, P_OUT, P_COUNT
+  P_DROP, P_FEEDBACK, P_DRIVE, P_TONE, P_SPACE, P_DENSITY, P_MIX, P_OUT,
+  P_WAVE, P_COUNT
 };
 static float prm[P_COUNT];
 
 typedef struct {
-  int type, left, total, hold_i;
+  int type, left, total, hold_i, wave;
   float f0, f1, amp, ph, pan, bp, lp, hold_v;
 } Ev;
 
@@ -41,7 +42,7 @@ static float hp_z[2], lp_z[2], wet_lp[2], dc_x[2], dc_y[2];
 static int fb_mod_left;
 static float fb_mod_val;
 
-static float s_rate, s_length, s_scatter, s_register, s_amp, s_tear, s_decim;
+static float s_rate, s_length, s_wave, s_scatter, s_register, s_amp, s_tear, s_decim;
 static float s_drop, s_feedback, s_drive, s_tone, s_space, s_density, s_mix, s_out;
 static int running;
 
@@ -50,6 +51,7 @@ static void sync_smoothed(int id) {
   switch (id) {
     case P_RATE:     s_rate = prm[id]; break;
     case P_LENGTH:   s_length = prm[id]; break;
+    case P_WAVE:     s_wave = prm[id]; break;
     case P_SCATTER:  s_scatter = prm[id]; break;
     case P_REGISTER: s_register = prm[id]; break;
     case P_AMP:      s_amp = prm[id]; break;
@@ -69,7 +71,8 @@ static void sync_smoothed(int id) {
 
 EXPORT(init) void init(float sr) {
   g_sr = sr; g_isr = 1.f / sr;
-  prm[P_PALETTE] = 3.f; prm[P_RATE] = 0.55f; prm[P_LENGTH] = 0.35f;
+  prm[P_PALETTE] = 3.f; prm[P_RATE] = 0.35f; prm[P_LENGTH] = 0.55f;
+  prm[P_WAVE] = 0.4f;
   prm[P_SCATTER] = 0.6f; prm[P_REGISTER] = 0.45f; prm[P_AMP] = 0.5f;
   prm[P_TEAR] = 0.4f; prm[P_DECIM] = 0.3f; prm[P_DROP] = 0.25f;
   prm[P_FEEDBACK] = 0.3f; prm[P_DRIVE] = 0.35f; prm[P_TONE] = 0.55f;
@@ -81,7 +84,7 @@ EXPORT(init) void init(float sr) {
     hp_z[c] = lp_z[c] = wet_lp[c] = dc_x[c] = dc_y[c] = 0.f;
   }
   for (int k = 0; k < EV_N; k++) {
-    ev[k].type = 0; ev[k].left = 0; ev[k].total = 1; ev[k].hold_i = 0;
+    ev[k].type = 0; ev[k].left = 0; ev[k].total = 1; ev[k].hold_i = 0; ev[k].wave = 0;
     ev[k].f0 = ev[k].f1 = ev[k].amp = ev[k].ph = ev[k].pan = 0.f;
     ev[k].bp = ev[k].lp = ev[k].hold_v = 0.f;
   }
@@ -115,6 +118,7 @@ static void spawn_event(int palette, float dur_s, float reg_hz) {
   Ev *e = &ev[ev_next];
   ev_next = (ev_next + 1) % EV_N;
   e->type = pool[(int)(rng_f() * (float)n)];
+  e->wave = (e->type != 4 && e->type != 5) && (rng_f() < s_wave);
   const float spread = 0.15f + s_scatter * 2.0f;
   const float f = clampf(reg_hz * exp2f(rng_bi() * spread), 25.f, 14000.f);
   e->f0 = (e->type == 1) ? clampf(f * 0.06f, 32.f, 140.f)
@@ -126,14 +130,15 @@ static void spawn_event(int palette, float dur_s, float reg_hz) {
   e->bp = e->lp = e->hold_v = 0.f;
   e->hold_i = 0;
   float scale = 1.f;
-  if (e->type == 0) scale = 0.012f;        // 0.3..3 ms data dot
-  else if (e->type == 1) scale = 0.65f;    // 15..160 ms sub pressure
-  else if (e->type == 2) scale = 0.20f;    // 2..50 ms resonant scar
-  else if (e->type == 3) scale = 0.35f;    // 3..90 ms burst
+  if (e->type == 0) scale = 0.15f;         // data dot / short sine chunk
+  else if (e->type == 1) scale = 1.0f;     // sub pressure wave
+  else if (e->type == 2) scale = 0.65f;    // resonant scar / sweep
+  else if (e->type == 3) scale = 0.85f;    // electrical burst wave
   else if (e->type == 4 || e->type == 5) scale = 0.004f; // instant trigger
-  else scale = 0.06f;                      // 1..15 ms bit fault
+  else scale = 0.35f;                      // staircase bit fault
+  if (e->wave) scale *= (3.0f + s_length * 5.0f);
   e->total = (int)clampf(dur_s * g_sr * scale * (0.5f + s_scatter * rng_f()),
-                         1.f, 0.25f * g_sr);
+                         1.f, 0.8f * g_sr);
   e->left = e->total;
   e->amp = (0.35f + 0.65f * rng_f()) * (rng_u32() & 1u ? 1.f : -1.f)
     * (e->type == 1 ? 1.6f : (e->type == 3 ? 0.5f : 1.f));
@@ -158,7 +163,7 @@ EXPORT(process) void process(int n) {
   const float mix = clampf(prm[P_MIX], 0.f, 1.f);
   const float out_gain = clampf(prm[P_OUT], 0.f, 1.5f);
   const float sa = smooth_coef(0.003f);
-  const float dur_s = 0.0003f * exp2f(s_length * 9.7f); // 0.3..250 ms
+  const float dur_s = 0.001f * exp2f(s_length * 10.f); // 1 ms..1 s
   const float reg_hz = 40.f * exp2f(s_register * 8.f);  // 40..10240 Hz
   const float eps = 0.3f * exp2f(s_rate * 13.3f);       // 0.3..3000 events/s
   const float ev_gain = s_amp * 1.5f;
@@ -189,6 +194,7 @@ EXPORT(process) void process(int n) {
 
     s_rate += sa * (clampf(prm[P_RATE], 0.f, 1.f) - s_rate);
     s_length += sa * (clampf(prm[P_LENGTH], 0.f, 1.f) - s_length);
+    s_wave += sa * (clampf(prm[P_WAVE], 0.f, 1.f) - s_wave);
     s_scatter += sa * (clampf(prm[P_SCATTER], 0.f, 1.f) - s_scatter);
     s_register += sa * (clampf(prm[P_REGISTER], 0.f, 1.f) - s_register);
     s_amp += sa * (clampf(prm[P_AMP], 0.f, 1.f) - s_amp);
@@ -231,10 +237,20 @@ EXPORT(process) void process(int n) {
       if (e->left <= 0) continue;
       e->left--;
       const float u = 1.f - (float)e->left / (float)e->total;
-      const float env = expf(-u * 4.5f) * (1.f - u);
+      float env;
+      if (e->wave) {
+        const float atk_u = fminf(0.15f, 0.002f * g_sr / fmaxf(1.f, (float)e->total));
+        const float rel_u = fminf(0.25f, 0.02f * g_sr / fmaxf(1.f, (float)e->total));
+        const float a = u < atk_u ? u / fmaxf(atk_u, 1e-4f) : 1.f;
+        const float r = u > 1.f - rel_u ? (1.f - u) / fmaxf(rel_u, 1e-4f) : 1.f;
+        env = a * r * (0.35f + 0.65f * expf(-u * 1.5f));
+      } else env = expf(-u * 4.5f) * (1.f - u);
       float s = 0.f;
       if (e->type == 0 || e->type == 1) {
-        e->ph += e->f0 * (e->type == 0 ? (1.f - 0.25f * u) : 1.f) * g_isr;
+        const float f_now = e->wave
+          ? (e->f0 + (e->f1 - e->f0) * u)
+          : e->f0 * (e->type == 0 ? (1.f - 0.25f * u) : 1.f);
+        e->ph += f_now * g_isr;
         float osc = fast_sin2pi(e->ph);
         s = (e->type == 1 ? softclip(osc * 2.4f) : osc) * env;
       } else if (e->type == 2 || e->type == 3) {
@@ -246,7 +262,7 @@ EXPORT(process) void process(int n) {
         e->lp = clampf(e->lp + gs * e->bp, -6.f, 6.f);
         s = (e->bp * 1.3f + hpn * 0.2f) * env;
       } else if (e->type == 6) {
-        const int step = 1 + (int)(exp2f(s_decim * 5.f));
+        const int step = (1 + (int)(exp2f(s_decim * 5.f))) * (e->wave ? 8 : 1);
         if (--e->hold_i <= 0) {
           e->hold_i = step;
           e->hold_v = floorf(rng_bi() * (1.f + s_decim * 7.f) + 0.5f) / (1.f + s_decim * 7.f);

@@ -22,7 +22,12 @@ short modulated feedback, high-pass tilt, fine data dust).
 - **Palette** - `data` (blips / drops / bit faults), `voltage` (sub pressure /
   bursts, low-passed), `fault` (scars / stutters / drops), `all` (everything).
 - **Rate** - events per second, 0.3 to 3000, exponential (slow to fast).
-- **Length** - event duration, 0.3 to 250 ms, exponential.
+- **Length** - master event duration, 1 ms to 1 s, exponential. Low = needle
+  clicks, high = long sound chunks and waves.
+- **Wave** - share of events promoted to sustained glitch waves (3–8× longer,
+  plateau envelope with fast attack / release and slow inharmonic drift). Raise
+  it to get occasional long waves of sound among the clicks instead of pure
+  crackle.
 - **Scatter** - pitch, timing and pan randomness.
 - **Register** - spectral center, 40 Hz to 10 kHz.
 - **Amp** - event level and dynamic contrast.
@@ -43,8 +48,9 @@ short modulated feedback, high-pass tilt, fine data dust).
 const UI = {
   sfx: {
     master: [
-      { effect: 'scar', palette: 3, rate: 0.55, length: 0.35, drop: 0.25, mix: 0.6, out_gain: 0.6 },
-      { effect: 'shred', mode: 0, density: 0.3, mix: 0.3, out_gain: 0.5 },
+      { effect: 'scar', palette: 'all', rate: 0.35, length: 0.55, wave: 0.4,
+        dropouts: 0.25, mix: 0.6, out_gain: 0.6 },
+      { effect: 'shred', mode: 'crackle', density: 0.3, mix: 0.3, out_gain: 0.5 },
     ],
   },
 };

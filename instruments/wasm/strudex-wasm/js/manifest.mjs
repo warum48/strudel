@@ -111,8 +111,9 @@ export const MANIFEST = {
     actions: [],
     params: [
       sw(0, 'palette', 'Palette', ['data', 'voltage', 'fault', 'all'], 3, { group: 'Main', hint: 'data = blips/bits/drops; voltage = sub/bursts; fault = scars/stutters; all = every archetype' }),
-      knob(1, 'rate', 'Rate', 0, 1, 0.55, { step: 0.01, group: 'Events', hint: 'events per second, 0.3..3000 (slow to fast)' }),
-      knob(2, 'length', 'Length', 0, 1, 0.35, { step: 0.01, group: 'Events', hint: 'event duration 0.3..250 ms' }),
+      knob(1, 'rate', 'Rate', 0, 1, 0.35, { step: 0.01, group: 'Events', hint: 'events per second, 0.3..3000 (slow to fast)' }),
+      knob(2, 'length', 'Length', 0, 1, 0.55, { step: 0.01, group: 'Events', hint: 'event duration 1 ms..1 s (short clicks to long chunks)' }),
+      knob(16, 'wave', 'Wave', 0, 1, 0.4, { step: 0.01, group: 'Events', hint: 'share of events that become sustained glitch waves (longer, slow inharmonic drift)' }),
       knob(3, 'scatter', 'Scatter', 0, 1, 0.6, { step: 0.01, group: 'Events', hint: 'pitch, timing and stereo randomness' }),
       knob(4, 'register', 'Register', 0, 1, 0.45, { step: 0.01, group: 'Events', hint: 'spectral center 40 Hz..12 kHz' }),
       knob(5, 'amp', 'Amp', 0, 1, 0.5, { step: 0.01, group: 'Events', hint: 'event level and dynamic contrast' }),

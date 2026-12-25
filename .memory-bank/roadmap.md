@@ -10,6 +10,8 @@
 - Paused: phrase editor v2 — P0–P2 except playhead/zoom + P3a done; P3b I-004.
 
 ## Done
+- Data Scar v2 sustained waves: `Wave` knob + 1 ms..1 s `Length`, plateau
+  envelope + slow inharmonic drift; `plans/done/digital-absurd-waves.md`.
 - Data Scar SFX: `src/scar.c` (stochastic clinical micro-events + fault bus,
   Alva Noto / Pan Sonic), 16-param manifest + wasm, DSP + worklet tests, help;
   `plans/done/digital-absurd-sfx.md`.

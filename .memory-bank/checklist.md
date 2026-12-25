@@ -85,6 +85,9 @@
   doc) — plan: `plans/track-harmony.md`
 
 ## Done (recent)
+- ✅ Data Scar v2 sustained waves (`Wave` knob + 1 ms..1 s `Length`, slower
+  default rate, plateau envelope + slow inharmonic drift, 18 contracts green) —
+  plan: `plans/done/digital-absurd-waves.md`
 - ✅ Data Scar SFX (`src/scar.c` + `dist/scar.wasm`, 16-param manifest `scar`,
   stochastic clinical micro-events + fault bus, Alva Noto / Pan Sonic aesthetic,
   `EFFECTS` wiring, help page, README, 15 contract + worklet tests, headless

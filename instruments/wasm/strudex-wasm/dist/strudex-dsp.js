@@ -880,7 +880,7 @@ export const SCHEMA = {
     "label": "Rate",
     "min": 0,
     "max": 1,
-    "default": 0.55,
+    "default": 0.35,
     "type": "knob",
     "rate": "k",
     "step": 0.01,
@@ -893,12 +893,25 @@ export const SCHEMA = {
     "label": "Length",
     "min": 0,
     "max": 1,
-    "default": 0.35,
+    "default": 0.55,
     "type": "knob",
     "rate": "k",
     "step": 0.01,
     "group": "Events",
-    "hint": "event duration 0.3..250 ms"
+    "hint": "event duration 1 ms..1 s (short clicks to long chunks)"
+   },
+   {
+    "id": 16,
+    "name": "wave",
+    "label": "Wave",
+    "min": 0,
+    "max": 1,
+    "default": 0.4,
+    "type": "knob",
+    "rate": "k",
+    "step": 0.01,
+    "group": "Events",
+    "hint": "share of events that become sustained glitch waves (longer, slow inharmonic drift)"
    },
    {
     "id": 3,

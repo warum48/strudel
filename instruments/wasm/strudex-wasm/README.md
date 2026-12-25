@@ -156,9 +156,12 @@ and uses a deterministic RNG seed on reset. Test: `test/test_shred.py`.
 stochastic clinical micro-events (0.3–3000/s: sine data dots, sub pressure,
 resonant scars, electrical bursts, accelerating buffer stutters, hard dropouts,
 staircase bit faults) plus a continuous fault bus (read-head jumps, decimation,
-dropouts, short modulated feedback, high-pass tilt, fine data dust). Palettes:
-`data`, `voltage`, `fault`, `all`. Deterministic RNG on reset, cold dynamic
-contrast with true zero gaps, no melodic/chiptune bleeps. Test: `test/test_scar.py`.
+dropouts, short modulated feedback, high-pass tilt, fine data dust). `Length`
+scales events from 1 ms to 1 s and `Wave` promotes a share of them to sustained
+glitch waves with a plateau envelope and slow inharmonic drift, so the effect
+can move from pure clicks to long sound chunks. Palettes: `data`, `voltage`,
+`fault`, `all`. Deterministic RNG on reset, cold dynamic contrast with true
+zero gaps, no melodic/chiptune bleeps. Test: `test/test_scar.py`.
 
 ## Files
 
@@ -243,8 +246,9 @@ mode (crackle / shred / wall), density, grain, chaos, tone, crush, feedback, dri
 dry/wet, out gain.
 
 ### Scar (effect)
-palette (data / voltage / fault / all), rate, length, scatter, register, amp,
-tear, decim, dropouts, feedback, drive, tone, space, dust, dry/wet, out gain.
+palette (data / voltage / fault / all), rate, length (1 ms..1 s), wave (share of
+sustained waves), scatter, register, amp, tear, decim, dropouts, feedback,
+drive, tone, space, dust, dry/wet, out gain.
 
 ## What was verified (and what was not)
 
