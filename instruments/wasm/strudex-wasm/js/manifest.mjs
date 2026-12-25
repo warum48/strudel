@@ -127,6 +127,10 @@ export const MANIFEST = {
       knob(13, 'density', 'Dust', 0, 1, 0.5, { step: 0.01, group: 'Fault bus', hint: 'fine continuous data dust floor' }),
       knob(14, 'mix', 'Dry / wet', 0, 1, 0.7, { step: 0.01, group: 'Master' }),
       knob(15, 'out_gain', 'Out gain', 0, 1.5, 0.65, { step: 0.01, group: 'Master' }),
+      knob(17, 'lfo_rate', 'LFO rate', 0, 1, 0.45, { step: 0.01, group: 'LFO', hint: 'modulation frequency 0.05..200 Hz (exponential)' }),
+      sw(18, 'lfo_shape', 'LFO shape', ['sine', 'stepped', 'ramp', 'tri'], 1, { group: 'LFO', hint: 'stepped = hard staircase jumps instead of a smooth sine' }),
+      knob(19, 'lfo_depth', 'LFO depth', 0, 1, 0.25, { step: 0.01, group: 'LFO', hint: 'pitch, filter and feedback modulation depth' }),
+      knob(20, 'lfo_steps', 'LFO steps', 0, 1, 0.35, { step: 0.01, group: 'LFO', hint: 'staircase resolution for stepped shape, 2..16 steps per cycle' }),
     ],
   },
   superverb: {

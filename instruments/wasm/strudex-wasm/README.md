@@ -160,8 +160,10 @@ dropouts, short modulated feedback, high-pass tilt, fine data dust). `Length`
 scales events from 1 ms to 1 s and `Wave` promotes a share of them to sustained
 glitch waves with a plateau envelope and slow inharmonic drift, so the effect
 can move from pure clicks to long sound chunks. Palettes: `data`, `voltage`,
-`fault`, `all`. Deterministic RNG on reset, cold dynamic contrast with true
-zero gaps, no melodic/chiptune bleeps. Test: `test/test_scar.py`.
+`fault`, `all`. An internal LFO (0.05–200 Hz, sine / stepped / ramp / tri,
+2–16 staircase steps, depth) modulates event pitch, resonant filters, high-pass
+tilt and feedback delay. Deterministic RNG on reset, cold dynamic contrast with
+true zero gaps, no melodic/chiptune bleeps. Test: `test/test_scar.py`.
 
 ## Files
 
@@ -248,7 +250,8 @@ dry/wet, out gain.
 ### Scar (effect)
 palette (data / voltage / fault / all), rate, length (1 ms..1 s), wave (share of
 sustained waves), scatter, register, amp, tear, decim, dropouts, feedback,
-drive, tone, space, dust, dry/wet, out gain.
+drive, tone, space, dust, lfo_rate, lfo_shape (sine / stepped / ramp / tri),
+lfo_depth, lfo_steps, dry/wet, out gain.
 
 ## What was verified (and what was not)
 

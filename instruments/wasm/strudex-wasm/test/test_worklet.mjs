@@ -254,6 +254,11 @@ const rms = (a, s = 0, e = a.length) => { let t = 0; for (let i = s; i < e; i++)
   const o0 = w0.run(48000 / 128), o1 = w1.run(48000 / 128);
   let wdiff = 0; for (let i = 0; i < 48000; i++) wdiff += Math.abs(o0[0][i] - o1[0][i]);
   check('scar: wave knob switches to sustained chunks', wdiff > 10, `sum abs diff ${wdiff.toFixed(0)}`);
+  const s0 = make('scar'); s0.state.mix = 1; s0.state.lfo_shape = 0; s0.state.lfo_depth = 1;
+  const s1 = make('scar'); s1.state.mix = 1; s1.state.lfo_shape = 1; s1.state.lfo_depth = 1;
+  const os0 = s0.run(48000 / 128), os1 = s1.run(48000 / 128);
+  let sdiff = 0; for (let i = 0; i < 48000; i++) sdiff += Math.abs(os0[0][i] - os1[0][i]);
+  check('scar: stepped LFO differs from sine through the worklet', sdiff > 10, `sum abs diff ${sdiff.toFixed(0)}`);
   const h = make('scar'); h.state.mix = 1; h.state.rate = 1; h.state.length = 1; h.state.wave = 1;
   h.state.tear = 1; h.state.decim = 1; h.state.drop = 1; h.state.feedback = 1;
   h.state.drive = 1; h.state.density = 1; h.state.out_gain = 1.5;

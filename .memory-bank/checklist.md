@@ -85,6 +85,10 @@
   doc) — plan: `plans/track-harmony.md`
 
 ## Done (recent)
+- ✅ Data Scar v3 exposed LFO (`lfo_rate` 0.05..200 Hz, `lfo_shape`
+  sine/stepped/ramp/tri, `lfo_depth`, `lfo_steps` 2..16; routed to event pitch,
+  filters, tilt and feedback; 22 contracts + browser probe green) — plan:
+  `plans/done/data-scar-lfo.md`
 - ✅ Data Scar v2 sustained waves (`Wave` knob + 1 ms..1 s `Length`, slower
   default rate, plateau envelope + slow inharmonic drift, 18 contracts green) —
   plan: `plans/done/digital-absurd-waves.md`

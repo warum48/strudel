@@ -16,6 +16,10 @@ architecture. Do not rewrite dnb/02, breakcore/01, or idm/01 — new work = new 
 
 ## Roadmap
 ### ✅ Done
+- Data Scar v3: exposed internal LFO in the SFX UI (`lfo_rate`, `lfo_shape`
+  sine/stepped/ramp/tri, `lfo_depth`, `lfo_steps`) modulating event pitch,
+  resonant filters, high-pass tilt and feedback delay; 22 contracts green —
+  `plans/done/data-scar-lfo.md`.
 - Data Scar v2: `Wave` knob (share of sustained glitch waves) and `Length`
   1 ms..1 s with plateau envelope + slow inharmonic drift; lower default rate
   so it is no longer click-only; 18 contracts + browser probe green —

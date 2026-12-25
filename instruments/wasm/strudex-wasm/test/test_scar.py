@@ -7,10 +7,12 @@ SR = 48000
 PATH = '../dist/scar.wasm'
 P = dict(palette=0, rate=1, length=2, scatter=3, register=4, amp=5, tear=6,
          decim=7, drop=8, feedback=9, drive=10, tone=11, space=12,
-         density=13, mix=14, out=15, wave=16)
+         density=13, mix=14, out=15, wave=16, lfo_rate=17, lfo_shape=18,
+         lfo_depth=19, lfo_steps=20)
 BASE = dict(palette=3, rate=0.35, length=0.55, scatter=0.6, register=0.45,
             amp=0.5, tear=0.4, decim=0.3, drop=0.25, feedback=0.3, drive=0.35,
-            tone=0.55, space=0.3, density=0.5, mix=0.7, out=0.65, wave=0.4)
+            tone=0.55, space=0.3, density=0.5, mix=0.7, out=0.65, wave=0.4,
+            lfo_rate=0.45, lfo_shape=1, lfo_depth=0.25, lfo_steps=0.35)
 
 def envelope(x, win=240):
     return np.sqrt(np.convolve(np.square(x), np.ones(win, dtype=np.float64) / win, 'same'))
@@ -87,6 +89,26 @@ check('wave knob increases the share of sustained chunks', c1 > c0 + 0.05,
 check('default settings are not click-only', longest_run_ms(mk().run(sil)[0]) > 20,
       f'default longest run {longest_run_ms(mk().run(sil)[0]):.1f} ms')
 
+lfo_off_a = mk(lfo_rate=0.05, lfo_depth=0.0).run(sil)
+lfo_off_b = mk(lfo_rate=0.95, lfo_depth=0.0).run(sil)
+check('lfo depth 0 disables modulation', np.array_equal(lfo_off_a, lfo_off_b))
+
+lfo_env = dict(wave=1.0, length=0.9, rate=0.3, amp=0.9,
+               tear=0, decim=0, drop=0, feedback=0, density=0, drive=0,
+               mix=1.0, out=1.0, lfo_depth=1.0)
+sine_lfo = mk(lfo_shape=0, lfo_rate=0.45, **lfo_env).run(sil)[0]
+step_lfo = mk(lfo_shape=1, **lfo_env).run(sil)[0]
+check('stepped LFO differs from sine', spec_diff(sine_lfo, step_lfo, SR) > 3,
+      f'{spec_diff(sine_lfo, step_lfo, SR):.1f} dB')
+few_steps = mk(lfo_shape=1, lfo_rate=0.45, lfo_steps=0.0, **lfo_env).run(sil)[0]
+many_steps = mk(lfo_shape=1, lfo_rate=0.45, lfo_steps=1.0, **lfo_env).run(sil)[0]
+check('lfo steps changes staircase resolution', spec_diff(few_steps, many_steps, SR) > 2,
+      f'{spec_diff(few_steps, many_steps, SR):.1f} dB')
+slow_lfo = mk(lfo_shape=1, lfo_rate=0.05, **lfo_env).run(sil)[0]
+fast_lfo = mk(lfo_shape=1, lfo_rate=0.9, **lfo_env).run(sil)[0]
+check('lfo rate changes the modulation frequency', spec_diff(slow_lfo, fast_lfo, SR) > 3,
+      f'{spec_diff(slow_lfo, fast_lfo, SR):.1f} dB')
+
 data = mk(palette=0, mix=1.0, out=1.0).run(sil)
 voltage = mk(palette=1, mix=1.0, out=1.0).run(sil)
 fault = mk(palette=2, mix=1.0, out=1.0).run(sil)
@@ -124,6 +146,7 @@ check('feedback changes the fault tail', spec_diff(norev[0], rev[0], SR) > 1.5,
 hot = (np.random.default_rng(5).standard_normal((2, SR * 2)) * 0.7).astype(np.float32)
 extreme = mk(palette=3, rate=1, length=1, wave=1, scatter=1, register=1, amp=1, tear=1,
              decim=1, drop=1, feedback=1, drive=1, tone=1, space=1, density=1,
+             lfo_rate=1, lfo_shape=1, lfo_depth=1, lfo_steps=1,
              mix=1, out=1.5).run(hot)
 check('stable at extreme settings', np.isfinite(extreme).all() and np.abs(extreme).max() <= 1.0001,
       f'peak {np.abs(extreme).max():.4f}')

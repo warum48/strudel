@@ -19,7 +19,7 @@
 enum {
   P_PALETTE, P_RATE, P_LENGTH, P_SCATTER, P_REGISTER, P_AMP, P_TEAR, P_DECIM,
   P_DROP, P_FEEDBACK, P_DRIVE, P_TONE, P_SPACE, P_DENSITY, P_MIX, P_OUT,
-  P_WAVE, P_COUNT
+  P_WAVE, P_LFO_RATE, P_LFO_SHAPE, P_LFO_DEPTH, P_LFO_STEPS, P_COUNT
 };
 static float prm[P_COUNT];
 
@@ -44,6 +44,7 @@ static float fb_mod_val;
 
 static float s_rate, s_length, s_wave, s_scatter, s_register, s_amp, s_tear, s_decim;
 static float s_drop, s_feedback, s_drive, s_tone, s_space, s_density, s_mix, s_out;
+static float s_lfo_rate, s_lfo_depth, s_lfo_steps, lfo_ph, lfo_mod;
 static int running;
 
 static void sync_smoothed(int id) {
@@ -51,7 +52,10 @@ static void sync_smoothed(int id) {
   switch (id) {
     case P_RATE:     s_rate = prm[id]; break;
     case P_LENGTH:   s_length = prm[id]; break;
-    case P_WAVE:     s_wave = prm[id]; break;
+    case P_WAVE:       s_wave = prm[id]; break;
+    case P_LFO_RATE:   s_lfo_rate = prm[id]; break;
+    case P_LFO_DEPTH:  s_lfo_depth = prm[id]; break;
+    case P_LFO_STEPS:  s_lfo_steps = prm[id]; break;
     case P_SCATTER:  s_scatter = prm[id]; break;
     case P_REGISTER: s_register = prm[id]; break;
     case P_AMP:      s_amp = prm[id]; break;
@@ -77,7 +81,8 @@ EXPORT(init) void init(float sr) {
   prm[P_TEAR] = 0.4f; prm[P_DECIM] = 0.3f; prm[P_DROP] = 0.25f;
   prm[P_FEEDBACK] = 0.3f; prm[P_DRIVE] = 0.35f; prm[P_TONE] = 0.55f;
   prm[P_SPACE] = 0.3f; prm[P_DENSITY] = 0.5f; prm[P_MIX] = 0.7f;
-  prm[P_OUT] = 0.65f;
+  prm[P_OUT] = 0.65f; prm[P_LFO_RATE] = 0.45f; prm[P_LFO_SHAPE] = 1.f;
+  prm[P_LFO_DEPTH] = 0.25f; prm[P_LFO_STEPS] = 0.35f;
   for (int c = 0; c < 2; c++) {
     rd[c] = 0; fw[c] = 0;
     hold_left[c] = 0; drop_left[c] = 0; hold_val[c] = 0.f;
@@ -88,7 +93,7 @@ EXPORT(init) void init(float sr) {
     ev[k].f0 = ev[k].f1 = ev[k].amp = ev[k].ph = ev[k].pan = 0.f;
     ev[k].bp = ev[k].lp = ev[k].hold_v = 0.f;
   }
-  w = 0; ev_next = 0; ev_acc = 0.f;
+  w = 0; ev_next = 0; ev_acc = 0.f; lfo_ph = 0.f; lfo_mod = 0.f;
   jump_left = 0; stut_rep = 0; stut_period = 1; stut_pos = 0; stut_start = 0;
   fb_mod_left = 0; fb_mod_val = 0.5f;
   running = 0;
@@ -175,11 +180,13 @@ EXPORT(process) void process(int n) {
   const float dust_amp = 0.06f * s_density * (palette == 0 ? 1.3f : 1.f);
   const float hp_fc = clampf(25.f * exp2f(s_tone * 9.5f) *
     (palette == 0 ? 2.0f : (palette == 1 ? 0.45f : 1.f)), 20.f, 0.20f * g_sr);
-  const float hp_a = 1.f - expf(-TWO_PI_F * hp_fc * g_isr);
   const float lp_a = (palette == 1) ? (1.f - expf(-TWO_PI_F * 700.f * g_isr)) : 1.f;
   const float wet_fc = clampf(120.f * exp2f(s_tone * 8.f), 80.f, 0.22f * g_sr);
   const float wet_a = 1.f - expf(-TWO_PI_F * wet_fc * g_isr);
   const float fb_gain = s_feedback * (palette == 1 ? 0.86f : 0.78f);
+  const int lfo_shape = (int)(prm[P_LFO_SHAPE] + 0.5f);
+  const int lfo_steps = 2 + (int)(s_lfo_steps * 14.f);
+  const float lfo_hz = 0.05f * exp2f(s_lfo_rate * 12.f); // 0.05..205 Hz
 
   for (int i = 0; i < n; i++) {
     const float inL = IN[0][i], inR = IN[1][i];
@@ -208,6 +215,19 @@ EXPORT(process) void process(int n) {
     s_density += sa * (clampf(prm[P_DENSITY], 0.f, 1.f) - s_density);
     s_mix += sa * (mix - s_mix);
     s_out += sa * (out_gain - s_out);
+    s_lfo_rate += sa * (clampf(prm[P_LFO_RATE], 0.f, 1.f) - s_lfo_rate);
+    s_lfo_depth += sa * (clampf(prm[P_LFO_DEPTH], 0.f, 1.f) - s_lfo_depth);
+    s_lfo_steps += sa * (clampf(prm[P_LFO_STEPS], 0.f, 1.f) - s_lfo_steps);
+
+    lfo_ph += lfo_hz * g_isr;
+    if (lfo_ph >= 1.f) lfo_ph -= floorf(lfo_ph);
+    float lfo;
+    if (lfo_shape == 0) lfo = fast_sin2pi(lfo_ph);
+    else if (lfo_shape == 1)
+      lfo = fast_sin2pi(floorf(lfo_ph * (float)lfo_steps) / (float)lfo_steps);
+    else if (lfo_shape == 2) lfo = 2.f * lfo_ph - 1.f;
+    else lfo = 1.f - 4.f * fabsf(lfo_ph - 0.5f);
+    lfo_mod = lfo * s_lfo_depth;
 
     ev_acc = fminf(ev_acc + eps * g_isr, 4.f);
     while (ev_acc >= 1.f) {
@@ -247,14 +267,15 @@ EXPORT(process) void process(int n) {
       } else env = expf(-u * 4.5f) * (1.f - u);
       float s = 0.f;
       if (e->type == 0 || e->type == 1) {
-        const float f_now = e->wave
+        const float f_now = (e->wave
           ? (e->f0 + (e->f1 - e->f0) * u)
-          : e->f0 * (e->type == 0 ? (1.f - 0.25f * u) : 1.f);
+          : e->f0 * (e->type == 0 ? (1.f - 0.25f * u) : 1.f)) * exp2f(lfo_mod * 2.f);
         e->ph += f_now * g_isr;
         float osc = fast_sin2pi(e->ph);
         s = (e->type == 1 ? softclip(osc * 2.4f) : osc) * env;
       } else if (e->type == 2 || e->type == 3) {
-        const float fc = clampf(e->f0 + (e->f1 - e->f0) * u, 80.f, 0.22f * g_sr);
+        const float fc = clampf((e->f0 + (e->f1 - e->f0) * u) * exp2f(lfo_mod * 2.f),
+                                80.f, 0.22f * g_sr);
         const float gs = 2.f * sinf(PI_F * fc * g_isr);
         const float damp = (e->type == 2) ? 0.16f : 0.65f;
         const float hpn = rng_bi() - e->lp - damp * e->bp;
@@ -308,10 +329,14 @@ EXPORT(process) void process(int n) {
         x = 0.f;
       }
 
-      // High-pass tilt + DC block
-      hp_z[ch] = hp_a * (x - hp_z[ch]) + hp_z[ch];
+      // High-pass tilt + DC block (LFO sweeps the tilt)
+      const float hp_a_mod = 1.f - expf(-TWO_PI_F *
+        clampf(hp_fc * exp2f(lfo_mod * 2.f), 20.f, 0.20f * g_sr) * g_isr);
+      hp_z[ch] = hp_a_mod * (x - hp_z[ch]) + hp_z[ch];
       const float hp = x - hp_z[ch];
-      const int fr = (fw[ch] - dly) & FB_MASK;
+      const int dly_mod = (int)clampf((float)dly * (1.f + lfo_mod * 0.8f),
+                                      10.f, (float)(FB_N - 2));
+      const int fr = (fw[ch] - dly_mod) & FB_MASK;
       const float fv = fb[ch][fr];
       fb[ch][fw[ch]] = clampf(hp + fv * fb_gain, -4.f, 4.f);
       fw[ch] = (fw[ch] + 1) & FB_MASK;

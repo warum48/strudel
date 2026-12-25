@@ -40,6 +40,11 @@ short modulated feedback, high-pass tilt, fine data dust).
   cold data hiss.
 - **Space** - stereo decorrelation and event pan.
 - **Dust** - fine continuous data-dust floor.
+- **LFO rate** - internal modulation frequency, 0.05 to 200 Hz (exponential).
+- **LFO shape** - `sine`, `stepped` (hard staircase jumps), `ramp`, `tri`.
+- **LFO depth** - how far the LFO moves event pitch, resonant filters, high-pass
+  tilt and feedback delay; 0 disables it.
+- **LFO steps** - staircase resolution for `stepped`, 2 to 16 steps per cycle.
 - **Dry / wet**, **Out gain** - blend and output trim.
 
 ## Using it in a track

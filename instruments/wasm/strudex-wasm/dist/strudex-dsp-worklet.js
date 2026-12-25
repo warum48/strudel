@@ -1073,6 +1073,63 @@ const MANIFEST = {
     "rate": "k",
     "step": 0.01,
     "group": "Master"
+   },
+   {
+    "id": 17,
+    "name": "lfo_rate",
+    "label": "LFO rate",
+    "min": 0,
+    "max": 1,
+    "default": 0.45,
+    "type": "knob",
+    "rate": "k",
+    "step": 0.01,
+    "group": "LFO",
+    "hint": "modulation frequency 0.05..200 Hz (exponential)"
+   },
+   {
+    "id": 18,
+    "name": "lfo_shape",
+    "label": "LFO shape",
+    "min": 0,
+    "max": 3,
+    "default": 1,
+    "type": "switch",
+    "options": [
+     "sine",
+     "stepped",
+     "ramp",
+     "tri"
+    ],
+    "rate": "k",
+    "group": "LFO",
+    "hint": "stepped = hard staircase jumps instead of a smooth sine"
+   },
+   {
+    "id": 19,
+    "name": "lfo_depth",
+    "label": "LFO depth",
+    "min": 0,
+    "max": 1,
+    "default": 0.25,
+    "type": "knob",
+    "rate": "k",
+    "step": 0.01,
+    "group": "LFO",
+    "hint": "pitch, filter and feedback modulation depth"
+   },
+   {
+    "id": 20,
+    "name": "lfo_steps",
+    "label": "LFO steps",
+    "min": 0,
+    "max": 1,
+    "default": 0.35,
+    "type": "knob",
+    "rate": "k",
+    "step": 0.01,
+    "group": "LFO",
+    "hint": "staircase resolution for stepped shape, 2..16 steps per cycle"
    }
   ]
  },
