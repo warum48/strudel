@@ -18,7 +18,9 @@ let z = Z_BASE;
 let scope = 'untitled';
 const states = new Map(); // key -> live flyout state
 const nodes = new Map(); // key -> { node, label, ... } from the latest render
-const prefsCache = new Map(); // key -> { roundKnobs?, grainViz? }
+const prefsCache = new Map(); // key -> { toneStyle?, roundKnobs?, grainViz? }
+const TONE_STYLE_ORDER = ['sliders', 'flat', '3d'];
+const TONE_STYLE_LABEL = { sliders: 'sliders', flat: 'flat', '3d': '3d' };
 
 const controlTarget = (el) => !!el?.closest?.('button, input, select, textarea, a');
 
@@ -161,9 +163,10 @@ function makeDraggable(state, el, handle) {
 function updateTools(state, tools) {
   if (!tools) return;
   const { knobs, grain } = tools;
-  knobs.textContent = state.effectiveKnobs ? 'knobs' : 'sliders';
-  knobs.classList.toggle('on', !!state.effectiveKnobs);
-  knobs.title = `this instrument: ${state.effectiveKnobs ? 'round knobs' : 'sliders'} (overrides the global toggle)`;
+  const st = TONE_STYLE_LABEL[state.effectiveStyle] || (state.effectiveKnobs ? 'flat' : 'sliders');
+  knobs.textContent = st;
+  knobs.classList.toggle('on', st !== 'sliders');
+  knobs.title = `this instrument: ${st} knobs (cycles sliders / flat / 3d, overrides the global style)`;
   grain.hidden = !state.hasGrain;
   grain.classList.toggle('on', !!state.effectiveGrain);
   grain.title = state.hasGrain
@@ -189,7 +192,7 @@ function makeWindow(state) {
 
   const tools = document.createElement('div');
   tools.className = 'flyout-tools';
-  const knobsBtn = smallButton('flyout-opt', 'sliders', 'switch sliders / knobs for this instrument');
+  const knobsBtn = smallButton('flyout-opt', 'sliders', 'cycle sliders / flat knobs / 3d knobs for this instrument');
   const grainBtn = smallButton('flyout-opt', 'grain', 'toggle grain visualization for this instrument');
   const sizeBtn = smallButton('flyout-opt', 'reset size', 'reset custom size and fit the window to its sliders');
   tools.append(knobsBtn, grainBtn, sizeBtn);
@@ -209,7 +212,9 @@ function makeWindow(state) {
   fix.addEventListener('click', (e) => { e.stopPropagation(); restore(state); });
   knobsBtn.addEventListener('click', (e) => {
     e.stopPropagation();
-    setPrefs(state.key, { roundKnobs: !state.effectiveKnobs });
+    const cur = state.effectiveStyle || (state.effectiveKnobs ? 'flat' : 'sliders');
+    const next = TONE_STYLE_ORDER[(TONE_STYLE_ORDER.indexOf(cur) + 1) % TONE_STYLE_ORDER.length];
+    setPrefs(state.key, { toneStyle: next, roundKnobs: undefined });
     state.requestRender?.();
   });
   grainBtn.addEventListener('click', (e) => {
@@ -348,6 +353,7 @@ function applyMeta(state, meta) {
   state.label = meta.label;
   state.hasGrain = !!meta.hasGrain;
   state.effectiveKnobs = !!meta.effectiveKnobs;
+  state.effectiveStyle = meta.effectiveStyle || (state.effectiveKnobs ? 'flat' : 'sliders');
   state.effectiveGrain = !!meta.effectiveGrain;
   state.requestRender = meta.requestRender;
 }

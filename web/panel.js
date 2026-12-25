@@ -3271,7 +3271,7 @@ function scanMuteNames(src, ui) {
   return new Set(line[1].trim().split(/[\s,]+/).filter(Boolean));
 }
 let muteNames = new Set();
-let roundKnobs = false; // TONE panel: render parameters as round knobs
+let toneStyle = 'sliders'; // TONE panel control style: sliders | flat | 3d
 let sliderTheme = 'lime'; // TONE sliders: lime | herb | mono | colorful
 let grainVizOn = true; // TONE panel: sample waveform / grain canvas
 let grainVizInstances = [];
@@ -3886,13 +3886,6 @@ function render() {
   $('mixCount').textContent = timelineReadOnly && importedArrange
     ? `${importedArrange.instruments.length} imported`
     : `${[...groups.values()].reduce((a, m) => a + m.size, 0)} inst`;
-  $('toneCount').textContent = `${groups.size} groups`;
-  {
-    const stackCounts = [0, 0, 0];
-    for (const g of groups.keys()) stackCounts[clamp(stackOfGroup.get(g) ?? 0, 0, 2)]++;
-    if ($('toneCount2')) $('toneCount2').textContent = stackCounts[1] ? `${stackCounts[1]} groups` : '';
-    if ($('toneCount3')) $('toneCount3').textContent = stackCounts[2] ? `${stackCounts[2]} groups` : '';
-  }
   syncLiveCutFromKnobs();
   applyMixerState();
   refreshSfxUi();
@@ -6076,7 +6069,7 @@ function renderTone(groups, internalSwitches = new Map()) {
         && Object.values(rigModelActive.parts || {}).some((p) => p.inst === key);
       if (!own.length && !hybridPartInst) continue;
       const pref = getFlyoutPrefs(key);
-      const useKnobs = pref?.roundKnobs ?? roundKnobs;
+      const useStyle = pref?.toneStyle ?? (pref?.roundKnobs === undefined ? toneStyle : (pref.roundKnobs ? 'flat' : 'sliders'));
       const useGrain = pref?.grainViz ?? grainVizOn;
       const canGrain = !!grainLane(g, inst, own);
       const id = document.createElement('details');
@@ -6130,7 +6123,7 @@ function renderTone(groups, internalSwitches = new Map()) {
         grainVizInstances.push(viz);
       }
       const body = document.createElement('div');
-      body.className = 'rows' + (useKnobs ? ' knobs' : '');
+      body.className = 'rows' + (useStyle !== 'sliders' ? ' knobs' : '') + (useStyle === '3d' ? ' knobs3d' : '');
       if (hInfo && hInfo.inst === key) {
         const line = document.createElement('div');
         line.className = 'harmony-line';
@@ -6166,7 +6159,7 @@ function renderTone(groups, internalSwitches = new Map()) {
         });
         body.appendChild(sel);
       }
-      for (const p of own) body.appendChild(makeRow(p, p.virtual && p.label ? p.label : paramLabel(p.name), { round: useKnobs }));
+      for (const p of own) body.appendChild(makeRow(p, p.virtual && p.label ? p.label : paramLabel(p.name), { style: useStyle }));
       const fx = fxBlock(g, inst);
       if (fx) body.appendChild(fx);
       // Instrument-owned switches sit at the bottom of the card, so collapsing
@@ -6185,7 +6178,8 @@ function renderTone(groups, internalSwitches = new Map()) {
         label,
         node: id,
         hasGrain: canGrain,
-        effectiveKnobs: useKnobs,
+        effectiveKnobs: useStyle !== 'sliders',
+        effectiveStyle: useStyle,
         effectiveGrain: useGrain,
         requestRender: render,
       });
@@ -7442,8 +7436,9 @@ function makeRow(k, label, opts = {}) {
   const isSelect = Array.isArray(k.options) && k.options.length > 0;
   const canMod = !isSelect && k.path.length >= 3 && k.name !== 'vol' && (!k.virtual || k.voiceParam);
   const modPath = canMod ? k.path.join('.') : '';
+  const knobStyle = opts.style === 'flat' || opts.style === '3d' ? opts.style : null;
   const row = document.createElement('div');
-  row.className = 'row' + (k.name === 'vol' ? ' is-vol' : '') + (k.name === 'cut' ? ' is-cut' : '') + (k.name === LIVE_CUT_NAME ? ' is-livecut' : '') + (!isSelect && opts.round ? ' is-knob' : '') + (isSelect ? ' is-select' : '');
+  row.className = 'row' + (k.name === 'vol' ? ' is-vol' : '') + (k.name === 'cut' ? ' is-cut' : '') + (k.name === LIVE_CUT_NAME ? ' is-livecut' : '') + (!isSelect && knobStyle ? ' is-knob' : '') + (isSelect ? ' is-select' : '');
   if (k.kind) row.dataset.kind = k.kind;
   const lab = document.createElement('label');
   lab.textContent = label || k.label || k.name;
@@ -7505,11 +7500,15 @@ function makeRow(k, label, opts = {}) {
       queueKnob(k, v);
     });
   }
-  const rk = !isSelect && opts.round ? attachRoundKnob(input, { format: fmt }) : null;
+  const rk = !isSelect && knobStyle ? attachRoundKnob(input, {
+    format: fmt, style: knobStyle, defValue: k.value,
+    title: label || k.label || k.name,
+  }) : null;
   if (rk) {
     row.className = 'rk-cell' + (canMod ? ' has-mod' : '') + (k.name === LIVE_CUT_NAME ? ' is-livecut' : '');
     lab.classList.add('rk-label');
-    row.append(rk.el, lab);
+    if (knobStyle === '3d') row.append(rk.el, lab, rk.readout);
+    else row.append(rk.el, lab);
   } else {
     if (canMod) row.classList.add('has-mod');
     row.append(lab, input, out);
@@ -8862,17 +8861,31 @@ function bindVizToggle() {
   });
 }
 
-function bindRoundKnobs() {
-  const cb = $('roundKnobs');
-  if (!cb) return;
-  try { roundKnobs = localStorage.getItem('strudex:round-knobs') === '1'; } catch {}
-  cb.checked = roundKnobs;
-  cb.addEventListener('change', () => {
-    roundKnobs = cb.checked;
-    try { localStorage.setItem('strudex:round-knobs', roundKnobs ? '1' : '0'); } catch {}
-    render();
-  });
-  if (roundKnobs) render();
+const TONE_STYLES = new Set(['sliders', 'flat', '3d']);
+function applyToneStyle(style) {
+  toneStyle = TONE_STYLES.has(style) ? style : 'sliders';
+  document.body.dataset.toneStyle = toneStyle;
+  for (const r of document.querySelectorAll('#toneMode input[name="toneStyle"]')) {
+    r.checked = r.value === toneStyle;
+  }
+}
+function bindToneStyle() {
+  const radios = document.querySelectorAll('#toneMode input[name="toneStyle"]');
+  let saved = 'sliders';
+  try {
+    saved = localStorage.getItem('strudex:tone-style') || '';
+    if (!TONE_STYLES.has(saved)) saved = localStorage.getItem('strudex:round-knobs') === '1' ? 'flat' : 'sliders';
+  } catch {}
+  applyToneStyle(saved);
+  for (const r of radios) {
+    r.addEventListener('change', () => {
+      if (!r.checked) return;
+      applyToneStyle(r.value);
+      try { localStorage.setItem('strudex:tone-style', toneStyle); } catch {}
+      render();
+    });
+  }
+  if (toneStyle !== 'sliders') render();
 }
 
 function bindFlyoutBar() {
@@ -9619,7 +9632,7 @@ initShare(studioBridge);
 bindPadKeys();
 bindVizToggle();
 bindArcBake();
-bindRoundKnobs();
+bindToneStyle();
 bindGrainVizToggle();
 bindSliderTheme();
 bindFlyoutBar();
