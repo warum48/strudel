@@ -147,6 +147,10 @@
           "href": "/web/help/breaks-drummer.html"
         },
         {
+          "label": "Robot Works",
+          "href": "/web/help/robot-works.html"
+        },
+        {
           "label": "Jazz Pad",
           "href": "/web/help/jazz-pad.html"
         },

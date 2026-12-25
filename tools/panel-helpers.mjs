@@ -7,11 +7,13 @@ import { makeBaliDrummer } from '../web/bali-drummer.js';
 import { makeKhmerDrummer } from '../web/khmer-drummer.js';
 import { makeKoreanDrummer } from '../web/korean-drummer.js';
 import { makeEweDrummer } from '../web/ewe-drummer.js';
+import { makeRobots } from '../web/robots.js';
 import { makeThaiDrummer } from '../web/thai-drummer.js';
 import { makeDnbDrummer } from '../web/dnb-drummer.js';
 import { makeJungleDrummer } from '../web/jungle-drummer.js';
 import { makeDubstep } from '../web/dubstep.js';
 import { makeGabber } from '../web/gabber.js';
+import { makeAmon } from '../web/amon.js';
 import { makeMorphTable } from '../web/morph-table.js';
 import { makeBreaksDrummer } from '../web/breaks-drummer.js';
 import { makeTechnoRiff } from '../web/techno-riff.js';
@@ -39,11 +41,13 @@ export function panelHelpers(core, mini) {
     khmerDrummer: makeKhmerDrummer({ core, mini }),
     koreanDrummer: makeKoreanDrummer({ core, mini }),
     eweDrummer: makeEweDrummer({ core, mini }),
+    robots: makeRobots({ core, mini }),
     thaiDrummer: makeThaiDrummer({ core, mini }),
     dnbDrummer: makeDnbDrummer({ core, mini }),
     jungleDrummer: makeJungleDrummer({ core, mini }),
     dubstep: makeDubstep({ core, mini }),
     gabber: makeGabber({ core, mini }),
+    amon: makeAmon({ core, mini }),
     morphTable: makeMorphTable({ core, mini }),
     breaksDrummer: makeBreaksDrummer({ core, mini }),
     technoRiff: makeTechnoRiff({ core, mini }),

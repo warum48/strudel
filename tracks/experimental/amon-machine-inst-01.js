@@ -1,0 +1,68 @@
+// Amon Machine instrument demo. All controls live in the panel.
+setcpm(92 / 4)
+
+if (typeof samples === 'function') {
+samples({
+    am_kick: ['clubkick/1.wav', 'clubkick/3.wav'],
+    am_crack: ['sn/ST0T0S0.wav', 'sn/ST3T0SA.wav'],
+    am_iron: ['industrial/003_04.wav', 'industrial/005_06.wav', 'industrial/012_13.wav', 'industrial/017_18.wav', 'industrial/008_09.wav'],
+    am_plate: ['metal/000_0.wav', 'metal/003_3.wav', 'metal/006_6.wav'],
+    am_tin: ['can/000_1.wav', 'can/009_5.wav', 'can/004_13.wav'],
+    am_glass: ['glasstap/000_0.wav', 'glasstap/001_1.wav', 'bottle/000_1.wav', 'bottle/005_2.wav'],
+    am_wood: ['east/000_nipon_wood_block.wav', 'rm/RIMA.wav'],
+    am_skin: ['tabla/019_lower1_hit.wav', 'tabla/021_lower3_hit.wav', 'tabla/023_lower5_hit.wav'],
+    am_hard: 'hardkick/VEC1%20BD%20Distortion%2039.wav',
+    am_toms: ['incoming/001_Mattel%20%20Tom%20VHigh.wav', 'incoming/005_Mattel%20Tom%20High.wav', 'incoming/006_Mattel%20Tom%20Low.wav', 'incoming/007_Mattel%20Tom%20VLow.wav'],
+    am_rim: 'drumtraks/008_DT%20Rimshot.wav',
+    am_bit: ['glitch/001_CB.wav', 'glitch/002_FX.wav', 'glitch/003_HH.wav', 'glitch/005_P1.wav', 'glitch/006_P2.wav'],
+    am_slab: ['industrial/000_01.wav', 'industrial/006_07.wav', 'industrial/010_11.wav'],
+    am_bug: ['insect/000_everglades_conehead.wav', 'insect/001_robust_shieldback.wav'],
+    am_gust: ['wind/000_wind1.wav', 'wind/004_wind4.wav'],
+    am_gravel: ['pebbles/90788__kmoon__pebbles-scrape-drag-foot.wav'],
+}, 'https://cdn.jsdelivr.net/gh/tidalcycles/Dirt-Samples@master/')
+samples({
+    am_action: ['sounds/Orange_Krush_-_Action%20%5B2019-03-04%20124551%5D.wav'],
+    am_amen: ['sounds/The_Winstons_-_Amen_Brother%20%5B2019-03-04%20124550%5D.wav'],
+    am_apache: ['sounds/Michael_Viner%27s_Incredible_Bongo_Band_-_Apache_(1)(Fixed-End)%20%5B2019-03-04%20124550%5D.wav'],
+    am_do: ['sounds/Bobby_Byrd_Feat._The_J.B%27s_-_Doin%27_The_Do%20%5B2019-03-04%20124553%5D.wav'],
+    am_eeloil: ['sounds/The_Bamboos_-_Eel_Oil%20%5B2019-03-04%20124549%5D.wav'],
+    am_funkydrummer: ['sounds/James_Brown_-_Funky_Drummer_(2)%20%5B2019-03-04%20124553%5D.wav'],
+    am_impeach: ['sounds/The_Honeydrippers_-_Impeach_The_President%20%5B2019-03-04%20124550%5D.wav'],
+    am_movement: ['sounds/SL_Troopers_-_Movement_(2)%20%5B2019-03-04%20124549%5D.wav'],
+    am_newday: ['sounds/Skull_Snaps_-_Its_A_New_Day%20%5B2019-03-04%20124549%5D.wav'],
+    am_neworleans: ['sounds/Nat_Adderley_-_New_Orleans%20%5B2019-03-04%20124550%5D.wav'],
+    am_riffin: ['sounds/M.c_Duke_-_I%27m_Riffin_(Smokin%27_Beats_Small_Edit)%20%5B2019-03-04%20124552%5D.wav'],
+    am_sport: ['sounds/Lightnin%27_Rod_-_Sport%20%5B2019-03-04%20124552%5D.wav'],
+    am_squib: ['sounds/Tower_Of_Power_-_Squib_Cakes%20%5B2019-03-04%20124552%5D.wav'],
+    am_think: ['sounds/Lyn_Collins_-_Think_(4)%20%5B2019-03-04%20124551%5D.wav'],
+}, 'https://cdn.jsdelivr.net/gh/yaxu/clean-breaks@main/')
+}
+
+$: amon({
+  label: 'amon.machine',
+  vol: slider(0.8, 0, 1.3, 0.01),
+  part: slider(0, 0, 9, 1),
+  seed: slider(7, 0, 999, 1),
+  dark: slider(1.2, 0, 2, 0.01),
+  aggr: slider(0.4, 0, 1, 0.01),
+  live: slider(0.5, 0, 1, 0.01),
+  chop: slider(0.45, 0, 1, 0.01),
+  dens: slider(0.6, 0, 1, 0.01),
+  mech: slider(0.45, 0, 1, 0.01),
+  odd: slider(0.35, 0, 1, 0.01),
+  space: slider(0.35, 0, 1, 0.01),
+  move: slider(0.5, 0, 1, 0.01),
+  upbass: slider(0, 0, 2, 1),
+  pool: slider(0, 0, 1, 1),
+  brk: slider(0, 0, 14, 1),
+  kick_vol: slider(1, 0, 2, 0.01),
+  dist_vol: slider(1, 0, 2, 0.01),
+  snare_vol: slider(1, 0, 2, 0.01),
+  brk_vol: slider(1, 0, 2, 0.01),
+  perc_vol: slider(1, 0, 2, 0.01),
+  fx_vol: slider(1, 0, 2, 0.01),
+  bass_vol: slider(1, 0, 2, 0.01),
+  pad_vol: slider(1, 0, 2, 0.01),
+  piano_vol: slider(1, 0, 2, 0.01),
+  vibe_vol: slider(1, 0, 2, 0.01),
+})

@@ -58,6 +58,7 @@ const PUBLIC_NAV = [
       { slug: 'gabber-machine', label: 'Hakken Machine', src: 'pages/instruments/gabber-machine.md' },
       { slug: 'morph-table', label: 'Morph Table', src: 'pages/instruments/morph-table.md' },
       { slug: 'breaks-drummer', label: 'Breaks Drummer', src: 'pages/instruments/breaks-drummer.md' },
+      { slug: 'robot-works', label: 'Robot Works', src: 'pages/instruments/robot-works.md' },
       { slug: 'jazz-pad', label: 'Jazz Pad', src: 'pages/instruments/jazz-pad.md' },
       { slug: 'jazz-bass', label: 'Jazz Bass', src: 'pages/instruments/jazz-bass.md' },
       { slug: 'jazz-solo', label: 'Jazz Solo', src: 'pages/instruments/jazz-solo.md' },

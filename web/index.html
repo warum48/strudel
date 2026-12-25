@@ -1206,6 +1206,127 @@
     background: var(--sl-thumb);
     border: 1px solid var(--sl-border);
   }
+  /* ── hardware mixer skin: active only when TONE is in 3D knobs mode ──
+     Material/volume from incoming/hardware.html + green→lime backlight from
+     hardware_2_bright mixer.html, scoped to #mixer. Header (.colhead) and the
+     panel background are deliberately left as-is (no grey --hw-face). */
+  body[data-tone-style="3d"] #mixer {
+    --hw-up: inset 0 1px #ffffff24, inset 0 -1px #000a, 0 2px 0 #050606, 0 3px 5px #0009;
+    --hw-down: inset 0 2px 5px #000d, 0 1px #ffffff14;
+    --hw-glass: linear-gradient(165deg, #ffffff0f, #0000 38%), #07100a;
+    box-shadow: inset 1px 0 #ffffff14, inset -2px 0 #000;
+  }
+  /* 3D knob face material on the channel block below the master slider */
+  body[data-tone-style="3d"] #mixlist {
+    background: radial-gradient(#ffffff09 20%, #0000 21%) 0 0 / 3px 3px,
+      linear-gradient(175deg, #242426, #111113 60%, #0a0a0b);
+    box-shadow: inset 0 1px 1px #fff3, inset 0 0 24px #000;
+  }
+  /* metallic keycap buttons */
+  body[data-tone-style="3d"] #mixer button {
+    background: linear-gradient(#41464a, #25292b) !important;
+    border-color: #0a0b0c !important;
+    border-radius: 4px !important;
+    box-shadow: var(--hw-up);
+    color: #e8e8e8;
+    text-shadow: 0 -1px #0008;
+  }
+  body[data-tone-style="3d"] #mixer button:active:not(:disabled) {
+    translate: 0 2px;
+    box-shadow: var(--hw-down);
+  }
+  body[data-tone-style="3d"] #mixer button.on,
+  body[data-tone-style="3d"] #mixer #pads button.pad.on {
+    background: linear-gradient(#e6ff5c, #94b400) !important;
+    color: #0d0f0c !important;
+    text-shadow: 0 1px #ffffff80;
+    box-shadow: inset 0 1px #fff9, 0 1px 0 #050606, 0 0 10px #b3d80d99;
+  }
+  body[data-tone-style="3d"] #mixer .mx-tools button.on.m {
+    background: linear-gradient(#ff9a88, #c8432f) !important;
+    box-shadow: 0 0 9px #e06c5bcc, inset 0 1px #fff8;
+  }
+  body[data-tone-style="3d"] #mixer .mx-tools button.on.s {
+    background: linear-gradient(#fff6a8, #c9b72a) !important;
+    box-shadow: 0 0 9px #e3f07acc, inset 0 1px #fff8;
+  }
+  /* glass value readouts */
+  body[data-tone-style="3d"] #mixer .row .v {
+    background: var(--hw-glass) !important;
+    border-radius: 3px;
+    box-shadow: var(--hw-down);
+    color: #b9ff6a !important;
+    text-shadow: 0 0 6px #8edb2c99;
+    padding: 0 3px;
+  }
+  body[data-tone-style="3d"] #mixer .row.is-livecut .v {
+    color: #ffb35c !important;
+    text-shadow: 0 0 6px #ff9a3c99;
+  }
+  /* faders: recessed slot, green→lime backlight up to the handle, compact cap.
+     --fill is maintained by syncRangeFill() so the glow follows track-driven changes. */
+  body[data-tone-style="3d"] #mixer .row input[type=range] {
+    -webkit-appearance: none !important;
+    appearance: none !important;
+    background: none !important;
+    height: 18px !important;
+    --fill: 0%;
+    --cap: #d9ff3d;
+  }
+  body[data-tone-style="3d"] #mixer .row.is-cut input[type=range] { --cap: #7fb0ff; }
+  body[data-tone-style="3d"] #mixer .row.is-livecut input[type=range] { --cap: #ff9a3c; }
+  body[data-tone-style="3d"] #mixer .row input[type=range]::-webkit-slider-runnable-track {
+    -webkit-appearance: none !important;
+    height: 6px !important;
+    border: 0 !important;
+    border-radius: 3px !important;
+    background: repeating-linear-gradient(90deg, #0000 0 9%, #0006 9% 10%),
+      linear-gradient(90deg, #1b3d10, #4d8a2a calc(var(--fill) * .6), #b9ff6a var(--fill), #050302 var(--fill)) !important;
+    box-shadow: inset 0 1px 2px #000b, 0 0 5px #8edb2c40, 0 1px #ffffff1a !important;
+  }
+  body[data-tone-style="3d"] #mixer .row input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none !important;
+    width: 10px !important;
+    height: 15px !important;
+    margin-top: -4.5px !important;
+    border: 1px solid #111 !important;
+    border-radius: 2px !important;
+    cursor: grab;
+    background:
+      linear-gradient(90deg, #0000 3px, var(--cap) 3px 5px, #0000 5px),
+      linear-gradient(#e6e4df, #96928b 45%, #66625c 55%, #b5b1a9) !important;
+    box-shadow: 0 2px 3px #000c, inset 0 1px #fff9 !important;
+  }
+  body[data-tone-style="3d"] #mixer .row input[type=range]::-moz-range-track {
+    height: 6px !important;
+    background: #050302 !important;
+    box-shadow: inset 0 1px 2px #000b, 0 0 5px #8edb2c40;
+  }
+  body[data-tone-style="3d"] #mixer .row input[type=range]::-moz-range-progress {
+    height: 6px; border-radius: 3px;
+    background: linear-gradient(90deg, #1b3d10, #b9ff6a);
+    box-shadow: 0 0 5px #8edb2c66;
+  }
+  body[data-tone-style="3d"] #mixer .row input[type=range]::-moz-range-thumb {
+    width: 10px !important;
+    height: 15px !important;
+    border-radius: 2px !important;
+    border: 1px solid #111 !important;
+    background: linear-gradient(#e6e4df, #66625c) !important;
+  }
+  /* LED level meters */
+  body[data-tone-style="3d"] #mixer .mx-meter i {
+    box-shadow: var(--hw-down);
+    background-color: #10150e;
+  }
+  body[data-tone-style="3d"] #mixer .mx-meter i::after {
+    background: repeating-linear-gradient(0deg, var(--mc, #7ee04a) 0 2px, #0000 2px 3px);
+    box-shadow: 0 0 6px var(--mc, #7ee04a);
+  }
+  body[data-tone-style="3d"] #mixer input[type=checkbox] {
+    accent-color: var(--accent);
+    filter: drop-shadow(0 1px 1px #000);
+  }
   .rk-cell.is-livecut .rk-arc-val { stroke: #ff9a3c; }
   .rk-cell.is-livecut .rk-label, .rk-cell.is-livecut .rk-val { color: #ff9a3c; }
   /* ── round knobs for the TONE column ── */
