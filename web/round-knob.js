@@ -7,6 +7,9 @@
 //   style: '3d'             — volumetric metal knob + ticks + lever, after the
 //                             "Волна-3" analog monosynth (styles/HTML + the
 //                             pointer/wheel/keyboard rotation mechanism)
+// Plus a `stepped` variant (for rotary switches like the Moog Model D range /
+// waveform selectors): a wider fluted skirt, a smaller centre hub and a long
+// white pointer that snaps to integer detents.
 //
 // Usage:
 //   import { attachRoundKnob } from '/web/round-knob.js'
@@ -73,11 +76,12 @@ export function attachRoundKnob(input, opts = {}) {
   const format = opts.format || ((v) => String(v));
   const style = opts.style === '3d' ? '3d' : 'flat';
   const is3d = style === '3d';
+  const stepped = opts.stepped === true;
   const defValue = Number.isFinite(Number(opts.defValue)) ? Number(opts.defValue) : kind(input);
   const { min, max, step } = bounds(input);
 
   const wrap = document.createElement('span');
-  wrap.className = is3d ? 'rk rk-3d' : 'rk';
+  wrap.className = (is3d ? 'rk rk-3d' : 'rk') + (stepped ? ' rk-stepped' : '');
   wrap.tabIndex = 0;
   wrap.setAttribute('role', 'slider');
   wrap.setAttribute('aria-valuemin', String(min));
@@ -87,8 +91,12 @@ export function attachRoundKnob(input, opts = {}) {
   let cap = null;
   let valueArc = null;
   if (is3d) {
-    wrap.innerHTML = `<svg viewBox="0 0 70 70" aria-hidden="true">${TICKS_3D}</svg><div class="body"><div class="cap"><i></i></div><div class="metal"></div></div>`;
-    cap = wrap.querySelector('.cap');
+    // Stepped rotary switch: wide fluted skirt + small centre hub carrying a
+    // long white pointer that reaches across the skirt to the tick ring.
+    wrap.innerHTML = stepped
+      ? `<svg viewBox="0 0 70 70" aria-hidden="true">${TICKS_3D}</svg><div class="body"><div class="skirt"></div><div class="hub"><i></i></div></div>`
+      : `<svg viewBox="0 0 70 70" aria-hidden="true">${TICKS_3D}</svg><div class="body"><div class="cap"><i></i></div><div class="metal"></div></div>`;
+    cap = wrap.querySelector(stepped ? '.hub' : '.cap');
   } else {
     const svg = svgNode('svg', { viewBox: '0 0 40 40', 'aria-hidden': 'true' });
     const track = svgNode('circle', {
@@ -139,6 +147,7 @@ export function attachRoundKnob(input, opts = {}) {
   // This avoids the sticky feel of snapping to input.value each move.
   let raw = kind(input);
   let y = null;
+  let armed = false; // wheel only edits an explicitly clicked/activated knob
   const span = () => Math.max(1e-9, bounds(input).max - bounds(input).min);
   const stepOf = () => {
     const b = bounds(input);
@@ -159,6 +168,7 @@ export function attachRoundKnob(input, opts = {}) {
     if (e.button !== undefined && e.button !== 0) return;
     e.preventDefault();
     e.stopPropagation();
+    armed = true;
     y = e.clientY;
     raw = kind(input);
     wrap.setPointerCapture(e.pointerId);
@@ -179,23 +189,31 @@ export function attachRoundKnob(input, opts = {}) {
   wrap.addEventListener('pointerup', end);
   wrap.addEventListener('pointercancel', end);
   wrap.addEventListener('lostpointercapture', () => { y = null; });
+  // Disarm when the pointer leaves (after a drag ends) or focus moves away, so
+  // a later plain hover-scroll over the knob never changes its value.
+  wrap.addEventListener('pointerleave', () => { if (y === null) armed = false; });
+  wrap.addEventListener('blur', () => { armed = false; });
 
-  // Wheel stepper: at least 1/50 of the range per notch, so every parameter is
-  // reachable in ~50 notches even when its step is tiny.
+  // Wheel stepper: only after the knob was clicked/activated. If not armed,
+  // let the wheel bubble to the TONE panel so scrolling never breaks the sound.
   wrap.addEventListener('wheel', (e) => {
+    if (!armed) return;
     e.preventDefault();
     const st = Math.max(stepOf(), span() / 50);
     set(raw - Math.sign(e.deltaY) * st * (e.shiftKey ? 10 : 1));
   }, { passive: false });
 
   wrap.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') { armed = false; return; }
     const dir = { ArrowUp: 1, ArrowRight: 1, ArrowDown: -1, ArrowLeft: -1 }[e.key];
     if (dir) {
       e.preventDefault();
+      armed = true;
       const st = Math.max(stepOf(), span() / 50);
       set(kind(input) + dir * st * (e.shiftKey ? 10 : 1));
     } else if (e.key === 'Home' || e.key === 'End') {
       e.preventDefault();
+      armed = true;
       set(bounds(input)[e.key === 'Home' ? 'min' : 'max']);
     }
   });

@@ -37,7 +37,7 @@
     --tip-bg: var(--panel);
     --tip-line: #2c3134;
     --mix-w: 398px;
-    --tone-w: 344px;
+    --tone-w: 380px;
   }
   * { box-sizing: border-box; }
   /* страница не скроллится вообще: CodeMirror при монтировании и eval делает
@@ -915,7 +915,7 @@
     cursor: pointer;
   }
   #timeline button.tl-block:hover { border-color: var(--warn); }
-  #timeline button.tl-block.sel { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); background: #1d2417; }
+  #timeline button.tl-block.sel { box-shadow: inset 0 0 0 .4px var(--accent); background: #1d2417; }
   #timeline button.tl-block.hold { border-color: var(--warn); box-shadow: inset 0 0 0 1px var(--warn); background: #241d14; }
   /* LOOP: таймлайн и автоматика не работают — приглушаем и блокируем */
   #timeline.mode-locked > summary .tl-cap { opacity: 0.3; }
@@ -1005,6 +1005,24 @@
     overflow: hidden;
     border-right: 1px solid var(--line);
   }
+  /* ── screen ×2: рабочая область (main) становится в 2 экрана по высоте,
+     скроллится внутри main; шапка/таймлайн и всё остальное не двигаются.
+     SFX и нижняя панель первого TONE прижаты к низу экрана через sticky. ── */
+  .tone-bottom { flex: none; }
+  html[data-screen-x2="2"] main {
+    grid-template-rows: 200%;
+    overflow-y: auto;
+    overflow-x: auto;
+  }
+  /* sticky-дети должны липнуть к scrollport'у main, а не к колонке */
+  html[data-screen-x2="2"] #mixer,
+  html[data-screen-x2="2"] #tone { overflow: visible; }
+  html[data-screen-x2="2"] #sfxPanel,
+  html[data-screen-x2="2"] .tone-bottom {
+    position: sticky;
+    bottom: 0;
+    z-index: 25;
+  }
   .colhead {
     flex: none;
     display: flex;
@@ -1049,7 +1067,7 @@
   .row select.param-select:focus { outline: none; border-color: var(--accent); }
   .row.is-select { grid-template-columns: 74px 1fr; }
   .row.is-select .v { display: none; }
-  .row .v { font-size: 11px; color: var(--warn); text-align: right; }
+  .row .v { font-size: 11px; color: #cccccc; text-align: right; }
   .row.is-voice { grid-template-columns: 74px 1fr; }
   .row.is-voice .voice-select {
     background: #11140f; color: var(--text); border: 1px solid var(--line);
@@ -1191,12 +1209,19 @@
   .rk-cell.is-livecut .rk-arc-val { stroke: #ff9a3c; }
   .rk-cell.is-livecut .rk-label, .rk-cell.is-livecut .rk-val { color: #ff9a3c; }
   /* ── round knobs for the TONE column ── */
-  .rows.knobs { display: flex; flex-direction: row; flex-wrap: wrap; gap: 10px 12px; padding: 6px 0 6px 2px; }
-  /* a select is a wide cell: two knob cells (64 + 12 + 64) so the row stays on the grid */
+  /* 4 equal columns, justified across the full width (not pinned left) */
+  .rows.knobs {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 10px 12px;
+    padding: 6px 0 6px 2px;
+    justify-items: stretch;
+  }
+  /* a select is a wide cell: spans two knob columns */
   .rows.knobs .row.is-select,
   .rows.knobs .row.is-voice {
-    flex: 0 0 auto;
-    width: 140px;
+    grid-column: span 2;
+    width: auto;
     grid-template-columns: 1fr;
     align-content: start;
     gap: 2px;
@@ -1205,7 +1230,7 @@
   .rows.knobs .row.is-voice label { font-size: 10px; }
   .rows.knobs .row.is-select .param-select,
   .rows.knobs .row.is-voice .voice-select { width: 100%; min-width: 0; }
-  .rows.knobs .preset-select { flex: 1 0 100%; }
+  .rows.knobs .preset-select { grid-column: 1 / -1; }
   /* TONE selects: thin cyan border, a real gap before the arrow */
   #tonelist select, #tonelist2 select, #tonelist3 select {
     appearance: none;
@@ -1226,7 +1251,7 @@
     flex-direction: column;
     align-items: center;
     gap: 3px;
-    width: 64px;
+    width: auto;
   }
   .rk-label {
     max-width: 64px;
@@ -1282,9 +1307,9 @@
     border-radius: 6px;
     background: radial-gradient(#ffffff09 20%, #0000 21%) 0 0/3px 3px,
       linear-gradient(175deg, #242426, #111113 60%, #0a0a0b);
-    box-shadow: inset 0 2px 1px #fff3, inset 0 0 24px #000;
+    box-shadow: inset 0 1px 1px #fff3, inset 0 0 24px #000;
   }
-  .rows.knobs3d .rk-cell { width: 70px; gap: 2px; }
+  .rows.knobs3d .rk-cell { width: auto; gap: 2px; }
   .rows.knobs3d .rk-label { max-width: 70px; color: #d8d5cc; font-size: 9.5px; }
   .rows.knobs3d .rk-cell:hover .rk-label { color: #fff; }
   .rk-3d {
@@ -1292,7 +1317,7 @@
     width: 70px; height: 70px;
     cursor: ns-resize; touch-action: none; outline: 0;
   }
-  .rk-3d svg { position: absolute; inset: 0; width: 70px; height: 70px; }
+  .rk-3d svg { opacity: .7; position: absolute; inset: 0; width: 70px; height: 70px; }
   .rk-3d .body, .rk-3d .cap, .rk-3d .metal { position: absolute; border-radius: 50%; }
   .rk-3d .body { inset: 9px; box-shadow: 4px 8px 9px #000d, 0 2px 1px #000, 0 0 0 1px #000; }
   .rk-3d .cap { inset: 0; background: repeating-conic-gradient(#343436 0 4deg, #030303 7deg 10deg, #343436 12deg); }
@@ -1304,6 +1329,30 @@
     box-shadow: 0 0 0 1px #000, 0 2px 3px #000b, inset 0 1px 1px #fff; }
   .rk-3d .body:after { content: ""; position: absolute; inset: 0; border-radius: 50%; background: linear-gradient(145deg, #fff4, #0000 42%, #0007); pointer-events: none; }
   .rk-3d:focus-visible .body { outline: 2px solid #fff; }
+  /* stepped rotary switch: same knob width as the regular 3D dial (body inset 9px),
+     smooth skirt, smaller metallic centre hub, long white pointer */
+  .rk-3d.rk-stepped .skirt {
+    position: absolute; inset: 0; border-radius: 50%;
+    background: #1a1a1c;
+    box-shadow: inset 0 0 0 1px #000, inset 0 2px 3px #fff2, inset 0 -3px 4px #000a;
+  }
+  .rk-3d.rk-stepped .skirt:after {
+    content: ""; position: absolute; inset: 0; border-radius: 50%;
+    background: radial-gradient(circle at 50% 35%, #ffffff12, #0000 55%, #0006);
+    pointer-events: none;
+  }
+  .rk-3d.rk-stepped .hub {
+    position: absolute; inset: 18px; border-radius: 50%;
+    background: conic-gradient(from 20deg, #f4f4f4, #6d6d70, #cfcfd2, #fff, #85858a, #d8d8da, #5f5f63, #f4f4f4);
+    box-shadow: 0 0 0 1px #000, 0 2px 3px #000b, inset 0 1px 1px #fff;
+    cursor: ns-resize;
+  }
+  .rk-3d.rk-stepped .hub i {
+    position: absolute; z-index: 1; left: calc(50% - 1.5px); top: -21px;
+    width: 3px; height: 38px; border-radius: 2px; background: #fff;
+    box-shadow: 0 0 2px #000c, 0 0 5px #ffffff55;
+  }
+  .rk-3d.rk-stepped .body:after { display: none; }
   .k3-val {
     position: static; inset: auto;
     display: block;
@@ -1313,7 +1362,7 @@
   }
   /* in 3D the metal cap fills the centre, so the A button sits in the corner */
   .rows.knobs3d .rk-cell .mod-btn { top: auto; bottom: 0; right: 0; left: auto; transform: none; }
-  .rows.knobs3d .row.is-select, .rows.knobs3d .row.is-voice { width: 140px; }
+  .rows.knobs3d .row.is-select, .rows.knobs3d .row.is-voice { grid-column: span 2; width: auto; }
   .rows.knobs3d .row.is-select label, .rows.knobs3d .row.is-voice label { color: #d8d5cc; }
   .rows.knobs3d .harmony-line { color: #d8d5cc; border-bottom-color: #ddd9; }
   .rows.knobs3d .rk-cell.is-livecut .k3-val { color: #ff9a3c; }
@@ -1342,6 +1391,44 @@
     background: #ff5a32; border-color: #ffbfa8;
     box-shadow: 0 0 6px 2px #ff3d14;
   }
+  /* ── opt-in `UI.sections` grouping (additive, only for tracks that declare it) ── */
+  .tone-sec {
+    grid-column: 1 / -1;
+    display: flex; align-items: center; gap: 8px;
+    margin: 10px 0 2px;
+    padding: 2px 0;
+    color: #fff;
+    font-size: 10px; letter-spacing: .12em; text-transform: uppercase;
+    font-weight: 200;
+  }
+  .tone-sec::after {
+    content: ""; flex: 1; height: 1px;
+    background: linear-gradient(90deg, #fff, #ffffff18);
+    opacity: .55;
+  }
+  .tone-sec:first-of-type { margin-top: 2px; }
+  .rows.knobs3d .tone-sec::after { background: linear-gradient(90deg, #fff, #ffffff2a); opacity: .7; }
+  .tone-sec-cols {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .tone-sec-col {
+    display: flex; flex-direction: column; align-items: center; gap: 4px;
+    padding: 6px 3px 8px;
+    border: 1px solid #2a2622; border-radius: 5px;
+    background: #00000026;
+  }
+  .tone-colhead {
+    width: 100%; text-align: center;
+    padding-bottom: 3px; margin-bottom: 2px;
+    border-bottom: 1px solid #ffffff22;
+    color: #d8d5cc; font-size: 9.5px; letter-spacing: .08em; text-transform: uppercase;
+  }
+  .tone-sec-col .rk-cell { align-items: center; }
+  .tone-sec-col .sw { display: flex; flex-direction: column; align-items: stretch; gap: 3px; }
+  .tone-sec-col .sw .btns { justify-content: center; }
   .tone-toggles {
     margin-left: auto;
     display: inline-flex;
@@ -1843,7 +1930,7 @@
   }
   .harmony-line::before { content: 'HARMONY  '; color: var(--dim); font-size: 8px; letter-spacing: 0.08em; }
   .rows.knobs .harmony-line,
-  .rows.knobs .inst-switches { flex: 1 0 100%; }
+  .rows.knobs .inst-switches { grid-column: 1 / -1; }
   .track-harmony {
     margin: 4px 0 6px; padding: 4px 6px; font-size: 10px; line-height: 1.35;
     color: var(--text); border: 1px solid var(--line); border-radius: 3px;
@@ -1863,7 +1950,7 @@
   details.grp.drop-after { box-shadow: inset 0 -2px 0 var(--accent); }
   #tonelist.drop-end, #tonelist2.drop-end, #tonelist3.drop-end { box-shadow: inset 0 -2px 0 var(--accent); }
   details.grp > .body { padding: 0 8px 8px; }
-  details.inst { border-left: 1px solid var(--line); padding-left: 6px; margin: 4px 0 2px; }
+  details.inst { margin: 4px 0 2px; }
   details.inst > summary {
     cursor: pointer;
     list-style: none;
@@ -2096,6 +2183,7 @@
   #status { display: none; color: var(--dim); font-size: 11px; white-space: nowrap; }
   #status.err { display: inline; color: #ff8a7a; }
   .kbd { color: var(--text); }
+  code { background: #1e201a; border: 1px solid #454f3e; border-radius: 3px; padding: 1px 5px; }
   /* ── mobile: single column, hamburger menu, scrollable timeline ── */
   @media (max-width: 900px) {
     html[data-ui-mode="live"] main { display: block; overflow-x: visible; }
@@ -2564,7 +2652,7 @@
   .rig-colhead button b { font-size: 10px; letter-spacing: 0.03em; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .rig-colhead button span { font-size: 9px; color: var(--dim); }
   .rig-colhead button:hover b { color: var(--accent); }
-  .rig-colhead.on { background: #1b2315; box-shadow: inset 0 -2px 0 var(--accent); }
+  .rig-colhead.on { background: #1b2315; box-shadow: inset 0 -.5px 0 var(--accent); }
   .rig-osc {
     width: 228px; min-width: 228px; max-width: 228px; padding: 7px 8px; vertical-align: top; text-align: left;
     background: #10130e; border-right: 1px solid var(--line); position: sticky; left: 0; z-index: 1;
@@ -3049,6 +3137,9 @@
     <button id="uiMode" class="ui-mode" type="button" role="switch" aria-checked="false" title="static studio layout / live performance layout">
       <span class="um-track"><i></i></span><span class="um-label">STATIC</span>
     </button>
+    <button id="screenX2" class="ui-mode" type="button" role="switch" aria-checked="false" title="double the working area height (2 screens tall, scrollable)">
+      <span class="um-track"><i></i></span><span class="um-label">&times;1</span>
+    </button>
   </div>
 </header>
 
@@ -3228,17 +3319,19 @@
     <button id="addComplex" class="add-complex" type="button" title="insert a complex instrument block into the track">ADD COMPLEX INSTRUMENT</button>
     <div id="trackHarmony" class="track-harmony" hidden></div>
     <div id="tonelist"></div>
-    <details id="switchPanel">
-      <summary>
-        <span class="scap">Switches</span>
-        <span class="n" id="switchCount"></span>
-      </summary>
-      <div id="switches"></div>
-      <div id="scenes" hidden></div>
-    </details>
-    <div id="flyoutBar" class="flyout-globalbar">
-      <button id="flyoutCollapseAll" type="button" title="collapse all floating instrument windows">collapse all</button>
-      <button id="flyoutExpandAll" type="button" title="expand all collapsed floating windows">expand all</button>
+    <div class="tone-bottom">
+      <details id="switchPanel">
+        <summary>
+          <span class="scap">Switches</span>
+          <span class="n" id="switchCount"></span>
+        </summary>
+        <div id="switches"></div>
+        <div id="scenes" hidden></div>
+      </details>
+      <div id="flyoutBar" class="flyout-globalbar">
+        <button id="flyoutCollapseAll" type="button" title="collapse all floating instrument windows">collapse all</button>
+        <button id="flyoutExpandAll" type="button" title="expand all collapsed floating windows">expand all</button>
+      </div>
     </div>
   </aside>
 

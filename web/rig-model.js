@@ -315,54 +315,71 @@ const EXTRA_PRESETS = {
     ],
   },
   moogd: {
-    label: 'Moog Model D (worklet)', desc: '3-VCO Kabel .worklet() Model D — detune beating + glide + 24 dB ladder',
+    label: 'Moog Model D (worklet)', desc: '3-VCO Kabel .worklet() Model D — three Tune knobs, Glide, 24 dB ladder',
     group: 'worklet', badge: 'worklet', polyphony: 'mono', voices: 1,
     starter: ['c2 ~ c2 ~ eb2 ~ c2 ~ g2 ~ c2 ~ bb2 ~ c2 ~'],
     sources: { MODELD_SRC },
     helpers: { rigGlideRatio: MODEL_D_GLIDE_SRC },
+    // Original Model D front-panel sections; emitted into the track's `UI.sections`
+    // so FORM-built Moogs get the same visible grouping as the standalone tracks.
+    sections: [
+      { title: 'Controllers', items: ['glide', 'vol'] },
+      { title: 'Oscillator bank', columns: [
+        { title: 'VCO 1', items: ['o1oct', 'o1wave', 't1'] },
+        { title: 'VCO 2', items: ['o2oct', 'o2wave', 't2'] },
+        { title: 'VCO 3', items: ['o3oct', 'o3wave', 't3'] },
+      ] },
+      { title: 'Mixer', items: ['o1lev', 'o2lev', 'o3lev', 'noise'] },
+      { title: 'Filter', items: ['cut', 'res', 'env'] },
+      { title: 'Filter contour', items: ['fatt', 'fdec', 'fsus', 'frel'] },
+      { title: 'Loudness contour', items: ['atk', 'dec', 'sus', 'rel'] },
+    ],
+    // Controls follow the original Model D front panel: Controllers (Glide),
+    // Oscillator bank (wave / range / tune per VCO), Mixer (3 osc + Noise),
+    // Filter (Cutoff / Emphasis / Amount of Contour + contour ADSR),
+    // Loudness contour (ADSR). No delay, reverb, drive, fanchor, LFO or pitch
+    // envelope — those are added separately in the FX rack when needed.
     params: [
       vol(0.55),
+      { key: 'glide', label: 'Glide', def: 0.06, min: 0, max: 0.5, step: 0.005 },
+      { key: 'o1wave', label: 'Osc 1 wave', def: 0, min: 0, max: 2, step: 1, options: ['Saw', 'Square', 'Tri'] },
+      { key: 'o1oct', label: 'Osc 1 range', def: 1, min: 0, max: 2, step: 1, options: ["16'", "8'", "4'"] },
+      { key: 't1', label: 'Osc 1 tune', def: -6, min: -50, max: 50, step: 1 },
+      { key: 'o2wave', label: 'Osc 2 wave', def: 0, min: 0, max: 2, step: 1, options: ['Saw', 'Square', 'Tri'] },
+      { key: 'o2oct', label: 'Osc 2 range', def: 1, min: 0, max: 2, step: 1, options: ["16'", "8'", "4'"] },
+      { key: 't2', label: 'Osc 2 tune', def: 0, min: -50, max: 50, step: 1 },
+      { key: 'o3wave', label: 'Osc 3 wave', def: 0, min: 0, max: 2, step: 1, options: ['Saw', 'Square', 'Tri'] },
+      { key: 'o3oct', label: 'Osc 3 range', def: 0, min: 0, max: 2, step: 1, options: ["16'", "8'", "4'"] },
+      { key: 't3', label: 'Osc 3 tune', def: 7, min: -50, max: 50, step: 1 },
       { key: 'o1lev', label: 'Osc 1 level', def: 0.8, min: 0, max: 1, step: 0.01 },
       { key: 'o2lev', label: 'Osc 2 level', def: 0.65, min: 0, max: 1, step: 0.01 },
       { key: 'o3lev', label: 'Osc 3 level', def: 0.4, min: 0, max: 1, step: 0.01 },
-      { key: 'detune', label: 'Detune spread', def: 8, min: 0, max: 50, step: 1 },
-      { key: 'd1', label: 'Osc 1 fine', def: 0, min: -50, max: 50, step: 1 },
-      { key: 'd2', label: 'Osc 2 fine', def: 0, min: -50, max: 50, step: 1 },
-      { key: 'd3', label: 'Osc 3 fine', def: 0, min: -50, max: 50, step: 1 },
-      { key: 'glide', label: 'Glide', def: 0.06, min: 0, max: 0.5, step: 0.005 },
       { key: 'noise', label: 'Noise', def: 0.03, min: 0, max: 0.5, step: 0.01 },
-      cut(900), res(3),
-      { key: 'env', label: 'Filter env', def: 3, min: 0, max: 8, step: 0.1 },
-      { key: 'drive', label: 'Drive', def: 0.69, min: 0, max: 1.5, step: 0.01 },
+      // Cutoff is a 0..1 audio-taper pot: 30 Hz .. 15.3 kHz over 9 octaves so
+      // the whole knob travel is musically even (like the original log pot).
+      { key: 'cut', label: 'Cutoff (Hz)', def: 0.545, min: 0, max: 1, step: 0.005,
+        format: (v) => String(Math.round(30 * Math.pow(2, Math.max(0, Math.min(1, Number(v))) * 9))) },
+      { key: 'res', label: 'Emphasis', def: 3, min: 0, max: 20, step: 0.5 },
+      { key: 'env', label: 'Amount of contour', def: 3, min: 0, max: 8, step: 0.1 },
       { key: 'fatt', label: 'Filter attack', def: 0.005, min: 0.001, max: 0.5, step: 0.001 },
       { key: 'fdec', label: 'Filter decay', def: 0.3, min: 0.01, max: 2, step: 0.01 },
       { key: 'fsus', label: 'Filter sustain', def: 0.15, min: 0, max: 1, step: 0.01 },
       { key: 'frel', label: 'Filter release', def: 0.2, min: 0.01, max: 2, step: 0.01 },
-      { key: 'fanchor', label: 'Filter anchor', def: 0.5, min: 0, max: 1, step: 0.01 },
       { key: 'atk', label: 'Attack', def: 0.005, min: 0.001, max: 0.5, step: 0.001 },
       { key: 'dec', label: 'Decay', def: 0.35, min: 0.01, max: 2, step: 0.01 },
       { key: 'sus', label: 'Sustain', def: 0.1, min: 0, max: 1, step: 0.01 },
       { key: 'rel', label: 'Release', def: 0.25, min: 0.01, max: 2, step: 0.01 },
-      { key: 'penv', label: 'Pitch env', def: 0.8, min: 0, max: 12, step: 0.1 },
-      { key: 'pdec', label: 'Pitch env decay', def: 0.05, min: 0.01, max: 0.5, step: 0.01 },
-      { key: 'vib', label: 'Drift rate', def: 0, min: 0, max: 8, step: 0.1 },
-      { key: 'vibmod', label: 'Drift depth', def: 10, min: 0, max: 50, step: 1 },
-      { key: 'rev', label: 'Room', def: 0.15, min: 0, max: 1, step: 0.01 },
-      { key: 'dly', label: 'Delay', def: 0, min: 0, max: 1, step: 0.01 },
-      { key: 'o1wave', label: 'Osc 1 wave', def: 0, min: 0, max: 2, step: 1, options: ['Saw', 'Square', 'Tri'] },
-      { key: 'o2wave', label: 'Osc 2 wave', def: 0, min: 0, max: 2, step: 1, options: ['Saw', 'Square', 'Tri'] },
-      { key: 'o3wave', label: 'Osc 3 wave', def: 0, min: 0, max: 2, step: 1, options: ['Saw', 'Square', 'Tri'] },
-      { key: 'o1oct', label: 'Osc 1 range', def: 1, min: 0, max: 2, step: 1, options: ["16'", "8'", "4'"] },
-      { key: 'o2oct', label: 'Osc 2 range', def: 1, min: 0, max: 2, step: 1, options: ["16'", "8'", "4'"] },
-      { key: 'o3oct', label: 'Osc 3 range', def: 0, min: 0, max: 2, step: 1, options: ["16'", "8'", "4'"] },
     ],
     chain: (inst, patternId) => {
       const glide = patternId ? `rigGlideRatio(${patternId})` : 'pure(1)';
+      const cutHz = `${inst}.cut.fmap((v) => 30 * Math.pow(2, Math.max(0, Math.min(1, v)) * 9))`;
       return [
-        `.worklet(MODELD_SRC, ${glide}, ${inst}.glide, ${inst}.detune.mul(-1).add(${inst}.d1), ${inst}.d2, ${inst}.detune.add(${inst}.d3), ${inst}.noise, ${inst}.atk, ${inst}.dec, ${inst}.sus, ${inst}.rel, ${inst}.vib, ${inst}.vibmod, ${inst}.o1wave, ${inst}.o2wave, ${inst}.o3wave, ${inst}.o1oct, ${inst}.o2oct, ${inst}.o3oct, ${inst}.o1lev, ${inst}.o2lev, ${inst}.o3lev, ${inst}.penv, ${inst}.pdec)`,
-        `.cutoff(${inst}.cut).resonance(${inst}.res).ftype('ladder').drive(${inst}.drive)`,
-        `.lpenv(${inst}.env).lpattack(${inst}.fatt).lpdecay(${inst}.fdec).lpsustain(${inst}.fsus).lprelease(${inst}.frel).fanchor(${inst}.fanchor)`,
-        `.gain(${inst}.vol).room(${inst}.rev).delay(${inst}.dly)`,
+        `.worklet(MODELD_SRC, ${glide}, ${inst}.glide, ${inst}.t1, ${inst}.t2, ${inst}.t3, ${inst}.noise, ${inst}.atk, ${inst}.dec, ${inst}.sus, ${inst}.rel, ${inst}.o1wave, ${inst}.o2wave, ${inst}.o3wave, ${inst}.o1oct, ${inst}.o2oct, ${inst}.o3oct, ${inst}.o1lev, ${inst}.o2lev, ${inst}.o3lev)`,
+        `.cutoff(${cutHz}).resonance(${inst}.res).ftype('ladder')`,
+        // .fanchor defaults to 0 (unipolar positive) = Model D Amount of Contour;
+        // ladder drive defaults to 0.69 (2x). No room/delay — add FX separately.
+        `.lpenv(${inst}.env).lpattack(${inst}.fatt).lpdecay(${inst}.fdec).lpsustain(${inst}.fsus).lprelease(${inst}.frel)`,
+        `.gain(${inst}.vol)`,
       ];
     },
   },
@@ -520,6 +537,7 @@ export const RIG_PRESETS = Object.fromEntries(
     params: p.params.map((x) => ({ ...x })),
     ...(p.sources ? { sources: { ...p.sources } } : {}),
     ...(p.helpers ? { helpers: { ...p.helpers } } : {}),
+    ...(p.sections ? { sections: p.sections } : {}),
     chain: p.chain,
   })]),
 );
@@ -1867,6 +1885,20 @@ export function compileRig(input, opts = {}) {
   out.push('// ── RIG: form model — edited by the FORM panel ───────────────────');
   out.push(`const RIG = ${jsLiteral(rig)}`);
   out.push('');
+  // Emit visible TONE section grouping for presets that declare `sections`
+  // (only the Moog Model D for now), keyed by the owning `rig.<oscId>` card.
+  const uiSections = {};
+  for (const osc of model.oscillators) {
+    const p = RIG_PRESETS[osc.preset];
+    if (!p?.sections) continue;
+    const owner = toneOwnerOf(model, osc);
+    if (owner !== osc) continue; // linked voices share the owner's TONE card
+    uiSections[`rig.${owner.id}`] = p.sections;
+  }
+  if (Object.keys(uiSections).length) {
+    out.push(`const UI = { sections: ${jsLiteral(uiSections)} };`);
+    out.push('');
+  }
   out.push('// ── patterns: shared note phrases — edited in the piano roll ────');
   out.push("const phrase = (bars) => m('<' + bars.map((bar) => '[' + bar + ']').join(' ') + '>')");
   const pids = Object.keys(model.patterns);

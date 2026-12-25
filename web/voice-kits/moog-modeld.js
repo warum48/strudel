@@ -4,32 +4,27 @@
 //
 // Inputs (pat[n], substituted as plain numbers before Kabel compilation):
 //   0   glideRatio   = 2^((prevNote - curNote)/12), 1 = no glide
-//   1   glideTime    = glide duration in seconds
-//   2,3,4  detune    = osc1/2/3 fine tune in cents (-50..50)
-//   5   noise        = pink noise level
-//   6..9  amp ADSR   = attack, decay, sustain, release
-//   10  vibRate      = drift/vibrato rate in Hz
-//   11  vibDepth     = vibrato depth in cents
-//   12..14  waves    = osc1/2/3 waveform (0 saw, 1 square, 2 tri)
-//   15..17  octaves  = osc1/2/3 range (0 16', 1 8', 2 4') -> 2^(n-1)
-//   18..20  levels   = osc1/2/3 mixer level
-//   21  penv         = pitch-envelope snap in semitones
-//   22  pdec         = pitch-envelope decay in seconds
+//   1   glideTime    = glide duration in seconds (Model D "Glide")
+//   2,3,4  tune      = osc1/2/3 Tune in cents (-50..50)
+//   5   noise        = mixer Noise fader (pink noise level)
+//   6..9  amp ADSR   = loudness contour attack, decay, sustain, release
+//   10..12 waves     = osc1/2/3 waveform (0 saw, 1 square, 2 tri)
+//   13..15 octaves   = osc1/2/3 range (0 16', 1 8', 2 4') -> 2^(n-1)
+//   16..18 levels    = osc1/2/3 mixer faders
 // `sFreq` -> note frequency in Hz, `sGate` -> per-note gate signal.
+// Only original Model D controls live here; filtering (24 dB ladder, emphasis,
+// contour) is handled by superdough after the worklet.
 export const MODELD_SRC = [
   'let ge = sGate.adsr(0.001, Math.max(0.001, pat[1]), 0, 0.001);',
   'let f = pow(pat[0], ge).mul(sFreq);',
-  'let pe = sGate.adsr(0.001, Math.max(0.001, pat[22]), 0, 0.001);',
-  'f = f.mul(pow(2, pe.mul(pat[21] / 12)));',
-  'f = f.mul(pow(2, sine(pat[10]).mul(pat[11] / 1200)));',
   'const wosc = (fr, w) => w === 0 ? saw(fr) : (w === 1 ? pulse(fr, 0.5) : tri(fr));',
-  'let o1f = f.mul(Math.pow(2, pat[15] - 1) * Math.pow(2, pat[2] / 1200));',
-  'let o2f = f.mul(Math.pow(2, pat[16] - 1) * Math.pow(2, pat[3] / 1200));',
-  'let o3f = f.mul(Math.pow(2, pat[17] - 1) * Math.pow(2, pat[4] / 1200));',
-  'let lvl = Math.max(0.001, pat[18] + pat[19] + pat[20]);',
-  'wosc(o1f, pat[12]).mul(pat[18])',
-  '  .add(wosc(o2f, pat[13]).mul(pat[19]))',
-  '  .add(wosc(o3f, pat[14]).mul(pat[20]))',
+  'let o1f = f.mul(Math.pow(2, pat[13] - 1) * Math.pow(2, pat[2] / 1200));',
+  'let o2f = f.mul(Math.pow(2, pat[14] - 1) * Math.pow(2, pat[3] / 1200));',
+  'let o3f = f.mul(Math.pow(2, pat[15] - 1) * Math.pow(2, pat[4] / 1200));',
+  'let lvl = Math.max(0.001, pat[16] + pat[17] + pat[18]);',
+  'wosc(o1f, pat[10]).mul(pat[16])',
+  '  .add(wosc(o2f, pat[11]).mul(pat[17]))',
+  '  .add(wosc(o3f, pat[12]).mul(pat[18]))',
   '  .mul(0.45 / lvl)',
   '  .add(pink().mul(pat[5]))',
   '  .mul(sGate.adsr(pat[6], pat[7], pat[8], pat[9]))',

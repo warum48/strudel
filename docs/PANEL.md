@@ -899,6 +899,13 @@ editor drawer) instead of just hiding the canvases.
   `tidal-drum-machines` and `aliasBank`. Without `uzu-drumkit` there is no
   `sh` / `oh` / `rim`, and those layers fail with `sound not found`.
 - Synthesizers need `registerSynthSounds()` in `prebake`.
+- **Playback pauses on panel edits / Ctrl+Enter**: every full `evaluate()` runs
+  `afterEval` → `buildKnobs` → `renderTimeline` → `scheduleMixPreview()`, which
+  computed the timeline RMS histogram with one synchronous `pat.queryArc` per
+  quarter-bar bin (~568 calls / ~5 s on a 142-bar track) and starved the
+  scheduler's 100 ms latency (`skip query: too late`). Now time-sliced in 30 ms
+  ticks with token cancellation. Full root-cause + measurement procedure:
+  `docs/panel-eval-pause.en.md`.
 
 ## Keyboard
 

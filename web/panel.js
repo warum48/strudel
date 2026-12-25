@@ -329,6 +329,8 @@ let track = DEFAULT_TRACK;
 // LIVE / STATIC layout (header switch). LIVE turns the code editor into an
 // overlay and shows three equal TONE stacks.
 let uiMode = (() => { try { return localStorage.getItem('strudex:uiMode') === 'live' ? 'live' : 'static' } catch { return 'static' } })();
+// screen ×2 (header switch): stretches the working area (main) to two screens tall.
+let screenX2 = (() => { try { return localStorage.getItem('strudex:screenX2') === '2' } catch { return false } })();
 let codeW = (() => { try { return Number(localStorage.getItem('strudex:codeW')) || 0 } catch { return 0 } })();
 const stackOfGroup = new Map(); // TONE group -> live stack 0..2
 let stackOrder = [[], [], []]; // group order inside each live stack
@@ -3237,6 +3239,7 @@ function initRiffVoiceState(src) {
 
 let switchCaps = {};
 let switchTargets = new Map(); // switch name → TONE card key `group.inst`
+let trackSections = null; // optional `UI.sections` layout for the current track
 let timelineSwitches = new Set(); // свитчи, которыми в SONG/HOLD ведёт TIMELINE
 // VOICES — `UI.voice` hides every TONE param that is neither common nor part of
 // the voice selected by the voice switch. null = no manifest, show everything.
@@ -3348,6 +3351,23 @@ const fmtCode = (x) => {
   if (Math.abs(n) >= 100) return String(Math.round(n));
   return String(Number(n.toFixed(4)));
 };
+
+// FX rack readout: option name for enumerated params, otherwise a number with
+// just enough decimals to show the param's step (e.g. 0.005 -> 3 decimals,
+// 500 -> integer). Used by fxValueText in fxBlock.
+function fxValueText(p, v) {
+  if (Array.isArray(p?.options) && p.options.length) {
+    const i = Math.max(0, Math.min(p.options.length - 1, Math.round(Number(v) || 0)));
+    return String(p.options[i]);
+  }
+  const n = Number(v);
+  if (!Number.isFinite(n)) return String(v);
+  const step = Number(p?.step) || 0;
+  let dec = 2;
+  if (step >= 1) dec = 0;
+  else if (step > 0) dec = Math.min(4, String(step).split('.')[1]?.length || 0);
+  return String(Number(n.toFixed(dec)));
+}
 
 let knobs = []; // { idx, path, name, anchor, min, max, step, value }
 let rigTrackActive = false; // current track has const RIG
@@ -3658,6 +3678,7 @@ function buildKnobs() {
   if (ui?.transport?.labels) switchCaps[transportName] = ui.transport.labels.map(String);
   timelineSwitches = scanTimelineSwitches(src);
   switchTargets = scanSwitchTargets(src, ui);
+  trackSections = ui?.sections ?? null;
   padNames = scanPadNames(src, ui);
   muteNames = scanMuteNames(src, ui);
   instrumentMutes = scanInstrumentMutes(src);
@@ -3730,13 +3751,16 @@ function buildKnobs() {
       base: value,   // последняя «человеческая» громкость; mute её не трогает
     };
     if (Array.isArray(meta?.options) && meta.options.length) knob.options = meta.options.slice();
+    if (meta?.select !== undefined) knob.select = meta.select === true;
     knob.label = meta?.label || null;
     if (rigModelActive && path.length === 3 && path[0] === 'rig') {
       const osc = (rigModelActive.oscillators || []).find((o) => o.id === path[1]);
       const def = osc && RIG_PRESETS[osc.preset]?.params.find((p) => p.key === name);
       if (def) {
         if (Array.isArray(def.options) && def.options.length) knob.options = def.options.slice();
+        if (def.select !== undefined) knob.select = def.select === true;
         if (def.label) knob.label = def.label;
+        if (typeof def.format === 'function') knob.format = def.format;
       }
     }
     knob.kind = paramKind(path[0], name, meta);
@@ -3880,7 +3904,7 @@ function render() {
   renderPads(pads);
   renderMixer(groups);
   beginFlyoutRender();
-  renderTone(groups, internalSwitches);
+  renderTone(groups, internalSwitches, trackSections);
   endFlyoutRender();
 
   $('mixCount').textContent = timelineReadOnly && importedArrange
@@ -4316,33 +4340,40 @@ function scheduleMixPreview() {
       else paintMixPreview(null);
       return;
     }
-    const secs = timeline.map((s) => ({ at: s.at, length: s.length }));
-    const envs = [];
+    // Flatten every section into quarter-bar bins. Each queryArc is ~15 ms on a
+    // heavy pattern; computing all ~568 bins synchronously blocked the main
+    // thread for ~5 s and starved the audio scheduler (100 ms latency →
+    // "skip query: too late" = audible gap). Process a couple bins per tick
+    // within a 30 ms budget, yielding between ticks so the audio scheduler
+    // always gets its window.
+    const bins = [];
+    const envs = timeline.map((s) => {
+      const n = Math.max(1, Math.round(s.length * 4));
+      const env = new Float32Array(n);
+      for (let k = 0; k < n; k++) {
+        const c0 = s.at + (s.length * k) / n;
+        const c1 = s.at + (s.length * (k + 1)) / n;
+        bins.push({ env, k, c0, c1 });
+      }
+      return env;
+    });
+    let bi = 0;
     let max = 0;
     const step = () => {
       if (token !== mixPreviewToken) return;
-      const i = envs.length;
-      if (i >= secs.length) {
-        if (mixPreviewCache.size > 8) mixPreviewCache.clear();
-        const entry = { envs, max };
-        mixPreviewCache.set(sig, entry);
-        paintMixPreview(entry);
-        return;
+      const start = performance.now();
+      while (bi < bins.length && (bi === 0 || performance.now() - start < 30)) {
+        const b = bins[bi++];
+        b.env[b.k] = stepRms(pat, b.c0, b.c1);
+        if (b.env[b.k] > max) max = b.env[b.k];
       }
-      const sec = secs[i];
-      // 4 steps per bar (a quarter-bar per bar), so bars line up with beats
-      const n = Math.max(1, Math.round(sec.length * 4));
-      const env = new Float32Array(n);
-      for (let k = 0; k < n; k++) {
-        const c0 = sec.at + (sec.length * k) / n;
-        const c1 = sec.at + (sec.length * (k + 1)) / n;
-        env[k] = stepRms(pat, c0, c1);
-        if (env[k] > max) max = env[k];
-      }
-      envs.push(env);
-      setTimeout(step, 0);
+      if (bi < bins.length) { setTimeout(step, 0); return; }
+      if (mixPreviewCache.size > 8) mixPreviewCache.clear();
+      const entry = { envs, max };
+      mixPreviewCache.set(sig, entry);
+      paintMixPreview(entry);
     };
-    step();
+    setTimeout(step, 0);
   };
   run();
 }
@@ -5706,7 +5737,41 @@ function fxBlock(g, inst) {
   return box;
 }
 
-function renderTone(groups, internalSwitches = new Map()) {
+// Render one named item from a `UI.sections` layout. Names resolve to an
+// instrument knob first, then to a voice-owned switch (rendered as a stepped
+// rotary knob in volumetric mode, or its button group in sliders mode).
+function makeSectionItem(name, ctx) {
+  const { byName, swByName, useStyle } = ctx;
+  const p = byName.get(name);
+  if (p) return makeRow(p, p.virtual && p.label ? p.label : paramLabel(p.name), { style: useStyle });
+  const sw = swByName.get(name);
+  if (!sw) return null;
+  const caps = switchCaps[sw.name] || [];
+  if (useStyle === '3d') {
+    const row = document.createElement('div');
+    row.className = 'rk-cell';
+    const lab = document.createElement('label');
+    lab.className = 'rk-label';
+    lab.textContent = sw.name;
+    const input = document.createElement('input');
+    input.type = 'range';
+    input.min = sw.min;
+    input.max = sw.max;
+    input.step = sw.step || 1;
+    input.value = sw.value;
+    const show = (v) => caps[Math.round(Number(v))] ?? fmt(v);
+    const rk = attachRoundKnob(input, {
+      format: show, style: useStyle, defValue: sw.value,
+      title: caps.length ? `${sw.name}: ${caps.join(' / ')}` : sw.name, stepped: true,
+    });
+    input.addEventListener('input', () => queueKnob(sw, Number(input.value)));
+    row.append(rk.el, lab, rk.readout);
+    return row;
+  }
+  return buildSwitchBox(sw);
+}
+
+function renderTone(groups, internalSwitches = new Map(), sections = null) {
   const roots = [$('tonelist'), $('tonelist2'), $('tonelist3')].filter(Boolean);
   for (const viz of grainVizInstances) viz.destroy();
   grainVizInstances = [];
@@ -6159,16 +6224,71 @@ function renderTone(groups, internalSwitches = new Map()) {
         });
         body.appendChild(sel);
       }
-      for (const p of own) body.appendChild(makeRow(p, p.virtual && p.label ? p.label : paramLabel(p.name), { style: useStyle }));
+      const secDefs = (Array.isArray(sections) ? sections : sections?.[key]) || null;
+      const inner = internalSwitches.get(key) || [];
+      const byName = new Map([...own, ...params.filter((p) => p.path[2] === 'vol')].map((p) => [p.name, p]));
+      const swByName = new Map(inner.map((k) => [k.name, k]));
+      const usedSw = new Set();
+      const usedParams = new Set();
+      if (secDefs?.length) {
+        const ctx = { byName, swByName, useStyle };
+        const noteNames = (items) => {
+          for (const n of items || []) {
+            if (swByName.has(n)) usedSw.add(n);
+            else if (byName.has(n)) usedParams.add(n);
+          }
+        };
+        for (const sec of secDefs) {
+          noteNames(sec.items);
+          for (const col of sec.columns || []) noteNames(col.items);
+        }
+        for (const sec of secDefs) {
+          const head = document.createElement('div');
+          head.className = 'tone-sec';
+          head.textContent = sec.title || '';
+          body.appendChild(head);
+          if (sec.columns?.length) {
+            const cols = document.createElement('div');
+            cols.className = 'tone-sec-cols';
+            for (const col of sec.columns) {
+              const c = document.createElement('div');
+              c.className = 'tone-sec-col';
+              if (col.title) {
+                const ch = document.createElement('div');
+                ch.className = 'tone-colhead';
+                ch.textContent = col.title;
+                c.appendChild(ch);
+              }
+              for (const n of col.items || []) {
+                const el = makeSectionItem(n, ctx);
+                if (el) c.appendChild(el);
+              }
+              cols.appendChild(c);
+            }
+            body.appendChild(cols);
+          } else {
+            for (const n of sec.items || []) {
+              const el = makeSectionItem(n, ctx);
+              if (el) body.appendChild(el);
+            }
+          }
+        }
+        // Additive: any knob not listed in sections still renders.
+        for (const p of own) {
+          if (!usedParams.has(p.name)) body.appendChild(makeRow(p, p.virtual && p.label ? p.label : paramLabel(p.name), { style: useStyle }));
+        }
+      } else {
+        for (const p of own) body.appendChild(makeRow(p, p.virtual && p.label ? p.label : paramLabel(p.name), { style: useStyle }));
+      }
       const fx = fxBlock(g, inst);
       if (fx) body.appendChild(fx);
-      // Instrument-owned switches sit at the bottom of the card, so collapsing
-      // the card (or moving it between stacks / into a flyout) carries them.
-      const inner = internalSwitches.get(key);
-      if (inner?.length) {
+      // Instrument-owned switches left over sit at the bottom of the card, so
+      // collapsing the card (or moving it between stacks / into a flyout) carries them.
+      const leftover = inner.filter((k) => !usedSw.has(k.name));
+      if (leftover.length) {
         const box = document.createElement('div');
         box.className = 'inst-switches';
-        for (const k of inner) box.appendChild(buildSwitchBox(k));
+        for (const k of leftover) box.appendChild(buildSwitchBox(k));
         body.appendChild(box);
       }
       id.appendChild(body);
@@ -6247,7 +6367,7 @@ function setKnobUIValue(k, v) {
   if (!ui) return;
   if (ui.input) ui.input.value = v;
   syncRangeFill(ui.input);
-  if (ui.out) ui.out.textContent = fmt(v);
+  if (ui.out) ui.out.textContent = rigKnobText(k, v);
   ui.rk?.sync();
 }
 
@@ -7368,7 +7488,7 @@ function rigKnobText(k, v) {
   if (Array.isArray(k?.options) && k.options.length) {
     return k.options[Math.round(Number(v))] ?? fmt(Number(v));
   }
-  return fmt(Number(v));
+  return typeof k?.format === 'function' ? k.format(Number(v)) : fmt(Number(v));
 }
 
 function ensureRigLiveBadge(row) {
@@ -7433,10 +7553,19 @@ function releaseAllRigLive() {
 
 function makeRow(k, label, opts = {}) {
   if (k.voiceSelect) return makeVoiceSelectRow(k);
-  const isSelect = Array.isArray(k.options) && k.options.length > 0;
+  const knobStyle = opts.style === 'flat' || opts.style === '3d' ? opts.style : null;
+  const hasOptions = Array.isArray(k.options) && k.options.length > 0;
+  // In volumetric (3d) mode option-bearing sliders become stepped knobs (unless
+  // explicitly `select: true`). Flat and sliders modes keep the classic <select>.
+  const isSelect = k.select === true || (hasOptions && k.select !== false && knobStyle !== '3d');
+  const isStepped = !isSelect && knobStyle === '3d' && hasOptions;
   const canMod = !isSelect && k.path.length >= 3 && k.name !== 'vol' && (!k.virtual || k.voiceParam);
   const modPath = canMod ? k.path.join('.') : '';
-  const knobStyle = opts.style === 'flat' || opts.style === '3d' ? opts.style : null;
+  const show = (v) => {
+    if (typeof k.format === 'function') return k.format(Number(v));
+    if (hasOptions) return k.options[Math.max(0, Math.min(k.options.length - 1, Math.round(Number(v))))] ?? fmt(v);
+    return fmt(v);
+  };
   const row = document.createElement('div');
   row.className = 'row' + (k.name === 'vol' ? ' is-vol' : '') + (k.name === 'cut' ? ' is-cut' : '') + (k.name === LIVE_CUT_NAME ? ' is-livecut' : '') + (!isSelect && knobStyle ? ' is-knob' : '') + (isSelect ? ' is-select' : '');
   if (k.kind) row.dataset.kind = k.kind;
@@ -7488,11 +7617,11 @@ function makeRow(k, label, opts = {}) {
     input.step = k.step ?? (k.max - k.min) / 1000;
     input.value = k.value;
     syncRangeFill(input);
-    out.textContent = fmt(k.value);
+    out.textContent = show(k.value);
     input.addEventListener('input', () => {
       const v = Number(input.value);
       syncRangeFill(input);
-      out.textContent = fmt(v);
+      out.textContent = show(v);
       if (k.rigTarget && uiMode === 'live') {
         setRigLiveOverride(k, v);
         return;
@@ -7501,8 +7630,8 @@ function makeRow(k, label, opts = {}) {
     });
   }
   const rk = !isSelect && knobStyle ? attachRoundKnob(input, {
-    format: fmt, style: knobStyle, defValue: k.value,
-    title: label || k.label || k.name,
+    format: show, style: knobStyle, defValue: k.value,
+    title: label || k.label || k.name, stepped: isStepped,
   }) : null;
   if (rk) {
     row.className = 'rk-cell' + (canMod ? ' has-mod' : '') + (k.name === LIVE_CUT_NAME ? ' is-livecut' : '');
@@ -9991,7 +10120,20 @@ bindToneDrop($('tonelist'), 0);
 bindToneDrop($('tonelist2'), 1);
 bindToneDrop($('tonelist3'), 2);
 
+function applyScreenX2(on, { persist = true } = {}) {
+  screenX2 = !!on;
+  document.documentElement.dataset.screenX2 = screenX2 ? '2' : '1';
+  const sw = $('screenX2');
+  if (sw) {
+    sw.setAttribute('aria-checked', screenX2 ? 'true' : 'false');
+    const lab = sw.querySelector('.um-label');
+    if (lab) lab.textContent = screenX2 ? '×2' : '×1';
+  }
+  if (persist) { try { localStorage.setItem('strudex:screenX2', screenX2 ? '2' : '1'); } catch {} }
+}
 $('uiMode')?.addEventListener('click', () => applyUiMode(uiMode === 'live' ? 'static' : 'live'));
+$('screenX2')?.addEventListener('click', () => applyScreenX2(!screenX2));
+applyScreenX2(screenX2, { persist: false });
 $('codeBtn')?.addEventListener('click', () => $('right')?.classList.add('code-open'));
 $('codeClose')?.addEventListener('click', () => $('right')?.classList.remove('code-open'));
 $('showTensions')?.addEventListener('change', (e) => $('arcStrip')?.classList.toggle('force-show', e.target.checked));

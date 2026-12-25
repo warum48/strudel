@@ -1,24 +1,30 @@
 // MOOG MODEL D 02 - classic 3-VCO monophonic synth, Kabel .worklet() edition.
+// Controls follow the original Model D front panel: Controllers (Glide),
+// Oscillator bank (wave / range / tune per VCO), Mixer (3 osc + Noise),
+// Filter (Cutoff / Emphasis / Amount of Contour + contour ADSR), Loudness
+// contour (ADSR). No on-board delay, reverb, drive, fanchor, LFO or pitch
+// envelope — those are added separately in the FX rack when needed.
+//
 // Against 01 (`model-d-100.js`, pure superdough) this adds the two things a
 // single PeriodicWave cannot do:
-//   - INDEPENDENT per-oscillator detune beating: three separate Kabel
-//     oscillators (`saw`/`pulse`/`tri`), each with its own waveform, octave,
-//     level and fine tune in CENTS, summed into one signal. Slight detune
-//     (e.g. -8 / 0 / +9 cents) gives the slow analogue phase beating that a
-//     frozen additive PeriodicWave cannot reproduce.
+//   - THREE INDEPENDENT VCO TUNE KNOBS: three separate Kabel oscillators
+//     (`saw`/`pulse`/`tri`), each with its own waveform, octave, level and
+//     Tune in cents, summed into one signal. A slight spread (e.g. -6 / 0 / +7
+//     cents) gives the slow analogue phase beating that a frozen additive
+//     PeriodicWave cannot reproduce — just like tuning a real Model D.
 //   - GLIDE / portamento from the previous note: a pure pattern helper
 //     (`glideSemis`) looks up the previous note's pitch, and the worklet ramps
 //     all three oscillators exponentially from that pitch to the new one over
 //     `glide` seconds. Exact interval (any jump), no fixed ±N semitones.
 //
 // Signal flow (real Model D): OSC1 + OSC2 + OSC3 (+ noise) -> MIXER ->
-// 24 dB ladder VCF (cutoff / emphasis / contour / drive) -> VCA -> out.
+// 24 dB ladder VCF (cutoff / emphasis / amount of contour) -> VCA -> out.
 // Here ONE `generic-processor` Kabel worklet builds the 3 VCOs + mixer + VCA
-// + noise + pitch envelope + vibrato, so all three oscillators share ONE
-// signal into ONE superdough `ladder-processor` (ftype('ladder')). That keeps
-// the authentic self-oscillating transistor ladder AND the CPU cost at
-// 2 worklets per note (1 generic-processor + 1 ladder-processor) — the same
-// order as 01, not three separate ladders.
+// + noise, so all three oscillators share ONE signal into ONE superdough
+// `ladder-processor` (ftype('ladder')). That keeps the authentic
+// self-oscillating transistor ladder AND the CPU cost at 2 worklets per note
+// (1 generic-processor + 1 ladder-processor) — the same order as 01, not three
+// separate ladders.
 //
 // Per-note worklet caveat: the AudioWorklet is spawned fresh on each note, so
 // glide cannot be a persistent `slide` between notes. Instead the interval is
@@ -36,32 +42,25 @@ setcpm(BPM / 4) // one cycle = one 4/4 bar = 2400 ms
 // FORM `+ OSCILLATOR` preset `moogd`. Keep both in sync.
 // Inputs (pat[n], substituted as plain numbers before compilation):
 //   0   glideRatio   = 2^((prevNote - curNote)/12), 1 = no glide
-//   1   glideTime    = glide duration in seconds
-//   2,3,4  detune    = osc1/2/3 fine tune in cents (-50..50)
-//   5   noise        = pink noise level
-//   6..9  amp ADSR   = attack, decay, sustain, release
-//   10  vibRate      = vibrato/drift rate in Hz
-//   11  vibDepth     = vibrato depth in cents
-//   12..14  waves    = osc1/2/3 waveform (0 saw, 1 square, 2 tri)
-//   15..17  octaves  = osc1/2/3 range (0 16', 1 8', 2 4') -> 2^(n-1)
-//   18..20  levels   = osc1/2/3 mixer level
-//   21  penv         = pitch-envelope snap in semitones
-//   22  pdec         = pitch-envelope decay in seconds
+//   1   glideTime    = glide duration in seconds (Model D "Glide")
+//   2,3,4  tune      = osc1/2/3 Tune in cents (-50..50)
+//   5   noise        = mixer Noise fader (pink noise level)
+//   6..9  amp ADSR   = loudness contour attack, decay, sustain, release
+//   10..12 waves     = osc1/2/3 waveform (0 saw, 1 square, 2 tri)
+//   13..15 octaves   = osc1/2/3 range (0 16', 1 8', 2 4') -> 2^(n-1)
+//   16..18 levels    = osc1/2/3 mixer faders
 // `sFreq` -> note frequency in Hz, `sGate` -> per-note gate signal.
 const MODELD_SRC = [
   'let ge = sGate.adsr(0.001, Math.max(0.001, pat[1]), 0, 0.001);',
   'let f = pow(pat[0], ge).mul(sFreq);',
-  'let pe = sGate.adsr(0.001, Math.max(0.001, pat[22]), 0, 0.001);',
-  'f = f.mul(pow(2, pe.mul(pat[21] / 12)));',
-  'f = f.mul(pow(2, sine(pat[10]).mul(pat[11] / 1200)));',
   'const wosc = (fr, w) => w === 0 ? saw(fr) : (w === 1 ? pulse(fr, 0.5) : tri(fr));',
-  'let o1f = f.mul(Math.pow(2, pat[15] - 1) * Math.pow(2, pat[2] / 1200));',
-  'let o2f = f.mul(Math.pow(2, pat[16] - 1) * Math.pow(2, pat[3] / 1200));',
-  'let o3f = f.mul(Math.pow(2, pat[17] - 1) * Math.pow(2, pat[4] / 1200));',
-  'let lvl = Math.max(0.001, pat[18] + pat[19] + pat[20]);',
-  'wosc(o1f, pat[12]).mul(pat[18])',
-  '  .add(wosc(o2f, pat[13]).mul(pat[19]))',
-  '  .add(wosc(o3f, pat[14]).mul(pat[20]))',
+  'let o1f = f.mul(Math.pow(2, pat[13] - 1) * Math.pow(2, pat[2] / 1200));',
+  'let o2f = f.mul(Math.pow(2, pat[14] - 1) * Math.pow(2, pat[3] / 1200));',
+  'let o3f = f.mul(Math.pow(2, pat[15] - 1) * Math.pow(2, pat[4] / 1200));',
+  'let lvl = Math.max(0.001, pat[16] + pat[17] + pat[18]);',
+  'wosc(o1f, pat[10]).mul(pat[16])',
+  '  .add(wosc(o2f, pat[11]).mul(pat[17]))',
+  '  .add(wosc(o3f, pat[12]).mul(pat[18]))',
   '  .mul(0.45 / lvl)',
   '  .add(pink().mul(pat[5]))',
   '  .mul(sGate.adsr(pat[6], pat[7], pat[8], pat[9]))',
@@ -83,11 +82,29 @@ const UI = {
     o1wave: 'moog.modeld', o2wave: 'moog.modeld', o3wave: 'moog.modeld',
     o1oct: 'moog.modeld', o2oct: 'moog.modeld', o3oct: 'moog.modeld',
   },
+  // Original Model D front-panel sections; the 6 oscillator switches move
+  // into their VCO columns as stepped rotary knobs in volumetric mode.
+  sections: {
+    'moog.modeld': [
+      { title: 'Controllers', items: ['glide', 'vol'] },
+      { title: 'Oscillator bank', columns: [
+        { title: 'VCO 1', items: ['o1oct', 'o1wave', 't1'] },
+        { title: 'VCO 2', items: ['o2oct', 'o2wave', 't2'] },
+        { title: 'VCO 3', items: ['o3oct', 'o3wave', 't3'] },
+      ] },
+      { title: 'Mixer', items: ['o1lev', 'o2lev', 'o3lev', 'noise'] },
+      { title: 'Filter', items: ['cut', 'res', 'env'] },
+      { title: 'Filter contour', items: ['fatt', 'fdec', 'fsus', 'frel'] },
+      { title: 'Loudness contour', items: ['atk', 'dec', 'sus', 'rel'] },
+    ],
+  },
+  // Cutoff is a 0..1 audio-taper pot: 30 Hz * 2^(cut * 9) = 30 Hz .. 15.3 kHz.
+  // 0.545 ~ 900 Hz, 0.68 ~ 2600 Hz, 0.61 ~ 1400 Hz, 0.48 ~ 600 Hz.
   scenes: {
-    'classic bass': { 'moog.modeld.cut': 900, 'moog.modeld.res': 3, 'moog.modeld.env': 3, 'moog.modeld.drive': 0.69, 'moog.modeld.dec': 0.35, 'moog.modeld.sus': 0.1, 'moog.modeld.detune': 8 },
-    'fat lead': { 'moog.modeld.cut': 2600, 'moog.modeld.res': 2, 'moog.modeld.env': 1.5, 'moog.modeld.drive': 0.5, 'moog.modeld.dec': 0.8, 'moog.modeld.sus': 0.6, 'moog.modeld.detune': 14, 'moog.modeld.glide': 0.08 },
-    'scream': { 'moog.modeld.cut': 1400, 'moog.modeld.res': 14, 'moog.modeld.env': 5, 'moog.modeld.drive': 1.1, 'moog.modeld.dec': 0.6, 'moog.modeld.sus': 0.3, 'moog.modeld.detune': 22 },
-    'mellow': { 'moog.modeld.cut': 600, 'moog.modeld.res': 1, 'moog.modeld.env': 0.8, 'moog.modeld.drive': 0.3, 'moog.modeld.dec': 1.2, 'moog.modeld.sus': 0.5, 'moog.modeld.detune': 4 },
+    'classic bass': { 'moog.modeld.cut': 0.545, 'moog.modeld.res': 3, 'moog.modeld.env': 3, 'moog.modeld.dec': 0.35, 'moog.modeld.sus': 0.1 },
+    'fat lead': { 'moog.modeld.cut': 0.68, 'moog.modeld.res': 2, 'moog.modeld.env': 1.5, 'moog.modeld.dec': 0.8, 'moog.modeld.sus': 0.6, 'moog.modeld.glide': 0.08 },
+    'scream': { 'moog.modeld.cut': 0.61, 'moog.modeld.res': 14, 'moog.modeld.env': 5, 'moog.modeld.dec': 0.6, 'moog.modeld.sus': 0.3 },
+    'mellow': { 'moog.modeld.cut': 0.48, 'moog.modeld.res': 1, 'moog.modeld.env': 0.8, 'moog.modeld.dec': 1.2, 'moog.modeld.sus': 0.5 },
   },
 }
 
@@ -107,38 +124,30 @@ const instruments = {
     modeld: {
       name: 'Model D · Kabel',
       vol: slider(0.55, 0, 1, 0.01),
+      // Controllers
+      glide: slider(0.06, 0, 0.5, 0.005),
+      // Oscillator bank: Tune in cents (default -6 / 0 / +7 = analog beating)
+      t1: slider(-6, -50, 50, 1),
+      t2: slider(0, -50, 50, 1),
+      t3: slider(7, -50, 50, 1),
+      // Mixer faders
       o1lev: slider(0.8, 0, 1, 0.01),
       o2lev: slider(0.65, 0, 1, 0.01),
       o3lev: slider(0.4, 0, 1, 0.01),
-      detune: slider(8, 0, 50, 1), // master detune spread in cents (osc1 -d, osc2 0, osc3 +d)
-      d1: slider(0, -50, 50, 1), // per-osc fine tune in cents
-      d2: slider(0, -50, 50, 1),
-      d3: slider(0, -50, 50, 1),
-      glide: slider(0.06, 0, 0.5, 0.005), // portamento time in seconds (0 = off)
       noise: slider(0.03, 0, 0.5, 0.01), // pink noise blended into the oscillator mix
-      // 24 dB ladder VCF
-      cut: slider(900, 50, 9000, 10),
-      res: slider(3, 0, 20, 0.1), // emphasis; >= 8 self-oscillates
-      env: slider(3, 0, 8, 0.1), // filter contour depth (octaves)
-      drive: slider(0.69, 0, 1.5, 0.01), // ladder overload: exp(drive), 0.69 = 2x
+      // Filter: Cutoff (0..1 log pot), Emphasis, Amount of Contour
+      cut: slider(0.545, 0, 1, 0.005),
+      res: slider(3, 0, 20, 0.5), // emphasis; >= 8 self-oscillates
+      env: slider(3, 0, 8, 0.1), // amount of contour (octaves)
       fatt: slider(0.005, 0.001, 0.5, 0.001),
       fdec: slider(0.3, 0.01, 2, 0.01),
       fsus: slider(0.15, 0, 1, 0.01),
       frel: slider(0.2, 0.01, 2, 0.01),
-      fanchor: slider(0.5, 0, 1, 0.01),
-      // loudness contour (amp ADSR inside the worklet)
+      // Loudness contour (amp ADSR inside the worklet)
       atk: slider(0.005, 0.001, 0.5, 0.001),
       dec: slider(0.35, 0.01, 2, 0.01),
       sus: slider(0.1, 0, 1, 0.01),
       rel: slider(0.25, 0.01, 2, 0.01),
-      // pitch snap + analogue drift
-      penv: slider(0.8, 0, 12, 0.1), // pitch-envelope depth in semitones
-      pdec: slider(0.05, 0.01, 0.5, 0.01),
-      vib: slider(0, 0, 8, 0.1), // drift/vibrato rate in Hz (0 = off)
-      vibmod: slider(10, 0, 50, 1), // cents
-      // space
-      rev: slider(0.15, 0, 1, 0.01),
-      dly: slider(0, 0, 1, 0.01),
     },
   },
 }
@@ -146,6 +155,7 @@ const { moog } = instruments
 const v = moog.modeld
 
 // -- form: 16 bars, cutoff multiplier curve --------------------------
+// Applied as an octave offset on the log pot: x1.8 = +0.9 octaves = +0.1 pot.
 const AUTOMATION = [
   { path: 'moog.modeld.cut', points: [[0, 1], [8, 1.8], [12, 0.8], [16, 1]] },
 ]
@@ -153,17 +163,19 @@ const AUTOMATION = [
 const TL_TOTAL = 16
 const autoCurve = (path) => {
   const pts = AUTOMATION.find((a) => a.path === path)?.points || []
-  if (!pts.length) return pure(1)
+  if (!pts.length) return pure(0)
   const segs = []
   let pos = 0
   for (let i = 0; i < pts.length - 1; i++) {
     const [a, va] = pts[i]
     const [b, vb] = pts[i + 1]
-    if (a > pos) segs.push([a - pos, pure(1)])
-    if (b > a) segs.push([b - a, va === vb ? pure(va) : saw.range(va, vb).slow(b - a)])
+    const oa = Math.log2(va) / 9
+    const ob = Math.log2(vb) / 9
+    if (a > pos) segs.push([a - pos, pure(0)])
+    if (b > a) segs.push([b - a, oa === ob ? pure(oa) : saw.range(oa, ob).slow(b - a)])
     pos = b
   }
-  if (pos < TL_TOTAL) segs.push([TL_TOTAL - pos, pure(pts[pts.length - 1][1])])
+  if (pos < TL_TOTAL) segs.push([TL_TOTAL - pos, pure(Math.log2(pts[pts.length - 1][1]) / 9)])
   return arrange(...segs)
 }
 
@@ -195,6 +207,7 @@ const glideSemis = (notePat) => {
 }
 
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x))
+const cutHz = (pot) => 30 * Math.pow(2, clamp(pot, 0, 1) * 9)
 
 // -- demo line -------------------------------------------------------
 const LINE = m('c2 ~ c2 ~ eb2 ~ c2 ~ g2 ~ c2 ~ bb2 ~ c2 ~')
@@ -203,23 +216,22 @@ const NOTES = LINE.add(ROOT)
 const GLIDE_RATIO = glideSemis(NOTES).fmap((s) => Math.pow(2, s / 12))
 
 // One monophonic voice: Kabel 3-VCO worklet into the shared 24 dB ladder.
+// .fanchor defaults to 0 (unipolar positive) = Model D Amount of Contour;
+// ladder drive defaults to 0.69 (2x). No room/delay — add FX separately.
 $: note(NOTES)
   .worklet(
     MODELD_SRC,
     GLIDE_RATIO, v.glide,
-    v.detune.mul(-1).add(v.d1), v.d2, v.detune.add(v.d3),
+    v.t1, v.t2, v.t3,
     v.noise,
     v.atk, v.dec, v.sus, v.rel,
-    v.vib, v.vibmod,
     o1wave, o2wave, o3wave,
     o1oct, o2oct, o3oct,
     v.o1lev, v.o2lev, v.o3lev,
-    v.penv, v.pdec,
   )
-  .cutoff(v.cut.mul(autoCurve('moog.modeld.cut'))).resonance(v.res)
-  .ftype('ladder').drive(v.drive)
+  .cutoff(v.cut.add(autoCurve('moog.modeld.cut')).fmap(cutHz)).resonance(v.res)
+  .ftype('ladder')
   .lpenv(v.env).lpattack(v.fatt).lpdecay(v.fdec)
-  .lpsustain(v.fsus).lprelease(v.frel).fanchor(v.fanchor)
+  .lpsustain(v.fsus).lprelease(v.frel)
   .gain(v.vol)
-  .room(v.rev).delay(v.dly)
   .label('moog.modeld')

@@ -108,6 +108,16 @@ writing a track. Every item is a real breakage, not theory.
 
 ## Sliders and the panel
 
+- **A playback pause on panel edits or Ctrl+Enter is a synchronous main-thread
+  stall, not an audio bug.** All panel actions and Ctrl+Enter go through
+  `mirror.evaluate()` → `afterEval` → `buildKnobs` → `renderTimeline` →
+  `scheduleMixPreview`. The known culprit: `stepRms()` called `pat.queryArc`
+  once per quarter-bar bin (~568 calls, ~5 s on a 142-bar track), and the
+  Strudel scheduler (`wh`, latency 100 ms, `skip query: too late`) drops a
+  whole query window on any stall > ~150 ms. Fixed by time-slicing the RMS
+  preview in 30 ms ticks. If a similar dip returns, profile `evaluate()` with a
+  `queryArc` call-stack hook before touching the engine. Full report:
+  `docs/panel-eval-pause.en.md`.
 - **No negative literals in `slider(...)`**: the widget reads the raw
   literal, and `-2` is a unary minus → the value becomes `NaN`, the panel shows
   `NaN`, and the lane goes silent. Keep `0…N`, apply the sign in code
