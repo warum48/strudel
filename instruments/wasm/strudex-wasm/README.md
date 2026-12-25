@@ -1,4 +1,4 @@
-# Strudex DSP - WASM effects and voices (Clouds, Monsoon, Glitch Master, Superverb, Shimmer, Warps, Beads, Braids, Buchla 259, Morph Table)
+# Strudex DSP - WASM effects and voices (Clouds, Monsoon, Glitch Master, Noise Shredder, Data Scar, Superverb, Shimmer, Warps, Beads, Braids, Buchla 259, Morph Table)
 
 > **AI agents adding a new `.wasm` effect or voice:** start with
 > [`docs/WASM-PLUGINS.en.md`](../../../docs/WASM-PLUGINS.en.md) — the playbook
@@ -138,10 +138,32 @@ Tests: `test/test_envelope.py`, `test/test_filterbank.py`.
 Both are in the SFX menu; tests are `test/test_warps.py` and
 `test/test_beads.py`.
 
+## Noise Shredder (noise-first micro-glitch)
+
+`dist/shred.wasm` is a free-running (not tempo-locked) crackle / tear / feedback
+engine for sample-scale chaos on a noise floor, unlike the beat-clocked Glitch
+Master. Poisson impulse bursts (0.1–12 ms), random read-head jumps in a live
+0.34 s stereo ring (tearing live input mixed with internal noise fuel) with
+sample-and-hold decimation and dropout gates, a resonant bandpass tilt, and a
+short 0.5–20 ms modulated feedback loop. Modes: `crackle` (sparse clicks),
+`shred` (torn static with body), `wall` (dense feedback roar). Controls: mode, density, grain, chaos, tone, crush,
+feedback, drive, dry/wet, out gain. It generates its own noise on silent input
+and uses a deterministic RNG seed on reset. Test: `test/test_shred.py`.
+
+## Data Scar (digital fault engine)
+
+`dist/scar.wasm` is a free-running Alva Noto / Pan Sonic style fault engine:
+stochastic clinical micro-events (0.3–3000/s: sine data dots, sub pressure,
+resonant scars, electrical bursts, accelerating buffer stutters, hard dropouts,
+staircase bit faults) plus a continuous fault bus (read-head jumps, decimation,
+dropouts, short modulated feedback, high-pass tilt, fine data dust). Palettes:
+`data`, `voltage`, `fault`, `all`. Deterministic RNG on reset, cold dynamic
+contrast with true zero gaps, no melodic/chiptune bleeps. Test: `test/test_scar.py`.
+
 ## Files
 
-    dist/clouds.wasm  monsoon.wasm  glitch.wasm  superverb.wasm  shimmer.wasm  afterneath.wasm  warps.wasm  beads.wasm  braids.wasm  buchla259.wasm  morph.wasm  the DSP
-    dist/strudex-dsp-worklet.js                       AudioWorklet (registers strudex-clouds / -monsoon / -glitch / -superverb / -shimmer / -afterneath / -warps / -beads / -braids / -buchla259 / -morph)
+    dist/clouds.wasm  monsoon.wasm  glitch.wasm  shred.wasm  scar.wasm  superverb.wasm  shimmer.wasm  afterneath.wasm  warps.wasm  beads.wasm  braids.wasm  buchla259.wasm  morph.wasm  the DSP
+    dist/strudex-dsp-worklet.js                       AudioWorklet (registers strudex-clouds / -monsoon / -glitch / -shred / -scar / -superverb / -shimmer / -afterneath / -warps / -beads / -braids / -buchla259 / -morph)
     dist/strudex-dsp.js                               main-thread loader: createModule(ctx, name)
     dist/manifest.json                                parameter schema (build the panel sliders from this)
     demo.html                                         Braids / Buchla 259 -> Clouds playground
@@ -216,9 +238,17 @@ blend), osc blend, drive, dry/wet, out gain.
 position, size (grain length), pitch, density, window, spread, feedback, freeze, tap mode
 (even / scatter / reverse), dry/wet, out gain, in gain.
 
+### Shred (effect)
+mode (crackle / shred / wall), density, grain, chaos, tone, crush, feedback, drive,
+dry/wet, out gain.
+
+### Scar (effect)
+palette (data / voltage / fault / all), rate, length, scatter, register, amp,
+tear, decim, dropouts, feedback, drive, tone, space, dust, dry/wet, out gain.
+
 ## What was verified (and what was not)
 
-Run: `cd test && sh run_all.sh` (clouds, monsoon, braids, buchla, morph, superverb, shimmer, afterneath, warps, beads, worklet glue)
+Run: `cd test && sh run_all.sh` (clouds, monsoon, braids, buchla, morph, superverb, shimmer, afterneath, warps, beads, shred, scar, worklet glue)
 (needs `pip install wasmtime numpy`). The suites render audio through the real `.wasm`
 and measure it: pitch accuracy by spectrum / autocorrelation (grains, WSOLA, spectral
 shift, all 14 pitched Braids models), FM sidebands against Bessel functions, ring-mod

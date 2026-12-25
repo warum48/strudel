@@ -2,6 +2,27 @@
 
 ## Ideas
 
+### I-008 — WAV export: bake SFX parameter automation into the offline render [LOW, IDEA, 2026-12-25]
+
+**Why:** WAV export now includes WASM SFX (master + per-instrument) with their
+static knob values and LFO mods, but timeline `AUTOMATION` paths `sfx.*` are
+still applied only in the live loop (`applySfxAutomationAt(pos)` called from
+`panel.js` timeline tick). An export made while SFX params are automated renders
+the base value instead of the moving curve.
+
+**Deferred on purpose:** automation is a morphing node and may be reworked, so
+bake it after the automation model settles. Do not duplicate curve math now.
+
+**Sketch (when revisited):**
+- [ ] Offline pass: for each `sfx.*` automation lane, sample `autoValueLocal(points, cycle)` at the same checkpoints as `getExportCheckpoints` and schedule `AudioParam` ramps on the offline context (e.g. `linearRampToValueAtTime` per chunk) instead of the live `applySfxAutomationAt` `cancelScheduledValues`/0.16 s approach.
+- [ ] Reuse the single source of truth for the automation curve once the morphing-node redesign lands; don't copy the live timer logic into `wav-render.js`.
+- [ ] Verify: export a track with an `sfx.<target>.<param>` lane and confirm the WAV matches live playback (spectrum/RMS at start vs end of the section).
+
+**Notes:** static SFX values, bypass, chain order, per-instrument orbit routing and
+LFO mods already work offline (`web/wasm-sfx.js` `prepareWasmSfxOffline`,
+`web/wav-render.js` hooks, `web/panel.js` `buildOfflineChain` /
+`transformOfflineHap`).
+
 ### I-007 — Live keys: MIDI in, velocity, note-off, piano, REC → pattern [MED, IDEA, 2026-12-23]
 
 **Why:** the panel can play tracks but cannot be played from a keyboard. Stock

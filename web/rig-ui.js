@@ -116,7 +116,7 @@ async function commit(mutator, opts = {}) {
   const fresh = parseRig(src) || parseHybrid(src);
   if (!fresh) return null;
   const result = mutator(fresh);
-  const nextSrc = fresh.hybrid ? writeHybrid(src, fresh) : compileRig(fresh);
+  const nextSrc = fresh.hybrid ? writeHybrid(src, fresh) : compileRig(fresh, { source: src });
   model = fresh;
   if (nextSrc === src) {
     if (opts.msg) setStatus(opts.msg, !!opts.err);

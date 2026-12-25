@@ -9,6 +9,7 @@
 
 import { ACID_SRC } from './voice-kits/acid303.js'
 import { BIA_SRC } from './voice-kits/bia.js'
+import { MODELD_SRC, MODEL_D_GLIDE_SRC } from './voice-kits/moog-modeld.js'
 import {
   DRUM_GROUP,
   DRUM_PARAM_DEFS,
@@ -313,6 +314,58 @@ const EXTRA_PRESETS = {
       `.lpf(${inst}.cut).lpq(${inst}.res).room(${inst}.room).delay(${inst}.delay).gain(${inst}.vol)`,
     ],
   },
+  moogd: {
+    label: 'Moog Model D (worklet)', desc: '3-VCO Kabel .worklet() Model D — detune beating + glide + 24 dB ladder',
+    group: 'worklet', badge: 'worklet', polyphony: 'mono', voices: 1,
+    starter: ['c2 ~ c2 ~ eb2 ~ c2 ~ g2 ~ c2 ~ bb2 ~ c2 ~'],
+    sources: { MODELD_SRC },
+    helpers: { rigGlideRatio: MODEL_D_GLIDE_SRC },
+    params: [
+      vol(0.55),
+      { key: 'o1lev', label: 'Osc 1 level', def: 0.8, min: 0, max: 1, step: 0.01 },
+      { key: 'o2lev', label: 'Osc 2 level', def: 0.65, min: 0, max: 1, step: 0.01 },
+      { key: 'o3lev', label: 'Osc 3 level', def: 0.4, min: 0, max: 1, step: 0.01 },
+      { key: 'detune', label: 'Detune spread', def: 8, min: 0, max: 50, step: 1 },
+      { key: 'd1', label: 'Osc 1 fine', def: 0, min: -50, max: 50, step: 1 },
+      { key: 'd2', label: 'Osc 2 fine', def: 0, min: -50, max: 50, step: 1 },
+      { key: 'd3', label: 'Osc 3 fine', def: 0, min: -50, max: 50, step: 1 },
+      { key: 'glide', label: 'Glide', def: 0.06, min: 0, max: 0.5, step: 0.005 },
+      { key: 'noise', label: 'Noise', def: 0.03, min: 0, max: 0.5, step: 0.01 },
+      cut(900), res(3),
+      { key: 'env', label: 'Filter env', def: 3, min: 0, max: 8, step: 0.1 },
+      { key: 'drive', label: 'Drive', def: 0.69, min: 0, max: 1.5, step: 0.01 },
+      { key: 'fatt', label: 'Filter attack', def: 0.005, min: 0.001, max: 0.5, step: 0.001 },
+      { key: 'fdec', label: 'Filter decay', def: 0.3, min: 0.01, max: 2, step: 0.01 },
+      { key: 'fsus', label: 'Filter sustain', def: 0.15, min: 0, max: 1, step: 0.01 },
+      { key: 'frel', label: 'Filter release', def: 0.2, min: 0.01, max: 2, step: 0.01 },
+      { key: 'fanchor', label: 'Filter anchor', def: 0.5, min: 0, max: 1, step: 0.01 },
+      { key: 'atk', label: 'Attack', def: 0.005, min: 0.001, max: 0.5, step: 0.001 },
+      { key: 'dec', label: 'Decay', def: 0.35, min: 0.01, max: 2, step: 0.01 },
+      { key: 'sus', label: 'Sustain', def: 0.1, min: 0, max: 1, step: 0.01 },
+      { key: 'rel', label: 'Release', def: 0.25, min: 0.01, max: 2, step: 0.01 },
+      { key: 'penv', label: 'Pitch env', def: 0.8, min: 0, max: 12, step: 0.1 },
+      { key: 'pdec', label: 'Pitch env decay', def: 0.05, min: 0.01, max: 0.5, step: 0.01 },
+      { key: 'vib', label: 'Drift rate', def: 0, min: 0, max: 8, step: 0.1 },
+      { key: 'vibmod', label: 'Drift depth', def: 10, min: 0, max: 50, step: 1 },
+      { key: 'rev', label: 'Room', def: 0.15, min: 0, max: 1, step: 0.01 },
+      { key: 'dly', label: 'Delay', def: 0, min: 0, max: 1, step: 0.01 },
+      { key: 'o1wave', label: 'Osc 1 wave', def: 0, min: 0, max: 2, step: 1, options: ['Saw', 'Square', 'Tri'] },
+      { key: 'o2wave', label: 'Osc 2 wave', def: 0, min: 0, max: 2, step: 1, options: ['Saw', 'Square', 'Tri'] },
+      { key: 'o3wave', label: 'Osc 3 wave', def: 0, min: 0, max: 2, step: 1, options: ['Saw', 'Square', 'Tri'] },
+      { key: 'o1oct', label: 'Osc 1 range', def: 1, min: 0, max: 2, step: 1, options: ["16'", "8'", "4'"] },
+      { key: 'o2oct', label: 'Osc 2 range', def: 1, min: 0, max: 2, step: 1, options: ["16'", "8'", "4'"] },
+      { key: 'o3oct', label: 'Osc 3 range', def: 0, min: 0, max: 2, step: 1, options: ["16'", "8'", "4'"] },
+    ],
+    chain: (inst, patternId) => {
+      const glide = patternId ? `rigGlideRatio(${patternId})` : 'pure(1)';
+      return [
+        `.worklet(MODELD_SRC, ${glide}, ${inst}.glide, ${inst}.detune.mul(-1).add(${inst}.d1), ${inst}.d2, ${inst}.detune.add(${inst}.d3), ${inst}.noise, ${inst}.atk, ${inst}.dec, ${inst}.sus, ${inst}.rel, ${inst}.vib, ${inst}.vibmod, ${inst}.o1wave, ${inst}.o2wave, ${inst}.o3wave, ${inst}.o1oct, ${inst}.o2oct, ${inst}.o3oct, ${inst}.o1lev, ${inst}.o2lev, ${inst}.o3lev, ${inst}.penv, ${inst}.pdec)`,
+        `.cutoff(${inst}.cut).resonance(${inst}.res).ftype('ladder').drive(${inst}.drive)`,
+        `.lpenv(${inst}.env).lpattack(${inst}.fatt).lpdecay(${inst}.fdec).lpsustain(${inst}.fsus).lprelease(${inst}.frel).fanchor(${inst}.fanchor)`,
+        `.gain(${inst}.vol).room(${inst}.rev).delay(${inst}.dly)`,
+      ];
+    },
+  },
   plaits: {
     label: 'Plaits (WASM)', desc: 'Plaits 24-engine WASM voice — STRUDEX panel only, mono',
     group: 'wasm', badge: 'panel', panelOnly: true, polyphony: 'mono', voices: 1,
@@ -466,6 +519,7 @@ export const RIG_PRESETS = Object.fromEntries(
     starter: p.starter.slice(),
     params: p.params.map((x) => ({ ...x })),
     ...(p.sources ? { sources: { ...p.sources } } : {}),
+    ...(p.helpers ? { helpers: { ...p.helpers } } : {}),
     chain: p.chain,
   })]),
 );
@@ -1711,10 +1765,10 @@ export function moduleLane(model, mod, autoExprs) {
   return lines.join('\n');
 }
 
-function laneChain(presetKey, ownerId) {
+function laneChain(presetKey, ownerId, patternId) {
   const preset = RIG_PRESETS[presetKey] || RIG_PRESETS.acid;
   const inst = `rig.${ownerId}`;
-  return preset.chain(inst);
+  return preset.chain(inst, patternId);
 }
 
 function wrapOscParams(line, osc, autoExprs, ownerId) {
@@ -1732,9 +1786,13 @@ function wrapOscParams(line, osc, autoExprs, ownerId) {
   return out;
 }
 
-function laneText(patternId, osc, autoExprs, ownerId = osc.id) {
-  const chain = laneChain(osc.preset, ownerId).map((c) => wrapOscParams(c, osc, autoExprs, ownerId));
+function laneText(patternId, osc, autoExprs, ownerId = osc.id, fxIds = null) {
+  const chain = laneChain(osc.preset, ownerId, patternId).map((c) => wrapOscParams(c, osc, autoExprs, ownerId));
   const lines = [`note(${patternId})`, ...chain.map((c) => `  ${c}`), `  .label(${q(`rig.${ownerId}`)})`];
+  // Keep the lane's panel:fx opt-in when the track is recompiled from RIG
+  // (adding an oscillator used to drop `.apply(panelFxApply(...))` together
+  // with the generated FX region).
+  if (fxIds && fxIds.has(`rig.${ownerId}`)) lines.push(`  .apply(panelFxApply(${q(`rig.${ownerId}`)}))`);
   return lines.join('\n');
 }
 
@@ -1755,11 +1813,51 @@ function indentLines(text, pad) {
   return text.split('\n').map((line, i) => (i === 0 ? line : `${pad}${line}`)).join('\n');
 }
 
-export function compileRig(input) {
+// Generated panel regions (panel:mod / panel:fx / panel:anim) live in the
+// source, not in RIG. compileRig() rewrites the whole file, so a FORM edit
+// (e.g. adding an oscillator) must carry these regions over verbatim, and
+// re-emit `.apply(panelFxApply('rig.osc1'))` on the lanes that had FX.
+const GENERATED_REGION_RES = [
+  /\/\/\s*panel:mod:start[^\n]*\n[\s\S]*?\/\/\s*panel:mod:end/,
+  /\/\/\s*panel:fx:start[^\n]*\n[\s\S]*?\/\/\s*panel:fx:end/,
+  /\/\/\s*panel:anim:start[^\n]*\n[\s\S]*?\/\/\s*panel:anim:end/,
+];
+
+function panelFxIds(region) {
+  const ids = new Set();
+  const body = /const\s+panelFx\s*=\s*\{([\s\S]*?)\n\};/.exec(region);
+  if (!body) return ids;
+  const re = /^\s*'((?:[^'\\]|\\.)*)'\s*:\s*\[/gm;
+  let hit;
+  while ((hit = re.exec(body[1]))) ids.add(hit[1].replace(/\\(['\\])/g, '$1'));
+  return ids;
+}
+
+function preservedRegions(source) {
+  const out = { regions: [], fxIds: new Set() };
+  const src = String(source || '');
+  if (!src) return out;
+  const found = [];
+  for (const re of GENERATED_REGION_RES) {
+    const m = re.exec(src);
+    if (m) found.push({ at: m.index, text: m[0] });
+  }
+  found.sort((a, b) => a.at - b.at);
+  for (const f of found) {
+    out.regions.push(f.text);
+    if (/^\/\/\s*panel:fx:start/.test(f.text)) {
+      for (const id of panelFxIds(f.text)) out.fxIds.add(id);
+    }
+  }
+  return out;
+}
+
+export function compileRig(input, opts = {}) {
   const model = input;
   const presetFallback = Object.keys(RIG_PRESETS)[0];
   const rig = rigForLiteral(model);
   const autoExprs = autoMapFor(model);
+  const preserved = preservedRegions(opts.source);
   const header = String(model.header || '// RIG track').replace(/\s+$/, '');
   const out = [];
   out.push(header);
@@ -1834,6 +1932,17 @@ export function compileRig(input) {
     out.push('// ── worklet voice sources ───────────────────────────────────────');
     for (const [name, src] of usedSources) out.push(`const ${name} = ${q(src)};`);
   }
+  const usedHelpers = new Map();
+  for (const osc of model.oscillators) {
+    const p = RIG_PRESETS[osc.preset];
+    if (!p?.helpers) continue;
+    for (const [name, src] of Object.entries(p.helpers)) usedHelpers.set(name, src);
+  }
+  if (usedHelpers.size) {
+    out.push('');
+    out.push('// ── worklet voice helpers (pure pattern functions) ──────────────');
+    for (const [name, src] of usedHelpers) out.push(`const ${name} = ${src};`);
+  }
   if (model.oscillators.some((o) => RIG_PRESETS[o.preset]?.panelOnly)) {
     out.push('');
     out.push('// panel-only voice preset: sound requires the STRUDEX panel runtime');
@@ -1888,6 +1997,10 @@ export function compileRig(input) {
     out.push('}');
     out.push('');
   }
+  for (const region of preserved.regions) {
+    out.push(region);
+    out.push('');
+  }
   out.push('// ── lanes: one per oscillator lane (multi-lane voices) ─────────');
   let laneCount = 0;
   const patternVar = (patId, oscId) => voicePhrases.get(`${oscId}:${patId}`) || patId;
@@ -1902,7 +2015,7 @@ export function compileRig(input) {
       if (!active.length) continue;
       laneCount++;
       if (spans.length === 1) {
-        out.push(`$: ${laneText(patternVar(spans[0].pat, oscCopy.id), oscCopy, autoExprs, owner.id)}`);
+        out.push(`$: ${laneText(patternVar(spans[0].pat, oscCopy.id), oscCopy, autoExprs, owner.id, preserved.fxIds)}`);
         out.push('  ._pianoroll()');
       } else {
         out.push('$: arrange(');
@@ -1911,7 +2024,7 @@ export function compileRig(input) {
             out.push(`  [${sp.bars}, silence],`);
           } else {
             const laneTextNow = indentLines(
-              laneText(patternVar(sp.pat, oscCopy.id), oscCopy, autoExprs, owner.id),
+              laneText(patternVar(sp.pat, oscCopy.id), oscCopy, autoExprs, owner.id, preserved.fxIds),
               '  ',
             );
             out.push(`  [${sp.bars}, ${laneTextNow}],`);

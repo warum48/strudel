@@ -11,12 +11,18 @@ and stock strudel.cc, and the chain order is editable.
 - Region markers `// panel:fx:start` / `:end` with
   `const panelFx = { 'group.inst': [{ effect, ...params }] }` and
   `const panelFxApply = (id) => (pat) => ...`.
-- `NATIVE_FX` catalog (prototype: `phaser` with rate/depth/center/sweep).
+- `NATIVE_FX` catalog: phaser, delay, reverb, tremolo, pan, formant (vowel
+  0..14; the region emits `PANEL_FX_VOWELS` + `panelFxVowel()` inline, since
+  stock strudel.cc has no helper and `.vowel()` only takes a string name).
 - `parsePanelFx` / `panelFxRegion` / `writePanelFx` / `commitPanelFx` in
   `web/panel.js`; parsed in `buildKnobs`.
 - TONE instrument card gets an `FX` block: `+ Phaser`, per-param ranges,
   remove with the shared confirm modal. Adding the first FX also appends
   `.apply(panelFxApply('group.inst'))` to the lane; removing the last removes it.
+- `compileRig(model, { source })` carries generated `panel:mod` / `panel:fx` /
+  `panel:anim` regions over verbatim and re-emits `.apply(panelFxApply(...))`
+  for FX ids, so FORM edits (add oscillator, patterns, sections) no longer wipe
+  the FX rack. `rig-ui.js` passes the current document as `source`.
 - Generated region verified with `npm run verify` and `npm run arc` on a check
   track (`instruments: phaser` chain evaluates and plays).
 

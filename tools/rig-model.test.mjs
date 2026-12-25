@@ -656,7 +656,7 @@ test('complex voice presets: native Plaits-inspired, Kabel worklets, panel WASM'
     assert.equal(RIG_PRESETS[key].group, 'native');
     assert.equal(RIG_PRESETS[key].panelOnly, false);
   }
-  for (const key of ['acid303', 'bia']) {
+  for (const [key, srcName] of [['acid303', 'ACID303'], ['bia', 'BIA'], ['moogd', 'MODELD']]) {
     const p = RIG_PRESETS[key];
     assert.equal(p.group, 'worklet');
     assert.ok(p.sources && Object.keys(p.sources).length, `${key} embeds its worklet source`);
@@ -664,8 +664,8 @@ test('complex voice presets: native Plaits-inspired, Kabel worklets, panel WASM'
     const m = starterRig();
     addOscillator(m, key, { name: key });
     const src = compileRig(m);
-    assert.match(src, /const (ACID303|BIA)_SRC = '/);
-    assert.match(src, /\.worklet\((ACID303|BIA)_SRC,/);
+    assert.match(src, new RegExp(`const ${srcName}_SRC = '`));
+    assert.match(src, new RegExp(`\\.worklet\\(${srcName}_SRC,`));
     const back = parseRig(src);
     assert.equal(back.oscillators[1].preset, key);
     assert.ok(runTrack(src).length >= 2, `${key} evaluates in node`);
@@ -693,6 +693,37 @@ test('complex voice presets: native Plaits-inspired, Kabel worklets, panel WASM'
   }
 });
 
+
+test('Moog Model D worklet preset: shared ladder, detune inputs and previous-note glide', () => {
+  const p = RIG_PRESETS.moogd;
+  assert.equal(p.group, 'worklet');
+  assert.equal(p.polyphony, 'mono');
+  assert.ok(p.sources?.MODELD_SRC?.includes('wosc(o1f, pat[12])'), '3-VCO Kabel source');
+  assert.ok(p.helpers?.rigGlideRatio, 'glide helper emitted');
+  for (const key of ['cut', 'res', 'drive', 'env', 'detune', 'glide', 'o1wave', 'o1oct', 'o3lev']) {
+    assert.ok(p.params.some((x) => x.key === key), `has ${key} slider`);
+  }
+  const m = starterRig();
+  const osc = addOscillator(m, 'moogd', { name: 'Model D' });
+  const src = compileRig(m);
+  assert.doesNotMatch(src, /"/, 'no double-quoted strings');
+  assert.match(src, /const rigGlideRatio = \(notePat\) =>/);
+  assert.match(src, /\.worklet\(MODELD_SRC, rigGlideRatio\(P2\),/);
+  assert.match(src, /\.ftype\('ladder'\)/);
+  assert.equal(parseRig(src).oscillators[1].preset, 'moogd');
+  const lane = runTrack(src)[1];
+  const haps = lane.queryArc(0, 1).filter((h) => h.hasOnset());
+  assert.ok(haps.length >= 4, 'plays notes');
+  for (const h of haps) {
+    assert.equal(h.value.ftype, 'ladder');
+    assert.equal(h.value.workletInputs?.length, 23, '23 Kabel inputs');
+    assert.ok(h.value.workletSrc?.includes('wosc(o1f'), 'Kabel DSP attached');
+  }
+  // starter c2 c2 eb2 c2: glide ratio = 1 on repeated notes, 2^(-3/12) stepping up
+  assert.equal(haps[0].value.workletInputs[0], 1);
+  assert.ok(Math.abs(haps[2].value.workletInputs[0] - Math.pow(2, -3 / 12)) < 1e-9);
+  assert.ok(Math.abs(haps[3].value.workletInputs[0] - Math.pow(2, 3 / 12)) < 1e-9);
+});
 
 test('drums on pure RIG tracks: compile/parse round-trip, cells and lanes', () => {
   const m = starterRig();
@@ -729,4 +760,40 @@ test('drums on pure RIG tracks: compile/parse round-trip, cells and lanes', () =
   const clean = compileRig(m);
   assert.ok(!clean.includes('drumPhrase'));
   assert.ok(!clean.includes('drumKit'));
+});
+
+test('FORM recompile keeps panel:fx region and lane .apply opt-in', () => {
+  const base = compileRig(starterRig());
+  const fxId = `rig.${parseRig(base).oscillators[0].id}`;
+  const region = [
+    '// panel:fx:start — generated, edit with the +FX buttons',
+    'const panelFx = {',
+    `  '${fxId}': [`,
+    "    { effect: 'formant', vowel: 3 },",
+    '  ],',
+    '};',
+    "const PANEL_FX_VOWELS = ['a', 'e', 'i', 'o', 'u', 'ae', 'aa', 'oe', 'ue', 'y', 'uh', 'un', 'en', 'an', 'on'];",
+    'const panelFxVowel = (i) => PANEL_FX_VOWELS[Math.max(0, Math.min(PANEL_FX_VOWELS.length - 1, Math.round(Number(i) || 0)))];',
+    'const panelFxApply = (id) => (pat) => {',
+    '  let out = pat;',
+    '  for (const fx of panelFx[id] || []) {',
+    "    if (fx.effect === 'formant') out = out.vowel(panelFxVowel(fx.vowel));",
+    '  }',
+    '  return out;',
+    '};',
+    '// panel:fx:end',
+  ].join('\n');
+  const src = base
+    .replace('// ── lanes:', `${region}\n\n// ── lanes:`)
+    .replace(`  .label('${fxId}')`, `  .label('${fxId}')\n  .apply(panelFxApply('${fxId}'))`);
+  const model = parseRig(src);
+  addOscillator(model, 'acid', { name: 'Second' });
+  const next = compileRig(model, { source: src });
+  assert.match(next, /\/\/ panel:fx:start/);
+  assert.match(next, /const panelFxApply = \(id\) => \(pat\) => \{/);
+  assert.equal((next.match(new RegExp(`\\.apply\\(panelFxApply\\('${fxId}'\\)\\)`, 'g')) || []).length, 1);
+  const second = model.oscillators[1].id;
+  assert.ok(!next.includes(`.apply(panelFxApply('rig.${second}'))`), 'new oscillator has no FX opt-in');
+  // The region must stay before the lanes so panelFxApply is defined when used.
+  assert.ok(next.indexOf('// panel:fx:end') < next.indexOf(`.apply(panelFxApply('${fxId}'))`));
 });

@@ -50,7 +50,10 @@ export async function exportWav(bridge) {
   say(`rendering ${end - begin} cycle(s)…`);
 
   try {
-    const render = renderPatternAudio(pattern, cps, begin, end, sampleRate, polyphony, multi, name);
+    const render = renderPatternAudio(pattern, cps, begin, end, sampleRate, polyphony, multi, name, {
+      buildMasterChain: bridge?.buildOfflineChain,
+      transformValue: bridge?.transformOfflineHap,
+    });
     timer = setInterval(() => {
       try {
         const ac = wa.getAudioContext();

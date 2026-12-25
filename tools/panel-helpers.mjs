@@ -27,7 +27,6 @@ import { makeJazzBass } from '../web/jazz-bass.js';
 import { makeJazzSolo } from '../web/jazz-solo.js';
 import { makeJazzDrummer } from '../web/jazz-drummer.js';
 import { makePercPatterns } from '../web/perc-patterns.js';
-import { makeVowelOf } from '../web/vowel.js';
 import { clearBuses } from '../web/cv-bus.js';
 
 export function panelHelpers(core, mini) {
@@ -62,6 +61,5 @@ export function panelHelpers(core, mini) {
     glassHat: perc.glassHat,
     ghostWood: perc.ghostWood,
     foleyBed: perc.foleyBed,
-    vowelOf: makeVowelOf({ core }),
   };
 }

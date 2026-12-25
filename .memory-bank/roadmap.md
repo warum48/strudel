@@ -10,6 +10,12 @@
 - Paused: phrase editor v2 — P0–P2 except playhead/zoom + P3a done; P3b I-004.
 
 ## Done
+- Data Scar SFX: `src/scar.c` (stochastic clinical micro-events + fault bus,
+  Alva Noto / Pan Sonic), 16-param manifest + wasm, DSP + worklet tests, help;
+  `plans/done/digital-absurd-sfx.md`.
+- Noise Shredder SFX: `src/shred.c` (Poisson crackle + read-head tears +
+  decimation + short chaotic feedback), manifest + wasm, DSP + worklet tests,
+  help; `plans/done/noise-shredder-sfx.md`.
 - Envelope Filter + Filter Bank SFX: `src/envelope.c` (ladder auto-wah),
   `src/filterbank.c` (8-band rhythmic filter bank), manifest + wasm, tests,
   help; `plans/done/moog-style-filter-sfx.md`.

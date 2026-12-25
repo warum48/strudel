@@ -16,6 +16,13 @@ architecture. Do not rewrite dnb/02, breakcore/01, or idm/01 — new work = new 
 
 ## Roadmap
 ### ✅ Done
+- Data Scar SFX (`scar` native C WASM: 16 knobs, stochastic clinical events
+  + continuous fault bus, Alva Noto / Pan Sonic palette, 15 contracts + worklet
+  tests, help, 74x realtime) — `plans/done/digital-absurd-sfx.md`.
+- Noise Shredder SFX (`shred` native C WASM: stochastic crackle impulses,
+  random read-head tears + decimation + dropouts, short chaotic feedback; modes
+  crackle/shred/wall, manifest/worklet/tests/help, 68x realtime) —
+  `plans/done/noise-shredder-sfx.md`.
 - Envelope Filter + Filter Bank SFX (ladder auto-wah, 8-band rhythmic filter
   bank, manifest, wasm, tests, help) - `plans/done/moog-style-filter-sfx.md`.
 - SFX chain order (drag & drop, persistent) + Warps/Beads default fixes -

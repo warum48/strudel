@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<!-- Generated from docs/help/pages; run npm run build:help after editing. -->
+
+<link rel="icon" type="image/svg+xml" href="/web/favicon.svg" />
+<link rel="stylesheet" href="/web/help.css" />
+<title>STRUDEX · Moog Model D · Strudel</title>
+</head>
+<body data-nav="public">
+<div class="layout">
+  <aside class="sidebar"></aside>
+  <script src="/web/help-nav.js"></script>
+  <div class="wrap">
+
+<header>
+  <h1>STRUDEX · Moog Model D · Strudel</h1>
+  <span class="spacer"></span>
+  <a class="btn" href="/">← Back to home</a>
+</header>
+
+<div class="lead"><p>A classic three-oscillator Monimoog-style monosynth built from stock Strudel / superdough controls: three waveforms summed into one PeriodicWave, then one shared 24 dB transistor ladder filter with emphasis, contour and drive. No custom worklet or WASM required.</p></div>
+<h2>How it works</h2>
+<p>The Model D's defining signal flow is <code>OSC1 + OSC2 + OSC3 (+ noise) → MIXER → 24 dB ladder VCF → VCA → out</code>. That shared filter is what makes a Model D sound like a Model D, so this recipe does <strong>not</strong> stack three separate <code>$:</code> lanes (each lane would get its own per-hap ladder instance).</p>
+<p>Instead, <code>oscWave(P)</code> adds the three oscillators as harmonic series into one <code>s('user')</code> PeriodicWave:</p>
+<table><tr><th>Wave</th><th>Harmonic amplitude</th></tr><tr><td><strong>saw</strong></td><td><code>1/n</code></td></tr><tr><td><strong>square</strong></td><td><code>1/n</code> on odd harmonics</td></tr><tr><td><strong>triangle</strong></td><td><code>1/n²</code> on odd harmonics</td></tr></table>
+<p>Each oscillator has its own waveform, octave (<code>16' / 8' / 4'</code>) and mixer level. The PeriodicWave's base note is set one octave below the played note so the 16' oscillator's fundamental is representable; 8' doubles harmonic indices and 4' quadruples them. The summed spectrum is normalised by the oscillator level sum so the mix level does not jump when levels change.</p>
+<p>That single oscillator node then feeds superdough's real <code>ladder-processor</code> (<code>ftype('ladder')</code>, the 4-pole transistor ladder with <code>frequency</code>, <code>q</code>, <code>drive</code> and resonance feedback) plus <code>lpenv</code> / <code>fanchor</code> / <code>lpattack..lprelease</code> for the filter contour and <code>attack..release</code> for the loudness contour.</p>
+<p>The noise mixer is a separate masked <code>s('pink')</code> lane through the same ladder settings. It is deliberately not superdough's <code>noise</code> control: that control's <code>Wne</code> teardown double-disconnects the pink BufferSource and throws <code>InvalidAccessError</code> on note end.</p>
+<h2>Controls</h2>
+<table><tr><th>Group</th><th>Knobs</th></tr><tr><td>Oscillators</td><td><code>o1/o2/o3 wave</code> (<code>saw / square / tri</code>), <code>o1/o2/o3 oct</code> (<code>16' / 8' / 4'</code>), <code>o1/o2/o3 lev</code>, <code>noise</code></td></tr><tr><td>Ladder VCF</td><td><code>cut</code> (50–9000 Hz), <code>res</code> (emphasis, ≥ 8 self-oscillates), <code>env</code> (contour octaves), <code>drive</code> (<code>exp(drive)</code>, 0.69 = 2×), <code>fatt / fdec / fsus / frel</code>, <code>fanchor</code></td></tr><tr><td>Loudness</td><td><code>atk / dec / sus / rel</code></td></tr><tr><td>Pitch</td><td><code>penv / pdec</code> (attack pitch snap), <code>vib / vibmod</code> (analogue drift in Hz / cents)</td></tr><tr><td>Space</td><td><code>rev</code>, <code>dly</code></td></tr></table>
+<p>All controls are plain sliders, so TONE knobs, AUTOMATION, LIVE overrides and scenes work through the panel's normal machinery. Four scenes are included: <code>classic bass</code>, <code>fat lead</code>, <code>scream</code>, <code>mellow</code>.</p>
+<h2>Things to try</h2>
+<ul><li><strong>Classic bass</strong>: o1/o2 saw at 8', o3 saw at 4', Cut ~900, Emphasis ~3, Contour ~3, short Decay, low Sustain — the punchy Minimoog low end.</li><li><strong>Fat lead</strong>: two saws + square, open Cut ~2600, longer Decay, Sustain ~0.6, a little <code>vib</code> for analogue drift.</li><li><strong>Scream</strong>: raise Emphasis past 8 for ladder self-oscillation, drive ~1.1, Contour ~5, and sweep Cut with the <code>moog.modeld.cut</code> automation lane.</li><li><strong>Mellow</strong>: triangle-heavy mix, Cut ~600, Emphasis 1, slow Decay.</li></ul>
+<h2>Limits (pure Strudel)</h2>
+<p>Because the three oscillators share a single PeriodicWave, <strong>independent per-oscillator detune beating is not reproduced</strong> — that would need three separate oscillator nodes (and therefore three separate ladder instances on per-hap superdough). Glide / portamento is also not a native superdough control (<code>Kabel .slide()</code> only). For true discrete-oscillator detune and glide, the voice would need to be a Kabel <code>.worklet()</code> or a WASM plugin.</p>
+
+<div class="footer">
+  <a class="btn" href="/">← Back to home</a>
+  <span class="spacer"></span>
+  <a class="btn" href="https://strudel.cc/" target="_blank" rel="noreferrer">Strudel ↗</a>
+</div>
+
+  </div>
+</div>
+</body>
+</html>

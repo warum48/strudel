@@ -46,6 +46,14 @@
           "href": "/web/help/buchla-wasm.html"
         },
         {
+          "label": "Moog Model D · Strudel",
+          "href": "/web/help/moog-model-d.html"
+        },
+        {
+          "label": "Moog Model D · Kabel",
+          "href": "/web/help/moog-model-d-kabel.html"
+        },
+        {
           "label": "CS-80 · Strudel",
           "href": "/web/help/cs80-strudel.html"
         },
@@ -227,6 +235,14 @@
         {
           "label": "Afterneath (SFX)",
           "href": "/web/help/afterneath.html"
+        },
+        {
+          "label": "Noise Shredder (SFX)",
+          "href": "/web/help/noise-shredder.html"
+        },
+        {
+          "label": "Data Scar (SFX)",
+          "href": "/web/help/data-scar.html"
         }
       ]
     }

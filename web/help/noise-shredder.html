@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<!-- Generated from docs/help/pages; run npm run build:help after editing. -->
+
+<link rel="icon" type="image/svg+xml" href="/web/favicon.svg" />
+<link rel="stylesheet" href="/web/help.css" />
+<title>STRUDEX · Noise Shredder</title>
+</head>
+<body data-nav="public">
+<div class="layout">
+  <aside class="sidebar"></aside>
+  <script src="/web/help-nav.js"></script>
+  <div class="wrap">
+
+<header>
+  <h1>STRUDEX · Noise Shredder</h1>
+  <span class="spacer"></span>
+  <a class="btn" href="/">← Back to home</a>
+</header>
+
+<div class="lead"><p>A noise-first micro-glitch effect: thousands of tiny crackles, clicks, dropouts and buffer tears per second, with a short chaotic feedback loop. Unlike Glitch Master it is not clocked to the beat grid — it works at sample scale, so the chaos sits directly on the noise floor. Add it from the <strong>SFX</strong> menu on the master bus or on an instrument.</p></div>
+<p>The effect combines three generators: Poisson-distributed impulse bursts (0.1–12 ms of decaying noise), a live stereo ring buffer whose read head jumps to random offsets with sample-and-hold decimation and dropout gates, and a 0.5–20 ms feedback loop with random delay modulation. A resonant bandpass shapes the resulting static before soft clipping and the output limiter.</p>
+<h2>Controls</h2>
+<ul><li><strong>Mode</strong> - <code>crackle</code> = impulse static over a faint noise bed; <code>shred</code> = torn buffer + clicks; <code>wall</code> = dense impulses, tearing and strong short feedback for a harsh noise wall.</li><li><strong>Density</strong> - clicks per second, roughly 15 to 5000 (exponential).</li><li><strong>Grain</strong> - length of each burst, 0.1 to 12 ms. Short = needle clicks, long = crackle with body.</li><li><strong>Chaos</strong> - read-head jump rate and dropout frequency; also opens the bandpass resonance.</li><li><strong>Tone</strong> - bandpass center, 220 Hz to 10 kHz (default 0.35 ≈ 1.2 kHz). Lower for heavy static, higher for hiss and needle sparkle.</li><li><strong>Crush</strong> - sample-and-hold (1–64 samples) plus 8-to-4 bit decimation.</li><li><strong>Feedback</strong> - amount of the short modulated feedback loop.</li><li><strong>Drive</strong> - saturation after the noise generators (compensated, so it mostly changes grit rather than level).</li><li><strong>Dry / wet</strong>, <strong>Out gain</strong> - blend and output trim.</li></ul>
+<h2>Using it in a track</h2>
+<pre><code>const UI = {
+  sfx: {
+    master: { effect: 'shred', mode: 1, density: 0.65, chaos: 0.6, mix: 0.5, out_gain: 0.6 },
+    'bass.acid': { effect: 'shred', mode: 0, density: 0.4, tone: 0.3, mix: 0.35 },
+  },
+};</code></pre>
+<p>Automation paths are <code>sfx.&lt;target&gt;.&lt;param&gt;</code>; every non-switch control can take a MOD LFO from the SFX UI. The generator is free-running (no tempo metadata), so it behaves the same at any BPM.</p>
+<h2>Caveats</h2>
+<ul><li>With <code>mix &gt; 0</code> the effect <strong>generates its own noise even on silent input</strong> — that is the point. Set <code>mix</code> to 0 for an exact dry passthrough.</li><li>The default tone is bright; on a full mix use moderate <code>mix</code> / <code>out_gain</code> and lower <code>tone</code> if it masks the bass. The output is limited to ±1, but a dense <code>wall</code> still raises perceived loudness.</li><li><code>crackle</code> and <code>shred</code> use a deterministic random seed on reset, so tests and renders reproduce exactly.</li></ul>
+
+<div class="footer">
+  <a class="btn" href="/">← Back to home</a>
+  <span class="spacer"></span>
+  <a class="btn" href="https://strudel.cc/" target="_blank" rel="noreferrer">Strudel ↗</a>
+</div>
+
+  </div>
+</div>
+</body>
+</html>

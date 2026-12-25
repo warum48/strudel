@@ -29,6 +29,8 @@ const PUBLIC_NAV = [
       { slug: 'braids-wasm', label: 'Braids · WASM', src: 'pages/instruments/braids-wasm.md' },
       { slug: 'buchla-strudel', label: 'Buchla 259 · Strudel', src: 'pages/instruments/buchla-strudel.md' },
       { slug: 'buchla-wasm', label: 'Buchla 259 · WASM', src: 'pages/instruments/buchla-wasm.md' },
+      { slug: 'moog-model-d', label: 'Moog Model D · Strudel', src: 'pages/instruments/moog-model-d.md' },
+      { slug: 'moog-model-d-kabel', label: 'Moog Model D · Kabel', src: 'pages/instruments/moog-model-d-kabel.md' },
       { slug: 'cs80-strudel', label: 'CS-80 · Strudel', src: 'pages/instruments/cs80-strudel.md' },
       { slug: 'elements-strudel', label: 'Elements · Strudel', src: 'pages/instruments/elements-strudel.md' },
     ],
@@ -86,6 +88,8 @@ const PUBLIC_NAV = [
       { slug: 'envelope-filter', label: 'Envelope Filter (SFX)', src: 'pages/effects/envelope-filter.md' },
       { slug: 'filter-bank', label: 'Filter Bank (SFX)', src: 'pages/effects/filter-bank.md' },
       { slug: 'afterneath', label: 'Afterneath (SFX)', src: 'pages/effects/afterneath.md' },
+      { slug: 'noise-shredder', label: 'Noise Shredder (SFX)', src: 'pages/effects/noise-shredder.md' },
+      { slug: 'data-scar', label: 'Data Scar (SFX)', src: 'pages/effects/data-scar.md' },
     ],
   },
 ];

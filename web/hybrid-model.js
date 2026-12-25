@@ -945,11 +945,21 @@ function formatSourcesUsed(model) {
   return out;
 }
 
+function formatHelpersUsed(model) {
+  const out = new Map();
+  for (const osc of model.oscillators || []) {
+    const p = RIG_PRESETS[osc.preset];
+    if (!p?.helpers) continue;
+    for (const [name, src] of Object.entries(p.helpers)) out.set(name, src);
+  }
+  return out;
+}
+
 // ── overlay compiler ─────────────────────────────────────────────
 
-function overlayPresetChain(presetKey, ownerId) {
+function overlayPresetChain(presetKey, ownerId, patternVar) {
   const preset = RIG_PRESETS[presetKey] || RIG_PRESETS.acid;
-  return preset.chain(`rigOverlay.${ownerId}`);
+  return preset.chain(`rigOverlay.${ownerId}`, patternVar);
 }
 
 function escapeRe(s) {
@@ -972,7 +982,7 @@ function wrapOverlayParams(line, osc, autoExprs, ownerId) {
 }
 
 function overlayLaneText(patternVar, osc, autoExprs, ownerId) {
-  const chain = overlayPresetChain(osc.preset, ownerId).map((c) => wrapOverlayParams(c, osc, autoExprs, ownerId));
+  const chain = overlayPresetChain(osc.preset, ownerId, patternVar).map((c) => wrapOverlayParams(c, osc, autoExprs, ownerId));
   const lines = [`note(${patternVar})`, ...chain.map((c) => `  ${c}`), `  .label(${q(`rig.${ownerId}`)})`];
   return lines.join('\n');
 }
@@ -1060,6 +1070,12 @@ function compileOverlayRegion(model) {
   if (usedSources.size) {
     out.push('// worklet voice sources');
     for (const [name, src] of usedSources) out.push(`const ${name} = ${q(src)};`);
+    out.push('');
+  }
+  const usedHelpers = formatHelpersUsed(model);
+  if (usedHelpers.size) {
+    out.push('// worklet voice helpers (pure pattern functions)');
+    for (const [name, src] of usedHelpers) out.push(`const ${name} = ${src};`);
     out.push('');
   }
   const pids = Object.keys(model.patterns || {});

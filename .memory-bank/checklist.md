@@ -84,6 +84,16 @@
   Aether default Auto, follow-depth table, `_selected` scanned, scan hand-off
   doc) — plan: `plans/track-harmony.md`
 
+## Done (recent)
+- ✅ Data Scar SFX (`src/scar.c` + `dist/scar.wasm`, 16-param manifest `scar`,
+  stochastic clinical micro-events + fault bus, Alva Noto / Pan Sonic aesthetic,
+  `EFFECTS` wiring, help page, README, 15 contract + worklet tests, headless
+  probe green, 74x realtime) — plan: `plans/done/digital-absurd-sfx.md`
+- ✅ Noise Shredder SFX (`src/shred.c` + `dist/shred.wasm`, manifest `shred`,
+  `EFFECTS` wiring, help page, README, contract + worklet tests, headless panel
+  probe green, 68x realtime; modes rebalanced after ear check) — plan:
+  `plans/done/noise-shredder-sfx.md`
+
 ## Active
 - 🔄 panel:fx native FX rack prototype — plan: `plans/panel-fx-rack.md`
   - ✅ region parse/write, phaser catalog, +FX / remove UI, lane `.apply` opt-in

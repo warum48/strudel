@@ -225,6 +225,8 @@ const TRACK_GROUPS = {
       label: "Experimental Synth",
       tracks: [
         { path: "/instruments/strudel/bia/bia-lite-animated.js" },
+        { path: "/instruments/strudel/moog/model-d-100.js" },
+        { path: "/instruments/strudel/moog/model-d-02-kabel.js" },
         //{ path: "/instruments/strudel/studies/voice-switch.js" },
         //{ path: "/instruments/strudel/plaits/plaits-engine.js" },
         //{ path: "/instruments/strudel/plaits/plaits-lab.js" },

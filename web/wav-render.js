@@ -79,7 +79,7 @@ export function calculateContextLength(checkpoints, sampleRate) {
   return total * sampleRate;
 }
 
-async function scheduleHapsChunk(pattern, chunkStartTime, checkpointA, checkpointB) {
+async function scheduleHapsChunk(pattern, chunkStartTime, checkpointA, checkpointB, transformValue = null) {
   // Superdough in ascending onset order: controls like `cut` rely on graph state.
   const haps = pattern
     .queryArc(checkpointA.cycle, checkpointB.cycle, { _cps: checkpointA.cps })
@@ -89,8 +89,12 @@ async function scheduleHapsChunk(pattern, chunkStartTime, checkpointA, checkpoin
   for (const hap of haps) {
     try {
       const begin = (hap.whole.begin.valueOf() - checkpointA.cycle) / checkpointA.cps + chunkStartTime;
+      let value = hap2value(hap);
+      if (transformValue) {
+        try { value = transformValue(hap, value) ?? value; } catch {}
+      }
       await wa.superdough(
-        hap2value(hap),
+        value,
         begin,
         hap.duration / checkpointA.cps,
         checkpointA.cps,
@@ -103,17 +107,17 @@ async function scheduleHapsChunk(pattern, chunkStartTime, checkpointA, checkpoin
   return (checkpointB.cycle - checkpointA.cycle) / checkpointA.cps;
 }
 
-async function renderWhole(audioContext, pattern, checkpoints) {
+async function renderWhole(audioContext, pattern, checkpoints, transformValue = null) {
   logger('[webaudio] preloading');
   let seconds = 0;
   for (let i = 0; i < checkpoints.length - 1; i++) {
-    seconds += await scheduleHapsChunk(pattern, seconds, checkpoints[i], checkpoints[i + 1]);
+    seconds += await scheduleHapsChunk(pattern, seconds, checkpoints[i], checkpoints[i + 1], transformValue);
   }
   logger('[webaudio] start rendering');
   return audioContext.startRendering();
 }
 
-async function renderInChunks(audioContext, pattern, checkpoints) {
+async function renderInChunks(audioContext, pattern, checkpoints, transformValue = null) {
   let renderPromise;
   const gracePeriod = 1;
   let lastSuspend = 0;
@@ -124,7 +128,7 @@ async function renderInChunks(audioContext, pattern, checkpoints) {
     const a = checkpoints[i];
     const b = checkpoints[i + 1];
     logger(`[webaudio] preloading cycles ${a.cycle} - ${b.cycle}`);
-    seconds += await scheduleHapsChunk(pattern, seconds, a, b);
+    seconds += await scheduleHapsChunk(pattern, seconds, a, b, transformValue);
 
     const lastChunk = i === checkpoints.length - 2;
     if (lastSuspend < seconds - gracePeriod || lastChunk) {
@@ -206,6 +210,7 @@ export async function renderPatternAudio(
   maxPolyphony,
   multiChannelOrbits,
   downloadName = undefined,
+  hooks = {},
 ) {
   let audioContext = wa.getAudioContext();
   await audioContext.close();
@@ -221,10 +226,22 @@ export async function renderPatternAudio(
   wa.setSuperdoughAudioController(null);
   await wa.initAudio({ maxPolyphony, multiChannelOrbits });
 
+  // Panel master chain (EQ + master volume) and WASM SFX inserts live outside
+  // the engine's controller; rebuild them on the offline context so the export
+  // matches what is heard live (dry engine output would skip every SFX).
+  const transformValue = typeof hooks.transformValue === 'function' ? hooks.transformValue : null;
+  if (typeof hooks.buildMasterChain === 'function') {
+    try {
+      await hooks.buildMasterChain(audioContext, wa.getSuperdoughAudioController());
+    } catch (err) {
+      warn(err, 'webaudio');
+    }
+  }
+
   return (
     audioContext.suspend === undefined
-      ? renderWhole(audioContext, pattern, checkpoints)
-      : renderInChunks(audioContext, pattern, checkpoints)
+      ? renderWhole(audioContext, pattern, checkpoints, transformValue)
+      : renderInChunks(audioContext, pattern, checkpoints, transformValue)
   )
     .then((renderedBuffer) => {
       const blob = new Blob([audioBufferToWav(renderedBuffer)], { type: 'audio/wav' });

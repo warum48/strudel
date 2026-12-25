@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<!-- Generated from docs/help/pages; run npm run build:help after editing. -->
+
+<link rel="icon" type="image/svg+xml" href="/web/favicon.svg" />
+<link rel="stylesheet" href="/web/help.css" />
+<title>STRUDEX · Moog Model D · Kabel</title>
+</head>
+<body data-nav="public">
+<div class="layout">
+  <aside class="sidebar"></aside>
+  <script src="/web/help-nav.js"></script>
+  <div class="wrap">
+
+<header>
+  <h1>STRUDEX · Moog Model D · Kabel</h1>
+  <span class="spacer"></span>
+  <a class="btn" href="/">← Back to home</a>
+</header>
+
+<div class="lead"><p>The classic three-oscillator Model D monosynth with <strong>independent per-oscillator detune beating</strong> and <strong>glide / portamento</strong>. Three separate Kabel oscillators run inside one <code>generic-processor</code> worklet, then share one real 24 dB transistor ladder filter (<code>ftype('ladder')</code>). No WASM required.</p></div>
+<h2>How it works</h2>
+<p><code>model-d-100.js</code> (the pure-Strudel edition) sums the three waveforms into one <code>s('user')</code> PeriodicWave. That is cheap and gives one shared ladder, but because all three oscillators share a single frozen spectrum, they cannot drift against each other — <strong>independent detune beating is not reproduced</strong>, and there is no glide.</p>
+<p>This edition moves the oscillator bank into one Kabel <code>.worklet()</code> program (<code>MODELD_SRC</code>). Three separate oscillator nodes — <code>saw</code>, <code>pulse</code> (square) and <code>tri</code>, selectable per oscillator — each get their own frequency:</p>
+<pre><code>osc frequency = sFreq * 2^(octave) * 2^(detuneCents / 1200)</code></pre>
+<p>A master <code>detune</code> spread (<code>-d / 0 / +d</code> cents) plus three per-oscillator fine tunes (<code>d1 / d2 / d3</code>) set the offsets. With the default <code>detune = 8</code>, osc1 and osc3 sit at -8 and +9 cents — close enough for the slow analogue phase beating that makes a Model D feel alive, far from the static additive version.</p>
+<p>All three oscillators are summed into <strong>one</strong> worklet output, so superdough's <code>ladder-processor</code> still sees one signal and builds <strong>one</strong> shared 24 dB ladder (<code>cutoff / resonance / drive / lpenv / fanchor / lpattack..lprelease</code>). The whole voice costs 2 worklets per note — 1 <code>generic-processor</code> + 1 <code>ladder-processor</code> — the same order as the pure-Strudel edition, not three separate ladders.</p>
+<h3>Glide / portamento</h3>
+<p>A pure pattern helper <code>glideSemis</code> looks up the previous note's pitch for every onset (looking back up to 2 cycles, so bar boundaries glide too) and emits <code>prevNote - curNote</code> in semitones. The worklet converts that to a frequency ratio <code>2^(semis/12)</code> and ramps all three oscillators exponentially from the previous pitch to the new one over <code>glide</code> seconds, using a gate-driven ADSR envelope:</p>
+<pre><code>let ge = sGate.adsr(0.001, glide, 0, 0.001);   // 1 → 0 over glide seconds
+let f  = pow(glideRatio, ge).mul(sFreq);        // prev pitch → target pitch</code></pre>
+<p>The interval is exact for any jump (no fixed ±N semitones), and it is the same technique as Switch Angel's <code>glide</code> (<code>docs/switchangel-recipes.md</code> §1). A per-note worklet cannot hold a persistent <code>slide</code> state between notes, so this pitch-envelope approach is what reproduces the audible slide faithfully on a monophonic line. Set <code>glide = 0</code> for no portamento.</p>
+<h2>Controls</h2>
+<table><tr><th>Group</th><th>Knobs</th></tr><tr><td>Oscillators</td><td><code>o1/o2/o3 wave</code> (<code>saw / square / tri</code>), <code>o1/o2/o3 oct</code> (<code>16' / 8' / 4'</code>), <code>o1/o2/o3 lev</code>, <code>detune</code> (master cents spread), <code>d1 / d2 / d3</code> (per-osc fine cents), <code>glide</code> (seconds), <code>noise</code></td></tr><tr><td>Ladder VCF</td><td><code>cut</code> (50–9000 Hz), <code>res</code> (emphasis, ≥ 8 self-oscillates), <code>env</code> (contour octaves), <code>drive</code> (<code>exp(drive)</code>, 0.69 = 2×), <code>fatt / fdec / fsus / frel</code>, <code>fanchor</code></td></tr><tr><td>Loudness</td><td><code>atk / dec / sus / rel</code> (amp ADSR inside the worklet)</td></tr><tr><td>Pitch</td><td><code>penv</code> (attack snap in semitones), <code>pdec</code>, <code>vib</code> (drift rate in Hz), <code>vibmod</code> (cents)</td></tr><tr><td>Space</td><td><code>rev</code>, <code>dly</code></td></tr></table>
+<p>Six top-level switches (<code>o1/o2/o3 wave</code> and <code>o1/o2/o3 oct</code>) and four scenes (<code>classic bass</code>, <code>fat lead</code>, <code>scream</code>, <code>mellow</code>) are wired to <code>moog.modeld</code>. The <code>cut</code> knob carries a 16-bar filter-contour automation curve.</p>
+<h2>Tips</h2>
+<ul><li>For classic Minimoog bass, keep <code>detune</code> around 6–10 cents and <code>glide</code> at 0.03–0.06 s — enough to hear the oscillators beat and the notes connect without smearing the line.</li><li>Push <code>detune</code> to 20–30 cents and <code>glide</code> to 0.1 s for a fat, drifting lead.</li><li><code>res</code> ≥ 8 drives the ladder into self-oscillation; combine with <code>drive</code> for the screaming 'scream' scene.</li><li><code>glide</code> is ballpark CPU-free: 16 worklets/bar (8/s at 100 BPM), well inside the engine's budget.</li></ul>
+<h2>CPU / Kabel vs WASM</h2>
+<p>Both Kabel <code>.worklet()</code> and WASM voices create <code>new AudioWorkletNode</code> per note in this engine — <code>tools/cpu.mjs</code> counts them identically. Kabel compiles JS ugens with no <code>.wasm</code> load/instantiation per note; WASM compiled C is faster per sample for heavy DSP. For a 3-oscillator + ladder Model D, Kabel is as light or lighter than full WASM voices like Braids/Buchla while giving up nothing tonally. Measure any instrument with <code>npm run cpu -- &lt;file&gt;</code>.</p>
+<h2>See also</h2>
+<ul><li><code>Moog Model D · Strudel</code> (<code>model-d-100.js</code>) — pure superdough edition, no worklet, no detune beating or glide.</li></ul>
+
+<div class="footer">
+  <a class="btn" href="/">← Back to home</a>
+  <span class="spacer"></span>
+  <a class="btn" href="https://strudel.cc/" target="_blank" rel="noreferrer">Strudel ↗</a>
+</div>
+
+  </div>
+</div>
+</body>
+</html>

@@ -212,6 +212,51 @@ const rms = (a, s = 0, e = a.length) => { let t = 0; for (let i = s; i < e; i++)
   const hot = h.run(48000 / 128, { input: [nL, nR] });
   check('afterneath: extreme settings stay bounded', hot[0].every(Number.isFinite) && Math.max(...hot[0].map(Math.abs)) <= 1.0001);
 }
+// shred: noise-first micro-glitch through the worklet glue
+{
+  let s = 98765; const rnd = () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296) * 2 - 1;
+  const nL = Float32Array.from({ length: 48000 }, () => 0.1 * rnd()), nR = Float32Array.from({ length: 48000 }, () => 0.1 * rnd());
+  const r = make('shred'); r.state.mix = 0; r.state.out_gain = 1;
+  const dry = r.run(48000 / 128, { input: [nL, nR] });
+  let maxd = 0; for (let i = 0; i < 48000 - 128; i++) maxd = Math.max(maxd, Math.abs(dry[0][i] - nL[i]));
+  check('shred: mix 0 through the worklet is the dry signal', maxd < 1e-4, `max diff ${maxd.toExponential(1)}`);
+  const w = make('shred'); w.state.mix = 1;
+  const wet = w.run(48000 / 128, { input: [nL, nR] });
+  check('shred: wet signal is audible and finite', rms(wet[0], 24000, 40000) > 0.005 && wet[0].every(Number.isFinite), `rms ${rms(wet[0], 24000, 40000).toFixed(4)}`);
+  const a = make('shred'); a.state.mix = 1; a.state.mode = 0; const oa = a.run(48000 / 128);
+  const b = make('shred'); b.state.mix = 1; b.state.mode = 2; const ob = b.run(48000 / 128);
+  let diff = 0; for (let i = 24000; i < 40000; i++) diff += Math.abs(oa[0][i] - ob[0][i]);
+  check('shred: mode switch changes the sound', diff > 10, `sum abs diff ${diff.toFixed(0)}`);
+  const h = make('shred'); h.state.mix = 1; h.state.density = 1; h.state.chaos = 1;
+  h.state.crush = 1; h.state.feedback = 1; h.state.drive = 1; h.state.out_gain = 1.5;
+  const hot = h.run(48000 / 128, { input: [nL, nR] });
+  let peak = 0;
+  for (let i = 0; i < hot[0].length; i++) peak = Math.max(peak, Math.abs(hot[0][i]));
+  check('shred: extreme settings stay bounded', hot[0].every(Number.isFinite) && peak <= 1.0001, `peak ${peak.toFixed(4)}`);
+}
+// scar: digital fault engine through the worklet glue
+{
+  let s = 13579; const rnd = () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296) * 2 - 1;
+  const nL = Float32Array.from({ length: 48000 }, () => 0.1 * rnd()), nR = Float32Array.from({ length: 48000 }, () => 0.1 * rnd());
+  const r = make('scar'); r.state.mix = 0; r.state.out_gain = 1;
+  const dry = r.run(48000 / 128, { input: [nL, nR] });
+  let maxd = 0; for (let i = 0; i < 48000 - 128; i++) maxd = Math.max(maxd, Math.abs(dry[0][i] - nL[i]));
+  check('scar: mix 0 through the worklet is the dry signal', maxd < 1e-4, `max diff ${maxd.toExponential(1)}`);
+  const w = make('scar'); w.state.mix = 1;
+  const wet = w.run(48000 / 128, { input: [nL, nR] });
+  check('scar: wet signal is audible and finite', rms(wet[0], 24000, 40000) > 0.005 && wet[0].every(Number.isFinite), `rms ${rms(wet[0], 24000, 40000).toFixed(4)}`);
+  const a = make('scar'); a.state.mix = 1; a.state.palette = 0; const oa = a.run(48000 / 128);
+  const b = make('scar'); b.state.mix = 1; b.state.palette = 1; const ob = b.run(48000 / 128);
+  let diff = 0; for (let i = 24000; i < 40000; i++) diff += Math.abs(oa[0][i] - ob[0][i]);
+  check('scar: palette switch changes the sound', diff > 10, `sum abs diff ${diff.toFixed(0)}`);
+  const h = make('scar'); h.state.mix = 1; h.state.rate = 1; h.state.length = 1;
+  h.state.tear = 1; h.state.decim = 1; h.state.drop = 1; h.state.feedback = 1;
+  h.state.drive = 1; h.state.density = 1; h.state.out_gain = 1.5;
+  const hot = h.run(48000 / 128, { input: [nL, nR] });
+  let peak = 0;
+  for (let i = 0; i < hot[0].length; i++) peak = Math.max(peak, Math.abs(hot[0][i]));
+  check('scar: extreme settings stay bounded', hot[0].every(Number.isFinite) && peak <= 1.0001, `peak ${peak.toFixed(4)}`);
+}
 // dispose
 { const b = make('braids'); b.msg({ type: 'dispose' }); check('dispose stops the processor', b.run(1) === null); }
 console.log(ok ? 'ALL PASS' : 'SOME FAILED');

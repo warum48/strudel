@@ -54,6 +54,7 @@
   <a href="#mini">2. Mini-notation: rhythm and grouping</a>
   <a href="#chords">3. Chord, arpeggio, and why it "doesn't sound like a chord"</a>
   <a href="#sound">4. note / s / sound: pitch and sound source</a>
+  <a href="#sound-fm">4.1 Audio-rate FM: one oscillator modulating another</a>
   <a href="#sliders">5. Sliders: const and inline</a>
   <a href="#filters">6. Filters and cutoff</a>
   <a href="#stack">7. stack, $:, and layers</a>
@@ -171,6 +172,18 @@ note("d2*8").s("sawtooth")         // the same thing</code></pre>
   <code>oh</code>, <code>cp</code>, <code>rim</code>, <code>sh</code> (if they
   are loaded via <code>samples(...)</code>).
 </p>
+
+<h3 id="sound-fm">4.1 Audio-rate FM: one oscillator modulating another</h3>
+<p>
+  <code>.fm(index)</code> sets the modulation depth and <code>.fmh(ratio)</code>
+  the modulator's frequency relative to the carrier: <code>fmh(2)</code> means a
+  modulator at twice the note frequency, so one oscillator modulates the other
+  at audio rate. <code>.fmattack</code> / <code>.fmdecay</code> / <code>.fmsustain</code>
+  shape the index over the note; <code>.fm2</code> / <code>.fmh2</code> stack a
+  second modulator. This is different from <code>sine.slow()</code> on a cutoff
+  slider, which is event-rate (updates once per note).
+</p>
+<pre><code>note(m('a1*8')).s('sine').fm(6).fmh(2).fmattack(0.002).fmdecay(0.15).fmsustain(0.3).gain(0.3)</code></pre>
 
 <h2 id="sliders">5. Sliders: const and inline</h2>
 <p>Syntax: <code>slider(value, min, max, step)</code> — four numbers.</p>

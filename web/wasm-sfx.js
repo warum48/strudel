@@ -15,7 +15,7 @@ import { createGlitchViz } from '/web/glitch-viz.js';
 import { createWarpsViz } from '/web/warps-viz.js';
 import { createCloudsViz, CLOUDS_MODES, MONSOON_MODES } from '/web/clouds-viz.js';
 
-const EFFECTS = ['clouds', 'monsoon', 'glitch', 'superverb', 'shimmer', 'afterneath', 'rainbow', 'avalanche', 'phase', 'phase12', 'chorus', 'envelope', 'filterbank', 'warps', 'beads'];
+const EFFECTS = ['clouds', 'monsoon', 'glitch', 'shred', 'scar', 'superverb', 'shimmer', 'afterneath', 'rainbow', 'avalanche', 'phase', 'phase12', 'chorus', 'envelope', 'filterbank', 'warps', 'beads'];
 
 let waRef = null;
 let coreRef = null;
@@ -453,6 +453,8 @@ function patchController(ctrl) {
   };
 }
 
+const loadingModules = new Map(); // key -> { ctx, promise }
+
 async function ensureModuleFor(key) {
   const ass = assignments.get(key);
   if (!ass) return;
@@ -462,21 +464,45 @@ async function ensureModuleFor(key) {
   const effect = ass.effect;
   const existing = instances.get(key);
   if (existing && existing.ctx === ctx) { applyValues(ass, existing.api); applyMods(ass); return existing; }
-  if (existing) safe(() => existing.api.dispose());
+  const flight = loadingModules.get(key);
+  if (flight && flight.ctx === ctx) return flight.promise;
+  const promise = (async () => {
+    if (existing) safe(() => existing.api.dispose());
+    try {
+      const api = await ensureLoader().then((l) => l.createModule(ctx, effect));
+      const cur = assignments.get(key);
+      if (chain?.ctx !== ctx || !cur || cur.effect !== effect) { safe(() => api.dispose()); return null; }
+      const inst = { api, ctx };
+      instances.set(key, inst);
+      applyValues(cur, api);
+      applyMods(cur);
+      routeAllTargets();
+      return inst;
+    } catch (e) {
+      console.warn('[sfx] init failed', e);
+      return null;
+    }
+  })();
+  loadingModules.set(key, { ctx, promise });
   try {
-    const api = await ensureLoader().then((l) => l.createModule(ctx, effect));
-    const cur = assignments.get(key);
-    if (chain?.ctx !== ctx || !cur || cur.effect !== effect) { safe(() => api.dispose()); return null; }
-    const inst = { api, ctx };
-    instances.set(key, inst);
-    applyValues(cur, api);
-    applyMods(cur);
-    routeAllTargets();
-    return inst;
-  } catch (e) {
-    console.warn('[sfx] init failed', e);
-    return null;
+    return await promise;
+  } finally {
+    if (loadingModules.get(key)?.promise === promise) loadingModules.delete(key);
   }
+}
+
+// Offline WAV export: bind the same SFX assignments to an OfflineAudioContext
+// and wait until every module is instantiated and routed before rendering.
+export async function prepareWasmSfxOffline(chainArg) {
+  if (!chainArg?.ctx) return;
+  bindWasmSfxAudio(chainArg);
+  for (let pass = 0; pass < 4; pass++) {
+    const pending = [...assignments.values()].filter((a) => !a.shareKey && !a.bypass
+      && EFFECTS.includes(a.effect) && instances.get(a.key)?.ctx !== chainArg.ctx);
+    if (!pending.length) break;
+    await Promise.allSettled(pending.map((a) => ensureModuleFor(a.key)));
+  }
+  if (chain === chainArg) routeAllTargets();
 }
 
 export function bindWasmSfxAudio(chainArg) {

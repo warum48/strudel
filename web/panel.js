@@ -55,7 +55,7 @@ import { initWavExport } from '/web/wav-export.js';
 import { initSavedTracks } from '/web/saved-tracks.js';
 import { initShare, readSharedCode } from '/web/share.js';
 import { initWasmRack, bindWasmAudio } from '/web/wasm-rack.js';
-import { initWasmSfx, bindWasmSfxAudio, sfxOrbitFor, refreshSfxUi, syncTrackSfx, applySfxAutomationAt, syncSfxTempo } from '/web/wasm-sfx.js';
+import { initWasmSfx, bindWasmSfxAudio, prepareWasmSfxOffline, sfxOrbitFor, refreshSfxUi, syncTrackSfx, applySfxAutomationAt, syncSfxTempo } from '/web/wasm-sfx.js';
 import { introTrackOrder } from '/web/intro.js';
 import { parseArrangeTrack } from '/web/arrange-parse.js';
 import { scanPatternSources, scanInlinePatterns } from '/web/pattern-sources.js';
@@ -289,14 +289,6 @@ try {
   aetherPads = makeAetherPads({ core, mini });
 } catch (err) {
   console.warn('[aetherPads] setup failed', err);
-}
-
-let vowelOf = null;
-try {
-  const { makeVowelOf } = await import('/web/vowel.js');
-  vowelOf = makeVowelOf({ core });
-} catch (err) {
-  console.warn('[vowelOf] setup failed', err);
 }
 
 // Faithful Plaits: custom s('plaits') source + controls in this exact instance.
@@ -3594,6 +3586,16 @@ function buildKnobs() {
   }
   const riffKnobs = initRiffVoiceState(src);
   if (riffKnobs.length) knobs.push(...riffKnobs);
+  // LIVE manual overrides are keyed by `<oscId>.<param>`. nextOscId() reuses
+  // the first free `oscN` slot, so after removing an oscillator a newly added
+  // one can inherit the old oscillator's stale overrides (badge + pinned value)
+  // on the same `oscN.*` keys. Drop overrides whose target is not a current knob.
+  if (typeof window !== 'undefined' && window.__rigLive) {
+    const validTargets = new Set(knobs.map((k) => k.rigTarget).filter(Boolean));
+    for (const key of Object.keys(window.__rigLive)) {
+      if (!validTargets.has(key)) delete window.__rigLive[key];
+    }
+  }
   activityLanes = scanLanes(src, sites);
   activityKnobs = knobs;
   // UI.voice: show only the common block plus the params of the selected voice,
@@ -5533,8 +5535,8 @@ function fxBlock(g, inst) {
       inp.type = 'range'; inp.min = p.min; inp.max = p.max; inp.step = p.step;
       inp.value = String(fx[p.key]);
       const out = document.createElement('span');
-      out.className = 'v'; out.textContent = fmt(fx[p.key]);
-      inp.addEventListener('input', () => { out.textContent = fmt(Number(inp.value)); });
+      out.className = 'v'; out.textContent = fxValueText(p, fx[p.key]);
+      inp.addEventListener('input', () => { out.textContent = fxValueText(p, Number(inp.value)); });
       inp.addEventListener('change', () => {
         const next = new Map(panelFx);
         const arr = (next.get(id) || []).slice();
@@ -6412,6 +6414,7 @@ function parsePanelFx(src) {
 
 function panelFxRegion(map) {
   if (!map.size) return '';
+  const usesVowel = [...map.values()].some((list) => list.some((e) => e.effect === 'formant'));
   const lines = [PANEL_FX_START, 'const panelFx = {'];
   for (const [id, list] of map) {
     // Single quotes: the Strudel transpiler rewrites double-quoted literals
@@ -6425,6 +6428,10 @@ function panelFxRegion(map) {
     lines.push('  ],');
   }
   lines.push('};');
+  if (usesVowel) {
+    lines.push(`const PANEL_FX_VOWELS = [${FX_VOWELS.map((v) => `'${v}'`).join(', ')}];`);
+    lines.push('const panelFxVowel = (i) => PANEL_FX_VOWELS[Math.max(0, Math.min(PANEL_FX_VOWELS.length - 1, Math.round(Number(i) || 0)))];');
+  }
   lines.push('const panelFxApply = (id) => (pat) => {');
   lines.push('  let out = pat;');
   lines.push('  for (const fx of panelFx[id] || []) {');
@@ -8371,7 +8378,7 @@ async function boot() {
   showTrackInfo(track, code);
 
   // like loadModules() in strudel.cc: everything that must be visible in eval
-  await core.evalScope(core, mini, tonal, wa, cm, { sliderWithID, slider, windchimes, idmDrummer, baliDrummer, khmerDrummer, koreanDrummer, eweDrummer, thaiDrummer, dnbDrummer, jungleDrummer, dubstep, gabber, morphTable, breaksDrummer, jazzPad, jazzBass, jazzSolo, jazzDrummer, technoRiff, grids, benjolin, rings, marbles, marblesCv, aetherPads, granular, glassHat, ghostWood, foleyBed, vowelOf });
+  await core.evalScope(core, mini, tonal, wa, cm, { sliderWithID, slider, windchimes, idmDrummer, baliDrummer, khmerDrummer, koreanDrummer, eweDrummer, thaiDrummer, dnbDrummer, jungleDrummer, dubstep, gabber, morphTable, breaksDrummer, jazzPad, jazzBass, jazzSolo, jazzDrummer, technoRiff, grids, benjolin, rings, marbles, marblesCv, aetherPads, granular, glassHat, ghostWood, foleyBed });
   registerInlineViz(); // _pianoroll / _spiral / ... на нашем Pattern.prototype
 
   const CDN = 'https://strudel.b-cdn.net';
@@ -9384,6 +9391,46 @@ const studioBridge = {
     await audioReady;
     if (!eq) buildMasterChain();
     return masterChain;
+  },
+  // Offline WAV export: same master chain (EQ + master volume) and the same
+  // WASM SFX assignments, rebuilt on the OfflineAudioContext. Awaiting this
+  // guarantees SFX modules are instantiated and routed before rendering.
+  buildOfflineChain: async (ac, controller) => {
+    const numOr = (id, fallback) => {
+      const v = Number($(id)?.value);
+      return Number.isFinite(v) ? v : fallback;
+    };
+    const preEq = new GainNode(ac, { gain: 1 });
+    const eqIn = new GainNode(ac, { gain: 1 });
+    const low = new BiquadFilterNode(ac, { type: 'lowshelf', frequency: 120, gain: numOr('eqLow', 0) });
+    const mid = new BiquadFilterNode(ac, { type: 'peaking', frequency: 900, Q: 0.9, gain: numOr('eqMid', 0) });
+    const high = new BiquadFilterNode(ac, { type: 'highshelf', frequency: 5000, gain: numOr('eqHigh', 0) });
+    const mg = new GainNode(ac, { gain: numOr('out', 0.9) });
+    eqIn.connect(low);
+    low.connect(mid);
+    mid.connect(high);
+    high.connect(mg);
+    mg.connect(ac.destination);
+    const out = controller?.output;
+    if (out?.destinationGain) {
+      try { out.destinationGain.disconnect(); } catch {}
+      out.destinationGain.connect(preEq);
+      preEq.connect(eqIn);
+    }
+    await prepareWasmSfxOffline({ ctx: ac, controller, preEq, eqIn });
+  },
+  // Per-instrument SFX route haps into a private orbit. Live playback does
+  // this in meteredOutput; the offline renderer calls this for each hap.
+  transformOfflineHap: (hap, value) => {
+    if (!value || typeof value !== 'object') return value;
+    try {
+      const ids = matchHapInsts(hap);
+      if (!ids.length) return value;
+      const sfxOrbit = sfxOrbitFor(sfxIdsFor(ids));
+      return sfxOrbit == null ? value : { ...value, orbit: sfxOrbit };
+    } catch {
+      return value;
+    }
   },
   setCode: async (src, label) => {
     if (!mirror) throw new Error('engine not ready');
