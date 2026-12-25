@@ -2788,6 +2788,167 @@ function scanUI(src) {
   } catch (e) { return null; }
 }
 
+// ── UI.sfx writer: the track file is the storage for the SFX chain ───────
+// The SFX panel serializes enabled effects, chain order, params, bypass, MOD
+// LFOs and shared links back into `const UI = { sfx: ... }`, so export/import
+// of the track code carries the whole project. Slot ids follow array order.
+function uiObjectSpan(src) {
+  const m = /const\s+UI\s*=\s*/.exec(src);
+  if (!m) return null;
+  const open = m.index + m[0].length;
+  if (src[open] !== '{') return null;
+  try {
+    const { end } = parseJSLiteral(src, open);
+    return { open, end };
+  } catch (e) { return null; }
+}
+
+function topLevelProps(src, open, end) {
+  const close = end - 1;
+  const out = [];
+  let segStart = open + 1;
+  let depth = 0;
+  const push = (segEnd, commaIdx) => {
+    let a = segStart;
+    let b = segEnd;
+    while (a < b && /\s/.test(src[a])) a++;
+    while (b > a && /\s/.test(src[b - 1])) b--;
+    if (a >= b) return;
+    let j = a;
+    let key;
+    if (src[j] === '"' || src[j] === "'") {
+      const q = src[j++];
+      key = '';
+      while (j < b && src[j] !== q) {
+        if (src[j] === '\\') { key += src[j + 1] ?? ''; j += 2; }
+        else key += src[j++];
+      }
+      j++;
+    } else {
+      const st = j;
+      while (j < b && /[A-Za-z0-9_$]/.test(src[j])) j++;
+      key = src.slice(st, j);
+    }
+    while (j < b && /\s/.test(src[j])) j++;
+    if (src[j] !== ':') return;
+    out.push({ key, start: a, valueStart: j + 1, valueEnd: b, comma: commaIdx });
+  };
+  for (let i = open + 1; i < close; i++) {
+    const c = src[i];
+    if (c === '"' || c === "'" || c === '`') {
+      const q = c;
+      for (i++; i < close; i++) {
+        if (src[i] === '\\') i++;
+        else if (src[i] === q) break;
+      }
+      continue;
+    }
+    if (c === '/' && src[i + 1] === '/') { while (i < close && src[i] !== '\n') i++; continue; }
+    if (c === '/' && src[i + 1] === '*') { i += 2; while (i < close && !(src[i] === '*' && src[i + 1] === '/')) i++; i++; continue; }
+    if (c === '{' || c === '[' || c === '(') depth++;
+    else if (c === '}' || c === ']' || c === ')') depth--;
+    else if (c === ',' && depth === 0) { push(i, i); segStart = i + 1; }
+  }
+  push(close, -1);
+  return out;
+}
+
+const sfxCodeKey = (k) => (/^[A-Za-z_$][\w$]*$/.test(k) ? k : `'${String(k).replace(/\\/g, '\\\\').replace(/'/g, "\\'")}'`);
+function sfxCodeVal(v) {
+  if (typeof v === 'string') return `'${v.replace(/\\/g, '\\\\').replace(/'/g, "\\'")}'`;
+  if (typeof v === 'number') return Number.isFinite(v) ? String(Number(v.toFixed(5))) : '0';
+  if (typeof v === 'boolean') return v ? 'true' : 'false';
+  if (v == null) return 'null';
+  return JSON.stringify(v);
+}
+function sfxSlotCode(slot) {
+  const parts = [`effect: ${sfxCodeVal(slot.effect)}`];
+  if (slot.share) parts.push(`share: ${sfxCodeVal(slot.share)}`);
+  for (const [k, v] of Object.entries(slot)) {
+    if (k === 'effect' || k === 'share' || k === 'mods') continue;
+    if (v && typeof v === 'object') continue;
+    parts.push(`${sfxCodeKey(k)}: ${sfxCodeVal(v)}`);
+  }
+  const mods = slot.mods && typeof slot.mods === 'object' ? Object.entries(slot.mods) : [];
+  if (mods.length) {
+    const inner = mods.map(([p, m]) =>
+      `${sfxCodeKey(p)}: { ${Object.entries(m).map(([k, v]) => `${sfxCodeKey(k)}: ${sfxCodeVal(v)}`).join(', ')} }`).join(', ');
+    parts.push(`mods: { ${inner} }`);
+  }
+  return `{ ${parts.join(', ')} }`;
+}
+function formatSfxValue(specs, indent) {
+  const targets = Object.keys(specs || {});
+  if (!targets.length) return '{}';
+  const pad = ' '.repeat(indent + 2);
+  const closePad = ' '.repeat(indent);
+  const lines = ['{'];
+  for (const target of targets) {
+    const val = specs[target];
+    const list = Array.isArray(val) ? val : [val];
+    if (list.length === 1) {
+      lines.push(`${pad}${sfxCodeKey(target)}: ${sfxSlotCode(list[0])},`);
+    } else {
+      lines.push(`${pad}${sfxCodeKey(target)}: [`);
+      for (const slot of list) lines.push(`${pad}  ${sfxSlotCode(slot)},`);
+      lines.push(`${pad}],`);
+    }
+  }
+  lines.push(`${closePad}}`);
+  return lines.join('\n');
+}
+function lineIndentAt(src, pos) {
+  const ls = src.lastIndexOf('\n', pos - 1) + 1;
+  let i = ls;
+  while (i < pos && (src[i] === ' ' || src[i] === '\t')) i++;
+  return src.slice(ls, i);
+}
+function writeTrackSfx(specs) {
+  if (!mirror?.editor) return;
+  const src = mirror.editor.state.doc.toString();
+  const empty = !specs || !Object.keys(specs).length;
+  const span = uiObjectSpan(src);
+  if (!span) {
+    if (empty) return;
+    const body = formatSfxValue(specs, 2);
+    const block = `const UI = {\n  sfx: ${body},\n};\n`;
+    const c = /^.*setcpm\(.*\).*$/m.exec(src);
+    const pos = c ? c.index + c[0].length : 0;
+    mirror.editor.dispatch({ changes: { from: pos, to: pos, insert: `\n${block}` } });
+    return;
+  }
+  const props = topLevelProps(src, span.open, span.end);
+  const sfx = props.find((p) => p.key === 'sfx');
+  if (sfx) {
+    if (empty) {
+      let from = sfx.start;
+      const ls = src.lastIndexOf('\n', from - 1) + 1;
+      if (/^[ \t]*$/.test(src.slice(ls, from))) from = ls;
+      let to = sfx.comma >= 0 ? sfx.comma + 1 : sfx.valueEnd;
+      const nl = /^[ \t]*\r?\n/.exec(src.slice(to));
+      if (nl) to += nl[0].length;
+      mirror.editor.dispatch({ changes: { from, to, insert: '' } });
+      return;
+    }
+    const indent = lineIndentAt(src, sfx.start).length;
+    mirror.editor.dispatch({
+      changes: { from: sfx.valueStart, to: sfx.valueEnd, insert: ` ${formatSfxValue(specs, indent)}` },
+    });
+    return;
+  }
+  if (empty) return;
+  const close = span.end - 1;
+  const closeIndent = lineIndentAt(src, close);
+  const propIndent = props.length ? lineIndentAt(src, props[0].start) : closeIndent + '  ';
+  const propText = `sfx: ${formatSfxValue(specs, propIndent.length)}`;
+  let innerEnd = close;
+  while (innerEnd > span.open + 1 && /\s/.test(src[innerEnd - 1])) innerEnd--;
+  const hasProps = src.slice(span.open + 1, close).trim() !== '';
+  const needComma = hasProps && src[innerEnd - 1] !== ',';
+  const insert = `${needComma ? ',' : ''}\n${propIndent}${propText},\n${closeIndent}`;
+  mirror.editor.dispatch({ changes: { from: innerEnd, to: close, insert } });
+}
+
 // Свитчи, у которых значение берётся из секций (автоматика таймлайна).
 // В SONG/HOLD они неинтерактивны — панель их не показывает.
 function scanTimelineSwitches(src) {
@@ -9453,7 +9614,7 @@ initPatternLibrary();
 initWavExport(studioBridge);
 initSavedTracks(studioBridge);
 initWasmRack(studioBridge);
-initWasmSfx({ wa, core, bridge: studioBridge, getAutomation: () => automation });
+initWasmSfx({ wa, core, bridge: studioBridge, getAutomation: () => automation, writeSfx: writeTrackSfx });
 initShare(studioBridge);
 bindPadKeys();
 bindVizToggle();

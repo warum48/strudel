@@ -65,7 +65,12 @@ automation). It is designed to be driven by an AI agent as well as a human.
 5. When the user asks for changes: `const cur = window.strudex.getCode()`,
    edit it, `window.strudex.setCode(edited)` again.
 
-Hard rules: sound must work in stock strudel.cc; mini-notation only through
+Hard rules: sound must work in stock strudel.cc; **CPU FIRST — nothing may
+lag from bar 1**: a Kabel `.worklet()` costs one worklet node + one per-note
+compile, and a Kabel `qf` is a biquad recomputed every sample (≈ 10
+oscillators), so ≤ 1 `qf` per voice, no sustained pad/drone on `.worklet()`
+with LFO-driven cutoffs, hats ≤ 3–4 ugens — samples are cheapest, native
+osc+`lpf` next, WASM then Kabel (rules → CPU FIRST); mini-notation only through
 `m(...)` with single quotes inside (`m('...')`, never `m("...")` — the browser
 transpiler double-wraps double quotes and can throw `cannot parse as numeral:
 "object"`), including variables and receivers (`const p = m('...')`, never
@@ -143,6 +148,42 @@ Same-tab browser control (extension/CDP, `window.strudex`): `/docs/agent-browser
 # ===== docs/rules.en.md =====
 
 # Track rules
+
+## 🛑 CPU FIRST — nothing may lag
+
+A track must play without dropouts from **bar 1**; the intro is not a free zone.
+Standing requirement (Vadim, 2026-12-25): "CPU first, не должно ничего тормозить".
+
+What actually costs CPU in this engine:
+
+- **`.worklet()` (Kabel) voices**: superdough does `new AudioWorkletNode` +
+  `compileKabel(src)` per hit, and `pat[n]` values are baked into the source —
+  every note is a unique program, nothing is cached. A Kabel voice with 8–11
+  ugens costs several times a native voice.
+- **Kabel `qf` = a biquad recomputed per sample.** `BiquadFilter.update` in the
+  worklet DSP calls `Math.sin`, `Math.cos`, `Math.pow` and 5 divisions on
+  **every sample**, and caches nothing even when freq/q are constants. So one
+  `qf` costs roughly 10 oscillators. **Budget biquads, not oscillators.**
+- A sustained layer on `.worklet()` (pad, drone, bass) with LFO/envelope-driven
+  `qf` cutoffs is the floor that never drops — it loads the audio thread even
+  in an 8-bar intro with nothing else playing.
+
+Limits (128 BPM = 0.53 bars/s):
+
+| layer | rule |
+|---|---|
+| pad / drone | native `s('sawtooth')`/`s('sine')` + `lpf(...)` (pooled native biquads), or Kabel: 2 voices, 1 static `qf` |
+| hats / perc firing 8–16× per bar | ≤ 3–4 ugens: 1–2 `pulse` + `noise` + at most 1 `qf`, or a sample |
+| per-voice `qf` count | ≤ 1; never 2–3; never signal-driven freq/q on a long note |
+| `.worklet()` voices | ≤ ~25–30 per second (a 128 BPM bar ≈ 20–25 voices) |
+
+Cost order, cheapest first: **sample** (one native BufferSource, no worklet) →
+native superdough osc + `lpf` → WASM voice (C DSP, one worklet node per note)
+→ Kabel `.worklet()` (JS DSP, compiled per note).
+
+Check before delivering: voices/biquads per section (not just the intro —
+`tools/cpu.mjs` only queries cycles 0..8), and render the intro to confirm
+there are no dropouts. Probe: `~/.workbuddy-ai/skills/strudel-cpu-audit/SKILL.md`.
 
 ## Rule status
 
@@ -619,6 +660,20 @@ repository environment”, or remove them and replace with a manual check in str
 > `verify`/`arc` catch many of these at runtime, but a non-evaluated path can
 > still slip — `m()` is the rule, not a workaround.
 
+> **Rule #2 — CPU first: a track must not lag, not even in the intro.**
+> A Kabel `.worklet()` hit = `new AudioWorkletNode` + `compileKabel(src)` on the
+> main thread; `pat[n]` is baked in, so every note is a unique program (no
+> cache). And Kabel `qf` is a biquad whose coefficients are **recomputed every
+> sample** (`Math.sin`/`Math.cos`/`Math.pow` + 5 divisions, no caching even for
+> constant freq/q) — one `qf` ≈ 10 oscillators. Therefore: ≤ 1 `qf` per voice;
+> never a sustained pad/bass on `.worklet()` with LFO-driven `qf` cutoffs; hats
+> ≤ 3–4 ugens; a pad goes on native `s('sawtooth')` + `lpf(...)` or 2 Kabel
+> voices with a static filter. Cost order: sample < native osc+`lpf` < WASM <
+> Kabel `.worklet()`. Count voices/biquads **per section** — `tools/cpu.mjs`
+> only queries cycles 0..8 (the intro) and will happily report 20 voices/bar
+> while the last section runs 69. Full table: `docs/rules.en.md` → CPU FIRST;
+> probe: `~/.workbuddy-ai/skills/strudel-cpu-audit/SKILL.md`.
+
 A short list of the gotchas we have already stepped on. Read it before
 writing a track. Every item is a real breakage, not theory.
 
@@ -834,6 +889,11 @@ writing a track. Every item is a real breakage, not theory.
 - Move helper constructs into `const` before the block, and leave one line in
   `$:` (`$: stack(a, b, c)`) — so both the check and the panel read the file
   the same way.
+- **Never sample a pattern with `queryArc(t, t + 1e-6)`**: Strudel's cycle
+  splitter takes a ~1 ms pathological slow path on a 1e-6 span (vs ~0.013 ms
+  for `1e-4`). Use `t + 1e-4` (still far below a 16th step) and sample
+  bar-level params once per bar, not once per 16th slot — repeating it per
+  step multiplies the cost into seconds per bar and drops the sound.
 
 
 # ===== docs/WASM-PLUGINS.en.md =====
@@ -849,7 +909,7 @@ Repository layout: `instruments/strudel/` holds stock-Strudel / Kabel
 instruments (plaits, braids, clouds, cs80, acid, ...); `instruments/wasm/` holds
 the shared WASM system `strudex-wasm/`, effect/voice drops (`strudex-reverbs/`,
 `glitch-master/`), and the WASM voice templates (`braids/`, `buchla/`,
-`plaits/`).
+`plaits/`, `morph/`).
 
 The system has one shared AudioWorklet, one manifest as the schema source of
 truth, and the panel wires effects into the SFX menu and voices into `s(...)`.
@@ -905,7 +965,7 @@ Do not build a second parallel loader or worklet.
 | `instruments/wasm/strudex-reverbs/` | Source drop for Superverb + Shimmer (reverb_core.h, C, wasmtime tests, audition renders); integrated copies live in `strudex-wasm/`. |
 | `web/wasm-sfx.js` | SFX registry (`EFFECTS`), routing (master preEq / per-instrument orbit tap), track `UI.sfx`, `AUTOMATION`, MOD LFO, **tempo sync** (`tempoTarget`/`syncSfxTempo`), SFX UI. |
 | `web/strudex-voices.js` | Voice registry (`VOICES`), per-note module instance, `s('<name>')` trigger, `w_<param>` controls, note/velocity/noteOff/tail handling. |
-| `instruments/wasm/braids/braids-wasm-100.js`, `instruments/wasm/buchla/buchla-259-wasm-100.js` | Voice instrument templates (sliders, scenes, FORM/arrange, automation, level calibration). |
+| `instruments/wasm/braids/braids-wasm-100.js`, `instruments/wasm/buchla/buchla-259-wasm-100.js`, `instruments/wasm/morph/morph-wasm-100.js` | Voice instrument templates (sliders, scenes, FORM/arrange, automation, level calibration). |
 
 ## Native C ABI (preferred)
 
@@ -1050,7 +1110,7 @@ on `test_clouds.py` or `test_braids.py` and add it to `test/run_all.sh`.
 ## Effects (SFX) wiring
 
 - Add the key to `const EFFECTS = [...]` in `web/wasm-sfx.js`. Current:
-  `['clouds', 'monsoon', 'glitch', 'superverb', 'shimmer', 'warps', 'beads']`.
+  `['clouds', 'monsoon', 'glitch', 'superverb', 'shimmer', 'afterneath', 'warps', 'beads']`.
 - Panel routing is shared: master inserts a chain between `preEq` and `eqIn`;
   an instrument assignment rewrites its haps to a private orbit and taps that
   orbit's output through the instrument's chain before the master bus (so
@@ -1163,9 +1223,10 @@ Before saying a plugin is done:
   both, no `tempo` block.
 - AssemblyScript effect: `instruments/wasm/glitch-master/` → `dist/glitch.wasm`;
   manifest `glitch`; worklet legacy branch; tempo sync + `UI.sfx` example.
-- Native C voices: `src/braids.c`, `src/buchla259.c`; templates
+- Native C voices: `src/braids.c`, `src/buchla259.c`, `src/morph.c`; templates
   `instruments/wasm/braids/braids-wasm-100.js`,
-  `instruments/wasm/buchla/buchla-259-wasm-100.js`; registration `web/strudex-voices.js`.
+  `instruments/wasm/buchla/buchla-259-wasm-100.js`,
+  `instruments/wasm/morph/morph-wasm-100.js`; registration `web/strudex-voices.js`.
 - Tempo-synced effect metadata: `glitch` entry in `js/manifest.mjs` and
   `tempoTarget` / `syncSfxTempo` in `web/wasm-sfx.js`.
 

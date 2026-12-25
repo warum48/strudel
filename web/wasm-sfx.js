@@ -48,6 +48,9 @@ let listDirty = true;
 let sfxUiBuilt = false;
 let getAutomationFn = null;
 let trackSfxRaw = {};
+let persistFn = null;
+let persistTimer = 0;
+let applyingTrack = false;
 const patchedControllers = new WeakSet();
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const safe = (fn) => { try { fn(); } catch {} };
@@ -147,6 +150,7 @@ function setParam(key, pname, value) {
   }
   refreshModRanges();
   refreshModParams(ass);
+  schedulePersist();
 }
 
 // The SFX LFO swings around the current value: show the resulting min/max next
@@ -599,58 +603,87 @@ function applyTrackSpecs() {
   const specs = flattenTrackSpecs(trackSfxRaw);
   const wanted = new Set(specs.map((s) => s.key));
   const affected = new Set(specs.map((s) => s.target));
-  for (const [key, ass] of [...assignments]) {
-    if (ass.source === 'track' && !wanted.has(key)) {
-      affected.add(ass.target);
-      clearMods(ass);
-      removeSfx(key);
-    }
-  }
-  for (const { target, order, raw, effect, key } of specs) {
-    let ass = assignments.get(key);
-    if (!ass) {
-      ass = {
-        key, target, order, effect,
-        orbit: orbitForTarget(target),
-        bypass: false, values: {}, label: targetLabel(target), source: 'track', mods: {},
-      };
-      assignments.set(key, ass);
-    } else {
-      if (ass.effect !== effect) {
+  applyingTrack = true;
+  try {
+    for (const [key, ass] of [...assignments]) {
+      if (ass.source === 'track' && !wanted.has(key)) {
+        affected.add(ass.target);
         clearMods(ass);
-        for (const [k, a] of [...assignments]) {
-          if (a.shareKey === key) { assignments.delete(k); affected.add(a.target); }
+        removeSfx(key);
+      }
+    }
+    for (const { target, order, raw, effect, key } of specs) {
+      const share = typeof raw.share === 'string' && raw.share ? raw.share : null;
+      let ass = assignments.get(key);
+      if (!ass) {
+        ass = {
+          key, target, order, effect,
+          orbit: orbitForTarget(target),
+          bypass: false, values: {}, label: targetLabel(target), source: 'track', mods: {},
+        };
+        assignments.set(key, ass);
+      } else {
+        if (ass.effect !== effect) {
+          clearMods(ass);
+          for (const [k, a] of [...assignments]) {
+            if (a.shareKey === key) { assignments.delete(k); affected.add(a.target); }
+          }
+          const inst = instances.get(key);
+          if (inst) {
+            safe(() => inst.api.node.disconnect());
+            safe(() => inst.api.dispose());
+            instances.delete(key);
+          }
+          ass.effect = effect;
+          ass.values = {};
+          ass._appliedRaw = null;
+          ass.mods = {};
+          ass._modsRaw = undefined;
         }
+        ass.source = 'track';
+        ass.target = target;
+        ass.order = order;
+        ass.orbit = orbitForTarget(target);
+      }
+      if (share) {
+        // Shared slot: feeds the owner's DSP node, has no instance of its own.
+        if (ass.shareKey !== share) clearMods(ass);
+        ass.shareKey = share;
+        ass.values = {};
+        ass.mods = {};
+        ass._appliedRaw = null;
+        ass._modsRaw = undefined;
+        ass.bypass = !!raw.bypass;
+        ass.trackRaw = raw;
         const inst = instances.get(key);
         if (inst) {
           safe(() => inst.api.node.disconnect());
           safe(() => inst.api.dispose());
           instances.delete(key);
         }
-        ass.effect = effect;
+        continue;
+      }
+      if (ass.shareKey) {
+        delete ass.shareKey;
         ass.values = {};
         ass._appliedRaw = null;
-        ass.mods = {};
-        ass._modsRaw = undefined;
       }
-      ass.source = 'track';
-      ass.target = target;
-      ass.order = order;
-      ass.orbit = orbitForTarget(target);
+      ass.bypass = !!raw.bypass;
+      ass.trackRaw = raw;
+      applyRawToAss(ass, raw);
+      const inst = instances.get(key);
+      if (inst?.api && inst.ctx === chain?.ctx) {
+        applyValues(ass, inst.api);
+        applyMods(ass);
+        routeTarget(target);
+      } else if (chain?.ctx) {
+        void ensureModuleFor(key);
+      }
     }
-    ass.bypass = !!raw.bypass;
-    ass.trackRaw = raw;
-    applyRawToAss(ass, raw);
-    const inst = instances.get(key);
-    if (inst?.api && inst.ctx === chain?.ctx) {
-      applyValues(ass, inst.api);
-      applyMods(ass);
-      routeTarget(target);
-    } else if (chain?.ctx) {
-      void ensureModuleFor(key);
-    }
+    for (const target of affected) { applyChainOrder(target); routeTarget(target); }
+  } finally {
+    applyingTrack = false;
   }
-  for (const target of affected) { applyChainOrder(target); routeTarget(target); }
 }
 
 // Track declares: const UI = { sfx: { master: { effect:'monsoon', ... } or [effect1, effect2], 'keys.voice': {...} } }
@@ -659,6 +692,123 @@ export function syncTrackSfx(ui) {
   applyTrackSpecs();
   listDirty = true;
   refreshSfxUi();
+}
+
+// ── Persistence: the current SFX state is written back into the track's
+// `const UI = { sfx: ... }` so the track file is the single storage for
+// export / sharing. Slot ids are derived from array order (target, target.2…),
+// so keys are renumbered whenever a target's chain changes.
+
+function renumberTarget(target) {
+  const slots = slotsOfTarget(target);
+  if (!slots.length) return;
+  const remap = new Map();
+  slots.forEach((ass, i) => {
+    ass.order = i;
+    const key = slotIdFor(target, i);
+    if (key !== ass.key) remap.set(ass.key, key);
+  });
+  if (!remap.size) return;
+  const rebuild = (map) => {
+    const entries = [...map.entries()].map(([k, v]) => [remap.get(k) || k, v]);
+    map.clear();
+    for (const [k, v] of entries) map.set(k, v);
+  };
+  rebuild(assignments);
+  rebuild(instances);
+  rebuild(loadingModules);
+  for (const [k, ass] of assignments) {
+    ass.key = k;
+    if (ass.shareKey && remap.has(ass.shareKey)) ass.shareKey = remap.get(ass.shareKey);
+  }
+  if (popupKey && remap.has(popupKey)) popupKey = remap.get(popupKey);
+}
+
+const roundSfxNum = (v) => {
+  const n = Number(v);
+  if (!Number.isFinite(n)) return 0;
+  return Number(n.toFixed(5));
+};
+
+function serializeSfxSlot(ass) {
+  const raw = { effect: ass.effect };
+  if (ass.shareKey) raw.share = ass.shareKey;
+  const def = schema?.[ass.effect];
+  const values = ass.values || {};
+  if (def) {
+    for (const p of def.params) {
+      if (p.type === 'cv') continue;
+      const v = values[p.name];
+      if (v == null) continue;
+      const dv = p.default;
+      const same = typeof v === 'number' && typeof dv === 'number'
+        ? Math.abs(v - dv) <= 1e-6
+        : v === dv;
+      if (same) continue;
+      raw[p.name] = p.type === 'switch' ? Math.round(Number(v)) : roundSfxNum(v);
+    }
+  } else if (ass.trackRaw && typeof ass.trackRaw === 'object') {
+    // Manifest not loaded yet: keep the track's own params verbatim.
+    for (const [k, v] of Object.entries(ass.trackRaw)) {
+      if (k === 'effect' || k === 'mods' || k === 'bypass' || k === 'share' || k === 'params') continue;
+      raw[k] = v;
+    }
+    if (ass.trackRaw.params && typeof ass.trackRaw.params === 'object') {
+      for (const [k, v] of Object.entries(ass.trackRaw.params)) if (!(k in raw)) raw[k] = v;
+    }
+  }
+  if (ass.bypass) raw.bypass = true;
+  const mods = {};
+  for (const [k, m] of Object.entries(ass.mods || {})) {
+    if (!m) continue;
+    const nm = normalizeMod(m);
+    const o = { wave: nm.wave, mode: nm.mode, rate: roundSfxNum(nm.rate) };
+    if (nm.amode === 'to') {
+      o.amode = 'to';
+      if (nm.to != null) o.to = roundSfxNum(nm.to);
+    } else if (nm.amode === 'mul') {
+      o.amode = 'mul';
+      o.factor = roundSfxNum(nm.factor);
+    } else {
+      o.depth = roundSfxNum(nm.depth);
+    }
+    if (nm.bypass) o.bypass = true;
+    mods[k] = o;
+  }
+  if (Object.keys(mods).length) raw.mods = mods;
+  return raw;
+}
+
+export function serializeTrackSfx() {
+  const specs = {};
+  const targets = [];
+  for (const ass of assignments.values()) if (!targets.includes(ass.target)) targets.push(ass.target);
+  for (const target of targets) {
+    const slots = slotsOfTarget(target);
+    if (!slots.length) continue;
+    const list = slots.map(serializeSfxSlot);
+    specs[target] = list.length === 1 ? list[0] : list;
+  }
+  return specs;
+}
+
+function flushPersist() {
+  if (!persistFn || applyingTrack) return;
+  if (persistTimer) { clearTimeout(persistTimer); persistTimer = 0; }
+  for (const target of new Set([...assignments.values()].map((a) => a.target))) {
+    const own = slotsOfTarget(target).filter((a) => !a.shareKey);
+    if (own.length > 1) chainOrder.set(target, own.map((a) => a.effect));
+  }
+  const specs = serializeTrackSfx();
+  trackSfxRaw = specs;
+  try { persistFn(specs); } catch (e) { console.warn('[sfx] persist failed', e); }
+}
+
+function schedulePersist(immediate = false) {
+  if (!persistFn || applyingTrack) return;
+  if (immediate) { flushPersist(); return; }
+  if (persistTimer) clearTimeout(persistTimer);
+  persistTimer = setTimeout(() => { persistTimer = 0; flushPersist(); }, 350);
 }
 
 function autoValueLocal(points, pos, step = false) {
@@ -746,6 +896,8 @@ async function activate(target, effect) {
     source: 'manual',
   };
   assignments.set(key, ass);
+  renumberTarget(target);
+  schedulePersist(true);
   listDirty = true;
   refreshSfxUi();
   sysBanner('starting audio…');
@@ -797,6 +949,8 @@ function linkSfx(target, ownerKey) {
     source: 'manual',
   };
   assignments.set(key, ass);
+  renumberTarget(target);
+  schedulePersist(true);
   listDirty = true;
   sysBanner('starting audio…');
   void ensureModuleFor(owner.key).then(() => {
@@ -813,18 +967,23 @@ function removeSfx(key) {
   const ass = assignments.get(key);
   if (!ass) return;
   if (ass.shareKey) {
+    const target = ass.target;
     assignments.delete(key);
     if (popupKey === key) closeSfxPopup();
+    renumberTarget(target);
     routeAllTargets();
     listDirty = true;
     refreshSfxUi();
+    schedulePersist(true);
     return;
   }
   const target = ass.target || (key === 'master' ? 'master' : key);
+  const touched = new Set([target]);
   // Unlink targets that shared this instance; they lose the effect with it.
   for (const [k, a] of [...assignments]) {
     if (a.shareKey !== key) continue;
     assignments.delete(k);
+    touched.add(a.target);
     if (popupKey === k) closeSfxPopup();
   }
   clearMods(ass);
@@ -836,6 +995,7 @@ function removeSfx(key) {
     instances.delete(key);
   }
   if (popupKey === key) closeSfxPopup();
+  for (const t of touched) renumberTarget(t);
   routeAllTargets();
   const remain = slotsOfTarget(target).length > 0;
   if (!remain && !isMaster(target)) {
@@ -844,6 +1004,7 @@ function removeSfx(key) {
   }
   listDirty = true;
   refreshSfxUi();
+  schedulePersist(true);
 }
 
 function rerenderControls(key) {
@@ -918,6 +1079,7 @@ function buildModRow(key, ass, p, spec) {
     ass.mods ||= {};
     ass.mods[p.name] = normalizeMod({ ...cur, ...patch });
     applyMods(ass);
+    schedulePersist();
     paintModRange(range);
     const next = ass.mods[p.name];
     const btn = wrap.previousElementSibling?.querySelector?.('.sfx-mod-btn');
@@ -944,6 +1106,7 @@ function buildModRow(key, ass, p, spec) {
     (ass._modOpen ||= new Set()).delete(p.name);
     applyMods(ass);
     rerenderControls(key);
+    schedulePersist(true);
   });
   wrap.append(lbl, byp, wave, mode, rate, amode, amount, range, rm);
   paintModRange(range);
@@ -1133,9 +1296,11 @@ function moveSlotTo(key, toIdx) {
   const linked = all.find((a) => a.shareKey);
   if (linked) linked.order = own.length;
   chainOrder.set(ass.target, own.map((a) => a.effect));
+  renumberTarget(ass.target);
   routeAllTargets();
   listDirty = true;
   refreshSfxUi();
+  schedulePersist(true);
 }
 
 // Re-apply the manual order after a track re-eval reset the orders.
@@ -1188,6 +1353,7 @@ function renderSfxList() {
         ass.bypass = cb.checked;
         routeAllTargets();
         syncBadges();
+        schedulePersist(true);
       });
       cb.addEventListener('click', (e) => e.stopPropagation());
       bypassLab.append(cb, document.createTextNode('bypass'));
@@ -1534,11 +1700,12 @@ function ensureShell() {
   });
 }
 
-export function initWasmSfx({ wa, core, bridge, getAutomation }) {
+export function initWasmSfx({ wa, core, bridge, getAutomation, writeSfx }) {
   waRef = wa;
   coreRef = core;
   bridgeRef = bridge;
   getAutomationFn = typeof getAutomation === 'function' ? getAutomation : null;
+  persistFn = typeof writeSfx === 'function' ? writeSfx : null;
   ensureShell();
   refreshSfxUi();
   ensureLoader().then(() => refreshSfxUi()).catch((e) => {

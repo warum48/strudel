@@ -1,5 +1,41 @@
 # Track rules
 
+## 🛑 CPU FIRST — nothing may lag
+
+A track must play without dropouts from **bar 1**; the intro is not a free zone.
+Standing requirement (Vadim, 2026-12-25): "CPU first, не должно ничего тормозить".
+
+What actually costs CPU in this engine:
+
+- **`.worklet()` (Kabel) voices**: superdough does `new AudioWorkletNode` +
+  `compileKabel(src)` per hit, and `pat[n]` values are baked into the source —
+  every note is a unique program, nothing is cached. A Kabel voice with 8–11
+  ugens costs several times a native voice.
+- **Kabel `qf` = a biquad recomputed per sample.** `BiquadFilter.update` in the
+  worklet DSP calls `Math.sin`, `Math.cos`, `Math.pow` and 5 divisions on
+  **every sample**, and caches nothing even when freq/q are constants. So one
+  `qf` costs roughly 10 oscillators. **Budget biquads, not oscillators.**
+- A sustained layer on `.worklet()` (pad, drone, bass) with LFO/envelope-driven
+  `qf` cutoffs is the floor that never drops — it loads the audio thread even
+  in an 8-bar intro with nothing else playing.
+
+Limits (128 BPM = 0.53 bars/s):
+
+| layer | rule |
+|---|---|
+| pad / drone | native `s('sawtooth')`/`s('sine')` + `lpf(...)` (pooled native biquads), or Kabel: 2 voices, 1 static `qf` |
+| hats / perc firing 8–16× per bar | ≤ 3–4 ugens: 1–2 `pulse` + `noise` + at most 1 `qf`, or a sample |
+| per-voice `qf` count | ≤ 1; never 2–3; never signal-driven freq/q on a long note |
+| `.worklet()` voices | ≤ ~25–30 per second (a 128 BPM bar ≈ 20–25 voices) |
+
+Cost order, cheapest first: **sample** (one native BufferSource, no worklet) →
+native superdough osc + `lpf` → WASM voice (C DSP, one worklet node per note)
+→ Kabel `.worklet()` (JS DSP, compiled per note).
+
+Check before delivering: voices/biquads per section (not just the intro —
+`tools/cpu.mjs` only queries cycles 0..8), and render the intro to confirm
+there are no dropouts. Probe: `~/.workbuddy-ai/skills/strudel-cpu-audit/SKILL.md`.
+
 ## Rule status
 
 These are **the frames of our style**, not absolute laws. They help when the goal

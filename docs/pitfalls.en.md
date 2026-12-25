@@ -20,6 +20,20 @@
 > `verify`/`arc` catch many of these at runtime, but a non-evaluated path can
 > still slip — `m()` is the rule, not a workaround.
 
+> **Rule #2 — CPU first: a track must not lag, not even in the intro.**
+> A Kabel `.worklet()` hit = `new AudioWorkletNode` + `compileKabel(src)` on the
+> main thread; `pat[n]` is baked in, so every note is a unique program (no
+> cache). And Kabel `qf` is a biquad whose coefficients are **recomputed every
+> sample** (`Math.sin`/`Math.cos`/`Math.pow` + 5 divisions, no caching even for
+> constant freq/q) — one `qf` ≈ 10 oscillators. Therefore: ≤ 1 `qf` per voice;
+> never a sustained pad/bass on `.worklet()` with LFO-driven `qf` cutoffs; hats
+> ≤ 3–4 ugens; a pad goes on native `s('sawtooth')` + `lpf(...)` or 2 Kabel
+> voices with a static filter. Cost order: sample < native osc+`lpf` < WASM <
+> Kabel `.worklet()`. Count voices/biquads **per section** — `tools/cpu.mjs`
+> only queries cycles 0..8 (the intro) and will happily report 20 voices/bar
+> while the last section runs 69. Full table: `docs/rules.en.md` → CPU FIRST;
+> probe: `~/.workbuddy-ai/skills/strudel-cpu-audit/SKILL.md`.
+
 A short list of the gotchas we have already stepped on. Read it before
 writing a track. Every item is a real breakage, not theory.
 

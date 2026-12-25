@@ -36,7 +36,12 @@ automation). It is designed to be driven by an AI agent as well as a human.
 5. When the user asks for changes: `const cur = window.strudex.getCode()`,
    edit it, `window.strudex.setCode(edited)` again.
 
-Hard rules: sound must work in stock strudel.cc; mini-notation only through
+Hard rules: sound must work in stock strudel.cc; **CPU FIRST — nothing may
+lag from bar 1**: a Kabel `.worklet()` costs one worklet node + one per-note
+compile, and a Kabel `qf` is a biquad recomputed every sample (≈ 10
+oscillators), so ≤ 1 `qf` per voice, no sustained pad/drone on `.worklet()`
+with LFO-driven cutoffs, hats ≤ 3–4 ugens — samples are cheapest, native
+osc+`lpf` next, WASM then Kabel (rules → CPU FIRST); mini-notation only through
 `m(...)` with single quotes inside (`m('...')`, never `m("...")` — the browser
 transpiler double-wraps double quotes and can throw `cannot parse as numeral:
 "object"`), including variables and receivers (`const p = m('...')`, never

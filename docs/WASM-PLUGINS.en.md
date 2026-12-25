@@ -210,7 +210,7 @@ on `test_clouds.py` or `test_braids.py` and add it to `test/run_all.sh`.
 ## Effects (SFX) wiring
 
 - Add the key to `const EFFECTS = [...]` in `web/wasm-sfx.js`. Current:
-  `['clouds', 'monsoon', 'glitch', 'superverb', 'shimmer', 'afterneath', 'warps', 'beads']`.
+  `['clouds', 'monsoon', 'glitch', 'shred', 'scar', 'superverb', 'shimmer', 'afterneath', 'rainbow', 'avalanche', 'phase', 'phase12', 'chorus', 'envelope', 'filterbank', 'warps', 'beads']`.
 - Panel routing is shared: master inserts a chain between `preEq` and `eqIn`;
   an instrument assignment rewrites its haps to a private orbit and taps that
   orbit's output through the instrument's chain before the master bus (so
@@ -237,6 +237,19 @@ on `test_clouds.py` or `test_braids.py` and add it to `test/run_all.sh`.
   `sfx.master.2.drywet`); MOD LFOs are available per non-switch param from the
   SFX UI. `bypass` routes that slot dry without destroying it; the SFX panel
   lists the chain in order with ↑/↓ to reorder slots.
+- **Persistence (export / sharing)**: the SFX panel writes the live state back
+  into `const UI = { sfx: ... }` in the track document on every change — enabled
+  effects, chain order (array order = slot ids), non-default params, `bypass`,
+  MOD LFOs (`mods: { <param>: { wave, mode, rate, depth | amode/to/factor,
+  bypass } }`) and shared links (`share: '<owner slot id>'`, e.g.
+  `{ effect: 'clouds', share: 'master' }` — the target feeds the owner's DSP
+  node instead of creating its own). Defaults are omitted, so a fresh effect is
+  just `{ effect: 'glitch' }`. The track file is therefore the single storage:
+  export/import or reload re-creates the same chain through `syncTrackSfx(ui)`
+  and `prepareWasmSfxOffline`. If the track has no `const UI`, the panel
+  inserts one after the `setcpm(...)` line. Slot keys are renumbered to match
+  array order when a chain changes, so `AUTOMATION` paths always use
+  `sfx.<target>` / `sfx.<target>.2` / ...
 - **Tempo sync metadata**: if an effect has a BPM-sensitive clock, add
   `tempo: { switch: 'tempo', bpm: 'bpm', beatsPerCycle: 4 }` to its manifest
   entry and expose:

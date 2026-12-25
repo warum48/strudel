@@ -1,5 +1,31 @@
 # Project agent rules
 
+## 🛑 CPU FIRST — nothing may lag (read before writing any voice)
+
+A track must play without dropouts from **bar 1**; the intro is not a free zone.
+Standing requirement of Vadim (2026-12-25): "CPU first, не должно ничего тормозить".
+
+- **Every `.worklet()` hit = `new AudioWorkletNode` + `compileKabel(src)` on the
+  main thread.** `pat[n]` values are baked into the source → each note is a
+  unique program, nothing is cached. Count voices per bar in **every section**
+  (`tools/cpu.mjs` only probes cycles 0..8, i.e. the intro — it under-reports).
+- **Kabel `qf` is a biquad recomputed every sample**: `BiquadFilter.update` runs
+  `Math.sin` + `Math.cos` + `Math.pow` + 5 divisions per sample, with no caching
+  even for constant freq/q. One `qf` ≈ 10 oscillators. **The budget is
+  biquads, not oscillators**: ≤ 1 `qf` per voice, never 2–3, never on a voice
+  that sounds for the whole track.
+- **Never put a sustained pad/bass on `.worklet()` with LFO/envelope-driven
+  `qf` cutoffs.** It is the floor that never drops. Pad = native
+  `s('sawtooth')`/`s('sine')` + `lpf(...)` (pooled native biquads), or Kabel
+  with 2 voices and a static filter.
+- Hats / percussion firing 8–16× per bar: ≤ 3–4 ugens (1–2 `pulse` + `noise` +
+  at most 1 `qf`), or a sample.
+- Cost order, cheapest first: **sample** (one native BufferSource, no worklet)
+  → native superdough osc + `lpf` → WASM voice (C DSP, still one worklet node
+  per note) → Kabel `.worklet()` (JS DSP, compiled per note).
+- Before delivering: count voices/biquads per section (probe in
+  `~/.workbuddy-ai/skills/strudel-cpu-audit/SKILL.md`) and render the intro.
+
 ## WASM plugins & voices — read this first
 
 When the task is a new `.wasm` DSP plugin — an **effect** (SFX, like Clouds /
