@@ -155,6 +155,10 @@
           "href": "/web/help/alien-contact.html"
         },
         {
+          "label": "Abyss Gate",
+          "href": "/web/help/abyss-gate.html"
+        },
+        {
           "label": "Test Signal",
           "href": "/web/help/test-signal.html"
         },

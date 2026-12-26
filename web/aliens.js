@@ -10,7 +10,7 @@
 import { clamp, hash5 } from './pure.js'
 
 const N = 32
-const HEAD = 1.5
+const HEAD = 3
 
 export const VOICES = ['Grey', 'Insectoid', 'Leviathan', 'Jelly', 'Clicker', 'Hive choir', 'Reptile', 'Crystal']
 export const BODIES = ['Auto', 'Slime', 'Tentacle', 'Wings', 'Breath', 'Hatching', 'Skitter', 'Sucker']

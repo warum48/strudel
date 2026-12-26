@@ -60,6 +60,7 @@ const PUBLIC_NAV = [
       { slug: 'breaks-drummer', label: 'Breaks Drummer', src: 'pages/instruments/breaks-drummer.md' },
       { slug: 'robot-works', label: 'Robot Works', src: 'pages/instruments/robot-works.md' },
       { slug: 'alien-contact', label: 'Alien Contact', src: 'pages/instruments/alien-contact.md' },
+      { slug: 'abyss-gate', label: 'Abyss Gate', src: 'pages/instruments/abyss-gate.md' },
       { slug: 'test-signal', label: 'Test Signal', src: 'pages/instruments/test-signal.md' },
       { slug: 'jazz-pad', label: 'Jazz Pad', src: 'pages/instruments/jazz-pad.md' },
       { slug: 'jazz-bass', label: 'Jazz Bass', src: 'pages/instruments/jazz-bass.md' },

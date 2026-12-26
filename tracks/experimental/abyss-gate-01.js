@@ -1,0 +1,61 @@
+// ABYSS GATE 01 - demo of the `inferno` complex instrument (web/inferno.js).
+// One lane: beasts, flesh, chains, the box, footsteps, the place.
+// The opening takes the last 2 bars of every `every`-bar cycle.
+setcpm(72 / 4)
+
+const UI = {
+  scenes: {
+    auto: { 'inferno.brain.scene': 0, 'inferno.beasts.beast_a': 0, 'inferno.beasts.beast_b': 2, 'inferno.flesh.flesh': 0 },
+    cellar: { 'inferno.brain.scene': 1, 'inferno.beasts.beast_a': 2, 'inferno.beasts.beast_b': 3, 'inferno.flesh.flesh': 4 },
+    thebox: { 'inferno.brain.scene': 2, 'inferno.beasts.beast_a': 3, 'inferno.beasts.beast_b': 2, 'inferno.flesh.flesh': 0 },
+    arrival: { 'inferno.brain.scene': 3, 'inferno.beasts.beast_a': 6, 'inferno.beasts.beast_b': 4, 'inferno.flesh.flesh': 0 },
+    feeding: { 'inferno.brain.scene': 4, 'inferno.beasts.beast_a': 5, 'inferno.beasts.beast_b': 1, 'inferno.flesh.flesh': 2 },
+    torment: { 'inferno.brain.scene': 5, 'inferno.beasts.beast_a': 4, 'inferno.beasts.beast_b': 0, 'inferno.flesh.flesh': 1 },
+    hunt: { 'inferno.brain.scene': 6, 'inferno.beasts.beast_a': 1, 'inferno.beasts.beast_b': 7, 'inferno.flesh.flesh': 7 },
+  },
+}
+
+$: inferno({
+  label: 'inferno.gate',
+  vol: slider(0.8, 0, 1.5, 0.01),
+  scene: slider(0, 0, 6, 1),
+  seed: slider(66, 0, 99, 1),
+  dens: slider(0.5, 0, 1, 0.01),
+  frenzy: slider(0.3, 0, 1, 0.01),
+  loose: slider(0.4, 0, 1, 0.01),
+  size: slider(0, -18, 12, 1),
+  near: slider(0.6, 0, 1, 0.01),
+  beast_a: slider(0, 0, 7, 1),
+  beast_b: slider(2, 0, 7, 1),
+  voice: slider(0.55, 0, 1, 0.01),
+  answer: slider(0.55, 0, 1, 0.01),
+  length: slider(1, 0.4, 2.5, 0.05),
+  rasp: slider(0.6, 0, 1, 0.01),
+  throat: slider(0.6, 0, 1, 0.01),
+  beast_cut: slider(4200, 50, 10000, 50),
+  beast_vol: slider(0.8, 0, 1.6, 0.01),
+  flesh: slider(0, 0, 7, 1),
+  gore: slider(0.45, 0, 1, 0.01),
+  flesh_cut: slider(3500, 50, 9000, 50),
+  flesh_vol: slider(0.7, 0, 1.6, 0.01),
+  chains: slider(0.45, 0, 1, 0.01),
+  iron: slider(1800, 500, 5000, 50),
+  chain_vol: slider(0.7, 0, 1.6, 0.01),
+  box: slider(0.35, 0, 1, 0.01),
+  box_vol: slider(0.6, 0, 1.6, 0.01),
+  steps: slider(0.35, 0, 1, 0.01),
+  steps_vol: slider(0.7, 0, 1.6, 0.01),
+  rumble: slider(0.5, 0, 1, 0.01),
+  rumble_cut: slider(220, 50, 900, 5),
+  wind: slider(0.4, 0, 1, 0.01),
+  fire: slider(0.3, 0, 1, 0.01),
+  toll: slider(0.3, 0, 1, 0.01),
+  place_vol: slider(0.7, 0, 1.6, 0.01),
+  gate: slider(0.8, 0, 1, 0.01),
+  every: slider(16, 8, 32, 8),
+  gate_vol: slider(0.8, 0, 1.6, 0.01),
+  width: slider(0.75, 0, 1, 0.01),
+  room: slider(0.55, 0, 1, 0.01),
+  room_size: slider(7, 1, 9, 0.1),
+  echo: slider(0.3, 0, 1, 0.01),
+})

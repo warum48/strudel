@@ -216,6 +216,13 @@ try {
 } catch (err) {
   console.warn('[aliens] setup failed', err);
 }
+let inferno = null;
+try {
+  const { makeInferno } = await import('/web/inferno.js');
+  inferno = makeInferno({ core, mini });
+} catch (err) {
+  console.warn('[inferno] setup failed', err);
+}
 let testsignal = null;
 try {
   const { makeTestSignal } = await import('/web/signal.js');
@@ -1379,6 +1386,24 @@ const HELPER_INSTRUMENTS = {
       'aliens.bodies': 'Bodies', 'aliens.ship': 'Ship', 'aliens.radio': 'Space Radio', 'aliens.melody': 'Contact Melody', 'aliens.space': 'Space',
     },
   },
+  inferno: {
+    group: 'inferno',
+    inst: 'gate',
+    instFor: (key) => {
+      if (key === 'vol') return 'gate';
+      if (/^(scene|seed|dens|frenzy|loose|size|near)$/.test(key)) return 'brain';
+      if (/^(beast_a|beast_b|voice|answer|length|rasp|throat|beast_cut|beast_vol)$/.test(key)) return 'beasts';
+      if (/^(flesh|gore|flesh_cut|flesh_vol)$/.test(key)) return 'flesh';
+      if (/^(chains|iron|chain_vol|box|box_vol|steps|steps_vol)$/.test(key)) return 'iron';
+      if (/^(rumble|rumble_cut|wind|fire|toll|place_vol)$/.test(key)) return 'place';
+      if (/^(gate|every|gate_vol)$/.test(key)) return 'opening';
+      return 'space';
+    },
+    labels: {
+      inferno: 'Abyss Gate', 'inferno.gate': 'Abyss Gate', 'inferno.brain': 'Brain', 'inferno.beasts': 'Beasts',
+      'inferno.flesh': 'Flesh and Bone', 'inferno.iron': 'Chains, Box, Steps', 'inferno.place': 'The Place', 'inferno.opening': 'The Opening', 'inferno.space': 'Space',
+    },
+  },
   robots: {
     group: 'robots',
     inst: 'machine',
@@ -1596,7 +1621,7 @@ function helperParamDef(path, key) {
   if (!Array.isArray(path) || path.length < 3) return null;
   const [group, inst] = path;
   const factories = {
-    windchimes, idmDrummer, baliDrummer, khmerDrummer, koreanDrummer, eweDrummer, thaiDrummer, dnbDrummer, jungleDrummer, dubstep, robots, aliens, testsignal, gabber, amon, morphTable, technoRiff, grids,
+    windchimes, idmDrummer, baliDrummer, khmerDrummer, koreanDrummer, eweDrummer, thaiDrummer, dnbDrummer, jungleDrummer, dubstep, robots, aliens, inferno, testsignal, gabber, amon, morphTable, technoRiff, grids,
     benjolin, rings, marbles, aetherPads, jazzPad, jazzBass, jazzSolo, jazzDrummer,
     glassHat, ghostWood, foleyBed, granular,
   };
@@ -8789,7 +8814,7 @@ async function boot() {
   showTrackInfo(track, code);
 
   // like loadModules() in strudel.cc: everything that must be visible in eval
-  await core.evalScope(core, mini, tonal, wa, cm, { sliderWithID, slider, windchimes, idmDrummer, baliDrummer, khmerDrummer, koreanDrummer, eweDrummer, thaiDrummer, dnbDrummer, jungleDrummer, dubstep, robots, aliens, testsignal, gabber, amon, morphTable, breaksDrummer, jazzPad, jazzBass, jazzSolo, jazzDrummer, technoRiff, grids, benjolin, rings, marbles, marblesCv, aetherPads, granular, glassHat, ghostWood, foleyBed });
+  await core.evalScope(core, mini, tonal, wa, cm, { sliderWithID, slider, windchimes, idmDrummer, baliDrummer, khmerDrummer, koreanDrummer, eweDrummer, thaiDrummer, dnbDrummer, jungleDrummer, dubstep, robots, aliens, inferno, testsignal, gabber, amon, morphTable, breaksDrummer, jazzPad, jazzBass, jazzSolo, jazzDrummer, technoRiff, grids, benjolin, rings, marbles, marblesCv, aetherPads, granular, glassHat, ghostWood, foleyBed });
   registerInlineViz(); // _pianoroll / _spiral / ... на нашем Pattern.prototype
 
   const CDN = 'https://strudel.b-cdn.net';
@@ -9432,6 +9457,13 @@ function aliensBlock() {
   return lines.join('\n');
 }
 
+function infernoBlock() {
+  const lines = ['$: inferno({', "  label: 'inferno.gate',"];
+  for (const p of inferno?.params || []) lines.push(`  ${p.key}: slider(${p.def}, ${p.min}, ${p.max}, ${p.step}),`);
+  lines.push('})');
+  return lines.join('\n');
+}
+
 function testSignalBlock() {
   const lines = ['$: testsignal({', "  label: 'testsignal.machine',"];
   for (const p of testsignal?.params || []) lines.push(`  ${p.key}: slider(${p.def}, ${p.min}, ${p.max}, ${p.step}),`);
@@ -9631,6 +9663,12 @@ const COMPLEX_INSTRUMENTS = {
     call: 'aliens',
     available: () => !!aliens?.params?.length,
     block: () => aliensBlock(),
+  },
+  inferno: {
+    title: 'Abyss Gate',
+    call: 'inferno',
+    available: () => !!inferno?.params?.length,
+    block: () => infernoBlock(),
   },
   testsignal: {
     title: 'Test Signal',
