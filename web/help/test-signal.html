@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<!-- Generated from docs/help/pages; run npm run build:help after editing. -->
+
+<link rel="icon" type="image/svg+xml" href="/web/favicon.svg" />
+<link rel="stylesheet" href="/web/help.css" />
+<title>STRUDEX · Help</title>
+</head>
+<body data-nav="public">
+<div class="layout">
+  <aside class="sidebar"></aside>
+  <script src="/web/help-nav.js"></script>
+  <div class="wrap">
+
+<header>
+  <h1>STRUDEX · Help</h1>
+  <span class="spacer"></span>
+  <a class="btn" href="/">← Back to home</a>
+</header>
+
+<h1>Test Signal</h1>
+<p>A sound laboratory: sine pulses, sub blocks, clicks, pips, data words, raw FM current, mains hum, static, beating sine pairs. All synthesized.</p>
+<h2>Polymeter</h2>
+<p>Each rhythmic layer has its own <code>*_loop</code> in 1/32 steps and its own <code>*_algo</code> (counter, euclid, binary word, primes, cellular 90, Morse, Fibonacci, Thue-Morse). Lengths like 14, 23, 28 take many bars to line up again.</p>
+<h2>Faults</h2>
+<p><code>glitch</code> flips steps, <code>freeze</code> sticks a short cell like a buffer, <code>cut</code> drops to dead silence, <code>ratchet</code> splits hits, <code>jitter</code> pushes them off the grid, <code>mutate</code> slowly rewrites the loops.</p>
+<h2>Scenes</h2>
+<p>Auto changes every 8 bars. Manual leaves every layer at your slider levels. Other scenes rebalance the layers.</p>
+<h2>Things to try</h2>
+<ul><li><code>scene</code> = Field, <code>beat_diff</code> 0.3, then 30.</li><li><code>data_speed</code> 8, <code>freeze</code> 1, move <code>word</code>.</li><li><code>grit_ratio</code> 1.01 then 3.73 with <code>grit_fm</code> 20.</li></ul>
+
+<div class="footer">
+  <a class="btn" href="/">← Back to home</a>
+  <span class="spacer"></span>
+  <a class="btn" href="https://strudel.cc/" target="_blank" rel="noreferrer">Strudel ↗</a>
+</div>
+
+  </div>
+</div>
+</body>
+</html>

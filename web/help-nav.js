@@ -151,6 +151,10 @@
           "href": "/web/help/robot-works.html"
         },
         {
+          "label": "Test Signal",
+          "href": "/web/help/test-signal.html"
+        },
+        {
           "label": "Jazz Pad",
           "href": "/web/help/jazz-pad.html"
         },

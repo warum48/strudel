@@ -209,6 +209,13 @@ try {
 } catch (err) {
   console.warn('[robots] setup failed', err);
 }
+let testsignal = null;
+try {
+  const { makeTestSignal } = await import('/web/signal.js');
+  testsignal = makeTestSignal({ core, mini });
+} catch (err) {
+  console.warn('[testsignal] setup failed', err);
+}
 let jazzPad = null;
 try {
   const { makeJazzPad } = await import('/web/jazz-pad.js');
@@ -1322,6 +1329,31 @@ const HELPER_INSTRUMENTS = {
     instFor: (key) => (key === 'vol' ? 'machine' : /_vol$/.test(key) ? 'levels' : 'brain'),
     labels: { amon: 'Amon Machine', 'amon.machine': 'Amon Machine', 'amon.brain': 'Brain', 'amon.levels': 'Levels' },
   },
+  testsignal: {
+    group: 'testsignal',
+    inst: 'machine',
+    instFor: (key) => {
+      if (key === 'vol') return 'machine';
+      if (/^(scene|seed|mutate|glitch|freeze|cut|ratchet|jitter|table|tune)$/.test(key)) return 'lab';
+      if (/^(pulse|sub)_/.test(key)) return 'pulse';
+      if (/^(click|pip)_/.test(key)) return 'clicks';
+      if (/^(word|data_.*)$/.test(key)) return 'data';
+      if (/^grit_/.test(key)) return 'current';
+      if (/^(width|room|echo|echo_steps)$/.test(key)) return 'space';
+      return 'field';
+    },
+    labels: {
+      testsignal: 'Test Signal',
+      'testsignal.machine': 'Test Signal',
+      'testsignal.lab': 'Lab / Faults',
+      'testsignal.pulse': 'Pulse and Sub',
+      'testsignal.clicks': 'Clicks and Pips',
+      'testsignal.data': 'Data',
+      'testsignal.current': 'Raw Current',
+      'testsignal.field': 'Hum, Static, Beating',
+      'testsignal.space': 'Space',
+    },
+  },
   robots: {
     group: 'robots',
     inst: 'machine',
@@ -1539,7 +1571,7 @@ function helperParamDef(path, key) {
   if (!Array.isArray(path) || path.length < 3) return null;
   const [group, inst] = path;
   const factories = {
-    windchimes, idmDrummer, baliDrummer, khmerDrummer, koreanDrummer, eweDrummer, thaiDrummer, dnbDrummer, jungleDrummer, dubstep, robots, gabber, amon, morphTable, technoRiff, grids,
+    windchimes, idmDrummer, baliDrummer, khmerDrummer, koreanDrummer, eweDrummer, thaiDrummer, dnbDrummer, jungleDrummer, dubstep, robots, testsignal, gabber, amon, morphTable, technoRiff, grids,
     benjolin, rings, marbles, aetherPads, jazzPad, jazzBass, jazzSolo, jazzDrummer,
     glassHat, ghostWood, foleyBed, granular,
   };
@@ -8732,7 +8764,7 @@ async function boot() {
   showTrackInfo(track, code);
 
   // like loadModules() in strudel.cc: everything that must be visible in eval
-  await core.evalScope(core, mini, tonal, wa, cm, { sliderWithID, slider, windchimes, idmDrummer, baliDrummer, khmerDrummer, koreanDrummer, eweDrummer, thaiDrummer, dnbDrummer, jungleDrummer, dubstep, robots, gabber, amon, morphTable, breaksDrummer, jazzPad, jazzBass, jazzSolo, jazzDrummer, technoRiff, grids, benjolin, rings, marbles, marblesCv, aetherPads, granular, glassHat, ghostWood, foleyBed });
+  await core.evalScope(core, mini, tonal, wa, cm, { sliderWithID, slider, windchimes, idmDrummer, baliDrummer, khmerDrummer, koreanDrummer, eweDrummer, thaiDrummer, dnbDrummer, jungleDrummer, dubstep, robots, testsignal, gabber, amon, morphTable, breaksDrummer, jazzPad, jazzBass, jazzSolo, jazzDrummer, technoRiff, grids, benjolin, rings, marbles, marblesCv, aetherPads, granular, glassHat, ghostWood, foleyBed });
   registerInlineViz(); // _pianoroll / _spiral / ... на нашем Pattern.prototype
 
   const CDN = 'https://strudel.b-cdn.net';
@@ -9368,6 +9400,13 @@ function robotsBlock() {
   return lines.join('\n');
 }
 
+function testSignalBlock() {
+  const lines = ['$: testsignal({', "  label: 'testsignal.machine',"];
+  for (const p of testsignal?.params || []) lines.push(`  ${p.key}: slider(${p.def}, ${p.min}, ${p.max}, ${p.step}),`);
+  lines.push('})');
+  return lines.join('\n');
+}
+
 function dubstepBlock() {
   const params = dubstep?.params || [];
   const lines = ['$: dubstep({', "  label: 'dub.machine',"];
@@ -9554,6 +9593,12 @@ const COMPLEX_INSTRUMENTS = {
     call: 'robots',
     available: () => !!robots?.params?.length,
     block: () => robotsBlock(),
+  },
+  testsignal: {
+    title: 'Test Signal',
+    call: 'testsignal',
+    available: () => !!testsignal?.params?.length,
+    block: () => testSignalBlock(),
   },
   gabber: {
     title: 'Hakken Machine',
