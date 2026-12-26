@@ -151,6 +151,10 @@
           "href": "/web/help/robot-works.html"
         },
         {
+          "label": "Alien Contact",
+          "href": "/web/help/alien-contact.html"
+        },
+        {
           "label": "Test Signal",
           "href": "/web/help/test-signal.html"
         },

@@ -209,6 +209,13 @@ try {
 } catch (err) {
   console.warn('[robots] setup failed', err);
 }
+let aliens = null;
+try {
+  const { makeAliens } = await import('/web/aliens.js');
+  aliens = makeAliens({ core, mini });
+} catch (err) {
+  console.warn('[aliens] setup failed', err);
+}
 let testsignal = null;
 try {
   const { makeTestSignal } = await import('/web/signal.js');
@@ -1354,6 +1361,24 @@ const HELPER_INSTRUMENTS = {
       'testsignal.space': 'Space',
     },
   },
+  aliens: {
+    group: 'aliens',
+    inst: 'contact',
+    instFor: (key) => {
+      if (key === 'vol') return 'contact';
+      if (/^(scene|seed|dens|chaos|loose|size|key|strange)$/.test(key)) return 'brain';
+      if (/^(voice_a|voice_b|talk|dialog|rate|glide|stutter|vowel|fm|voice_cut|voice_vol)$/.test(key)) return 'voices';
+      if (/^(body|life|wet|body_cut|body_vol)$/.test(key)) return 'bodies';
+      if (/^(hover|pulse|hover_cut|hover_vol|beam|warp|beam_vol)$/.test(key)) return 'ship';
+      if (/^(radio|pulsar|radio_pitch|radio_vol)$/.test(key)) return 'radio';
+      if (/^(contact|every|lead|lead_oct|vibrato|contact_vol)$/.test(key)) return 'melody';
+      return 'space';
+    },
+    labels: {
+      aliens: 'Alien Contact', 'aliens.contact': 'Alien Contact', 'aliens.brain': 'Brain', 'aliens.voices': 'Voices',
+      'aliens.bodies': 'Bodies', 'aliens.ship': 'Ship', 'aliens.radio': 'Space Radio', 'aliens.melody': 'Contact Melody', 'aliens.space': 'Space',
+    },
+  },
   robots: {
     group: 'robots',
     inst: 'machine',
@@ -1571,7 +1596,7 @@ function helperParamDef(path, key) {
   if (!Array.isArray(path) || path.length < 3) return null;
   const [group, inst] = path;
   const factories = {
-    windchimes, idmDrummer, baliDrummer, khmerDrummer, koreanDrummer, eweDrummer, thaiDrummer, dnbDrummer, jungleDrummer, dubstep, robots, testsignal, gabber, amon, morphTable, technoRiff, grids,
+    windchimes, idmDrummer, baliDrummer, khmerDrummer, koreanDrummer, eweDrummer, thaiDrummer, dnbDrummer, jungleDrummer, dubstep, robots, aliens, testsignal, gabber, amon, morphTable, technoRiff, grids,
     benjolin, rings, marbles, aetherPads, jazzPad, jazzBass, jazzSolo, jazzDrummer,
     glassHat, ghostWood, foleyBed, granular,
   };
@@ -8764,7 +8789,7 @@ async function boot() {
   showTrackInfo(track, code);
 
   // like loadModules() in strudel.cc: everything that must be visible in eval
-  await core.evalScope(core, mini, tonal, wa, cm, { sliderWithID, slider, windchimes, idmDrummer, baliDrummer, khmerDrummer, koreanDrummer, eweDrummer, thaiDrummer, dnbDrummer, jungleDrummer, dubstep, robots, testsignal, gabber, amon, morphTable, breaksDrummer, jazzPad, jazzBass, jazzSolo, jazzDrummer, technoRiff, grids, benjolin, rings, marbles, marblesCv, aetherPads, granular, glassHat, ghostWood, foleyBed });
+  await core.evalScope(core, mini, tonal, wa, cm, { sliderWithID, slider, windchimes, idmDrummer, baliDrummer, khmerDrummer, koreanDrummer, eweDrummer, thaiDrummer, dnbDrummer, jungleDrummer, dubstep, robots, aliens, testsignal, gabber, amon, morphTable, breaksDrummer, jazzPad, jazzBass, jazzSolo, jazzDrummer, technoRiff, grids, benjolin, rings, marbles, marblesCv, aetherPads, granular, glassHat, ghostWood, foleyBed });
   registerInlineViz(); // _pianoroll / _spiral / ... на нашем Pattern.prototype
 
   const CDN = 'https://strudel.b-cdn.net';
@@ -9400,6 +9425,13 @@ function robotsBlock() {
   return lines.join('\n');
 }
 
+function aliensBlock() {
+  const lines = ['$: aliens({', "  label: 'aliens.contact',"];
+  for (const p of aliens?.params || []) lines.push(`  ${p.key}: slider(${p.def}, ${p.min}, ${p.max}, ${p.step}),`);
+  lines.push('})');
+  return lines.join('\n');
+}
+
 function testSignalBlock() {
   const lines = ['$: testsignal({', "  label: 'testsignal.machine',"];
   for (const p of testsignal?.params || []) lines.push(`  ${p.key}: slider(${p.def}, ${p.min}, ${p.max}, ${p.step}),`);
@@ -9593,6 +9625,12 @@ const COMPLEX_INSTRUMENTS = {
     call: 'robots',
     available: () => !!robots?.params?.length,
     block: () => robotsBlock(),
+  },
+  aliens: {
+    title: 'Alien Contact',
+    call: 'aliens',
+    available: () => !!aliens?.params?.length,
+    block: () => aliensBlock(),
   },
   testsignal: {
     title: 'Test Signal',

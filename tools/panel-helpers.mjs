@@ -8,6 +8,7 @@ import { makeKhmerDrummer } from '../web/khmer-drummer.js';
 import { makeKoreanDrummer } from '../web/korean-drummer.js';
 import { makeEweDrummer } from '../web/ewe-drummer.js';
 import { makeRobots } from '../web/robots.js';
+import { makeAliens } from '../web/aliens.js';
 import { makeThaiDrummer } from '../web/thai-drummer.js';
 import { makeTestSignal } from '../web/signal.js';
 import { makeDnbDrummer } from '../web/dnb-drummer.js';
@@ -43,6 +44,7 @@ export function panelHelpers(core, mini) {
     koreanDrummer: makeKoreanDrummer({ core, mini }),
     eweDrummer: makeEweDrummer({ core, mini }),
     robots: makeRobots({ core, mini }),
+    aliens: makeAliens({ core, mini }),
     thaiDrummer: makeThaiDrummer({ core, mini }),
     testsignal: makeTestSignal({ core, mini }),
     dnbDrummer: makeDnbDrummer({ core, mini }),
