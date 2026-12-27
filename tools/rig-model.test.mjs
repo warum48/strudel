@@ -818,3 +818,18 @@ test('FORM recompile keeps panel:fx region and lane .apply opt-in', () => {
   // The region must stay before the lanes so panelFxApply is defined when used.
   assert.ok(next.indexOf('// panel:fx:end') < next.indexOf(`.apply(panelFxApply('${fxId}'))`));
 });
+
+test('compileRig preserves custom complex-instrument lanes and UI.sfx from the source', () => {
+  const base = compileRig(starterRig());
+  const custom = "const UI = { sfx: { master: { effect: 'phase', mix: 0.4 } } };\n"
+    + "$: aetherPads({ label: 'aether.pads', vol: slider(0.7, 0, 1.5, 0.01) })\n";
+  const src = base + '\n' + custom;
+  const model = parseRig(src);
+  assert.ok(model, 'RIG still parses with custom code appended');
+  addOscillator(model, 'acid', { name: 'Second' });
+  const next = compileRig(model, { source: src });
+  assert.match(next, /\$: aetherPads\(\{/, 'added complex lane survives FORM write-back');
+  assert.match(next, /sfx:\s*\{\s*master:\s*\{\s*effect:\s*'phase'/, 'UI.sfx survives FORM write-back');
+  assert.equal((next.match(/\$: aetherPads\(/g) || []).length, 1, 'no duplicate custom lane');
+  assert.equal((next.match(/const UI = /g) || []).length, 1, 'single UI declaration');
+});

@@ -1891,6 +1891,43 @@ function preservedRegions(source) {
   return out;
 }
 
+// Top-level statements that FORM did not generate (a complex instrument lane
+// added via ADD COMPLEX INSTRUMENT, a hand-written UI.sfx, etc.). FORM rewrites
+// the whole file, so anything outside its own constructs must be carried over.
+function topLevelBlocks(src) {
+  const starts = /^(?:\$:|const\s|let\s|var\s|samples\(|if\s*\(|function\s|globalThis\.|import\s)/;
+  const blocks = [];
+  let cur = null;
+  for (const line of String(src || '').split('\n')) {
+    if (starts.test(line)) {
+      if (cur) blocks.push(cur.join('\n'));
+      cur = [line];
+    } else if (cur) cur.push(line);
+  }
+  if (cur) blocks.push(cur.join('\n'));
+  return blocks.map((b) => b.replace(/\s+$/, '')).filter(Boolean);
+}
+
+function blockSignature(block) {
+  const head = block.split('\n')[0].trim();
+  const decl = /^(?:const|let|var)\s+([A-Za-z_$][\w$]*)/.exec(head);
+  if (decl) return `const:${decl[1]}`;
+  const destr = /^(?:const|let|var)\s*\{([^}]*)\}/.exec(head);
+  if (destr) return `const:{${destr[1].split(',')[0].trim()}}`;
+  if (head.startsWith('$:')) return `lane:${head.slice(2).trim()}`;
+  return `raw:${head}`;
+}
+
+function customBlocks(source, generated) {
+  const sigs = new Set(topLevelBlocks(generated).map(blockSignature));
+  return topLevelBlocks(source).filter((b) => {
+    if (/^\/\/\s*panel:(mod|fx|anim):/.test(b)) return false; // already preserved
+    // Stale RIG lanes from before a FORM edit are never carried over.
+    if (/^\$:/.test(b) && /_pianoroll\(|\.label\('(?:rig|drumKit)\.|panelFxApply\('rig\./.test(b)) return false;
+    return !sigs.has(blockSignature(b));
+  });
+}
+
 export function compileRig(input, opts = {}) {
   const model = input;
   const presetFallback = Object.keys(RIG_PRESETS)[0];
@@ -1916,8 +1953,13 @@ export function compileRig(input, opts = {}) {
     if (owner !== osc) continue; // linked voices share the owner's TONE card
     uiSections[`rig.${owner.id}`] = p.sections;
   }
+  const srcUi = getConstLiteral(opts.source, 'UI', '{');
   if (Object.keys(uiSections).length) {
-    out.push(`const UI = { sections: ${jsLiteral(uiSections)} };`);
+    if (srcUi) {
+      // Keep hand-written UI keys (e.g. sfx) and inject generated sections.
+      const lit = srcUi.text.replace(/^(\{)/, `$1 sections: ${jsLiteral(uiSections)},`);
+      out.push(`const UI = ${lit};`);
+    } else out.push(`const UI = { sections: ${jsLiteral(uiSections)} };`);
     out.push('');
   }
   out.push('// ── patterns: shared note phrases — edited in the piano roll ────');
@@ -2108,6 +2150,19 @@ export function compileRig(input, opts = {}) {
   if (!laneCount) {
     out.push('$: silence');
     out.push('');
+  }
+  const kept = customBlocks(opts.source, out.join('\n'));
+  if (srcUi && Object.keys(uiSections).length) {
+    for (let i = 0; i < kept.length; i++) {
+      if (/^(?:const|let|var)\s+UI\s*=/.test(kept[i])) { kept.splice(i, 1); break; }
+    }
+  }
+  if (kept.length) {
+    out.push('// ── extra lanes / custom code (preserved by FORM) ─────────────');
+    for (const block of kept) {
+      out.push(block);
+      out.push('');
+    }
   }
   return out.join('\n').replace(/\n{3,}/g, '\n\n').replace(/\n+$/, '\n');
 }
