@@ -16,6 +16,10 @@ architecture. Do not rewrite dnb/02, breakcore/01, or idm/01 — new work = new 
 
 ## Roadmap
 ### ✅ Done
+- Drummer mixer refactor: `drumKit.*` rows hidden from main mixer, single
+  code-level `MAIN_DRUMMER` native slider multiplying every drum lane (stock
+  compatible), compact flat vol knobs in the drum phrase grid, fractional-px
+  resize with no even-pixel snapping — `plans/done/drummer-mixer-refactor.md`.
 - Data Scar v3: exposed internal LFO in the SFX UI (`lfo_rate`, `lfo_shape`
   sine/stepped/ramp/tri, `lfo_depth`, `lfo_steps`) modulating event pitch,
   resonant filters, high-pass tilt and feedback delay; 22 contracts green —

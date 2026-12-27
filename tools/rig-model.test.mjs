@@ -763,6 +763,8 @@ test('drums on pure RIG tracks: compile/parse round-trip, cells and lanes', () =
   assert.match(src, /const DP2 = drumPhrase\(\{/);
   assert.match(src, /drumKit: \{/);
   assert.match(src, /const \{ rig, drumKit \} = instruments/);
+  assert.match(src, /const MAIN_DRUMMER = slider\(1, 0, 1\.5, 0\.01\)/);
+  assert.match(src, /drumKit\.kick\.vol\.mul\(MAIN_DRUMMER\)/);
   assert.match(src, /s\('bd'\)\.bank\('RolandTR909'\)\.struct\(drumHits\(DP2\.kick\)\)/);
   assert.match(src, /drumHits\(DP1\.kick\)/);
   const back = parseRig(src);

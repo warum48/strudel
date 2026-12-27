@@ -1096,6 +1096,7 @@ function compileOverlayRegion(model) {
       const bars = normalizeDrumPatternBars(pat.bars, kitIds);
       out.push(formatDrumPhrase(id, bars));
     }
+    out.push('const MAIN_DRUMMER = slider(1, 0, 1.5, 0.01)');
     out.push('');
   }
   const autoExprs = autoMapFor(model);

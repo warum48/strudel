@@ -45,6 +45,7 @@
 // codemirror и draw; никаких esm.sh в рантайме.
 import { initPhraseEditor, scanPhrases } from '/web/phrase.js';
 import { initDrumEditor } from '/web/drums.js';
+import { DRUM_GROUP } from '/web/drum-model.js';
 import { initRigEditor, refreshRigEditor, openHybridSection, selectSection as selectRigSection, addRigAutomationLane, writeRigAutomation } from '/web/rig-ui.js';
 import { initPercPanel, refreshPercPanel } from '/web/perc-ui.js';
 import { parseRig, RIG_PRESETS, rigAutomationLanes, rigParamTargets } from '/web/rig-model.js';
@@ -4121,7 +4122,9 @@ function render() {
 function renderGlobals(list) {
   const root = $('globalRows');
   root.innerHTML = '';
-  for (const k of list) root.appendChild(makeRow(k));
+  for (const k of list) {
+    root.appendChild(makeRow(k, k.name === 'MAIN_DRUMMER' ? 'main drummer' : undefined));
+  }
   // блок не скрываем никогда: в нём живёт мастер-громкость (см. index.html)
 }
 
@@ -5716,6 +5719,7 @@ function renderMixer(groups) {
   const rows = document.createElement('div');
   rows.className = 'rows';
   for (const [g, insts] of groups) {
+    if (g === DRUM_GROUP) continue; // drum machine has its own mini-mixer
     for (const [inst, params] of insts) {
       const vol = params.find((p) => p.path[2] === 'vol');
       if (!vol) continue;
@@ -10332,6 +10336,13 @@ const sectionValueLabel = (key) => {
   return { group: '', label: pretty(key), kind: 'other' };
 };
 
+const drumVolControl = (inst) => {
+  const k = knobByPath(`${DRUM_GROUP}.${inst}.vol`);
+  return k ? {
+    min: k.min, max: k.max, step: k.step, value: Number(k.value),
+    set: (v) => setKnob(k, v),
+  } : null;
+};
 if (panelFeature('phraseEditor')) {
   initPhraseEditor({
     getMirror: () => mirror,
@@ -10340,10 +10351,15 @@ if (panelFeature('phraseEditor')) {
     isPlaying: () => playing,
     getBpm: () => bpmFromCode(editorCode())?.bpm || 0,
     refreshRig: () => refreshRigEditor(),
+    getVol: drumVolControl,
   });
 }
 if (panelFeature('drumEditor')) {
-  initDrumEditor({ getMirror: () => mirror, status: (t, e) => setStatus(t, e) });
+  initDrumEditor({
+    getMirror: () => mirror,
+    status: (t, e) => setStatus(t, e),
+    getVol: drumVolControl,
+  });
 }
 // Catalog of complex instruments that fit the simple inline-helper shape
 // (label + slider options only). Blocks with sample setup / voice objects

@@ -1,12 +1,14 @@
 import { $ } from '/web/dom.js';
 import { closeButtonHTML } from '/web/ui-kit.js';
 import { registerEditor, claimEditor } from '/web/editor-dock.js';
+import { attachRoundKnob } from '/web/round-knob.js';
 let getMirror = () => null;
 let onStatus = () => {};
+let getVol = () => null;
 
 const DG_STEPS = 16;
 const DG_CELL_MIN = 14;
-const DG_KEY_MIN = 56;
+const DG_KEY_MIN = 92;
 const DG_PAT = /^(x|~|\.\d+|\d+(?:\.\d+)?)$/;
 const DG_REP = /^(x|~|\.\d+|\d+(?:\.\d+)?)\*\d+$/;
 
@@ -192,7 +194,30 @@ function dgRenderGrid() {
     const tr = document.createElement('tr');
     const key = document.createElement('td');
     key.className = 'dg-key' + (di % 2 ? ' alt' : '');
-    key.textContent = drum.name;
+    const vol = getVol(drum.id || drum.name);
+    if (vol) {
+      key.classList.add('has-vol');
+      const name = document.createElement('span');
+      name.className = 'dg-key-name';
+      name.textContent = drum.name;
+      const holder = document.createElement('span');
+      holder.className = 'dg-vol';
+      const inp = document.createElement('input');
+      inp.type = 'range';
+      inp.min = vol.min;
+      inp.max = vol.max;
+      inp.step = vol.step || 0.01;
+      inp.value = vol.value;
+      inp.addEventListener('input', () => vol.set(Number(inp.value)));
+      const rk = attachRoundKnob(inp, {
+        style: 'flat',
+        defValue: vol.value,
+        format: (v) => Number(v).toFixed(2),
+        title: `${drum.name} volume`,
+      });
+      holder.appendChild(rk.el);
+      key.append(name, holder);
+    } else key.textContent = drum.name;
     tr.appendChild(key);
     const work = dgWorking.get(drum.name) || [];
     for (let b = 0; b < bars; b++) {
@@ -236,7 +261,7 @@ function dgPlace() {
   if (!body) return;
   const steps = dgMaxBars() * DG_STEPS;
   const innerW = Math.max(0, body.clientWidth - 2);
-  const cell = Math.max(DG_CELL_MIN, Math.floor((innerW - DG_KEY_MIN) / steps));
+  const cell = Math.max(DG_CELL_MIN, (innerW - DG_KEY_MIN) / steps);
   const keyW = Math.max(DG_KEY_MIN, innerW - steps * cell);
   el.style.setProperty('--dg-cell', `${cell}px`);
   el.style.setProperty('--dg-key-w', `${keyW}px`);
@@ -352,6 +377,7 @@ function bindDrumEditor() {
 export function initDrumEditor(deps = {}) {
   if (typeof deps.getMirror === 'function') getMirror = deps.getMirror;
   if (typeof deps.status === 'function') onStatus = deps.status;
+  if (typeof deps.getVol === 'function') getVol = deps.getVol;
   registerEditor('grooves', {
     isOpen: () => !!$('drumPop')?.classList.contains('open'),
     close: () => closeDrumEditor(),

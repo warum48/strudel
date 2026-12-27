@@ -510,7 +510,7 @@ function drumLaneText(inst, block, pid, drums, kitVar) {
   chain.push(`.lpf(${params}.cut)`);
   chain.push(`.release(${params}.decay)`);
   chain.push(`.pan(${params}.pan)`);
-  chain.push(`.gain(${params}.vol)`);
+  chain.push(`.gain(${params}.vol.mul(MAIN_DRUMMER))`);
   chain.push(`.label(${q(`${DRUM_GROUP}.${inst}`)})`);
   return chain.join('');
 }

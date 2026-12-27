@@ -5,6 +5,7 @@
 import { $, clamp } from '/web/dom.js';
 import { closeButtonHTML } from '/web/ui-kit.js';
 import { registerEditor, claimEditor } from '/web/editor-dock.js';
+import { attachRoundKnob } from '/web/round-knob.js';
 import {
   noteMidi as phNoteMidi,
   midiLabel as phMidiLabel,
@@ -39,6 +40,7 @@ import {
   setDrumInstrumentSound,
   setDrumInstrumentBank,
 } from '/web/hybrid-model.js';
+let phGetVol = () => null;
 let getMirror = () => null;
 let getTrack = () => '';
 let getBpm = () => 0;
@@ -1562,11 +1564,32 @@ function phRenderDrumGrid() {
     key.className = 'ph-key drum-key';
     key.dataset.drumInst = id;
     const keyName = document.createElement('span');
+    keyName.className = 'drum-key-name';
     keyName.textContent = phDrum.labels[id] || drumInstrumentLabel(id);
     const keyCaret = document.createElement('span');
     keyCaret.className = 'drum-key-caret';
     keyCaret.textContent = '▾';
-    key.append(keyName, keyCaret);
+    const vol = phGetVol(id);
+    if (vol) {
+      key.classList.add('has-vol');
+      const holder = document.createElement('span');
+      holder.className = 'ph-vol';
+      const inp = document.createElement('input');
+      inp.type = 'range';
+      inp.min = vol.min;
+      inp.max = vol.max;
+      inp.step = vol.step || 0.01;
+      inp.value = vol.value;
+      inp.addEventListener('input', () => vol.set(Number(inp.value)));
+      const rk = attachRoundKnob(inp, {
+        style: 'flat',
+        defValue: vol.value,
+        format: (v) => Number(v).toFixed(2),
+        title: `${phDrum.labels[id] || drumInstrumentLabel(id)} volume`,
+      });
+      holder.appendChild(rk.el);
+      key.append(keyName, keyCaret, holder);
+    } else key.append(keyName, keyCaret);
     key.title = `${id} — click to switch drum sound`;
     tr.appendChild(key);
     for (const b of vis) {
@@ -1839,14 +1862,15 @@ function phFitGrid(el, body, table, isDrums, steps) {
     for (const id of phDrum?.ids || []) {
       longest = Math.max(longest, String(phDrum.labels?.[id] || drumInstrumentLabel(id)).length);
     }
-    const want = Math.min(112, Math.max(40, Math.ceil(longest * 5.9) + 26));
+    const want = Math.min(150, Math.max(96, Math.ceil(longest * 5.9) + 62));
     const maxKey = Math.max(PH_KEY_MIN, Math.min(want, innerW - steps * PH_DRUM_CELL_MIN));
-    keyW = Math.max(PH_KEY_MIN, Math.min(maxKey, Math.floor(innerW * 0.42)));
-    cell = Math.max(PH_DRUM_CELL_MIN, Math.floor((innerW - keyW) / steps));
+    keyW = Math.max(PH_KEY_MIN, Math.min(maxKey, innerW * 0.42));
+    cell = Math.max(PH_DRUM_CELL_MIN, (innerW - keyW) / steps);
     if (keyW + steps * cell < innerW) keyW = innerW - steps * cell;
   } else {
-    // Fit by width first, then plug the rest with the key column.
-    cell = Math.max(PH_CELL_MIN, Math.floor((innerW - PH_KEY_MIN) / steps));
+    // Fit by width first, then plug the rest with the key column. Fractional px
+    // keeps cell lines smooth on resize (no even-pixel snapping / jumping).
+    cell = Math.max(PH_CELL_MIN, (innerW - PH_KEY_MIN) / steps);
     keyW = Math.max(PH_KEY_MIN, innerW - steps * cell);
   }
   el.style.setProperty('--ph-cell', `${cell}px`);
@@ -1860,7 +1884,7 @@ function phFitGrid(el, body, table, isDrums, steps) {
   const innerH = Math.max(0, body.clientHeight - 1);
   const rowH = Math.max(
     PH_DRUM_ROW_MIN,
-    Math.min(PH_DRUM_ROW_MAX, Math.floor((innerH - theadH) / rows)),
+    Math.min(PH_DRUM_ROW_MAX, (innerH - theadH) / rows),
   );
   el.style.setProperty('--ph-drum-row-h', `${rowH}px`);
 }
@@ -1888,10 +1912,7 @@ function phPlace() {
   const steps = Math.max(1, phVisibleSteps());
   const isDrums = !!phSel && phIsDrums();
   const table = body.querySelector('table.ph');
-  // Two passes: the first one removes stale scrollbars, the second one uses
-  // the space they freed (reading clientWidth forces layout in between).
   phFitGrid(el, body, table, isDrums, steps);
-  if (isDrums) phFitGrid(el, body, table, isDrums, steps);
 }
 
 function phWinDragStart(e, mode) {
@@ -2622,6 +2643,7 @@ export function initPhraseEditor(deps = {}) {
   if (typeof deps.isPlaying === 'function') getPlaying = deps.isPlaying;
   if (typeof deps.getBpm === 'function') getBpm = deps.getBpm;
   if (typeof deps.refreshRig === 'function') refreshRig = deps.refreshRig;
+  if (typeof deps.getVol === 'function') phGetVol = deps.getVol;
   registerEditor('phrase', {
     isOpen: () => !!$('phrasePop')?.classList.contains('open'),
     close: () => closePhraseEditor(),

@@ -85,6 +85,9 @@
   doc) — plan: `plans/track-harmony.md`
 
 ## Done (recent)
+- ✅ Drummer mixer refactor (hide `drumKit.*` from main mixer, code-level
+  `MAIN_DRUMMER` slider, drum editor mini-mixer flat knobs, fractional-px
+  grid resize) — plan: `plans/done/drummer-mixer-refactor.md`
 - ✅ Data Scar v3 exposed LFO (`lfo_rate` 0.05..200 Hz, `lfo_shape`
   sine/stepped/ramp/tri, `lfo_depth`, `lfo_steps` 2..16; routed to event pitch,
   filters, tilt and feedback; 22 contracts + browser probe green) — plan:

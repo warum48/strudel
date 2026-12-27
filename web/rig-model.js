@@ -2075,6 +2075,9 @@ export function compileRig(input, opts = {}) {
   }
   out.push('}');
   out.push(`const { ${model.drums ? `rig, ${DRUM_GROUP}` : 'rig'} } = instruments`);
+  if (model.drums) {
+    out.push('const MAIN_DRUMMER = slider(1, 0, 1.5, 0.01)');
+  }
   out.push('');
   if (model.oscillators.length || (model.modules || []).length) {
     out.push('// ── live override hook (panel LIVE knobs win over everything) ────');

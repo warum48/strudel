@@ -2638,6 +2638,22 @@
   }
   #phrasePop .ph-drum td.ph-key.drum-key:hover { background: #1c2218; color: var(--accent); }
   #phrasePop .ph-drum td.ph-key.drum-key .drum-key-caret { margin-left: 5px; color: var(--dim); font-size: 8px; }
+  #phrasePop .ph-drum td.ph-key.drum-key.has-vol { display: flex; align-items: center; gap: 4px; }
+  #phrasePop .ph-drum td.ph-key.drum-key .drum-key-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  #phrasePop .ph-drum td.ph-key.drum-key.has-vol .drum-key-caret { margin-left: 0; flex: none; }
+  #phrasePop .ph-vol { flex: none; margin-left: auto; display: inline-flex; align-items: center; }
+  #phrasePop .ph-vol .rk {
+    display: flex; align-items: center; gap: 3px; width: auto;
+    height: min(20px, var(--ph-drum-row-h, 28px));
+  }
+  #phrasePop .ph-vol .rk svg {
+    order: 2; width: min(20px, var(--ph-drum-row-h, 28px)); height: min(20px, var(--ph-drum-row-h, 28px));
+  }
+  #phrasePop .ph-vol .rk-val {
+    position: static; inset: auto; order: 1;
+    display: block; min-width: 22px; text-align: right;
+    color: var(--dim); font-size: 7px; letter-spacing: -0.02em;
+  }
   #phrasePop .ph-drum td.ph-slot { height: var(--ph-drum-row-h, 28px); }
   /* Korg-Gadget style hit blocks: the bottom fill is the hit volume, the
      remaining upper part of the cell stays as a semi-transparent track. */
@@ -2721,12 +2737,25 @@
   #drumPop th.dg-step.dg-4 { border-left: 2px solid #3a4231; color: #9aa58c; }
   #drumPop th.dg-step.dg-bar { border-left: 2px solid #566044; }
   #drumPop td.dg-key {
-    width: var(--dg-key-w, 56px); min-width: var(--dg-key-w, 56px); height: var(--dg-cell, 18px); padding: 0 6px;
+    width: var(--dg-key-w, 92px); min-width: var(--dg-key-w, 92px); height: var(--dg-cell, 18px); padding: 0 6px;
     font-size: 9px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
     background: #12150f; border-bottom: 1px solid var(--line); border-right: 1px solid var(--line);
     position: sticky; left: 0; z-index: 1;
   }
   #drumPop td.dg-key.alt { background: #0f120d; }
+  #drumPop td.dg-key.has-vol { display: flex; align-items: center; gap: 4px; }
+  #drumPop .dg-key-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  #drumPop .dg-vol { flex: none; display: inline-flex; align-items: center; }
+  #drumPop .dg-vol .rk {
+    display: flex; align-items: center; gap: 3px;
+    width: auto; height: var(--dg-cell, 18px);
+  }
+  #drumPop .dg-vol .rk svg { order: 2; width: var(--dg-cell, 18px); height: var(--dg-cell, 18px); }
+  #drumPop .dg-vol .rk-val {
+    position: static; inset: auto; order: 1;
+    display: block; min-width: 22px; text-align: right;
+    color: var(--dim); font-size: 7px; letter-spacing: -0.02em;
+  }
   #drumPop td.dg-slot {
     width: var(--dg-cell, 18px); min-width: var(--dg-cell, 18px); height: var(--dg-cell, 18px); padding: 0;
     border-bottom: 1px solid #1d211a; border-left: 1px solid #1d211a;
