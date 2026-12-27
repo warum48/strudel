@@ -339,7 +339,11 @@ test('drums: addDrums on a hybrid track writes overlay kit, patterns and native 
   const id = addDrums(m);
   assert.equal(id, 'drums');
   assert.ok(m.drums);
-  assert.deepEqual(Object.keys(m.drums.instruments), ['kick', 'snare', 'hat', 'clap', 'tom', 'perc']);
+  assert.deepEqual(Object.keys(m.drums.instruments), [
+    'kick', 'snare', 'hat', 'openhat', 'rim', 'clap',
+    'lowtom', 'midtom', 'hightom', 'ride', 'crash',
+    'cowbell', 'shaker', 'tambourine', 'conga', 'agogo',
+  ]);
   assert.equal(m.drums.defaultPattern, 'DP1');
   assert.ok(m.drumPatterns.DP1);
   assert.equal(m.drumPatterns.DP1.bars.kick.length, 1);

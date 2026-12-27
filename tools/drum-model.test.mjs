@@ -21,6 +21,8 @@ import {
   DRUM_VEL_MIN,
   DRUM_VEL_MAX,
   DRUM_VARIANTS,
+  DRUM_SOUNDS,
+  DRUM_BANKS,
   drumVariantsFor,
   DRUM_STYLES,
   drumStyleForBpm,
@@ -29,11 +31,19 @@ import {
 import { makeContext, execute } from './harness.mjs';
 import { wrapLabeled } from './strudel-env.mjs';
 
-test('default drum kit exposes 6 instruments with valid slider ranges', () => {
+test('default drum kit exposes 16 instruments with valid slider ranges', () => {
   const kit = defaultDrumKit();
-  assert.deepEqual(Object.keys(kit), ['kick', 'snare', 'hat', 'clap', 'tom', 'perc']);
+  assert.deepEqual(Object.keys(kit), [
+    'kick', 'snare', 'hat', 'openhat', 'rim', 'clap',
+    'lowtom', 'midtom', 'hightom', 'ride', 'crash',
+    'cowbell', 'shaker', 'tambourine', 'conga', 'agogo',
+  ]);
   assert.equal(kit.kick.sound, 'bd');
   assert.equal(kit.kick.bank, 'RolandTR909');
+  assert.equal(kit.ride.sound, 'rd');
+  assert.equal(kit.crash.sound, 'cr');
+  assert.equal(kit.conga.sound, 'perc');
+  assert.equal(kit.agogo.sound, 'perc');
   for (const inst of Object.values(kit)) {
     for (const [key, val] of Object.entries(inst.params)) {
       assert.ok(Number.isFinite(val), `${key} numeric`);
@@ -88,18 +98,24 @@ test('per-hit velocity tokens: base, value, builder and defaults collapse', () =
   assert.equal(drumTokensText(['x0.72', '~', 'o0.3']), 'x0.72 ~ o0.3');
 });
 
-test('drum variants: every default kit row exposes a 3-item test list', () => {
-  for (const id of ['kick', 'snare', 'hat', 'clap', 'tom', 'perc']) {
+test('drum variants: every default kit row exposes a real sample/bank list', () => {
+  const kit = defaultDrumKit();
+  for (const id of Object.keys(kit)) {
     const list = drumVariantsFor(id);
     assert.ok(DRUM_VARIANTS[id], `${id} has a variant table`);
-    assert.equal(list.length, 3);
+    assert.ok(list.length >= 6, `${id} has at least 6 variants (got ${list.length})`);
     for (const v of list) {
       assert.ok(v.label);
       assert.ok(v.sound);
       assert.ok(v.bank);
+      assert.ok(DRUM_SOUNDS.includes(v.sound), `${v.sound} is a known drum sound`);
+      assert.ok(DRUM_BANKS.includes(v.bank), `${v.bank} is a known bank`);
     }
+    // the row's default sound/bank is offered as the first variant
+    assert.equal(list[0].sound, kit[id].sound);
+    assert.equal(list[0].bank, kit[id].bank);
   }
-  assert.equal(drumVariantsFor('unknown').length, 3);
+  assert.equal(drumVariantsFor('unknown').length, 6);
 });
 
 test('drumPhrase scanner reads bars, captures ranges, ignores comments and strings', () => {
@@ -149,8 +165,9 @@ test('formatDrumPhrase round-trips through scanner and normalizes bar widths', (
   const empt = emptyDrumBars(['kick', 'snare'], 2, 8);
   assert.equal(empt.kick.length, 2);
   assert.equal(drumBarTokens(empt.kick[0]).length, 8);
-  const st = starterDrumBars(['kick', 'snare', 'hat', 'clap', 'tom', 'perc'], 16);
+  const st = starterDrumBars(['kick', 'snare', 'hat', 'clap', 'conga'], 16);
   assert.ok(drumBarTokens(st.kick[0]).some((t) => t !== '~'));
+  assert.ok(drumBarTokens(st.clap[0]).every((t) => t === '~'), 'unused starter lane stays empty');
 });
 
 test('effectiveDrumPattern follows cell inherit / rest / override', () => {
@@ -232,4 +249,73 @@ test('compiled drum machine evaluates to native events with hits, velocities and
   ]);
   assert.ok(Math.abs(hits[1].vel - 1.3) < 1e-6);
   assert.equal(hits.length, 6, 'section B is silent (rest)');
+});
+
+test('drum style map covers tempo ranges and manual styles', () => {
+  assert.equal(drumStyleForBpm(60).id, 'ambient');
+  assert.equal(drumStyleForBpm(90).id, 'downtempo');
+  assert.equal(drumStyleForBpm(100).id, 'hiphop');
+  assert.equal(drumStyleForBpm(120).id, 'house');
+  assert.equal(drumStyleForBpm(128).id, 'techno');
+  assert.equal(drumStyleForBpm(138).id, 'trance');
+  assert.equal(drumStyleForBpm(148).id, 'dubstep');
+  assert.equal(drumStyleForBpm(156).id, 'breakbeat');
+  assert.equal(drumStyleForBpm(170).id, 'dnb');
+  assert.equal(drumStyleForBpm(200).id, 'gabber');
+  assert.equal(drumStyleForBpm(128).manual, undefined, 'BPM lookup never lands on a manual style');
+  assert.ok(DRUM_STYLES.some((s) => s.id === 'jazz' && s.manual));
+  assert.ok(DRUM_STYLES.some((s) => s.id === 'idm' && s.manual));
+});
+
+test('BPM groove generator fills only characteristic lanes per style', () => {
+  const ids = Object.keys(defaultDrumKit());
+  const activeOf = (res) => ids.filter((id) => res.bars[id].some((bar) => bar.some((t) => t !== '~')));
+  for (const style of ['ambient', 'downtempo', 'hiphop', 'house', 'techno', 'trance', 'dubstep', 'breakbeat', 'dnb', 'gabber']) {
+    const res = generateDrumsForBpm(120, { style, seed: 11, bars: 2, kitIds: ids });
+    assert.deepEqual(Object.keys(res.bars), ids, 'every kit lane is present');
+    for (const id of ids) {
+      assert.equal(res.bars[id].length, 2);
+      for (const bar of res.bars[id]) assert.equal(bar.length, 16);
+    }
+    const active = activeOf(res);
+    assert.ok(active.length >= 4, style + ' keeps its core lanes (got ' + active.length + ')');
+    assert.ok(active.length <= 7, style + ' stays sparse (got ' + active.length + ')');
+    assert.deepEqual(res.active, active);
+    assert.ok(active.length < ids.length, style + ' leaves non-characteristic lanes empty');
+    const hits = active.flatMap((id) => res.bars[id].flatMap((bar) => bar.filter((t) => t !== '~')));
+    assert.ok(hits.length > 0);
+    for (const h of hits) assert.ok(drumTokenVelocity(h) > 0);
+  }
+});
+
+test('dense manual styles (jazz, idm) use more lanes than techno/trance', () => {
+  const ids = Object.keys(defaultDrumKit());
+  const count = (res) => res.active.length;
+  const jazz = generateDrumsForBpm(120, { style: 'jazz', seed: 5, bars: 2, kitIds: ids });
+  const idm = generateDrumsForBpm(120, { style: 'idm', seed: 5, bars: 2, kitIds: ids });
+  const techno = generateDrumsForBpm(128, { seed: 5, bars: 2, kitIds: ids });
+  const trance = generateDrumsForBpm(138, { seed: 5, bars: 2, kitIds: ids });
+  assert.equal(jazz.style.id, 'jazz');
+  assert.equal(idm.style.id, 'idm');
+  assert.equal(techno.style.id, 'techno');
+  assert.equal(trance.style.id, 'trance');
+  assert.ok(count(jazz) >= 8, 'jazz dense (got ' + count(jazz) + ')');
+  assert.ok(count(idm) >= 8, 'idm dense (got ' + count(idm) + ')');
+  assert.ok(count(techno) <= 7, 'techno sparse (got ' + count(techno) + ')');
+  assert.ok(count(trance) <= 7, 'trance sparse (got ' + count(trance) + ')');
+  assert.ok(count(jazz) > count(techno));
+  assert.ok(count(idm) > count(trance));
+});
+
+test('generator is deterministic per seed and maps legacy tom/perc lanes', () => {
+  const a = generateDrumsForBpm(174, { seed: 42 });
+  const b = generateDrumsForBpm(174, { seed: 42 });
+  assert.deepEqual(a.bars, b.bars);
+  const c = generateDrumsForBpm(174, { seed: 43 });
+  assert.notDeepEqual(a.bars, c.bars);
+  const legacyTom = generateDrumsForBpm(128, { style: 'jazz', seed: 9, bars: 2, kitIds: ['kick', 'snare', 'hat', 'clap', 'tom', 'perc'] });
+  assert.ok(legacyTom.active.includes('tom'), 'legacy tom lane receives lowtom hits');
+  const legacyPerc = generateDrumsForBpm(128, { style: 'house', seed: 9, bars: 2, kitIds: ['kick', 'snare', 'hat', 'clap', 'tom', 'perc'] });
+  assert.ok(legacyPerc.active.includes('perc'), 'legacy perc lane receives conga hits');
+  assert.equal(legacyPerc.bars.perc[0].length, 16);
 });

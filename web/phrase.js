@@ -73,8 +73,13 @@ const PH_GEO_KEY = 'strudex:phraseGeo';
 const PH_MIN_W = 320;
 const PH_MIN_H = 200;
 const PH_VIEW_SPAN = 36; // three octaves are always visible
-const PH_CELL_MIN = 14; // width-fit floor — past this the body scrolls
+const PH_CELL_MIN = 6; // width-fit floor — past this the body scrolls
 const PH_KEY_MIN = 30; // key column floor; leftover width goes to the keys
+const PH_DRUM_CELL_MIN = 6; // drum cells shrink down to a sliver before scrolling
+const PH_DRUM_ROW_MIN = 12; // drum row height floor (16 lanes fit the window)
+const PH_DRUM_ROW_MAX = 28; // comfortable drum row height when there is room
+const PH_DRUM_ROW_DEFAULT = 24; // row height the default drum window height targets
+const PH_DRUM_CHROME_H = 176; // header + hint + footer + padding + gaps
 const PH_WIN_BARS = 4; // bars rendered at once; pages for longer phrases
 
 let phList = [];
@@ -1804,13 +1809,60 @@ function phDefaultGeo() {
   const rr = $('right')?.getBoundingClientRect?.();
   if (rr && rr.width >= 240) width = Math.round(rr.width);
   width = Math.max(PH_MIN_W, Math.min(vw - margin * 2, width));
-  const height = Math.max(PH_MIN_H, Math.round((vh * 2) / 3));
+  let height = Math.round((vh * 2) / 3);
+  if (phSel && phIsDrums()) {
+    // 16-lane kit: open tall enough that the whole grid fits without a
+    // vertical scrollbar; phPlace() shrinks rows further if the window is small.
+    const lanes = phDrum?.ids?.length || 16;
+    height = Math.max(height, lanes * PH_DRUM_ROW_DEFAULT + PH_DRUM_CHROME_H);
+  }
+  height = Math.max(PH_MIN_H, Math.min(vh - margin * 2, height));
   return {
     left: Math.max(margin, vw - width - margin),
     top: Math.max(margin, vh - height - margin),
     width,
     height,
   };
+}
+
+// Fit the grid to the body: cells/key column shrink horizontally (down to a
+// sliver) and drum rows shrink vertically so neither scrollbar appears unless
+// the window is truly too small to hold anything.
+function phFitGrid(el, body, table, isDrums, steps) {
+  const innerW = Math.max(0, body.clientWidth - 1);
+  let keyW;
+  let cell;
+  if (isDrums) {
+    // Label-sized key column, then cells share whatever is left; the key
+    // column absorbs the remainder so the table fills the body exactly.
+    let longest = 0;
+    for (const id of phDrum?.ids || []) {
+      longest = Math.max(longest, String(phDrum.labels?.[id] || drumInstrumentLabel(id)).length);
+    }
+    const want = Math.min(112, Math.max(40, Math.ceil(longest * 5.9) + 26));
+    const maxKey = Math.max(PH_KEY_MIN, Math.min(want, innerW - steps * PH_DRUM_CELL_MIN));
+    keyW = Math.max(PH_KEY_MIN, Math.min(maxKey, Math.floor(innerW * 0.42)));
+    cell = Math.max(PH_DRUM_CELL_MIN, Math.floor((innerW - keyW) / steps));
+    if (keyW + steps * cell < innerW) keyW = innerW - steps * cell;
+  } else {
+    // Fit by width first, then plug the rest with the key column.
+    cell = Math.max(PH_CELL_MIN, Math.floor((innerW - PH_KEY_MIN) / steps));
+    keyW = Math.max(PH_KEY_MIN, innerW - steps * cell);
+  }
+  el.style.setProperty('--ph-cell', `${cell}px`);
+  el.style.setProperty('--ph-key-w', `${keyW}px`);
+  if (table) table.style.width = `${keyW + steps * cell}px`;
+
+  if (!isDrums || !table) return;
+  const rows = table.querySelectorAll('tbody tr').length;
+  if (!rows) return;
+  const theadH = table.querySelector('thead')?.offsetHeight || 38;
+  const innerH = Math.max(0, body.clientHeight - 1);
+  const rowH = Math.max(
+    PH_DRUM_ROW_MIN,
+    Math.min(PH_DRUM_ROW_MAX, Math.floor((innerH - theadH) / rows)),
+  );
+  el.style.setProperty('--ph-drum-row-h', `${rowH}px`);
 }
 
 function phPlace() {
@@ -1834,12 +1886,12 @@ function phPlace() {
   const body = $('phBody');
   if (!body) return;
   const steps = Math.max(1, phVisibleSteps());
-  const innerW = Math.max(0, body.clientWidth - 2);
-  // Fit by width first, then plug the rest with the key column.
-  const cell = Math.max(PH_CELL_MIN, Math.floor((innerW - PH_KEY_MIN) / steps));
-  const keyW = Math.max(PH_KEY_MIN, innerW - steps * cell);
-  el.style.setProperty('--ph-cell', `${cell}px`);
-  el.style.setProperty('--ph-key-w', `${keyW}px`);
+  const isDrums = !!phSel && phIsDrums();
+  const table = body.querySelector('table.ph');
+  // Two passes: the first one removes stale scrollbars, the second one uses
+  // the space they freed (reading clientWidth forces layout in between).
+  phFitGrid(el, body, table, isDrums, steps);
+  if (isDrums) phFitGrid(el, body, table, isDrums, steps);
 }
 
 function phWinDragStart(e, mode) {
@@ -2127,7 +2179,7 @@ function phDrumGenerateRandom() {
   phSaveDraft();
   phRenderGrid();
   const bpmTxt = Math.round(bpm * 10) / 10;
-  phSetStatus(`random ${out.style.label} · ${bpmTxt} BPM${fallback ? ' (no BPM in code — used 120)' : ''} · seed ${seed} — Apply to code`);
+  phSetStatus(`random ${out.style.label} · ${bpmTxt} BPM${fallback ? ' (no BPM in code — used 120)' : ''} · ${out.active.length} lanes · seed ${seed} — Apply to code`);
 }
 
 async function phApply() {

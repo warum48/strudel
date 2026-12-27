@@ -1,0 +1,35 @@
+// Drone Machine demo: long tones that swell and vanish. 60 BPM (1 bar = 4 s).
+// Follows the track HARMONY if present, otherwise plays D major.
+setcpm(60 / 4)
+
+$: drone({
+  label: 'drone.machine',
+  vol: slider(0.8, 0, 1.5, 0.01),
+  harmonyRole: slider(0, 0, 3, 1),
+  root: slider(2, 0, 11, 1),
+  presence: slider(0.7, 0, 1, 0.01),
+  length: slider(1, 0.5, 2, 0.01),
+  swell: slider(1, 0.2, 2, 0.01),
+  bright: slider(0.65, 0, 1, 0.01),
+  beat: slider(0.7, 0, 6, 0.05),
+  wow: slider(0.35, 0, 1, 0.01),
+  space: slider(0.7, 0, 1, 0.01),
+  echo: slider(0.4, 0, 1, 0.01),
+  seed: slider(1, 1, 99, 1),
+  earth_vol: slider(1, 0, 2, 0.01),
+  low_vol: slider(1, 0, 2, 0.01),
+  glow_vol: slider(1, 0, 2, 0.01),
+  shimmer_vol: slider(1, 0, 2, 0.01),
+  strings_vol: slider(1, 0, 2, 0.01),
+  violin_vol: slider(1, 0, 2, 0.01),
+  organ_vol: slider(1, 0, 2, 0.01),
+  choir_vol: slider(1, 0, 2, 0.01),
+  theremin_vol: slider(1, 0, 2, 0.01),
+  wind_vol: slider(1, 0, 2, 0.01),
+  surf_vol: slider(1, 0, 2, 0.01),
+  radio_vol: slider(1, 0, 2, 0.01),
+  glass_vol: slider(1, 0, 2, 0.01),
+  bells_vol: slider(0.35, 0, 2, 0.01),
+  birds_vol: slider(1, 0, 2, 0.01),
+  bells_attack: slider(0.6, 0.02, 2, 0.01),
+})

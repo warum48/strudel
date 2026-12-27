@@ -319,6 +319,28 @@ try {
   console.warn('[granular] setup failed', err);
 }
 
+let drone = null;
+try {
+  const { makeDrone } = await import('/web/drone.js');
+  drone = makeDrone({ core, mini });
+} catch (err) {
+  console.warn('[drone] setup failed', err);
+}
+let darkDrone = null;
+try {
+  const { makeDarkDrone } = await import('/web/dark-drone.js');
+  darkDrone = makeDarkDrone({ core, mini });
+} catch (err) {
+  console.warn('[darkDrone] setup failed', err);
+}
+let dub = null;
+try {
+  const { makeDub } = await import('/web/dub.js');
+  dub = makeDub({ core, mini });
+} catch (err) {
+  console.warn('[dub] setup failed', err);
+}
+
 let aetherPads = null;
 try {
   const { makeAetherPads } = await import('/web/complex-pads.js');
@@ -1508,6 +1530,50 @@ const HELPER_INSTRUMENTS = {
       'rings.router': 'CV Router',
     },
   },
+  dub: {
+    group: 'dubmachine',
+    inst: 'machine',
+    instFor: (key) => {
+      if (key === 'vol') return 'machine';
+      if (/^(kit|kick|snare|hats|perc|swing)$/.test(key)) return 'drums';
+      if (/^bass/.test(key)) return 'bass';
+      if (/^(skank.*|organ|hook.*)$/.test(key)) return 'chords';
+      if (/^(operator|throws|echo.*|feedback|space|bigknob|dark|siren|fx|tape)$/.test(key)) return 'desk';
+      return 'riddim';
+    },
+    labels: { dubmachine: 'Dub Machine', 'dubmachine.machine': 'Dub Machine', 'dubmachine.riddim': 'Riddim', 'dubmachine.drums': 'Drums', 'dubmachine.bass': 'Bass', 'dubmachine.chords': 'Skank and Hook', 'dubmachine.desk': 'Desk' },
+  },
+  darkDrone: {
+    group: 'dark',
+    inst: 'machine',
+    harmony: { roleKey: 'harmonyRole', roleDefault: 'auto', bus: 'Harmony', outBus: 'Harmony' },
+    instFor: (key) => {
+      if (key === 'vol') return 'machine';
+      const m = /^(abyss|rust|grind|shroud|iron|glass|shard|frost|void|gates|crack|noise)_/.exec(key);
+      return m ? m[1] : 'brain';
+    },
+    labels: {
+      dark: 'Dark Drone', 'dark.machine': 'Dark Drone', 'dark.brain': 'Dark Brain',
+      'dark.abyss': 'Abyss Sub', 'dark.rust': 'Rust Bass', 'dark.grind': 'Grind Bass', 'dark.shroud': 'Shroud', 'dark.iron': 'Bowed Iron', 'dark.glass': 'Glass', 'dark.shard': 'Glass Edge', 'dark.frost': 'Frost', 'dark.void': 'Void Wind', 'dark.gates': 'Hell Gates', 'dark.crack': 'Cracking Planets', 'dark.noise': 'Distortion Noise',
+    },
+  },
+  drone: {
+    group: 'drone',
+    inst: 'machine',
+    harmony: { roleKey: 'harmonyRole', roleDefault: 'auto', bus: 'Harmony', outBus: 'Harmony' },
+    instFor: (key) => {
+      if (key === 'vol') return 'machine';
+      const m = /^(earth|low|glow|shimmer|strings|violin|organ|choir|theremin|wind|surf|radio|glass|bells|birds)_/.exec(key);
+      return m ? m[1] : 'brain';
+    },
+    labels: {
+      drone: 'Drone Machine', 'drone.machine': 'Drone Machine', 'drone.brain': 'Drone Brain',
+      'drone.earth': 'Earth', 'drone.low': 'Low', 'drone.glow': 'Glow', 'drone.shimmer': 'Shimmer',
+      'drone.strings': 'Strings', 'drone.violin': 'Violin', 'drone.organ': 'Organ', 'drone.choir': 'Choir',
+      'drone.theremin': 'Theremin', 'drone.wind': 'Singing Wind', 'drone.surf': 'Tape Surf',
+      'drone.radio': 'Radio', 'drone.glass': 'Glass', 'drone.bells': 'Bells', 'drone.birds': 'Birds',
+    },
+  },
   aetherPads: {
     group: 'aether',
     inst: 'pads',
@@ -1627,7 +1693,7 @@ function helperParamDef(path, key) {
   if (!Array.isArray(path) || path.length < 3) return null;
   const [group, inst] = path;
   const factories = {
-    windchimes, idmDrummer, baliDrummer, khmerDrummer, koreanDrummer, eweDrummer, thaiDrummer, dnbDrummer, jungleDrummer, dubstep, robots, aliens, inferno, testsignal, gabber, amon, morphTable, technoRiff, grids,
+    windchimes, idmDrummer, baliDrummer, khmerDrummer, koreanDrummer, eweDrummer, thaiDrummer, dnbDrummer, jungleDrummer, dubstep, robots, aliens, inferno, dub, testsignal, gabber, amon, drone, darkDrone, morphTable, technoRiff, grids,
     benjolin, rings, marbles, aetherPads, jazzPad, jazzBass, jazzSolo, jazzDrummer,
     glassHat, ghostWood, foleyBed, granular,
   };
@@ -8925,7 +8991,7 @@ async function boot() {
   showTrackInfo(track, code);
 
   // like loadModules() in strudel.cc: everything that must be visible in eval
-  await core.evalScope(core, mini, tonal, wa, cm, { sliderWithID, slider, windchimes, idmDrummer, baliDrummer, khmerDrummer, koreanDrummer, eweDrummer, thaiDrummer, dnbDrummer, jungleDrummer, dubstep, robots, aliens, inferno, testsignal, gabber, amon, morphTable, breaksDrummer, jazzPad, jazzBass, jazzSolo, jazzDrummer, technoRiff, grids, benjolin, rings, marbles, marblesCv, aetherPads, granular, glassHat, ghostWood, foleyBed });
+  await core.evalScope(core, mini, tonal, wa, cm, { sliderWithID, slider, windchimes, idmDrummer, baliDrummer, khmerDrummer, koreanDrummer, eweDrummer, thaiDrummer, dnbDrummer, jungleDrummer, dubstep, robots, aliens, inferno, dub, testsignal, gabber, amon, morphTable, breaksDrummer, jazzPad, jazzBass, jazzSolo, jazzDrummer, technoRiff, grids, benjolin, rings, marbles, marblesCv, aetherPads, drone, darkDrone, granular, glassHat, ghostWood, foleyBed });
   registerInlineViz(); // _pianoroll / _spiral / ... на нашем Pattern.prototype
 
   const CDN = 'https://strudel.b-cdn.net';
@@ -9071,8 +9137,28 @@ async function play() {
   downloadAllSamples();
 }
 
+// Stopping the scheduler does not cancel notes it has already started, and a
+// drone note can be half a minute long. Fade and drop the drone orbits (their
+// reverb and delay included); the engine rebuilds them on the next note.
+const DRONE_ORBITS = [7, 8];
+function cutDroneTails() {
+  const nodes = masterChain?.controller?.nodes;
+  if (!nodes) return;
+  for (const id of DRONE_ORBITS) {
+    const orbit = nodes[id];
+    if (!orbit) continue;
+    delete nodes[id];
+    const gain = orbit.output.gain;
+    const now = masterChain.ctx.currentTime;
+    gain.setValueAtTime(gain.value, now);
+    gain.linearRampToValueAtTime(0, now + 0.25);
+    setTimeout(() => orbit.disconnect(), 400);
+  }
+}
+
 function stop() {
   if (!mirror) return;
+  cutDroneTails();
   stopTimeline();
   stopActivity();
   stopVizDraws();
@@ -9090,6 +9176,7 @@ function stop() {
 async function pause() {
   if (!mirror || !playing || paused) return;
   try { await mirror.repl?.scheduler?.pause?.(); } catch {}
+  cutDroneTails();
   paused = true;
   $('pause')?.classList.add('on');
   setStatus(`${knobs.length} knobs · paused`);
@@ -9575,6 +9662,14 @@ function infernoBlock() {
   return lines.join('\n');
 }
 
+function dubBlock() {
+  // mult = dub tempo / track tempo (typed by hand): 0.5, 7 / 12, 2 ...
+  const lines = ['$: dub({', "  label: 'dubmachine.machine',", '  mult: 1,'];
+  for (const q of dub?.params || []) lines.push(`  ${q.key}: slider(${q.def}, ${q.min}, ${q.max}, ${q.step}),`);
+  lines.push('})');
+  return lines.join('\n');
+}
+
 function testSignalBlock() {
   const lines = ['$: testsignal({', "  label: 'testsignal.machine',"];
   for (const p of testsignal?.params || []) lines.push(`  ${p.key}: slider(${p.def}, ${p.min}, ${p.max}, ${p.step}),`);
@@ -9618,6 +9713,22 @@ function gabberBlock() {
 function aetherPadsBlock() {
   const params = aetherPads?.params || [];
   const lines = ['$: aetherPads({', "  label: 'aether.pads',"];
+  for (const p of params) lines.push(`  ${p.key}: slider(${p.def}, ${p.min}, ${p.max}, ${p.step}),`);
+  lines.push('})');
+  return lines.join('\n');
+}
+
+function droneBlock() {
+  const params = drone?.params || [];
+  const lines = ['$: drone({', "  label: 'drone.machine',"];
+  for (const p of params) lines.push(`  ${p.key}: slider(${p.def}, ${p.min}, ${p.max}, ${p.step}),`);
+  lines.push('})');
+  return lines.join('\n');
+}
+
+function darkDroneBlock() {
+  const params = darkDrone?.params || [];
+  const lines = ['$: darkDrone({', "  label: 'dark.machine',"];
   for (const p of params) lines.push(`  ${p.key}: slider(${p.def}, ${p.min}, ${p.max}, ${p.step}),`);
   lines.push('})');
   return lines.join('\n');
@@ -9781,6 +9892,12 @@ const COMPLEX_INSTRUMENTS = {
     available: () => !!inferno?.params?.length,
     block: () => infernoBlock(),
   },
+  dub: {
+    title: 'Dub Machine',
+    call: 'dub',
+    available: () => !!dub?.params?.length,
+    block: () => dubBlock(),
+  },
   testsignal: {
     title: 'Test Signal',
     call: 'testsignal',
@@ -9828,6 +9945,18 @@ const COMPLEX_INSTRUMENTS = {
     call: 'granular',
     available: () => !!granular?.params?.length,
     block: () => granularBlock(),
+  },
+  darkdrone: {
+    title: 'Dark Drone',
+    call: 'darkDrone',
+    available: () => !!darkDrone?.params?.length,
+    block: () => darkDroneBlock(),
+  },
+  drone: {
+    title: 'Drone Machine',
+    call: 'drone',
+    available: () => !!drone?.params?.length,
+    block: () => droneBlock(),
   },
   aetherpads: {
     title: 'Aether Pads',

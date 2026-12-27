@@ -2632,12 +2632,13 @@
   #phrasePop.drum-mode #phVoice { display: none !important; }
   #phrasePop .ph-drum th.ph-step { height: 20px; }
   #phrasePop .ph-drum td.ph-key.drum-key {
-    height: 28px; text-align: left; padding: 0 8px; color: var(--text); background: #12150f;
+    height: var(--ph-drum-row-h, 28px); text-align: left; padding: 0 8px; color: var(--text); background: #12150f;
     font-size: 10px; letter-spacing: 0.02em; cursor: pointer; white-space: nowrap;
+    overflow: hidden; text-overflow: ellipsis;
   }
   #phrasePop .ph-drum td.ph-key.drum-key:hover { background: #1c2218; color: var(--accent); }
   #phrasePop .ph-drum td.ph-key.drum-key .drum-key-caret { margin-left: 5px; color: var(--dim); font-size: 8px; }
-  #phrasePop .ph-drum td.ph-slot { height: 28px; }
+  #phrasePop .ph-drum td.ph-slot { height: var(--ph-drum-row-h, 28px); }
   /* Korg-Gadget style hit blocks: the bottom fill is the hit volume, the
      remaining upper part of the cell stays as a semi-transparent track. */
   #phrasePop button.drum-cell {
@@ -2658,6 +2659,7 @@
   /* drum sound picker (click a drum name) */
   .drum-variants {
     position: fixed; z-index: 1001; min-width: 176px; max-width: 280px;
+    max-height: min(420px, calc(100vh - 16px)); overflow-y: auto;
     background: #151814; border: 1px solid #39402f; border-radius: 5px;
     box-shadow: 0 10px 28px rgba(0, 0, 0, .65); padding: 4px;
     display: flex; flex-direction: column; gap: 2px;

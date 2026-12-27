@@ -9,6 +9,7 @@ import { makeKoreanDrummer } from '../web/korean-drummer.js';
 import { makeEweDrummer } from '../web/ewe-drummer.js';
 import { makeRobots } from '../web/robots.js';
 import { makeAliens } from '../web/aliens.js';
+import { makeDub } from '../web/dub.js';
 import { makeInferno } from '../web/inferno.js';
 import { makeThaiDrummer } from '../web/thai-drummer.js';
 import { makeTestSignal } from '../web/signal.js';
@@ -21,6 +22,8 @@ import { makeMorphTable } from '../web/morph-table.js';
 import { makeBreaksDrummer } from '../web/breaks-drummer.js';
 import { makeTechnoRiff } from '../web/techno-riff.js';
 import { makeAetherPads } from '../web/complex-pads.js';
+import { makeDrone } from '../web/drone.js';
+import { makeDarkDrone } from '../web/dark-drone.js';
 import { makeGrids } from '../web/grids.js';
 import { makeBenjolin } from '../web/benjolin.js';
 import { makeRings } from '../web/rings.js';
@@ -46,6 +49,7 @@ export function panelHelpers(core, mini) {
     eweDrummer: makeEweDrummer({ core, mini }),
     robots: makeRobots({ core, mini }),
     aliens: makeAliens({ core, mini }),
+    dub: makeDub({ core, mini }),
     inferno: makeInferno({ core, mini }),
     thaiDrummer: makeThaiDrummer({ core, mini }),
     testsignal: makeTestSignal({ core, mini }),
@@ -58,6 +62,8 @@ export function panelHelpers(core, mini) {
     breaksDrummer: makeBreaksDrummer({ core, mini }),
     technoRiff: makeTechnoRiff({ core, mini }),
     aetherPads: makeAetherPads({ core, mini }),
+    drone: makeDrone({ core, mini }),
+    darkDrone: makeDarkDrone({ core, mini }),
     grids: makeGrids({ core, mini }),
     benjolin: makeBenjolin({ core, mini }),
     rings: makeRings({ core, mini }),

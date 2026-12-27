@@ -10,6 +10,14 @@
       "section": "OSCILLATORS",
       "items": [
         {
+          "label": "Dark Drone",
+          "href": "/web/help/dark-drone.html"
+        },
+        {
+          "label": "Drone Machine",
+          "href": "/web/help/drone-machine.html"
+        },
+        {
           "label": "Acid 303",
           "href": "/web/help/acid-303.html"
         },

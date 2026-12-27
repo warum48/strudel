@@ -20,6 +20,8 @@ const PUBLIC_NAV = [
   {
     section: 'OSCILLATORS',
     items: [
+      { slug: 'dark-drone', label: 'Dark Drone', src: 'pages/instruments/dark-drone.md', dest: 'web/help/dark-drone.html' },
+      { slug: 'drone-machine', label: 'Drone Machine', src: 'pages/instruments/drone-machine.md', dest: 'web/help/drone-machine.html' },
       { slug: 'acid-303', label: 'Acid 303', src: 'pages/instruments/acid-303.md' },
       { slug: 'bia-strudel', label: 'BIA · Strudel', src: 'pages/instruments/bia-strudel.md' },
       { slug: 'bia-wasm', label: 'BIA · WASM', src: 'pages/instruments/bia-wasm.md' },

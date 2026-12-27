@@ -21,20 +21,49 @@ export const DRUM_PARAM_DEFS = [
   { key: 'pan', label: 'pan', def: 0.5, min: 0, max: 1, step: 0.01 },
 ];
 
+// Banks that exist in the prebaked tidal-drum-machines map. Every entry here
+// is a real `bank` value (`s('bd').bank('RolandTR909')` -> RolandTR909_bd).
 export const DRUM_BANKS = [
-  'RolandTR909', 'RolandTR808', 'LinnDrum', 'LinnLM1', 'OberheimDMX',
-  'SimmonsSDS5', 'RolandTR707', 'KorgDDM110', 'RolandTR606',
+  'RolandTR909', 'RolandTR808', 'RolandTR707', 'RolandTR727', 'RolandTR606',
+  'RolandTR626', 'RolandTR505', 'RolandR8', 'RolandMT32', 'RolandD70',
+  'RolandD110', 'RolandCompurhythm8000', 'RolandCompurhythm1000',
+  'RolandCompurhythm78', 'RolandS50', 'RolandJD990', 'RolandMC303',
+  'LinnDrum', 'LinnLM1', 'LinnLM2', 'Linn9000',
+  'OberheimDMX', 'AkaiXR10', 'AkaiMPC60', 'AkaiLinn',
+  'AlesisHR16', 'AlesisSR16', 'BossDR550', 'BossDR220', 'BossDR110', 'BossDR55',
+  'CasioRZ1', 'EmuSP12', 'EmuDrumulator', 'KorgDDM110', 'KorgM1', 'KorgT3',
+  'KorgKR55', 'KorgKRZ', 'YamahaRY30', 'YamahaRX5', 'YamahaRX21', 'YamahaRM50',
+  'YamahaTG33', 'SimmonsSDS5', 'SimmonsSDS400', 'SakataDPM48', 'XdrumLM8953',
+  'MFB512', 'SequentialCircuitsDrumtracks', 'DoepferMS404', 'SoundmastersR88',
 ];
 
-export const DRUM_SOUNDS = ['bd', 'sd', 'hh', 'oh', 'cp', 'rim', 'lt', 'mt', 'ht', 'rd', 'cr'];
+// One-shot drum sounds available across the banks (see DRUM_VARIANTS for
+// which bank actually carries which sound).
+export const DRUM_SOUNDS = [
+  'bd', 'sd', 'hh', 'oh', 'cp', 'rim', 'lt', 'mt', 'ht', 'rd', 'cr',
+  'cb', 'sh', 'tb', 'perc',
+];
 
+// 16-lane kit: full acoustic kit (kick, snare, hats, toms, ride, crash) plus
+// machine/percussion voices (clap, rim, cowbell, shaker, tambourine, conga,
+// agogo). Defaults are TR-909 for the kit and the classic machines for perc.
 const DEFAULT_KIT = {
   kick: { name: 'Kick', sound: 'bd', bank: 'RolandTR909', vol: 0.55, cut: 6000, decay: 0.22, pan: 0.5 },
   snare: { name: 'Snare', sound: 'sd', bank: 'RolandTR909', vol: 0.38, cut: 9000, decay: 0.16, pan: 0.5 },
   hat: { name: 'Hat', sound: 'hh', bank: 'RolandTR909', vol: 0.22, cut: 11000, decay: 0.06, pan: 0.56 },
+  openhat: { name: 'Open Hat', sound: 'oh', bank: 'RolandTR909', vol: 0.24, cut: 10000, decay: 0.28, pan: 0.56 },
+  rim: { name: 'Rim', sound: 'rim', bank: 'RolandTR909', vol: 0.28, cut: 8000, decay: 0.07, pan: 0.44 },
   clap: { name: 'Clap', sound: 'cp', bank: 'RolandTR909', vol: 0.3, cut: 8000, decay: 0.14, pan: 0.5 },
-  tom: { name: 'Tom', sound: 'lt', bank: 'RolandTR909', vol: 0.32, cut: 5000, decay: 0.25, pan: 0.46 },
-  perc: { name: 'Perc', sound: 'rim', bank: 'RolandTR909', vol: 0.25, cut: 9000, decay: 0.08, pan: 0.6 },
+  lowtom: { name: 'Low Tom', sound: 'lt', bank: 'RolandTR909', vol: 0.32, cut: 5000, decay: 0.25, pan: 0.42 },
+  midtom: { name: 'Mid Tom', sound: 'mt', bank: 'RolandTR909', vol: 0.3, cut: 5500, decay: 0.22, pan: 0.5 },
+  hightom: { name: 'High Tom', sound: 'ht', bank: 'RolandTR909', vol: 0.28, cut: 6000, decay: 0.2, pan: 0.58 },
+  ride: { name: 'Ride', sound: 'rd', bank: 'RolandTR909', vol: 0.2, cut: 11000, decay: 0.35, pan: 0.62 },
+  crash: { name: 'Crash', sound: 'cr', bank: 'RolandTR909', vol: 0.24, cut: 11000, decay: 0.7, pan: 0.4 },
+  cowbell: { name: 'Cowbell', sound: 'cb', bank: 'RolandTR808', vol: 0.22, cut: 8000, decay: 0.12, pan: 0.58 },
+  shaker: { name: 'Shaker', sound: 'sh', bank: 'RolandTR626', vol: 0.18, cut: 11000, decay: 0.05, pan: 0.64 },
+  tambourine: { name: 'Tambourine', sound: 'tb', bank: 'LinnDrum', vol: 0.18, cut: 11000, decay: 0.08, pan: 0.36 },
+  conga: { name: 'Conga', sound: 'perc', bank: 'LinnDrum', vol: 0.26, cut: 7000, decay: 0.14, pan: 0.4 },
+  agogo: { name: 'Agogo', sound: 'perc', bank: 'RolandTR727', vol: 0.2, cut: 8000, decay: 0.12, pan: 0.66 },
 };
 
 const DEFAULT_KIT_ORDER = Object.keys(DEFAULT_KIT);
@@ -198,8 +227,18 @@ const STARTER_PATTERNS = {
   snare: '~ ~ ~ ~ x ~ ~ ~ ~ ~ ~ ~ x ~ ~ ~',
   hat: 'x ~ x ~ x ~ x ~ x ~ x ~ x ~ x ~',
   clap: '~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~',
-  tom: '~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~',
-  perc: '~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ x ~',
+  openhat: '~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~',
+  rim: '~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~',
+  lowtom: '~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~',
+  midtom: '~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~',
+  hightom: '~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~',
+  ride: '~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~',
+  crash: '~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~',
+  cowbell: '~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~',
+  shaker: '~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~',
+  tambourine: '~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~',
+  conga: '~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ x ~',
+  agogo: '~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~',
 };
 
 export function starterDrumBars(kitIds, steps = DRUM_STARTER_STEPS) {
@@ -207,7 +246,7 @@ export function starterDrumBars(kitIds, steps = DRUM_STARTER_STEPS) {
   const n = Math.max(1, Math.min(DRUM_MAX_STEPS, Math.round(Number(steps) || DRUM_STARTER_STEPS)));
   const out = {};
   for (const id of ids) {
-    const base = STARTER_PATTERNS[id] || STARTER_PATTERNS.perc;
+    const base = STARTER_PATTERNS[id] || new Array(16).fill('~').join(' ');
     const toks = drumBarTokens(base);
     const row = [];
     for (let s = 0; s < n; s++) {
@@ -693,72 +732,197 @@ export function syncKitParamsFromSource(src, groupName, drums) {
   return changed;
 }
 
-// ── drum sound variants (test list: 3 per default kit row) ─────────
+// ── drum sound variants (real sample/bank combos) ──────────────────
 // Clicking a drum name in the phrase editor opens this list. The kit's
 // `sound` / `bank` live in the RIG/HYBRID drum model and compile into
-// `s('bd').bank('RolandTR909')`; the list is intentionally small for now and
-// will be expanded later (plus code-defined drums).
+// `s('bd').bank('RolandTR909')`. Each entry below is a bank+sound pair that
+// actually exists in tidal-drum-machines (prebaked in panel.js).
 
-export const DRUM_VARIANTS = {
+const BANK_LABELS = {
+  OberheimDMX: 'DMX',
+  LinnDrum: 'LinnDrum',
+  LinnLM1: 'LM-1',
+  LinnLM2: 'LM-2',
+  Linn9000: '9000',
+  SequentialCircuitsDrumtracks: 'Drumtraks',
+  RolandCompurhythm1000: 'CR-1000',
+  RolandCompurhythm8000: 'CR-8000',
+  RolandCompurhythm78: 'CR-78',
+  SimmonsSDS5: 'SDS5',
+  SimmonsSDS400: 'SDS-400',
+  KorgDDM110: 'DDM-110',
+  XdrumLM8953: 'LM8953',
+  DoepferMS404: 'MS-404',
+  SoundmastersR88: 'R-88',
+  MFB512: 'MFB-512',
+  SakataDPM48: 'DPM-48',
+  YamahaRY30: 'RY30',
+  YamahaRX5: 'RX5',
+  YamahaRX21: 'RX21',
+  YamahaRM50: 'RM50',
+  YamahaTG33: 'TG33',
+};
+
+export function drumBankLabel(bank) {
+  const b = String(bank || '').trim();
+  if (!b) return 'dirt';
+  if (BANK_LABELS[b]) return BANK_LABELS[b];
+  return b.replace(/^(Roland|Boss|Yamaha|Alesis|Akai|Korg|Casio|Emu|Linn|Xdrum|Sakata)/, '') || b;
+}
+
+const VARIANT_META = {
+  kick: { label: 'Kick', sound: 'bd' },
+  snare: { label: 'Snare', sound: 'sd' },
+  hat: { label: 'Hat', sound: 'hh' },
+  openhat: { label: 'Open Hat', sound: 'oh' },
+  rim: { label: 'Rim', sound: 'rim' },
+  clap: { label: 'Clap', sound: 'cp' },
+  lowtom: { label: 'Low Tom', sound: 'lt' },
+  midtom: { label: 'Mid Tom', sound: 'mt' },
+  hightom: { label: 'High Tom', sound: 'ht' },
+  ride: { label: 'Ride', sound: 'rd' },
+  crash: { label: 'Crash', sound: 'cr' },
+  cowbell: { label: 'Cowbell', sound: 'cb' },
+  shaker: { label: 'Shaker', sound: 'sh' },
+  tambourine: { label: 'Tambourine', sound: 'tb' },
+  conga: { label: 'Conga', sound: 'perc' },
+  agogo: { label: 'Agogo', sound: 'perc' },
+};
+
+// Bank order per lane: first entries are the most iconic versions, so the
+// default (first) variant is what the row's default sound already is.
+const VARIANT_BANKS = {
   kick: [
-    { label: 'Kick 909', sound: 'bd', bank: 'RolandTR909' },
-    { label: 'Kick 808', sound: 'bd', bank: 'RolandTR808' },
-    { label: 'Kick Linn', sound: 'bd', bank: 'LinnDrum' },
+    'RolandTR909', 'RolandTR808', 'RolandTR707', 'RolandTR606', 'RolandTR626',
+    'LinnDrum', 'LinnLM1', 'OberheimDMX', 'AkaiXR10', 'EmuSP12', 'BossDR550',
+    'KorgDDM110', 'SimmonsSDS5', 'RolandR8', 'YamahaRY30', 'AlesisSR16',
   ],
   snare: [
-    { label: 'Snare 909', sound: 'sd', bank: 'RolandTR909' },
-    { label: 'Snare 808', sound: 'sd', bank: 'RolandTR808' },
-    { label: 'Snare DMX', sound: 'sd', bank: 'OberheimDMX' },
+    'RolandTR909', 'RolandTR808', 'RolandTR707', 'RolandTR606', 'RolandTR626',
+    'LinnDrum', 'LinnLM2', 'OberheimDMX', 'AkaiXR10', 'EmuSP12', 'BossDR550',
+    'KorgDDM110', 'RolandR8', 'YamahaRY30', 'SimmonsSDS5', 'AlesisHR16',
   ],
   hat: [
-    { label: 'Hat 909', sound: 'hh', bank: 'RolandTR909' },
-    { label: 'Hat 808', sound: 'hh', bank: 'RolandTR808' },
-    { label: 'Hat 606', sound: 'hh', bank: 'RolandTR606' },
+    'RolandTR909', 'RolandTR808', 'RolandTR707', 'RolandTR606', 'RolandTR626',
+    'LinnDrum', 'LinnLM1', 'OberheimDMX', 'AkaiXR10', 'BossDR550', 'KorgDDM110',
+    'RolandR8', 'YamahaRY30', 'CasioRZ1',
+  ],
+  openhat: [
+    'RolandTR909', 'RolandTR808', 'RolandTR707', 'RolandTR606', 'RolandTR626',
+    'LinnDrum', 'LinnLM1', 'OberheimDMX', 'AkaiXR10', 'BossDR550', 'KorgDDM110',
+    'RolandR8', 'YamahaRY30',
+  ],
+  rim: [
+    'RolandTR909', 'RolandTR808', 'RolandTR707', 'RolandTR626', 'LinnDrum',
+    'OberheimDMX', 'AkaiXR10', 'BossDR550', 'KorgDDM110', 'RolandR8',
+    'YamahaRY30', 'AlesisSR16', 'CasioRZ1',
   ],
   clap: [
-    { label: 'Clap 909', sound: 'cp', bank: 'RolandTR909' },
-    { label: 'Clap 808', sound: 'cp', bank: 'RolandTR808' },
-    { label: 'Clap 707', sound: 'cp', bank: 'RolandTR707' },
+    'RolandTR909', 'RolandTR808', 'RolandTR707', 'RolandTR626', 'LinnDrum',
+    'OberheimDMX', 'AkaiXR10', 'EmuSP12', 'BossDR550', 'KorgDDM110', 'RolandR8',
+    'YamahaRY30', 'RolandMT32',
   ],
-  tom: [
-    { label: 'Tom 909', sound: 'lt', bank: 'RolandTR909' },
-    { label: 'Tom 808', sound: 'lt', bank: 'RolandTR808' },
-    { label: 'Tom DMX', sound: 'lt', bank: 'OberheimDMX' },
+  lowtom: [
+    'RolandTR909', 'RolandTR808', 'RolandTR707', 'RolandTR606', 'RolandTR626',
+    'LinnDrum', 'LinnLM1', 'OberheimDMX', 'AkaiXR10', 'BossDR550', 'KorgDDM110',
+    'RolandR8', 'YamahaRY30', 'SimmonsSDS5',
   ],
-  perc: [
-    { label: 'Rim 909', sound: 'rim', bank: 'RolandTR909' },
-    { label: 'Rim 808', sound: 'rim', bank: 'RolandTR808' },
-    { label: 'Rim 707', sound: 'rim', bank: 'RolandTR707' },
+  midtom: [
+    'RolandTR909', 'RolandTR808', 'RolandTR707', 'RolandTR626', 'LinnDrum',
+    'OberheimDMX', 'AkaiXR10', 'BossDR550', 'RolandR8', 'YamahaRY30',
+    'SimmonsSDS5', 'RolandTR505', 'CasioRZ1',
+  ],
+  hightom: [
+    'RolandTR909', 'RolandTR808', 'RolandTR707', 'RolandTR606', 'RolandTR626',
+    'LinnDrum', 'LinnLM1', 'OberheimDMX', 'AkaiXR10', 'BossDR550', 'KorgDDM110',
+    'RolandR8', 'YamahaRY30', 'SimmonsSDS5',
+  ],
+  ride: [
+    'RolandTR909', 'RolandTR626', 'LinnDrum', 'LinnLM2',
+    'OberheimDMX', 'AkaiXR10', 'BossDR550', 'RolandR8', 'YamahaRY30',
+    'RolandTR505', 'CasioRZ1',
+  ],
+  crash: [
+    'RolandTR909', 'RolandTR808', 'RolandTR707', 'RolandTR626', 'LinnDrum',
+    'LinnLM2', 'OberheimDMX', 'AkaiXR10', 'BossDR550', 'RolandR8', 'YamahaRY30',
+    'RolandTR606', 'CasioRZ1',
+  ],
+  cowbell: [
+    'RolandTR808', 'RolandTR707', 'RolandTR626', 'LinnDrum', 'LinnLM1',
+    'AkaiXR10', 'BossDR550', 'RolandR8', 'YamahaRY30', 'KorgM1', 'CasioRZ1',
+    'EmuSP12', 'RolandTR505',
+  ],
+  shaker: [
+    'RolandTR626', 'AlesisSR16', 'KorgM1', 'KorgT3', 'LinnLM1', 'LinnLM2',
+    'YamahaRX5', 'YamahaTG33', 'RolandMC303', 'RolandTR808', 'RolandTR727',
+    'LinnDrum', 'OberheimDMX', 'AkaiXR10', 'RolandR8', 'YamahaRY30',
+  ],
+  tambourine: [
+    'LinnDrum', 'LinnLM1', 'LinnLM2', 'OberheimDMX', 'RolandTR707',
+    'RolandTR626', 'AkaiXR10', 'BossDR550', 'RolandR8', 'YamahaRY30', 'KorgM1',
+    'RolandMT32', 'Linn9000', 'YamahaRX5', 'AlesisSR16',
+  ],
+  conga: [
+    'LinnDrum', 'Linn9000', 'KorgM1', 'RolandTR505',
+    'RolandCompurhythm1000', 'RolandCompurhythm78',
+  ],
+  agogo: [
+    'RolandTR727', 'BossDR550', 'RolandTR626', 'AkaiXR10', 'AlesisHR16',
+    'RolandMT32', 'RolandS50', 'SakataDPM48', 'RolandJD990',
   ],
 };
+
+export const DRUM_VARIANTS = Object.fromEntries(
+  Object.entries(VARIANT_META).map(([id, meta]) => [
+    id,
+    VARIANT_BANKS[id].map((bank) => ({
+      label: `${meta.label} ${drumBankLabel(bank)}`,
+      sound: meta.sound,
+      bank,
+    })),
+  ]),
+);
 
 export function drumVariantsFor(instId) {
   if (DRUM_VARIANTS[instId]) return DRUM_VARIANTS[instId];
   const def = DEFAULT_KIT[instId];
   const sound = def?.sound || 'bd';
-  return DRUM_BANKS.slice(0, 3).map((bank) => ({ label: `${sound} · ${bank}`, sound, bank }));
+  const banks = DRUM_BANKS.filter((bank) => (VARIANT_BANKS[kickSoundLane(sound)] || []).includes(bank));
+  const list = (banks.length ? banks : DRUM_BANKS).slice(0, 6);
+  return list.map((bank) => ({ label: `${drumBankLabel(bank)} ${sound}`, sound, bank }));
+}
+
+function kickSoundLane(sound) {
+  const hit = Object.entries(VARIANT_META).find(([, m]) => m.sound === sound);
+  return hit ? hit[0] : 'kick';
 }
 
 // ── BPM-driven random groove generator ─────────────────────────────
-// Guesses a style from the track tempo and fills every kit row with a
-// 16-step groove that carries per-hit velocities (Korg Gadget style blocks).
+// Guesses a style from the track tempo and writes a 16-step groove that
+// carries per-hit velocities (Korg Gadget style blocks). Styles are sparse:
+// only the lanes characteristic for the style get hits, the rest stay rests.
 
 export const DRUM_STYLES = [
   { id: 'ambient', label: 'ambient', min: 0, max: 69 },
-  { id: 'downtempo', label: 'downtempo', min: 70, max: 99 },
-  { id: 'hiphop', label: 'hip-hop', min: 100, max: 116 },
-  { id: 'house', label: 'house', min: 117, max: 129 },
-  { id: 'techno', label: 'techno', min: 130, max: 139 },
-  { id: 'dubstep', label: 'dubstep / half-time', min: 140, max: 152 },
+  { id: 'downtempo', label: 'downtempo', min: 70, max: 94 },
+  { id: 'hiphop', label: 'hip-hop', min: 95, max: 112 },
+  { id: 'house', label: 'house', min: 113, max: 124 },
+  { id: 'techno', label: 'techno', min: 125, max: 134 },
+  { id: 'trance', label: 'trance', min: 135, max: 142 },
+  { id: 'dubstep', label: 'dubstep / half-time', min: 143, max: 152 },
   { id: 'breakbeat', label: 'breakbeat', min: 153, max: 159 },
   { id: 'dnb', label: 'drum & bass / jungle', min: 160, max: 182 },
   { id: 'gabber', label: 'gabber / hardcore', min: 183, max: 9999 },
+  // Denser styles without a BPM band of their own: pick them explicitly
+  // with generateDrumsForBpm(bpm, { style: 'jazz' | 'idm' }).
+  { id: 'jazz', label: 'jazz / fusion', manual: true },
+  { id: 'idm', label: 'IDM / glitch', manual: true },
 ];
 
 export function drumStyleForBpm(bpm) {
   const n = Number(bpm);
   const v = Number.isFinite(n) && n > 0 ? n : 120;
-  return DRUM_STYLES.find((s) => v >= s.min && v <= s.max) || DRUM_STYLES[3];
+  return DRUM_STYLES.find((s) => !s.manual && v >= s.min && v <= s.max) || DRUM_STYLES[3];
 }
 
 const empty16 = () => new Array(16).fill('~');
@@ -770,27 +934,28 @@ const rnd = (seed, salt, bar, i) => hash5(seed, salt, bar, i, 16);
 const vary = (base, seed, salt, bar, i, amt = 0.12) => base + (rnd(seed, salt, bar, i) - 0.5) * 2 * amt;
 
 function styleAmbient(seed, bar) {
-  const kick = empty16(); const snare = empty16(); const hat = empty16();
-  const clap = empty16(); const tom = empty16(); const perc = empty16();
+  const kick = empty16(); const hat = empty16(); const ride = empty16();
+  const shaker = empty16(); const conga = empty16(); const crash = empty16();
   putHit(kick, 0, 0.85);
   if (rnd(seed, 1, bar, 8) > 0.35) putHit(kick, 8, 0.65);
   if (rnd(seed, 1, bar, 11) > 0.6) putHit(kick, 11, 0.5);
-  putHit(hat, 2, 0.32);
-  putHit(hat, 6, vary(0.28, seed, 2, bar, 6, 0.06));
-  putHit(hat, 10, 0.34);
-  putHit(hat, 14, 0.28);
-  if (rnd(seed, 3, bar, 13) > 0.5) putHit(hat, 13, 0.18);
-  putHit(perc, 4, 0.3);
-  putHit(perc, 12, 0.26);
-  if (rnd(seed, 4, bar, 7) > 0.5) putHit(perc, 7, 0.22);
-  if (rnd(seed, 5, bar, 8) > 0.55) putHit(snare, 8, 0.32);
-  if (rnd(seed, 6, bar, 15) > 0.6) putHit(tom, 15, 0.3);
-  return { kick, snare, hat, clap, tom, perc };
+  putHit(ride, 4, 0.3);
+  putHit(ride, 12, 0.26);
+  if (rnd(seed, 2, bar, 10) > 0.55) putHit(ride, 10, 0.2);
+  putHit(hat, 2, 0.3);
+  putHit(hat, 6, vary(0.26, seed, 2, bar, 6, 0.06));
+  putHit(hat, 14, 0.26);
+  if (rnd(seed, 3, bar, 13) > 0.5) putHit(shaker, 13, 0.16);
+  putHit(conga, 4, 0.3);
+  putHit(conga, 12, 0.24);
+  if (rnd(seed, 4, bar, 7) > 0.5) putHit(conga, 7, 0.22);
+  if (bar === 0) putHit(crash, 0, 0.35);
+  return { kick, hat, ride, shaker, conga, crash };
 }
 
 function styleDowntempo(seed, bar) {
   const kick = empty16(); const snare = empty16(); const hat = empty16();
-  const clap = empty16(); const tom = empty16(); const perc = empty16();
+  const openhat = empty16(); const shaker = empty16(); const conga = empty16();
   putHit(kick, 0, vary(1.05, seed, 1, bar, 0, 0.08));
   putHit(kick, rnd(seed, 1, bar, 6) > 0.5 ? 6 : 7, 0.95);
   putHit(kick, 10, vary(0.9, seed, 1, bar, 10, 0.08));
@@ -799,21 +964,19 @@ function styleDowntempo(seed, bar) {
   putHit(snare, 12, 1.15);
   putHit(snare, rnd(seed, 2, bar, 7) > 0.5 ? 7 : 15, 0.4);
   if (rnd(seed, 2, bar, 9) > 0.65) putHit(snare, 9, 0.3);
-  for (let s = 0; s < 16; s += 2) {
-    putHit(hat, s, vary(s % 4 === 0 ? 0.62 : 0.45, seed, 3, bar, s, 0.08));
-  }
-  for (const s of [3, 7, 11, 15]) {
-    if (rnd(seed, 4, bar, s) > 0.7) putHit(hat, s, 0.28);
-  }
-  if (rnd(seed, 5, bar, 12) > 0.45) putHit(clap, 12, 0.5);
-  putHit(perc, 3, 0.45);
-  if (rnd(seed, 6, bar, 11) > 0.4) putHit(perc, 11, 0.4);
-  return { kick, snare, hat, clap, tom, perc };
+  for (let s = 0; s < 16; s += 2) putHit(hat, s, vary(s % 4 === 0 ? 0.62 : 0.45, seed, 3, bar, s, 0.08));
+  if (rnd(seed, 4, bar, 6) > 0.55) putHit(openhat, 6, 0.32);
+  if (rnd(seed, 4, bar, 14) > 0.55) putHit(openhat, 14, 0.3);
+  putHit(shaker, 3, 0.3);
+  if (rnd(seed, 5, bar, 11) > 0.4) putHit(shaker, 11, 0.28);
+  putHit(conga, 4, 0.42);
+  if (rnd(seed, 6, bar, 11) > 0.45) putHit(conga, 11, 0.38);
+  return { kick, snare, hat, openhat, shaker, conga };
 }
 
 function styleHiphop(seed, bar) {
   const kick = empty16(); const snare = empty16(); const hat = empty16();
-  const clap = empty16(); const tom = empty16(); const perc = empty16();
+  const clap = empty16(); const shaker = empty16();
   putHit(kick, 0, 1.05);
   putHit(kick, 3, 0.85);
   putHit(kick, rnd(seed, 1, bar, 9) > 0.5 ? 9 : 10, 0.9);
@@ -824,59 +987,72 @@ function styleHiphop(seed, bar) {
   putHit(snare, rnd(seed, 2, bar, 15) > 0.4 ? 15 : 7, 0.42);
   if (rnd(seed, 2, bar, 9) > 0.65) putHit(snare, 9, 0.3);
   for (let s = 0; s < 16; s += 2) putHit(hat, s, vary(s % 4 === 0 ? 0.6 : 0.42, seed, 3, bar, s, 0.08));
-  for (const s of [3, 7, 11, 15]) {
-    if (rnd(seed, 4, bar, s) > 0.6) putHit(hat, s, 0.3);
-  }
+  for (const s of [3, 7, 11, 15]) if (rnd(seed, 4, bar, s) > 0.6) putHit(hat, s, 0.3);
   putHit(clap, 12, 0.5);
-  putHit(perc, 2, 0.4);
-  if (rnd(seed, 5, bar, 7) > 0.5) putHit(perc, 7, 0.45);
-  if (rnd(seed, 5, bar, 15) > 0.6) putHit(perc, 15, 0.35);
-  return { kick, snare, hat, clap, tom, perc };
+  putHit(shaker, 2, 0.32);
+  if (rnd(seed, 5, bar, 7) > 0.5) putHit(shaker, 7, 0.36);
+  if (rnd(seed, 5, bar, 15) > 0.6) putHit(shaker, 15, 0.3);
+  return { kick, snare, hat, clap, shaker };
 }
 
 function styleHouse(seed, bar) {
-  const kick = empty16(); const snare = empty16(); const hat = empty16();
-  const clap = empty16(); const tom = empty16(); const perc = empty16();
+  const kick = empty16(); const clap = empty16(); const hat = empty16();
+  const openhat = empty16(); const shaker = empty16(); const conga = empty16();
   for (let s = 0; s < 16; s += 4) putHit(kick, s, s % 8 === 0 ? 1.15 : 1.05);
   putHit(clap, 4, 1.05);
   putHit(clap, 12, 1.1);
-  if (rnd(seed, 2, bar, 15) > 0.6) putHit(snare, 15, 0.35);
   for (let s = 0; s < 16; s++) {
     if (s % 4 === 2) putHit(hat, s, vary(0.6, seed, 3, bar, s, 0.06));
-    else if (s % 4 === 0) putHit(hat, s, vary(0.3, seed, 3, bar, s, 0.06));
-    else putHit(hat, s, vary(0.24, seed, 4, bar, s, 0.08));
+    else if (s % 4 === 0) putHit(hat, s, vary(0.28, seed, 3, bar, s, 0.06));
+    else putHit(hat, s, vary(0.2, seed, 4, bar, s, 0.08));
   }
-  for (let s = 0; s < 16; s++) {
-    const v = s % 4 === 2 ? 0.42 : (rnd(seed, 5, bar, s) > 0.45 ? 0.22 : 0);
-    if (v > 0) putHit(perc, s, vary(v, seed, 6, bar, s, 0.05));
-  }
-  return { kick, snare, hat, clap, tom, perc };
+  for (const s of [2, 6, 10, 14]) putHit(openhat, s, vary(0.5, seed, 5, bar, s, 0.06));
+  for (const s of [1, 5, 9, 13]) if (rnd(seed, 6, bar, s) > 0.4) putHit(shaker, s, 0.28);
+  for (const s of [3, 11]) if (rnd(seed, 7, bar, s) > 0.45) putHit(conga, s, 0.4);
+  return { kick, clap, hat, openhat, shaker, conga };
 }
 
 function styleTechno(seed, bar) {
-  const kick = empty16(); const snare = empty16(); const hat = empty16();
-  const clap = empty16(); const tom = empty16(); const perc = empty16();
+  const kick = empty16(); const clap = empty16(); const hat = empty16();
+  const openhat = empty16(); const conga = empty16(); const rim = empty16();
   for (let s = 0; s < 16; s += 4) putHit(kick, s, s % 8 === 0 ? 1.25 : 1.15);
   if (rnd(seed, 1, bar, 14) > 0.65) putHit(kick, 14, 0.75);
   putHit(clap, 4, 1.05);
   putHit(clap, 12, 1.1);
-  putHit(snare, 12, 0.5);
-  if (rnd(seed, 2, bar, 15) > 0.5) putHit(snare, 15, 0.35);
   for (let s = 0; s < 16; s++) {
     if (s % 4 === 2) putHit(hat, s, vary(0.55, seed, 3, bar, s, 0.06));
     else if (s % 4 === 0) putHit(hat, s, vary(0.3, seed, 3, bar, s, 0.05));
-    else putHit(hat, s, vary(0.27, seed, 4, bar, s, 0.1));
+    else if (rnd(seed, 4, bar, s) > 0.35) putHit(hat, s, vary(0.26, seed, 4, bar, s, 0.1));
   }
-  const percMode = rnd(seed, 5, bar, 0) > 0.5;
-  for (const s of percMode ? [2, 6, 10, 14] : [3, 7, 11, 15]) {
-    if (percMode || rnd(seed, 6, bar, s) > 0.3) putHit(perc, s, vary(0.4, seed, 6, bar, s, 0.08));
+  for (const s of [2, 6, 10, 14]) if (rnd(seed, 5, bar, s) > 0.35) putHit(openhat, s, vary(0.48, seed, 5, bar, s, 0.06));
+  const percMode = rnd(seed, 6, bar, 0) > 0.5;
+  for (const s of percMode ? [3, 7, 11, 15] : [2, 10]) {
+    if (rnd(seed, 7, bar, s) > 0.3) putHit(conga, s, vary(0.38, seed, 7, bar, s, 0.08));
   }
-  return { kick, snare, hat, clap, tom, perc };
+  if (rnd(seed, 8, bar, 7) > 0.55) putHit(rim, 7, 0.4);
+  if (rnd(seed, 8, bar, 13) > 0.6) putHit(rim, 13, 0.34);
+  return { kick, clap, hat, openhat, conga, rim };
+}
+
+function styleTrance(seed, bar) {
+  const kick = empty16(); const clap = empty16(); const openhat = empty16();
+  const hat = empty16(); const shaker = empty16(); const crash = empty16();
+  for (let s = 0; s < 16; s += 4) putHit(kick, s, 1.2);
+  putHit(clap, 4, 1.05);
+  putHit(clap, 12, 1.1);
+  for (const s of [2, 6, 10, 14]) putHit(openhat, s, vary(0.55, seed, 2, bar, s, 0.05));
+  for (let s = 0; s < 16; s++) {
+    if (s % 4 === 2) putHit(hat, s, vary(0.42, seed, 3, bar, s, 0.05));
+    else putHit(hat, s, vary(0.28, seed, 3, bar, s, 0.06));
+  }
+  for (let s = 0; s < 16; s++) putHit(shaker, s, vary(s % 2 === 0 ? 0.3 : 0.2, seed, 4, bar, s, 0.05));
+  if (bar === 0) putHit(crash, 0, 0.6);
+  return { kick, clap, openhat, hat, shaker, crash };
 }
 
 function styleDubstep(seed, bar) {
-  const kick = empty16(); const snare = empty16(); const hat = empty16();
-  const clap = empty16(); const tom = empty16(); const perc = empty16();
+  const kick = empty16(); const snare = empty16(); const clap = empty16();
+  const hat = empty16(); const rim = empty16();
   putHit(kick, 0, 1.3);
   if (rnd(seed, 1, bar, 10) > 0.45) putHit(kick, 10, 0.95);
   if (rnd(seed, 1, bar, 14) > 0.8) putHit(kick, 14, 0.75);
@@ -889,15 +1065,15 @@ function styleDubstep(seed, bar) {
     else if (s % 2 === 0) putHit(hat, s, vary(0.35, seed, 3, bar, s, 0.06));
     else if (rnd(seed, 4, bar, s) > 0.6) putHit(hat, s, 0.26);
   }
-  putHit(perc, 3, 0.45);
-  if (rnd(seed, 5, bar, 11) > 0.4) putHit(perc, 11, 0.4);
-  if (rnd(seed, 5, bar, 7) > 0.5) putHit(perc, 7, 0.35);
-  return { kick, snare, hat, clap, tom, perc };
+  putHit(rim, 3, 0.45);
+  if (rnd(seed, 5, bar, 11) > 0.4) putHit(rim, 11, 0.4);
+  if (rnd(seed, 5, bar, 7) > 0.5) putHit(rim, 7, 0.35);
+  return { kick, snare, clap, hat, rim };
 }
 
 function styleBreakbeat(seed, bar) {
   const kick = empty16(); const snare = empty16(); const hat = empty16();
-  const clap = empty16(); const tom = empty16(); const perc = empty16();
+  const openhat = empty16(); const tambourine = empty16(); const conga = empty16(); const crash = empty16();
   putHit(kick, 0, 1.1);
   putHit(kick, 2, 0.85);
   putHit(kick, 8, 1.0);
@@ -913,16 +1089,18 @@ function styleBreakbeat(seed, bar) {
     else if (s % 2 === 0) putHit(hat, s, vary(0.42, seed, 3, bar, s, 0.06));
     else putHit(hat, s, vary(0.28, seed, 4, bar, s, 0.08));
   }
-  putHit(clap, 12, 0.6);
-  putHit(perc, 3, 0.4);
-  putHit(perc, 11, 0.45);
-  if (rnd(seed, 5, bar, 14) > 0.4) putHit(perc, 14, 0.35);
-  return { kick, snare, hat, clap, tom, perc };
+  if (rnd(seed, 4, bar, 6) > 0.5) putHit(openhat, 6, 0.5);
+  if (rnd(seed, 4, bar, 14) > 0.5) putHit(openhat, 14, 0.48);
+  for (const s of [2, 6, 10, 14]) if (rnd(seed, 5, bar, s) > 0.35) putHit(tambourine, s, 0.3);
+  putHit(conga, 3, 0.4);
+  putHit(conga, 11, 0.45);
+  if (bar === 0) putHit(crash, 0, 0.55);
+  return { kick, snare, hat, openhat, tambourine, conga, crash };
 }
 
 function styleDnb(seed, bar) {
   const kick = empty16(); const snare = empty16(); const hat = empty16();
-  const clap = empty16(); const tom = empty16(); const perc = empty16();
+  const ride = empty16(); const rim = empty16(); const crash = empty16();
   putHit(kick, 0, 1.2);
   putHit(kick, 10, 1.05);
   if (rnd(seed, 1, bar, 6) > 0.5) putHit(kick, 6, 0.75);
@@ -940,17 +1118,18 @@ function styleDnb(seed, bar) {
     else if (s % 2 === 0) putHit(hat, s, vary(0.42, seed, 3, bar, s, 0.06));
     else putHit(hat, s, vary(0.25, seed, 4, bar, s, 0.1));
   }
-  putHit(clap, 12, 0.55);
-  putHit(perc, 3, 0.4);
-  putHit(perc, 6, 0.35);
-  putHit(perc, 11, 0.4);
-  if (rnd(seed, 5, bar, 14) > 0.4) putHit(perc, 14, 0.35);
-  return { kick, snare, hat, clap, tom, perc };
+  if (rnd(seed, 5, bar, 2) > 0.45) putHit(ride, 2, 0.32);
+  if (rnd(seed, 5, bar, 10) > 0.45) putHit(ride, 10, 0.32);
+  putHit(rim, 3, 0.4);
+  putHit(rim, 6, 0.35);
+  if (rnd(seed, 7, bar, 11) > 0.5) putHit(rim, 11, 0.4);
+  if (bar === 0) putHit(crash, 0, 0.5);
+  return { kick, snare, hat, ride, rim, crash };
 }
 
 function styleGabber(seed, bar) {
-  const kick = empty16(); const snare = empty16(); const hat = empty16();
-  const clap = empty16(); const tom = empty16(); const perc = empty16();
+  const kick = empty16(); const snare = empty16(); const clap = empty16();
+  const hat = empty16(); const crash = empty16();
   for (let s = 0; s < 16; s += 4) putHit(kick, s, 1.4);
   putHit(snare, 4, 1.15);
   putHit(snare, 12, 1.2);
@@ -958,12 +1137,62 @@ function styleGabber(seed, bar) {
   for (let s = 0; s < 16; s++) {
     if (s % 4 === 2) putHit(hat, s, vary(0.55, seed, 3, bar, s, 0.05));
     else if (s % 2 === 0) putHit(hat, s, vary(0.35, seed, 3, bar, s, 0.05));
-    else putHit(hat, s, vary(0.28, seed, 4, bar, s, 0.08));
+    else if (rnd(seed, 4, bar, s) > 0.5) putHit(hat, s, vary(0.28, seed, 4, bar, s, 0.08));
   }
+  if (bar === 0) putHit(crash, 0, 0.6);
+  return { kick, snare, clap, hat, crash };
+}
+
+// Denser styles: swing comping on the full kit / glitchy spread over 11 lanes.
+function styleJazz(seed, bar) {
+  const kick = empty16(); const snare = empty16(); const hat = empty16();
+  const ride = empty16(); const rim = empty16(); const lowtom = empty16();
+  const midtom = empty16(); const hightom = empty16(); const crash = empty16(); const conga = empty16();
+  putHit(kick, 0, 0.55);
+  putHit(kick, 8, 0.45);
+  if (rnd(seed, 1, bar, 10) > 0.6) putHit(kick, 10, 0.4);
+  putHit(hat, 4, 0.5);
+  putHit(hat, 12, 0.55);
+  for (const s of [0, 4, 8, 12]) putHit(ride, s, vary(0.6, seed, 2, bar, s, 0.06));
+  for (const s of [6, 14]) putHit(ride, s, vary(0.42, seed, 2, bar, s, 0.08));
+  if (rnd(seed, 3, bar, 2) > 0.5) putHit(ride, 2, 0.3);
   for (let s = 0; s < 16; s++) {
-    if (rnd(seed, 5, bar, s) > 0.55) putHit(perc, s, vary(0.32, seed, 6, bar, s, 0.06));
+    if (rnd(seed, 4, bar, s) > 0.78) putHit(snare, s, vary(0.28, seed, 4, bar, s, 0.08));
   }
-  return { kick, snare, hat, clap, tom, perc };
+  putHit(snare, 4, vary(0.7, seed, 5, bar, 4, 0.15));
+  if (rnd(seed, 5, bar, 12) > 0.45) putHit(snare, 12, vary(0.85, seed, 5, bar, 12, 0.15));
+  if (rnd(seed, 6, bar, 3) > 0.4) putHit(rim, 3, 0.4);
+  if (rnd(seed, 6, bar, 11) > 0.4) putHit(rim, 11, 0.42);
+  if (rnd(seed, 7, bar, 13) > 0.5) putHit(lowtom, 13, 0.5);
+  if (rnd(seed, 7, bar, 14) > 0.45) putHit(midtom, 14, 0.52);
+  if (rnd(seed, 7, bar, 15) > 0.4) putHit(hightom, 15, 0.5);
+  if (rnd(seed, 8, bar, 6) > 0.6) putHit(conga, 6, 0.3);
+  if (bar === 0) putHit(crash, 0, 0.45);
+  return { kick, snare, hat, ride, rim, lowtom, midtom, hightom, crash, conga };
+}
+
+function styleIdm(seed, bar) {
+  const kick = empty16(); const snare = empty16(); const hat = empty16();
+  const openhat = empty16(); const rim = empty16(); const clap = empty16();
+  const lowtom = empty16(); const midtom = empty16(); const hightom = empty16();
+  const shaker = empty16(); const crash = empty16();
+  putHit(kick, 0, 1.05);
+  putHit(snare, 4, 0.95);
+  putHit(snare, 12, 1.05);
+  for (let s = 0; s < 16; s++) {
+    if (rnd(seed, 1, bar, s) > 0.72) putHit(kick, s, vary(0.85, seed, 1, bar, s, 0.2));
+    if (rnd(seed, 2, bar, s) > 0.8) putHit(snare, s, vary(0.7, seed, 2, bar, s, 0.25));
+    if (rnd(seed, 3, bar, s) > 0.55) putHit(hat, s, vary(0.34, seed, 3, bar, s, 0.1));
+    if (rnd(seed, 4, bar, s) > 0.84) putHit(openhat, s, vary(0.4, seed, 4, bar, s, 0.08));
+    if (rnd(seed, 5, bar, s) > 0.82) putHit(rim, s, vary(0.42, seed, 5, bar, s, 0.1));
+    if (rnd(seed, 6, bar, s) > 0.88) putHit(clap, s, vary(0.55, seed, 6, bar, s, 0.1));
+    if (rnd(seed, 7, bar, s) > 0.9) putHit(shaker, s, 0.26);
+    if (rnd(seed, 8, bar, s) > 0.85) putHit(lowtom, s, vary(0.5, seed, 8, bar, s, 0.1));
+    if (rnd(seed, 9, bar, s) > 0.87) putHit(midtom, s, vary(0.48, seed, 9, bar, s, 0.1));
+    if (rnd(seed, 10, bar, s) > 0.89) putHit(hightom, s, vary(0.45, seed, 10, bar, s, 0.1));
+  }
+  if (bar === 0) putHit(crash, 0, 0.45);
+  return { kick, snare, hat, openhat, rim, clap, lowtom, midtom, hightom, shaker, crash };
 }
 
 const STYLE_GEN = {
@@ -972,17 +1201,24 @@ const STYLE_GEN = {
   hiphop: styleHiphop,
   house: styleHouse,
   techno: styleTechno,
+  trance: styleTrance,
   dubstep: styleDubstep,
   breakbeat: styleBreakbeat,
   dnb: styleDnb,
   gabber: styleGabber,
+  jazz: styleJazz,
+  idm: styleIdm,
 };
 
+// Last-bar fill: only touches lanes the style already uses (toms if present,
+// snare if present), so sparse styles stay sparse.
 function addFill(rows, seed, bar) {
-  const tom = rows.tom || empty16();
-  putHit(tom, 12, 0.65 + rnd(seed, 90, bar, 12) * 0.2);
-  putHit(tom, 14, 0.8 + rnd(seed, 91, bar, 14) * 0.2);
-  rows.tom = tom;
+  if (!rows) return;
+  const toms = ['lowtom', 'midtom', 'hightom'].filter((k) => rows[k]);
+  toms.forEach((k, i) => {
+    const step = 12 + Math.min(3, i);
+    putHit(rows[k], step, 0.55 + rnd(seed, 90 + i, bar, step) * 0.25);
+  });
   if (rows.snare) {
     putHit(rows.snare, 13, 0.55);
     putHit(rows.snare, 15, 0.8);
@@ -1011,6 +1247,10 @@ function resampleDrumTokens(tokens, steps) {
   return out;
 }
 
+// Older kits used `tom` / `perc` lane ids; map them onto the new lanes so
+// "random" still fills something for tracks created before the 16-lane kit.
+const LEGACY_LANE = { tom: 'lowtom', perc: 'conga' };
+
 export function generateDrumsForBpm(bpm, opts = {}) {
   const bpmNum = Number(bpm);
   const style = (opts.style && DRUM_STYLES.find((s) => s.id === opts.style)) || drumStyleForBpm(bpmNum);
@@ -1025,15 +1265,18 @@ export function generateDrumsForBpm(bpm, opts = {}) {
     const src = gen(seed, b, barCount);
     if (barCount > 1 && b === barCount - 1) addFill(src, seed, b);
     for (const id of kitIds) {
-      const arr = src[id] || empty16();
+      const lane = src[id] ? id : LEGACY_LANE[id];
+      const arr = (lane && src[lane]) || empty16();
       rows[id].push(resampleDrumTokens(arr, steps));
     }
   }
+  const active = kitIds.filter((id) => rows[id].some((bar) => bar.some((t) => t !== '~')));
   return {
     bpm: Number.isFinite(bpmNum) && bpmNum > 0 ? bpmNum : null,
     style: { id: style.id, label: style.label },
     seed,
     steps,
+    active,
     bars: rows,
   };
 }
