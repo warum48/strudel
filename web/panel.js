@@ -10041,6 +10041,15 @@ function removeComplexInstrument(call, group) {
   const ls = src.lastIndexOf('\n', from - 1) + 1;
   // Whole statement? `$: helper(...)` or `const x = helper(...)`.
   if (/^\s*(\$:\s*)?(const\s+\w+\s*=\s*)?$/.test(src.slice(ls, from))) from = ls;
+  // A complex block can be preceded by its own sample loader; leave no bare
+  // `if (...) samples(...)` behind, which the transpiler rejects at EOF.
+  while (from > 0) {
+    const p = src.lastIndexOf('\n', from - 2) + 1;
+    const line = src.slice(p, from - 1);
+    if (/^\s*(?:if\s*\(\s*typeof\s+samples\s*===\s*['"]function['"]\s*\)\s*)?samples\s*\(/.test(line)) from = p;
+    else if (!line.trim()) from = p;
+    else break;
+  }
   while (to < src.length && /[ \t]/.test(src[to])) to++;
   if (src[to] === ';') to++;
   if (src[to] === '\r') to++;
