@@ -25,9 +25,24 @@ import {
   drumNextToken,
   drumInstrumentLabel,
   formatDrumPhrase,
+  drumTokenBase,
+  drumTokenVelocity,
+  drumTokenWithVelocity,
+  drumVariantsFor,
+  generateDrumsForBpm,
+  DRUM_VEL_MAX,
 } from '/web/drum-model.js';
+import { parseRig, compileRig } from '/web/rig-model.js';
+import {
+  parseHybrid,
+  writeHybrid,
+  setDrumInstrumentSound,
+  setDrumInstrumentBank,
+} from '/web/hybrid-model.js';
 let getMirror = () => null;
 let getTrack = () => '';
+let getBpm = () => 0;
+let refreshRig = () => {};
 // Mini parser: the panel passes the namespace member when it is callable;
 // otherwise the eval scope's global `m` (same parser) is used.
 let getMini = () => (typeof globalThis.m === 'function' ? globalThis.m : null);
@@ -54,6 +69,9 @@ const PH_GROUP_OTHER = { id: 'other', title: 'Other' };
 const PH_BLACK = new Set([1, 3, 6, 8, 10]);
 const PH_STORE_KEY = 'strudex:phraseSel';
 const PH_DRAFT_KEY = 'strudex:phraseDrafts';
+const PH_GEO_KEY = 'strudex:phraseGeo';
+const PH_MIN_W = 320;
+const PH_MIN_H = 200;
 const PH_VIEW_SPAN = 36; // three octaves are always visible
 const PH_CELL_MIN = 14; // width-fit floor — past this the body scrolls
 const PH_KEY_MIN = 30; // key column floor; leftover width goes to the keys
@@ -102,6 +120,10 @@ let phGenPair = { bar: -1, side: 'A', A: null, B: null };
 // Drum machine mode: one step grid per drumPhrase constant.
 let phDrum = null; // { ids, labels, rows: {inst: [tokens[]]}, orig, sourceKey }
 let phDrumDrag = null;
+let phDrumPicker = null;
+// Floating window geometry (detached from #root; defaults to bottom-right).
+let phGeo = null;
+let phWinDrag = null;
 
 const phGroupOf = (name, kind) => (kind === 'drums'
   ? PH_DRUM_GROUP
@@ -1068,23 +1090,49 @@ function phDrumSetToken(inst, bar, step, token) {
 }
 
 function phDrumTokenClass(tok) {
-  if (tok === 'x') return ' on';
-  if (tok === 'X') return ' accent';
-  if (tok === 'o') return ' drum-ghost';
+  const base = drumTokenBase(tok);
+  if (base === 'x') return ' on';
+  if (base === 'X') return ' accent';
+  if (base === 'o') return ' drum-ghost';
   return '';
 }
 
 function phDrumSyncBtn(btn, tok) {
   if (!btn) return;
-  btn.classList.remove('on', 'accent', 'drum-ghost');
+  const base = drumTokenBase(tok);
+  const vel = drumTokenVelocity(tok);
   btn.className = 'ph-cell drum-cell' + phDrumTokenClass(tok);
   btn.dataset.token = tok;
+  let fill = btn.querySelector('.drum-fill');
+  if (base === '~') {
+    if (fill) fill.style.height = '0%';
+  } else {
+    if (!fill) {
+      fill = document.createElement('span');
+      fill.className = 'drum-fill';
+      btn.appendChild(fill);
+    }
+    const pct = Math.max(0, Math.min(100, (vel / DRUM_VEL_MAX) * 100));
+    fill.style.height = `${pct.toFixed(1)}%`;
+  }
   const data = phDrumCellData(btn);
   if (!data) return;
   const label = phDrum?.labels?.[data.inst] || data.inst;
-  const state = tok === '~' ? 'empty' : tok === 'X' ? 'accent' : tok === 'o' ? 'ghost' : 'hit';
-  btn.title = `${label} · bar ${data.bar + 1} step ${data.step + 1} · ${state} — click toggle · shift-click accent/ghost`;
-  btn.setAttribute('aria-label', `${state} ${label} bar ${data.bar + 1} step ${data.step + 1}`);
+  const state = base === '~' ? 'empty' : base === 'X' ? 'accent' : base === 'o' ? 'ghost' : 'hit';
+  const velTxt = base === '~' ? '' : ` · vol ${vel.toFixed(2)}`;
+  btn.title = `${label} · bar ${data.bar + 1} step ${data.step + 1} · ${state}${velTxt} — click toggle · shift-click accent/ghost · drag top edge for volume`;
+  btn.setAttribute('aria-label', `${state} ${label} bar ${data.bar + 1} step ${data.step + 1}${velTxt}`);
+}
+
+// True when the pointer is on the top edge of the coloured hit block — the
+// grab zone for the Korg-Gadget style volume drag.
+function phDrumNearBlockTop(btn, tok, clientY) {
+  const r = btn?.getBoundingClientRect?.();
+  if (!r || !r.height) return false;
+  const frac = Math.max(0, Math.min(1, drumTokenVelocity(tok) / DRUM_VEL_MAX));
+  const blockTop = r.bottom - r.height * frac;
+  const grab = Math.max(4, Math.min(8, r.height * 0.3));
+  return clientY >= blockTop - 4 && clientY <= blockTop + grab;
 }
 
 function phDrumActivate(btn, e) {
@@ -1109,6 +1157,22 @@ function phDrumActivate(btn, e) {
 
 function phDrumDragMove(e) {
   if (!phDrumDrag) return;
+  if (phDrumDrag.mode === 'velocity') {
+    const d = phDrumDrag;
+    const dy = e.clientY - d.startY;
+    const nextVel = d.startVel - (dy / d.cellH) * DRUM_VEL_MAX;
+    const tok = drumTokenWithVelocity(d.base, nextVel);
+    if (tok === phDrumTokenAt(d.inst, d.bar, d.step)) return;
+    if (!phDrumSetToken(d.inst, d.bar, d.step, tok)) return;
+    d.changed = true;
+    const btn = document.querySelector(
+      `#phBody .drum-cell[data-drum-inst="${d.inst}"][data-bar="${d.bar}"][data-step="${d.step}"]`,
+    );
+    phDrumSyncBtn(btn, tok);
+    phSaveDraft();
+    phSetStatus(`vel ${drumTokenVelocity(tok).toFixed(2)} — Apply to code`);
+    return;
+  }
   const el = document.elementFromPoint(e.clientX, e.clientY);
   const btn = el?.closest?.('.drum-cell');
   if (!btn) return;
@@ -1128,6 +1192,7 @@ function phDrumDragUp() {
   if (!phDrumDrag) return;
   window.removeEventListener('pointermove', phPointerMove);
   const changed = phDrumDrag.changed;
+  for (const cell of document.querySelectorAll('#phBody .drum-cell.vel-drag')) cell.classList.remove('vel-drag');
   phDrumDrag = null;
   if (changed) phSaveDraft();
   else phUndoStack.pop();
@@ -1148,6 +1213,25 @@ function phPointerDown(e) {
       return;
     }
     const cur = phDrumTokenAt(data.inst, data.bar, data.step);
+    // Drag the top edge of a hit block down/up to change its volume.
+    if (drumTokenBase(cur) !== '~' && phDrumNearBlockTop(btn, cur, e.clientY)) {
+      phActiveBar = data.bar;
+      phPushUndo();
+      phDrumDrag = {
+        mode: 'velocity',
+        inst: data.inst, bar: data.bar, step: data.step,
+        startY: e.clientY,
+        startVel: drumTokenVelocity(cur),
+        cellH: Math.max(1, btn.getBoundingClientRect().height),
+        base: cur,
+        seen: new Set(),
+        changed: false,
+      };
+      btn.classList.add('vel-drag');
+      window.addEventListener('pointermove', phPointerMove);
+      window.addEventListener('pointerup', phPointerUp, { once: true });
+      return;
+    }
     const paint = cur === '~' ? 'x' : '~';
     phActiveBar = data.bar;
     phPushUndo();
@@ -1471,8 +1555,14 @@ function phRenderDrumGrid() {
     const tr = document.createElement('tr');
     const key = document.createElement('td');
     key.className = 'ph-key drum-key';
-    key.textContent = phDrum.labels[id] || drumInstrumentLabel(id);
-    key.title = `${id} — kit instrument`;
+    key.dataset.drumInst = id;
+    const keyName = document.createElement('span');
+    keyName.textContent = phDrum.labels[id] || drumInstrumentLabel(id);
+    const keyCaret = document.createElement('span');
+    keyCaret.className = 'drum-key-caret';
+    keyCaret.textContent = '▾';
+    key.append(keyName, keyCaret);
+    key.title = `${id} — click to switch drum sound`;
     tr.appendChild(key);
     for (const b of vis) {
       const steps = phBarSteps[b] || 1;
@@ -1490,6 +1580,9 @@ function phRenderDrumGrid() {
         btn.dataset.step = String(s);
         btn.dataset.drumInst = id;
         btn.dataset.token = tok;
+        const fill = document.createElement('span');
+        fill.className = 'drum-fill';
+        btn.appendChild(fill);
         phDrumSyncBtn(btn, tok);
         td.appendChild(btn);
         tr.appendChild(td);
@@ -1503,7 +1596,7 @@ function phRenderDrumGrid() {
   body.scrollTop = keptScroll;
   const barsInput = $('phDrumBars');
   if (barsInput && document.activeElement !== barsInput) barsInput.value = String(phBarCount());
-  $('phHint').textContent = `${phSel.name} · drum machine · ${phDrum.ids.length} instruments · ${phBarCount()} bar${phBarCount() === 1 ? '' : 's'} · ${phStepsText()} · click hit · shift-click accent/ghost`;
+  $('phHint').textContent = `${phSel.name} · drum machine · ${phDrum.ids.length} instruments · ${phBarCount()} bar${phBarCount() === 1 ? '' : 's'} · ${phStepsText()} · click hit · shift-click accent/ghost · drag top edge for volume · click drum name to switch sound`;
   $('phApply').disabled = false;
   phPlace();
   phUpdatePager();
@@ -1684,18 +1777,59 @@ function phRenderGrid() {
   phUpdateBarTools();
 }
 
-// The popup covers #root exactly. Width is the priority: cells are sized from
-// the available width and the leftover goes to the key column, so no black gap
-// stays on the right. At the 14px cell / 30px key floors the body scrolls.
+// The phrase/drum window floats free of #root. Default geometry: width of the
+// code mirror column when visible, 2/3 of the viewport height, pinned to the
+// bottom-right corner. The user can drag it by the header and resize it from
+// the top-left / bottom-right grips; geometry persists in localStorage.
+function phLoadGeo() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(PH_GEO_KEY) || 'null');
+    if (raw && [raw.left, raw.top, raw.width, raw.height].every((n) => Number.isFinite(Number(n)))) {
+      return { left: Number(raw.left), top: Number(raw.top), width: Number(raw.width), height: Number(raw.height) };
+    }
+  } catch {}
+  return null;
+}
+
+function phSaveGeo() {
+  if (!phGeo) return;
+  try { localStorage.setItem(PH_GEO_KEY, JSON.stringify(phGeo)); } catch {}
+}
+
+function phDefaultGeo() {
+  const vw = window.innerWidth;
+  const vh = window.innerHeight;
+  const margin = 8;
+  let width = Math.round(vw * 0.66);
+  const rr = $('right')?.getBoundingClientRect?.();
+  if (rr && rr.width >= 240) width = Math.round(rr.width);
+  width = Math.max(PH_MIN_W, Math.min(vw - margin * 2, width));
+  const height = Math.max(PH_MIN_H, Math.round((vh * 2) / 3));
+  return {
+    left: Math.max(margin, vw - width - margin),
+    top: Math.max(margin, vh - height - margin),
+    width,
+    height,
+  };
+}
+
 function phPlace() {
   const el = $('phrasePop');
-  const root = $('root');
-  if (!el || !root || !el.classList.contains('open')) return;
-  const r = root.getBoundingClientRect();
-  el.style.left = `${Math.round(r.left)}px`;
-  el.style.top = `${Math.round(r.top)}px`;
-  el.style.width = `${Math.round(r.width)}px`;
-  el.style.height = `${Math.round(r.height)}px`;
+  if (!el || !el.classList.contains('open')) return;
+  if (!phGeo) phGeo = phLoadGeo() || phDefaultGeo();
+  const vw = window.innerWidth;
+  const vh = window.innerHeight;
+  const minW = Math.min(PH_MIN_W, vw - 8);
+  const minH = Math.min(PH_MIN_H, vh - 8);
+  const width = Math.max(minW, Math.min(vw - 8, Math.round(phGeo.width)));
+  const height = Math.max(minH, Math.min(vh - 8, Math.round(phGeo.height)));
+  const left = Math.max(4, Math.min(vw - Math.min(120, width), Math.round(phGeo.left)));
+  const top = Math.max(4, Math.min(vh - 40, Math.round(phGeo.top)));
+  phGeo = { left, top, width, height };
+  el.style.left = `${left}px`;
+  el.style.top = `${top}px`;
+  el.style.width = `${width}px`;
+  el.style.height = `${height}px`;
 
   const body = $('phBody');
   if (!body) return;
@@ -1706,6 +1840,57 @@ function phPlace() {
   const keyW = Math.max(PH_KEY_MIN, innerW - steps * cell);
   el.style.setProperty('--ph-cell', `${cell}px`);
   el.style.setProperty('--ph-key-w', `${keyW}px`);
+}
+
+function phWinDragStart(e, mode) {
+  const el = $('phrasePop');
+  if (!el || e.button !== 0) return;
+  closeDrumPicker();
+  const r = el.getBoundingClientRect();
+  phWinDrag = { mode, startX: e.clientX, startY: e.clientY, left: r.left, top: r.top, width: r.width, height: r.height };
+  el.classList.add('ph-dragging');
+  e.preventDefault();
+  window.addEventListener('pointermove', phWinDragMove);
+  window.addEventListener('pointerup', phWinDragEnd, { once: true });
+}
+
+function phWinDragMove(e) {
+  if (!phWinDrag) return;
+  const d = phWinDrag;
+  const dx = e.clientX - d.startX;
+  const dy = e.clientY - d.startY;
+  const vw = window.innerWidth;
+  const vh = window.innerHeight;
+  if (d.mode === 'move') {
+    phGeo = {
+      left: Math.max(4, Math.min(vw - 80, d.left + dx)),
+      top: Math.max(4, Math.min(vh - 40, d.top + dy)),
+      width: d.width,
+      height: d.height,
+    };
+  } else if (d.mode === 'se') {
+    phGeo = {
+      left: d.left,
+      top: d.top,
+      width: Math.max(PH_MIN_W, Math.min(vw - d.left - 4, d.width + dx)),
+      height: Math.max(PH_MIN_H, Math.min(vh - d.top - 4, d.height + dy)),
+    };
+  } else if (d.mode === 'nw') {
+    const right = d.left + d.width;
+    const bottom = d.top + d.height;
+    const width = Math.max(PH_MIN_W, Math.min(right - 4, d.width - dx));
+    const height = Math.max(PH_MIN_H, Math.min(bottom - 4, d.height - dy));
+    phGeo = { left: right - width, top: bottom - height, width, height };
+  }
+  phPlace();
+}
+
+function phWinDragEnd() {
+  if (!phWinDrag) return;
+  phWinDrag = null;
+  window.removeEventListener('pointermove', phWinDragMove);
+  $('phrasePop')?.classList.remove('ph-dragging');
+  phSaveGeo();
 }
 
 // The three-octave grid is taller than the editor area, so bring the phrase's
@@ -1722,20 +1907,19 @@ function phCenterScroll() {
   body.scrollTop = Math.max(0, headH + (row + 0.5) * rowH - body.clientHeight / 2);
 }
 
-async function phApplyDrums() {
+// Writes the working drum rows into the document's drumPhrase constant (no
+// evaluate). Shared by Apply and by the drum sound picker, which must flush
+// unsaved pattern edits before recompiling the RIG/HYBRID model.
+function phWriteDrumsToEditor() {
   const editor = getMirror()?.editor;
-  if (!editor || !phSel || !phDrum) return;
+  if (!editor || !phSel || !phDrum) return { ok: false, changed: false, reason: 'no editor' };
   const src = editor.state.doc.toString();
   const info = scanDrumPhrases(src).find((p) => p.name === phSel.name);
   if (!info || !Number.isFinite(info.start) || !Number.isFinite(info.end)) {
-    phSetStatus('drum pattern moved in code — reopen the editor', true);
-    return;
+    return { ok: false, changed: false, reason: 'moved' };
   }
   const dirty = phDirtyBars();
-  if (!dirty.length) {
-    phSetStatus('no changes');
-    return;
-  }
+  if (!dirty.length) return { ok: true, changed: false, reason: '' };
   const bars = {};
   for (const id of phDrum.ids) {
     bars[id] = (phDrum.rows[id] || []).map((tokens) => drumTokensText(tokens).trim());
@@ -1748,11 +1932,25 @@ async function phApplyDrums() {
   phSel = phList.find((p) => p.name === name) || phSel;
   phRemoveDraft(name);
   phGrid = 'auto';
+  const stepsSel = $('phSteps');
+  if (stepsSel) stepsSel.value = 'auto';
+  return { ok: true, changed: true, reason: '' };
+}
+
+async function phApplyDrums() {
+  if (!getMirror()?.editor || !phSel || !phDrum) return;
+  const res = phWriteDrumsToEditor();
+  if (!res.ok) {
+    phSetStatus(res.reason === 'moved' ? 'drum pattern moved in code — reopen the editor' : 'nothing to apply', true);
+    return;
+  }
+  if (!res.changed) {
+    phSetStatus('no changes');
+    return;
+  }
   phWinStart = 0;
   phActiveBar = 0;
   phDrum = null;
-  const stepsSel = $('phSteps');
-  if (stepsSel) stepsSel.value = 'auto';
   phEnsureWorking();
   phResetHistory();
   phRenderGrid();
@@ -1764,6 +1962,172 @@ async function phApplyDrums() {
     phSetStatus(e?.message || 'eval failed', true);
     onStatus(e?.message || 'eval failed', true);
   }
+}
+
+// ── drum sound picker: click a drum name to pick a kit variant ──────
+function closeDrumPicker() {
+  if (!phDrumPicker) return;
+  phDrumPicker.remove();
+  phDrumPicker = null;
+  document.removeEventListener('pointerdown', phDrumPickerOutside, true);
+  window.removeEventListener('resize', closeDrumPicker);
+}
+
+function phDrumPickerOutside(e) {
+  if (phDrumPicker && !phDrumPicker.contains(e.target)) closeDrumPicker();
+}
+
+function phDrumKitModel(src) {
+  if (!src) return null;
+  try { return parseRig(src) || parseHybrid(src); } catch { return null; }
+}
+
+function phDrumCurrentVariant(instId) {
+  const src = getMirror()?.editor?.state?.doc?.toString?.() ?? '';
+  const inst = phDrumKitModel(src)?.drums?.instruments?.[instId];
+  if (!inst) return null;
+  return { sound: inst.sound || 'bd', bank: inst.bank || '' };
+}
+
+function openDrumPicker(keyEl) {
+  closeDrumPicker();
+  if (!phSel || !phDrum || !keyEl) return;
+  const instId = keyEl.dataset.drumInst;
+  if (!instId) return;
+  const cur = phDrumCurrentVariant(instId);
+  if (!cur) {
+    phSetStatus('drum sound switching needs a RIG drum kit — use FORM → + DRUMS', true);
+    return;
+  }
+  const menu = document.createElement('div');
+  menu.className = 'drum-variants';
+  const title = document.createElement('div');
+  title.className = 'dv-title';
+  title.textContent = `${phDrum.labels[instId] || instId} · sound`;
+  menu.appendChild(title);
+  for (const v of drumVariantsFor(instId)) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    if (v.sound === cur.sound && (v.bank || '') === (cur.bank || '')) b.classList.add('on');
+    const name = document.createElement('span');
+    name.textContent = v.label;
+    const meta = document.createElement('span');
+    meta.className = 'dv-meta';
+    meta.textContent = [v.sound, v.bank].filter(Boolean).join(' · ');
+    b.append(name, meta);
+    b.addEventListener('click', () => phPickDrumVariant(instId, v));
+    menu.appendChild(b);
+  }
+  document.body.appendChild(menu);
+  phDrumPicker = menu;
+  const r = keyEl.getBoundingClientRect();
+  const w = menu.offsetWidth || 200;
+  const h = menu.offsetHeight || 140;
+  const left = Math.max(6, Math.min(window.innerWidth - w - 6, r.left));
+  const top = r.bottom + 4 + h > window.innerHeight - 6 ? Math.max(6, r.top - h - 4) : r.bottom + 4;
+  menu.style.left = `${Math.round(left)}px`;
+  menu.style.top = `${Math.round(top)}px`;
+  document.addEventListener('pointerdown', phDrumPickerOutside, true);
+  window.addEventListener('resize', closeDrumPicker);
+}
+
+async function phPickDrumVariant(instId, variant) {
+  closeDrumPicker();
+  const mirror = getMirror();
+  const ed = mirror?.editor;
+  if (!ed || !phSel || !phDrum) return;
+  // Flush unsaved drum edits first so the model recompile keeps them.
+  if (phDirtyBars().length) {
+    const res = phWriteDrumsToEditor();
+    if (!res.ok) {
+      phSetStatus(res.reason === 'moved' ? 'drum pattern moved in code — reopen the editor' : 'nothing to apply', true);
+      return;
+    }
+  }
+  const src = ed.state.doc.toString();
+  const model = phDrumKitModel(src);
+  const inst = model?.drums?.instruments?.[instId];
+  if (!inst) {
+    phSetStatus('drum sound switching needs a RIG drum kit — use FORM → + DRUMS', true);
+    return;
+  }
+  if (inst.sound === variant.sound && (inst.bank || '') === (variant.bank || '')) {
+    phSetStatus(`${instId}: already ${variant.label}`);
+    return;
+  }
+  setDrumInstrumentSound(model, instId, variant.sound);
+  setDrumInstrumentBank(model, instId, variant.bank || '');
+  const next = model.hybrid ? writeHybrid(src, model) : compileRig(model, { source: src });
+  if (next === src) return;
+  const name = phSel.name;
+  ed.dispatch({ changes: { from: 0, to: src.length, insert: next } });
+  phList = phScanDoc(next);
+  phSel = phList.find((p) => p.name === name) || phList.find((p) => p.kind === 'drums') || null;
+  phDrum = null;
+  phEnsureWorking();
+  phResetHistory();
+  phRenderGrid();
+  phSetStatus(`${instId}: ${variant.label} — applied`);
+  refreshRig();
+  try {
+    await mirror.evaluate();
+    onStatus(`${instId}: ${variant.label}`);
+  } catch (e) {
+    phSetStatus(e?.message || 'eval failed', true);
+    onStatus(e?.message || 'eval failed', true);
+  }
+}
+
+// ── generate random: infer a style from the track BPM ───────────────
+function phBpmFromSource(src) {
+  const lines = String(src || '').split('\n').filter((l) => !/^\s*\/\//.test(l));
+  for (const line of lines) {
+    const m = /(?:const|let|var)\s+BPM\s*=\s*(\d+(?:\.\d+)?)/.exec(line);
+    if (m) return Number(m[1]);
+  }
+  const numExpr = (expr) => {
+    const s = String(expr || '').trim();
+    if (!/^[\d\s+\-*/().]+$/.test(s)) return 0;
+    try { return Number(Function(`"use strict"; return (${s});`)()); } catch { return 0; }
+  };
+  for (const line of lines) {
+    const cps = /\bsetcps\(\s*([^)]+)\)/.exec(line);
+    if (cps) {
+      const v = numExpr(cps[1]);
+      if (v > 0) return v * 240;
+    }
+    const cpm = /\bsetcpm\(\s*([^)]+)\)/.exec(line);
+    if (cpm) {
+      const v = numExpr(cpm[1]);
+      if (v > 0) return v * 4;
+    }
+  }
+  return 0;
+}
+
+function phDrumGenerateRandom() {
+  if (!phSel || !phIsDrums() || !phDrum) return;
+  const src = getMirror()?.editor?.state?.doc?.toString?.() ?? '';
+  let bpm = 0;
+  try { bpm = Number(getBpm()) || 0; } catch {}
+  if (!(bpm > 0)) bpm = phBpmFromSource(src);
+  const fallback = !(bpm > 0);
+  if (fallback) bpm = 120;
+  const steps = Math.max(4, Math.min(64, phBarSteps[0] || 16));
+  const bars = Math.max(1, Math.min(8, phBarCount()));
+  const seed = Math.floor(Math.random() * 90000) + 1;
+  const out = generateDrumsForBpm(bpm, { kitIds: phDrum.ids, steps, bars, seed });
+  phPushUndo();
+  phDrum.rows = {};
+  for (const id of phDrum.ids) {
+    phDrum.rows[id] = (out.bars[id] || []).map((bar) => bar.slice());
+  }
+  phBarSteps = Array.from({ length: bars }, () => steps);
+  phActiveBar = 0;
+  phSaveDraft();
+  phRenderGrid();
+  const bpmTxt = Math.round(bpm * 10) / 10;
+  phSetStatus(`random ${out.style.label} · ${bpmTxt} BPM${fallback ? ' (no BPM in code — used 120)' : ''} · seed ${seed} — Apply to code`);
 }
 
 async function phApply() {
@@ -1842,6 +2206,7 @@ function ensurePhrasePop() {
       <input id="phFilter" class="ph-filter" type="search" placeholder="filter" aria-label="filter phrases" />
       <label>steps <select id="phSteps"><option value="auto" selected>auto</option><option value="4">4</option><option value="8">8</option><option value="12">12</option><option value="16">16</option></select></label>
       <label id="phDrumBarsLabel" title="drum pattern length in bars">bars <input id="phDrumBars" type="number" min="1" max="8" step="1" value="1" /></label>
+      <button type="button" id="phDrumGen" title="generate a random groove from the track BPM">random</button>
       <label id="phLenLabel">len <select id="phLen"><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="6">6</option><option value="8">8</option></select></label>
       <label class="ph-prev" id="phPreviewLabel"><input type="checkbox" id="phPreview" /> preview</label>
       <label class="ph-prev ph-chord-label" id="phChordLabel"><input type="checkbox" id="phChord" /> chord</label>
@@ -1884,7 +2249,9 @@ function ensurePhrasePop() {
       <span class="ph-layers" id="phLayers"></span>
       <span class="ph-status" id="phStatus"></span>
       <button type="button" class="save" id="phApply" title="apply to code">Apply</button>
-    </div>`;
+    </div>
+    <span class="ph-resize nw" data-resize="nw" title="resize"></span>
+    <span class="ph-resize se" data-resize="se" title="resize"></span>`;
   document.body.appendChild(el);
   const previewBox = $('phPreview');
   if (previewBox) {
@@ -1924,6 +2291,11 @@ function ensurePhrasePop() {
       }
       return;
     }
+    const drumKey = e.target.closest?.('.drum-key');
+    if (drumKey && drumKey.dataset.drumInst) {
+      openDrumPicker(drumKey);
+      return;
+    }
     const btn = e.target.closest?.('.ph-cell');
     if (!btn) return;
     if (e.detail !== 0) return; // mouse clicks are handled by pointerdown drag
@@ -1961,6 +2333,7 @@ function ensurePhrasePop() {
     if (!el.classList.contains('open')) return;
     if (e.key === 'Escape') {
       e.preventDefault();
+      closeDrumPicker();
       closePhraseEditor();
       return;
     }
@@ -2064,6 +2437,17 @@ function ensurePhrasePop() {
   $('phClose').addEventListener('click', closePhraseEditor);
   $('phOctDown').addEventListener('click', () => phViewShift(-1));
   $('phOctUp').addEventListener('click', () => phViewShift(1));
+  $('phDrumGen')?.addEventListener('click', phDrumGenerateRandom);
+  el.querySelector('.ph-head')?.addEventListener('pointerdown', (e) => {
+    if (e.target.closest?.('button, input, select, label, a')) return;
+    phWinDragStart(e, 'move');
+  });
+  el.querySelectorAll('.ph-resize').forEach((g) => {
+    g.addEventListener('pointerdown', (e) => {
+      e.stopPropagation();
+      phWinDragStart(e, g.dataset.resize || 'se');
+    });
+  });
   window.addEventListener('resize', phPlace);
   return el;
 }
@@ -2113,9 +2497,6 @@ function openPhraseEditor(btn, pickName = '', voice = null) {
   }
   phSyncModes();
   phRenderVoiceBadge();
-  // In the stacked layout #root can be scrolled out of view; bring it back so
-  // the popup that covers it is actually visible.
-  $('root')?.scrollIntoView({ block: 'nearest' });
   phPlace();
   if (!phPlayRaf) phPlayRaf = requestAnimationFrame(phTick);
   $('phName')?.focus();
@@ -2133,6 +2514,7 @@ function closePhraseEditor() {
     if (!window.confirm(msg)) return false;
   }
   phCancelDrag();
+  closeDrumPicker();
   if (phPlayRaf) cancelAnimationFrame(phPlayRaf);
   phPlayRaf = 0;
   phPlayKey = '';
@@ -2186,6 +2568,8 @@ export function initPhraseEditor(deps = {}) {
   if (typeof deps.getTrack === 'function') getTrack = deps.getTrack;
   if (typeof deps.mini === 'function') getMini = deps.mini;
   if (typeof deps.isPlaying === 'function') getPlaying = deps.isPlaying;
+  if (typeof deps.getBpm === 'function') getBpm = deps.getBpm;
+  if (typeof deps.refreshRig === 'function') refreshRig = deps.refreshRig;
   registerEditor('phrase', {
     isOpen: () => !!$('phrasePop')?.classList.contains('open'),
     close: () => closePhraseEditor(),

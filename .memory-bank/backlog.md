@@ -2,6 +2,116 @@
 
 ## Ideas
 
+### I-009 — Native DAW plugin (AUv2 / VST3 / CLAP): generative composer, lower CPU ceiling [HIGH, IDEA, 2026-12-27]
+
+**Why:** two real pains from Vadim — (1) long-running tracks **degrade over time**
+("со временем начинает тормозить"), (2) the browser engine is not taken
+seriously as an instrument in a DAW. Goal: raise the performance ceiling and
+become a first-class, automatable generator inside GarageBand / Ableton /
+Bitwig / Waveform. **Not** a playable MIDI synth: the essence is a *generative
+composer* that emits events and plays fully composed AI-made tracks; reducing
+it to MIDI misses the point. No code written yet — full discussion record in
+`.workbuddy-ai/memory/2026-12-27.md`.
+
+**Desired UX:** pick/check tracks & instruments inside the plugin's own UI;
+"export to DAW" style toggle exposes that generator's named parameters for
+DAW automation (Vadim draws yellow automation curves with points in GarageBand).
+
+**Verified facts (engine — read from source, do not re-guess):**
+- Audio runtime is 100% browser Web Audio. Boot `web/panel.js:8771`,
+  `wa.superdough` at `:5336`; superdough lives only in the minified
+  `web/vendor/strudel.js`, no source in repo. No native audio host / JUCE /
+  CoreAudio / Electron anywhere (only Swift is `tools/video-probes/ocr.swift`).
+- `new Function("time","nodes",...,this.src)` → `genSample` is **Kabel only**
+  (`generic-processor`, JIT per note, NO pool — `Qs()` in superdough `Bd` when
+  `workletSrc !== undefined`). `compileKabel` bakes `pat[n]`/`sFreq`/`sGate`
+  into a unique `src` per note → nothing to cache.
+- Native superdough ALSO creates `new AudioWorkletNode` (supersaw, wavetable,
+  ladder, phase-vocoder, transient, crush, distort…) but **pools them** via
+  `Xd`/`hy` WeakRef pool + `$ne` (`currentTime < end + 0.45`). Its `Function(...)`
+  calls are the transpiler/REPL at evaluate time, not per-note DSP.
+- Per-note WASM voices (`web/strudex-voices.js:69`, braids/buchla259/morph)
+  allocate a fresh `AudioWorkletNode` + `WebAssembly.Instance` per note, no pool.
+- So the growth culprits = Kabel `generic-processor` + WASM per-note; native
+  superdough is already pooled. **Measure before porting** (count live
+  AudioWorkletNode / graph nodes over 10–15 min of playback).
+
+**Reusable IP:**
+- `instruments/wasm/strudex-wasm/src/` ≈ 17 kLOC freestanding C/C++, 20 modules,
+  ABI `in_ptr/out_ptr/mod_ptr/process(n)` in `common.h:54-59`, built for
+  wasm32-wasi by `build.sh` (Zig clang) → retarget native with flag changes,
+  no WASM VM needed.
+- `@strudel/core` pure JS patterns → embed in **QuickJS** (cross-platform; avoids
+  Apple-only JavaScriptCore). One JS engine for macOS + Windows.
+- Native superdough ≈ 15 primitive controls (osc, biquad lpf/hpf/bpf+q, ADSR,
+  gain/pan, unison/detune/spread, fmi/fmh/partials, shape/distort/crush,
+  delay/room, sample bank) → **one fixed C++ voice renderer + voice pool**;
+  all 21 native presets become a parameter table, not per-preset code.
+- Kabel = 3 rig presets (`web/rig-model.js:260,292,318`: acid303, BIA, Moog D)
+  and 4 tracks (`tracks/idm/ferrolith-128*.js`,
+  `tracks/ambient/fennesz-hecker-60-v4.js`, `dub-trio-demo.js`). Defer.
+
+**Track library inventory (257 files):** 250 use `slider(`, 175 `setcpm`,
+104 `.bank()`, 90 remote `github:`/CDN samples, 52 have `document.`/`window.`
+blocks ALL guarded by `typeof document !== 'undefined'` (silently skipped
+native). Local `backup/samples/` = 8818 WAV / 550 MB (Dirt-Samples,
+clean-breaks, uzu-drumkit, tidal-drum-machines, Dough-Waveforms) — enough to
+map most remote refs offline. Complex generators already expose named params:
+`web/gabber.js:101-115` `GABBER_PARAMS` (~40 sliders, def/min/max/step/options),
+`web/panel.js:9501` emits `slider()` per param; `tobin-ironwood-87-v3.js` 18
+sliders, `02-stems-hardcore.js` 81 → map directly to AU/VST3
+`parameterDescriptors`.
+
+**Format / DAW matrix (web-verified 2026-12-27):**
+| DAW | AUv2 | VST3 | CLAP | automation |
+|---|---|---|---|---|
+| GarageBand | yes | no | no | via Smart Controls, yellow curves |
+| Logic | yes | yes | no | all params directly |
+| Ableton Live | yes | yes | no | all params directly |
+| Bitwig | **no** | yes | yes | all params + modulation |
+| Waveform 13/14 | yes | yes | no | all params directly |
+
+- **VST3 is mandatory** (Bitwig does not support AU at all), AUv2 for
+  GarageBand/Logic, optional CLAP — all from **one JUCE C++ core**
+  (`juce_add_plugin(... FORMATS AU VST3 CLAP)`). Windows = VST3 target.
+- **AU/VST3 declare their parameter list at instance creation and the DAW
+  caches it.** A "check a box mid-project → new automation param appears
+  instantly" does NOT work. Solution: declare the full superset up front and
+  let the checkbox control visibility / Smart Control pinning; or reload the
+  plugin instance to re-scan. In GarageBand the plugin cannot itself push a
+  param onto a Smart Control (that mapping lives in the GB project); Ableton /
+  Bitwig / Waveform show every declared param directly.
+- Free test hosts: GarageBand (free), Waveform Free 14.1 (free, unlimited
+  tracks, VST/VST3/AU), Ableton Live 12 Suite 30-day full trial (save+export).
+
+**Scope, in order (do not build the whole 550 MB zoo up front):**
+- [ ] Step 0 — measure the live degradation: count AudioWorkletNode / graph
+      nodes over 10–15 min on a problematic track; confirm what accumulates.
+- [ ] Step 1 — minimal C++ note renderer (osc + biquad + ADSR + gain, fixed
+      voice pool, cached coeffs) + JUCE AUv2/VST3 instrument skeleton + one
+      native C module (e.g. `braids.c`). Verify load + automation in GarageBand
+      / Waveform Free with a handful of declared params.
+- [ ] Step 2 — @strudel/core in QuickJS + host transport clock instead of
+      `setInterval`/`SharedWorker`; replace `onTrigger` with the C++ renderer;
+      map `slider()` → AU/VST3 params; WebView UI (WKWebView / WebView2) for
+      the track/instrument catalog with checkboxes.
+- [ ] Step 3 — offline sample layer from `backup/samples/` + `samples()`/`bank()`
+      interception; then native WASM modules; then the 4 Kabel tracks last.
+
+**Open questions:** score/harmony of "generator as plugin" vs standalone `.app`;
+how the plugin UI catalog syncs with the web panel; whether `setcpm` in tracks
+is overridden by host tempo (recommended: host is master).
+
+**DoD:** a plugin loaded in GarageBand + Ableton (or Waveform Free) plays a
+generated track in sync with host transport, exposes named params as
+automation lanes, and CPU / node count stays flat over a long session (no
+"со временем тормозит").
+
+**Notes:** earlier framing "AUv2 alone covers all three DAWs" was retracted
+because of Bitwig; "MIDI synth library" framing was rejected by Vadim because
+it discards the generative-composer essence. Cross-platform glue (JUCE + QuickJS
++ WebView2) is ~10% extra on top of the macOS C++ DSP port.
+
 ### I-008 — WAV export: bake SFX parameter automation into the offline render [LOW, IDEA, 2026-12-25]
 
 **Why:** WAV export now includes WASM SFX (master + per-instrument) with their

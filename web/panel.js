@@ -45,9 +45,9 @@
 // codemirror и draw; никаких esm.sh в рантайме.
 import { initPhraseEditor, scanPhrases } from '/web/phrase.js';
 import { initDrumEditor } from '/web/drums.js';
-import { initRigEditor, refreshRigEditor, openHybridSection, selectSection as selectRigSection } from '/web/rig-ui.js';
+import { initRigEditor, refreshRigEditor, openHybridSection, selectSection as selectRigSection, addRigAutomationLane, writeRigAutomation } from '/web/rig-ui.js';
 import { initPercPanel, refreshPercPanel } from '/web/perc-ui.js';
-import { parseRig, RIG_PRESETS } from '/web/rig-model.js';
+import { parseRig, RIG_PRESETS, rigAutomationLanes, rigParamTargets } from '/web/rig-model.js';
 import { parseHybrid } from '/web/hybrid-model.js';
 import { initSectionEditor, openSectionEditor, syncSectionEditor } from '/web/section.js';
 import { initAppMenu, openAppMenu } from '/web/menu.js';
@@ -83,7 +83,7 @@ import { attachFlyoutControl, beginFlyoutRender, collapseAllFlyouts, endFlyoutRe
 import { $, cap, clamp, clamp01, EPS } from '/web/dom.js';
 import { closeButtonHTML, confirmAction } from '/web/ui-kit.js';
 import { clearBuses, listBuses, readBus } from '/web/cv-bus.js';
-import { readHarmonyState, readHarmonyLeader, readActiveHarmony, roleName, ROLE_OPTIONS, mod12, publishTrackHarmony, parseTrackHarmony, normalizeTrackHarmony, trackHarmonyAt, isTrackHarmonyStale } from '/web/harmony-bus.js';
+import { readHarmonyState, readHarmonyLeader, readActiveHarmony, roleName, ROLE_OPTIONS, mod12, publishTrackHarmony, parseTrackHarmony, normalizeTrackHarmony, trackHarmonyAt, isTrackHarmonyStale, stripTrailingHarmony } from '/web/harmony-bus.js';
 
 const V = await import('/web/vendor/strudel.js');
 const cm = V.cm;
@@ -343,6 +343,12 @@ try {
 }
 const draw = V.draw;
 const { transpiler } = V.transpilerMod;
+// Tracks end with `const HARMONY = {...}` (track harmony annotation). The stock
+// transpiler turns the LAST statement into the returned pattern and throws
+// "unexpected ast format without body expression" for a declaration, so every
+// such track failed to eval. Strip the trailing block before transpiling: it
+// sits at the very end, so slider / widget offsets before it do not move.
+const panelTranspiler = (src) => transpiler(stripTrailingHarmony(src));
 
 // Custom theme: all syntax colors from sublime, code panel + gutters black.
 const ROOMV = 'RoomVDark';
@@ -3834,7 +3840,7 @@ function buildKnobs() {
   timeline = explicitTimeline.length ? explicitTimeline : (importedArrange?.timeline || []);
   timelineReadOnly = rigTrack ? true : (!explicitTimeline.length && !!importedArrange);
   rebuildPhraseMap(src);
-  automation = scanAutomation(src);
+  automation = collectAutomation(src, rigModelActive);
   syncTrackSfx(ui);
   timelineLines = scanTimelineLines(src);
   automationLines = scanAutomationLines(src, automation);
@@ -4357,6 +4363,10 @@ function syncDetailDefaults() {
   const arc = $('arcStrip');
   const hasTimeline = timeline.length > 0;
   const hasAutomation = automation.length > 0;
+  // RIG tracks have an add-lane row even with zero lanes, so the block must
+  // stay available instead of collapsing until the first lane exists.
+  const hasRigAutoAdd = !!rigModelActive && rigParamTargets(rigModelActive).length > 0;
+  const showAutomation = hasAutomation || hasRigAutoAdd;
   if (tl) {
     tl.classList.toggle('has-tl', hasTimeline);
     tl.classList.toggle('has-auto', hasAutomation);
@@ -4368,11 +4378,11 @@ function syncDetailDefaults() {
     else if (lastTimelinePresent === false) arc.open = true;
   }
   if (au) {
-    if (!hasAutomation) au.open = false;
+    if (!showAutomation) au.open = false;
     else if (lastAutomationPresent === false) au.open = true;
   }
   lastTimelinePresent = hasTimeline;
-  lastAutomationPresent = hasAutomation;
+  lastAutomationPresent = showAutomation;
 }
 
 // ── approximate per-section mix bars (cheap, no audio render) ──────
@@ -4608,7 +4618,7 @@ function commitTimeline() {
   // so the automation dots move with a section-length edit before APPLY.
   const src = mirror?.editor?.state?.doc?.toString?.() || '';
   if (src) {
-    automation = scanAutomation(src);
+    automation = collectAutomation(src, parseRig(src) || parseHybrid(src));
     automationLines = scanAutomationLines(src, automation);
     renderAutomation();
   }
@@ -4679,6 +4689,19 @@ function timelineSectionStart(name) {
   return null;
 }
 
+// Unified automation lanes for the yellow-lines editor (#autolist):
+//   - native tracks: `const AUTOMATION` (source: 'native')
+//   - pure RIG (`const RIG`) tracks: RIG.automation (source: 'rig')
+//   - hybrid tracks: both (native lanes + RIG overlay lanes)
+// Both kinds share the same lane shape; edits are routed back to the source the
+// lane came from (writeAutomation / writeRigAutomation).
+function collectAutomation(src, rigModel) {
+  const rigOnly = /const\s+RIG\s*=/.test(src);
+  const native = rigOnly ? [] : scanAutomation(src);
+  const rig = rigModel ? rigAutomationLanes(rigModel) : [];
+  return native.concat(rig);
+}
+
 function scanAutomation(src) {
   const json = automationLiteral(src);
   if (!json) return [];
@@ -4712,6 +4735,7 @@ function scanAutomation(src) {
         step: a.step === true,
         points: raw.map((x) => [x.bar, x.value]),
         anchors: raw.map((x) => x.anchor),
+        source: 'native',
       };
     })
     .filter((a) => a.points.length > 0);
@@ -4771,18 +4795,21 @@ function renderAutomation() {
   const status = $('autoStatus');
   if (!root || !status) return;
   root.innerHTML = '';
-  status.textContent = automation.length ? `${automation.length} lanes` : 'no AUTOMATION';
+  status.textContent = automation.length
+    ? `${automation.length} lane${automation.length === 1 ? '' : 's'}`
+    : (rigModelActive ? 'no lanes' : 'no AUTOMATION');
   $('timeline')?.classList.toggle('has-auto', automation.length > 0);
   const total = Math.max(1, tlTotal());
   automation.forEach((a, i) => {
     const row = document.createElement('div');
     row.className = 'auto-row' + (a.absolute ? ' absolute' : '')
-      + (a.off ? ' off' : '') + (a.step ? ' step' : '');
+      + (a.off ? ' off' : '') + (a.step ? ' step' : '')
+      + (a.source === 'rig' ? ' rig' : '');
     row.dataset.auto = String(i);
     const nm = document.createElement('span');
     nm.className = 'nm';
-    nm.textContent = autoLabel(a.path);
-    nm.title = `${a.path} — ${a.absolute ? 'absolute' : 'relative'} — click to scroll to code`;
+    nm.textContent = a.label || autoLabel(a.path);
+    nm.title = `${a.path} — ${a.source === 'rig' ? 'multiplier (RIG)' : (a.absolute ? 'absolute' : 'relative')} — click to scroll to code`;
     const mode = document.createElement('button');
     mode.type = 'button';
     mode.className = 'tog';
@@ -4833,7 +4860,58 @@ function renderAutomation() {
     row.append(nm, mode, power, cur, lane);
     root.appendChild(row);
   });
+  renderAutoAddRow();
   tlTickKey = ''; // re-apply automation on the next tick after an edit
+}
+
+// `+ LANE` row for RIG tracks, inside the old yellow-lines Automation block:
+// the same `vol (osc1.vol)` selector the FORM panel had, now adding lanes to
+// RIG.automation through the unified editor.
+function renderAutoAddRow() {
+  const row = $('autoAddRow');
+  if (!row) return;
+  const rig = rigModelActive;
+  const targets = rig ? rigParamTargets(rig) : [];
+  if (!rig || !targets.length) {
+    row.hidden = true;
+    return;
+  }
+  row.hidden = false;
+  const sel = $('autoAddTarget');
+  if (!sel) return;
+  const used = new Set(automation.filter((a) => a.source === 'rig').map((a) => a.path));
+  const prev = sel.value;
+  sel.innerHTML = '';
+  const groups = new Map();
+  const nameOf = (t) => (t.kind === 'oscillator'
+    ? (rig.oscillators || []).find((o) => o.id === t.id)?.name || t.id
+    : (rig.modules || []).find((m) => m.id === t.id)?.name || t.id);
+  for (const t of targets) {
+    if (used.has(t.target)) continue;
+    const key = `${t.kind}:${t.id}`;
+    if (!groups.has(key)) {
+      const og = document.createElement('optgroup');
+      og.label = `${t.kind === 'oscillator' ? 'Osc' : 'Module'} · ${nameOf(t)}`;
+      groups.set(key, og);
+      sel.appendChild(og);
+    }
+    const o = document.createElement('option');
+    o.value = t.target;
+    o.textContent = `${t.param} (${t.target})`;
+    groups.get(key).appendChild(o);
+  }
+  const any = [...sel.options].some((o) => !o.disabled);
+  if (!any) {
+    const o = document.createElement('option');
+    o.value = '';
+    o.textContent = 'all parameters have lanes';
+    o.disabled = true;
+    sel.appendChild(o);
+  } else if (prev && [...sel.options].some((o) => o.value === prev && !o.disabled)) {
+    sel.value = prev;
+  }
+  const btn = $('autoAddBtn');
+  if (btn) btn.disabled = !any || !sel.value;
 }
 
 function updateAutoPlayhead(bar) {
@@ -4858,6 +4936,8 @@ function autoNearest(points, bar, path) {
   }
   if (prev) return prev[1];
   if (points.length) return points[0][1];
+  // RIG lanes store multipliers over the base value, not slider values.
+  if (knobs.some((kn) => kn.rigTarget === path)) return 1;
   const cur = autoCurrentValue(path);
   return cur != null ? cur : 1;
 }
@@ -4911,7 +4991,7 @@ function openAutoPointPopover(i, bar, value, idx, ev) {
   if (!a) return;
   const el = ensureAutoPop();
   autoPopEdit = { i, idx };
-  $('autoPopTitle').textContent = autoLabel(a.path);
+  $('autoPopTitle').textContent = a.label || autoLabel(a.path);
   $('autoPopBar').value = String(bar);
   $('autoPopVal').value = String(Number(value));
   $('autoPopVal').step = String(autoStep(value));
@@ -4949,9 +5029,27 @@ function toggleAutoStep(i) {
 
 async function commitAutomationChange() {
   if (!mirror?.editor) return;
-  writeAutomation();
-  const src = mirror.editor.state.doc.toString();
-  automationLines = scanAutomationLines(src, automation);
+  const pureRig = !!rigModelActive && !rigModelActive.hybrid;
+  const rigLanes = automation.filter((a) => a.source === 'rig');
+  if (!pureRig) {
+    // Native `const AUTOMATION` stays the source for native / hybrid tracks.
+    writeAutomation();
+    const src = mirror.editor.state.doc.toString();
+    automationLines = scanAutomationLines(src, automation);
+  }
+  if (pureRig || (rigModelActive && rigLanes.length)) {
+    // RIG automation: recompile the model (compileRig / writeHybrid) and
+    // evaluate; afterEval rescans automation and repaints the yellow lines.
+    setStatus('applying automation…');
+    renderAutomation();
+    await writeRigAutomation(rigLanes.map((a) => ({
+      target: a.path,
+      points: a.points,
+      step: !!a.step,
+      off: !!a.off,
+    })));
+    return;
+  }
   renderAutomation();
   setStatus('applying automation…');
   try {
@@ -5063,9 +5161,9 @@ function autoQuote(v) {
   return "'" + String(v).replace(/\\/g, '\\\\').replace(/'/g, "\\'") + "'";
 }
 
-function formatAutomationLiteral() {
+function formatAutomationLiteral(lanes = automation) {
   const lines = ['['];
-  for (const a of automation) {
+  for (const a of lanes) {
     const pts = a.points.map(([at, v], pi) => {
       const anchor = a.anchors?.[pi];
       return anchor
@@ -5080,9 +5178,11 @@ function formatAutomationLiteral() {
 
 function writeAutomation() {
   if (!mirror?.editor) return;
-  const literal = formatAutomationLiteral();
+  const nativeLanes = automation.filter((a) => a.source !== 'rig');
   const src = mirror.editor.state.doc.toString();
   const lit = automationRange(src);
+  if (!lit && !nativeLanes.length) return;
+  const literal = formatAutomationLiteral(nativeLanes);
   if (lit) {
     mirror.editor.dispatch({ changes: { from: lit.start, to: lit.end, insert: literal } });
     return;
@@ -5112,8 +5212,14 @@ function scanTimelineLines(src) {
 
 function scanAutomationLines(src, arr) {
   const start = src.indexOf('const AUTOMATION');
-  if (start < 0) return arr.map(() => 0);
+  const rigStart = src.indexOf('const RIG =');
+  const rigAuto = rigStart >= 0 ? src.indexOf('automation: [', rigStart) : -1;
+  const rigLine = rigAuto >= 0
+    ? lineAtSourcePos(src, rigAuto)
+    : (rigStart >= 0 ? lineAtSourcePos(src, rigStart) : 0);
   return arr.map((a) => {
+    if (a.source === 'rig') return rigLine;
+    if (start < 0) return 0;
     const at = src.indexOf(`path: '${a.path}'`, start);
     return at < 0 ? 0 : lineAtSourcePos(src, at);
   });
@@ -5844,14 +5950,19 @@ function fxBlock(g, inst) {
     for (const p of def.params) {
       const row = document.createElement('div');
       row.className = 'fx-row';
+      row.dataset.kind = 'space';
       const lab = document.createElement('span');
       lab.textContent = p.label;
       const inp = document.createElement('input');
       inp.type = 'range'; inp.min = p.min; inp.max = p.max; inp.step = p.step;
       inp.value = String(fx[p.key]);
+      syncRangeFill(inp);
       const out = document.createElement('span');
       out.className = 'v'; out.textContent = fxValueText(p, fx[p.key]);
-      inp.addEventListener('input', () => { out.textContent = fxValueText(p, Number(inp.value)); });
+      inp.addEventListener('input', () => {
+        syncRangeFill(inp);
+        out.textContent = fxValueText(p, Number(inp.value));
+      });
       inp.addEventListener('change', () => {
         const next = new Map(panelFx);
         const arr = (next.get(id) || []).slice();
@@ -8833,7 +8944,7 @@ async function boot() {
     pattern: core.silence,
     defaultOutput: meteredOutput,
     getTime: wa.getAudioContextCurrentTime,
-    transpiler,
+    transpiler: panelTranspiler,
     prebake: async () => {
       setStatus('samples…');
       // bank like strudel.cc: without uzu-drumkit there is no sh/oh/rim — three
@@ -10089,6 +10200,8 @@ if (panelFeature('phraseEditor')) {
     status: (t, e) => setStatus(t, e),
     getTrack: () => track,
     isPlaying: () => playing,
+    getBpm: () => bpmFromCode(editorCode())?.bpm || 0,
+    refreshRig: () => refreshRigEditor(),
   });
 }
 if (panelFeature('drumEditor')) {
@@ -10146,6 +10259,17 @@ if (panelFeature('formEditor')) {
     getSelectedTimeline: () => timelineSel,
   });
 }
+// Unified Automation block: the `+ LANE` row for RIG tracks adds lanes to
+// RIG.automation through the same yellow-lines editor native tracks use.
+$('autoAddTarget')?.addEventListener('change', () => {
+  const btn = $('autoAddBtn');
+  if (btn) btn.disabled = !$('autoAddTarget')?.value;
+});
+$('autoAddBtn')?.addEventListener('click', async () => {
+  const target = $('autoAddTarget')?.value;
+  if (!target) return;
+  await addRigAutomationLane(target);
+});
 if (panelFeature('sectionDetails')) {
   initSectionEditor({
     getTimeline: () => timeline,

@@ -225,6 +225,25 @@ export function stripTrackHarmony(src) {
   return out.replace(/\n[ \t]*\n(?:[ \t]*\n)+/g, '\n\n').trimEnd()
 }
 
+// The Strudel transpiler turns the LAST top-level statement into the pattern
+// the repl returns and throws "unexpected ast format without body expression"
+// when that statement has no expression (a declaration, e.g. `const HARMONY =
+// {...}` at the bottom of a track). Drop the HARMONY block ONLY when nothing but
+// whitespace / comments follows it: everything before keeps its exact offsets,
+// so slider and widget positions in the editor stay valid.
+export function stripTrailingHarmony(src) {
+  const text = String(src || '')
+  const found = extractHarmonyLiteral(text)
+  if (!found) return text
+  const tail = text
+    .slice(found.declEnd)
+    .replace(/\/\/[^\n]*/g, '')
+    .replace(/\/\*[\s\S]*?\*\//g, '')
+    .trim()
+  if (tail !== '') return text
+  return text.slice(0, found.declStart).replace(/\s+$/, '\n')
+}
+
 function stripJsComments(src) {
   let out = ''
   let quote = null

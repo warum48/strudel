@@ -90,7 +90,9 @@
   html[data-ui-mode="live"] #tone2, html[data-ui-mode="live"] #tone3 { display: flex; }
   html[data-ui-mode="live"] #right {
     position: fixed; top: 0; right: 0; bottom: 0; width: var(--code-w, 66vw);
-    max-width: 100vw; z-index: 80; display: none; background: var(--panel);
+    /* 1000: sits above the floating phrase/drum editor (999) so the open live
+       code inspector covers it; TONE flyouts stay in the 800–998 band below. */
+    max-width: 100vw; z-index: 1000; display: none; background: var(--panel);
     border-left: 1px solid var(--line); box-shadow: -18px 0 40px rgba(0, 0, 0, .55);
   }
   html[data-ui-mode="live"] #right.code-open { display: flex; }
@@ -206,6 +208,22 @@
   }
   #automation[open] .hint { display: none; }
   .auto-body { padding: 2px 12px 8px; display: flex; flex-direction: column; gap: 0; max-height: 120px; overflow: auto; }
+  /* `+ LANE` row inside the Automation block (RIG tracks only) */
+  .auto-add { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; padding: 6px 12px 2px; }
+  .auto-add[hidden] { display: none; }
+  #autoAddTarget {
+    max-width: 280px; height: 22px; padding: 1px 4px; background: #0b0d0a; color: var(--text);
+    border: 1px solid #303a28; border-radius: 4px; font: inherit; font-size: 10px;
+  }
+  #autoAddTarget:focus { outline: none; border-color: var(--accent); }
+  #autoAddBtn {
+    padding: 0 7px; height: 22px; font: inherit; font-size: 9px; line-height: 20px;
+    text-transform: uppercase; letter-spacing: .04em;
+    background: #171b14; color: var(--dim); border: 1px solid #303a28; border-radius: 4px; cursor: pointer;
+  }
+  #autoAddBtn:hover:not(:disabled) { color: var(--accent); border-color: var(--accent); }
+  #autoAddBtn:disabled { opacity: .4; cursor: default; }
+  .auto-add-hint { flex: 1 1 200px; color: var(--dim); font-size: 9px; }
   .auto-row { position: relative; height: 22px; min-height: 22px; flex: 0 0 22px; }
   .auto-row .nm { position: absolute; left: 2px; top: 0; z-index: 2; color: var(--dim); font-size: 10px; letter-spacing: .04em; max-width: 45%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; }
   .auto-row .nm:hover { color: var(--warn); }
@@ -1116,66 +1134,65 @@
   }
   #outPeak { color: var(--text); }
   #outOver.over { color: var(--bad); font-weight: 600; }
-  .row.is-cut input[type=range] { accent-color: #7fb0ff; }
-  .row.is-livecut label, .row.is-livecut .v { color: #ff9a3c; }
-  .row.is-livecut input[type=range] { accent-color: #ff9a3c; }
+  .row.is-cut label, .row.is-cut .v, .row.is-livecut label, .row.is-livecut .v { color: #ff9a3c; }
+  .row.is-cut input[type=range], .row.is-livecut input[type=range] { accent-color: #ff9a3c; }
   /* ── TONE slider colour themes: sliders only, knobs untouched ── */
-  body.sl-themed :is(#tone, #tone2, #tone3, .flyout-window) .row input[type=range] {
+  body.sl-themed :is(#tone, #tone2, #tone3, .flyout-window) :is(.row, .fx-row) input[type=range] {
     -webkit-appearance: none;
     appearance: none;
     background: transparent;
   }
-  body[data-slider-theme="lime"] :is(#tone, #tone2, #tone3, .flyout-window) .row input[type=range] {
+  body[data-slider-theme="lime"] :is(#tone, #tone2, #tone3, .flyout-window) :is(.row, .fx-row) input[type=range] {
     --sl-bg: #3b3b3b;
     --sl-fill: #5d8632;
     --sl-border: transparent;
     --sl-thumb: #5d8632;
   }
-  body[data-slider-theme="herb"] :is(#tone, #tone2, #tone3, .flyout-window) .row input[type=range] {
+  body[data-slider-theme="herb"] :is(#tone, #tone2, #tone3, .flyout-window) :is(.row, .fx-row) input[type=range] {
     --sl-bg: #2b2f28;
     --sl-fill: #65762d;
     --sl-border: #3a4034;
     --sl-thumb: #65762d;
   }
-  body[data-slider-theme="mono"] :is(#tone, #tone2, #tone3, .flyout-window) .row input[type=range] {
+  body[data-slider-theme="mono"] :is(#tone, #tone2, #tone3, .flyout-window) :is(.row, .fx-row) input[type=range] {
     --sl-bg: #000;
     --sl-fill: var(--dim);
     --sl-border: var(--line);
     --sl-thumb: var(--dim);
   }
   /* colourful: one hue per parameter kind, ordered along the intro gradient */
-  body[data-slider-theme="colorful"] :is(#tone, #tone2, #tone3, .flyout-window) .row[data-kind] input[type=range] {
+  body[data-slider-theme="colorful"] :is(#tone, #tone2, #tone3, .flyout-window) :is(.row, .fx-row)[data-kind] input[type=range] {
     --sl-bg: #33362f;
     --sl-fill: var(--kind);
     --sl-border: #262b22;
     --sl-thumb: var(--kind);
   }
-  body[data-slider-theme="colorful"] :is(#tone, #tone2, #tone3, .flyout-window) .row[data-kind="level"] { --kind: #5d8632; }
-  body[data-slider-theme="colorful"] :is(#tone, #tone2, #tone3, .flyout-window) .row[data-kind="pattern"] { --kind: #a29020; }
-  body[data-slider-theme="colorful"] :is(#tone, #tone2, #tone3, .flyout-window) .row[data-kind="motion"] { --kind: #aa8826; }
-  body[data-slider-theme="colorful"] :is(#tone, #tone2, #tone3, .flyout-window) .row[data-kind="pitch"] { --kind: #ae652c; }
-  body[data-slider-theme="colorful"] :is(#tone, #tone2, #tone3, .flyout-window) .row[data-kind="envelope"] { --kind: #aa4d3a; }
-  body[data-slider-theme="colorful"] :is(#tone, #tone2, #tone3, .flyout-window) .row[data-kind="timbre"] { --kind: #aa4153; }
-  body[data-slider-theme="colorful"] :is(#tone, #tone2, #tone3, .flyout-window) .row[data-kind="space"] { --kind: #ad4378; }
-  body[data-slider-theme="colorful"] :is(#tone, #tone2, #tone3, .flyout-window) .row[data-kind="switch"] { --kind: #884c9b; }
-  body[data-slider-theme="colorful"] :is(#tone, #tone2, #tone3, .flyout-window) .row[data-kind="route"] { --kind: #634fb3; }
-  body[data-slider-theme="colorful"] :is(#tone, #tone2, #tone3, .flyout-window) .row[data-kind="source"] { --kind: #3d4ebf; }
-  body.sl-themed :is(#tone, #tone2, #tone3, .flyout-window) .row.is-cut input[type=range] {
-    --sl-fill: #7fb0ff;
-    --sl-thumb: #7fb0ff;
-  }
-  body.sl-themed :is(#tone, #tone2, #tone3, .flyout-window) .row.is-livecut input[type=range] {
+  body[data-slider-theme="colorful"] :is(#tone, #tone2, #tone3, .flyout-window) :is(.row, .fx-row)[data-kind="level"] { --kind: #5d8632; }
+  body[data-slider-theme="colorful"] :is(#tone, #tone2, #tone3, .flyout-window) :is(.row, .fx-row)[data-kind="pattern"] { --kind: #a29020; }
+  body[data-slider-theme="colorful"] :is(#tone, #tone2, #tone3, .flyout-window) :is(.row, .fx-row)[data-kind="motion"] { --kind: #aa8826; }
+  body[data-slider-theme="colorful"] :is(#tone, #tone2, #tone3, .flyout-window) :is(.row, .fx-row)[data-kind="pitch"] { --kind: #ae652c; }
+  body[data-slider-theme="colorful"] :is(#tone, #tone2, #tone3, .flyout-window) :is(.row, .fx-row)[data-kind="envelope"] { --kind: #aa4d3a; }
+  body[data-slider-theme="colorful"] :is(#tone, #tone2, #tone3, .flyout-window) :is(.row, .fx-row)[data-kind="timbre"] { --kind: #aa4153; }
+  body[data-slider-theme="colorful"] :is(#tone, #tone2, #tone3, .flyout-window) :is(.row, .fx-row)[data-kind="space"] { --kind: #ad4378; }
+  body[data-slider-theme="colorful"] :is(#tone, #tone2, #tone3, .flyout-window) :is(.row, .fx-row)[data-kind="switch"] { --kind: #884c9b; }
+  body[data-slider-theme="colorful"] :is(#tone, #tone2, #tone3, .flyout-window) :is(.row, .fx-row)[data-kind="route"] { --kind: #634fb3; }
+  body[data-slider-theme="colorful"] :is(#tone, #tone2, #tone3, .flyout-window) :is(.row, .fx-row)[data-kind="source"] { --kind: #3d4ebf; }
+  body.sl-themed :is(#tone, #tone2, #tone3, .flyout-window) :is(.row, .fx-row).is-cut input[type=range] {
     --sl-fill: #ff9a3c;
     --sl-thumb: #ff9a3c;
   }
-  body.sl-themed :is(#tone, #tone2, #tone3, .flyout-window) .row input[type=range]::-webkit-slider-runnable-track {
+  body.sl-themed :is(#tone, #tone2, #tone3, .flyout-window) :is(.row, .fx-row).is-livecut input[type=range] {
+    --sl-fill: #ff9a3c;
+    --sl-thumb: #ff9a3c;
+  }
+  body.sl-themed :is(#tone, #tone2, #tone3, .flyout-window) :is(.row, .fx-row) input[type=range]::-webkit-slider-runnable-track {
     box-sizing: border-box;
     height: 6px;
     border-radius: 3px;
     border: 1px solid var(--sl-border);
     background: linear-gradient(to right, var(--sl-fill) 0 var(--fill, 0%), var(--sl-bg) var(--fill, 0%) 100%);
   }
-  body.sl-themed :is(#tone, #tone2, #tone3, .flyout-window) .row input[type=range]::-webkit-slider-thumb {
+  body.sl-themed :is(#tone, #tone2, #tone3, .flyout-window) :is(.row, .fx-row) input[type=range]::-webkit-slider-thumb {
     -webkit-appearance: none;
     appearance: none;
     box-sizing: border-box;
@@ -1186,25 +1203,82 @@
     background: var(--sl-thumb);
     border: 1px solid var(--sl-border);
   }
-  body.sl-themed :is(#tone, #tone2, #tone3, .flyout-window) .row input[type=range]::-moz-range-track {
+  body.sl-themed :is(#tone, #tone2, #tone3, .flyout-window) :is(.row, .fx-row) input[type=range]::-moz-range-track {
     box-sizing: border-box;
     height: 6px;
     border-radius: 3px;
     border: 1px solid var(--sl-border);
     background: var(--sl-bg);
   }
-  body.sl-themed :is(#tone, #tone2, #tone3, .flyout-window) .row input[type=range]::-moz-range-progress {
+  body.sl-themed :is(#tone, #tone2, #tone3, .flyout-window) :is(.row, .fx-row) input[type=range]::-moz-range-progress {
     height: 6px;
     border-radius: 3px;
     background: var(--sl-fill);
   }
-  body.sl-themed :is(#tone, #tone2, #tone3, .flyout-window) .row input[type=range]::-moz-range-thumb {
+  body.sl-themed :is(#tone, #tone2, #tone3, .flyout-window) :is(.row, .fx-row) input[type=range]::-moz-range-thumb {
     box-sizing: border-box;
     width: 12px;
     height: 12px;
     border-radius: 50%;
     background: var(--sl-thumb);
     border: 1px solid var(--sl-border);
+  }
+  /* ── 3D sliders in TONE: the last (lime) switch button selects this ──
+     Hardware-fader geometry from the 3D mixer, single muted steel-blue backlight
+     (#547082) as a muted→saturated gradient. Cut / live-cut stay orange. */
+  body[data-slider-theme="lime"] :is(#tone, #tone2, #tone3, .flyout-window) :is(.row, .fx-row) { --kind: #547082; }
+  body[data-slider-theme="lime"] :is(#tone, #tone2, #tone3, .flyout-window) :is(.row, .fx-row).is-cut,
+  body[data-slider-theme="lime"] :is(#tone, #tone2, #tone3, .flyout-window) :is(.row, .fx-row).is-livecut { --kind: #ff9a3c; }
+  body[data-slider-theme="lime"] :is(#tone, #tone2, #tone3, .flyout-window) :is(.row, .fx-row) input[type=range] {
+    -webkit-appearance: none !important;
+    appearance: none !important;
+    background: none !important;
+    height: 18px !important;
+    --fill: 0%;
+    --cap: var(--kind, #547082);
+  }
+  body[data-slider-theme="lime"] :is(#tone, #tone2, #tone3, .flyout-window) :is(.row, .fx-row) input[type=range]::-webkit-slider-runnable-track {
+    -webkit-appearance: none !important;
+    height: 6px !important;
+    border: 0 !important;
+    border-radius: 3px !important;
+    background: repeating-linear-gradient(90deg, #0000 0 9%, #0006 9% 10%),
+      linear-gradient(90deg,
+        color-mix(in srgb, var(--kind, #547082) 28%, #050302),
+        color-mix(in srgb, var(--kind, #547082) 65%, #050302) calc(var(--fill) * .6),
+        var(--kind, #547082) var(--fill),
+        #050302 var(--fill)) !important;
+    box-shadow: inset 0 1px 2px #000b, 0 0 5px color-mix(in srgb, var(--kind, #547082) 35%, transparent), 0 1px #ffffff1a !important;
+  }
+  body[data-slider-theme="lime"] :is(#tone, #tone2, #tone3, .flyout-window) :is(.row, .fx-row) input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none !important;
+    width: 10px !important;
+    height: 15px !important;
+    margin-top: -4.5px !important;
+    border: 1px solid #111 !important;
+    border-radius: 2px !important;
+    cursor: grab;
+    background:
+      linear-gradient(90deg, #0000 3px, var(--cap) 3px 5px, #0000 5px),
+      linear-gradient(#e6e4df, #96928b 45%, #66625c 55%, #b5b1a9) !important;
+    box-shadow: 0 2px 3px #000c, inset 0 1px #fff9 !important;
+  }
+  body[data-slider-theme="lime"] :is(#tone, #tone2, #tone3, .flyout-window) :is(.row, .fx-row) input[type=range]::-moz-range-track {
+    height: 6px !important;
+    background: #050302 !important;
+    box-shadow: inset 0 1px 2px #000b, 0 0 5px color-mix(in srgb, var(--kind, #547082) 35%, transparent);
+  }
+  body[data-slider-theme="lime"] :is(#tone, #tone2, #tone3, .flyout-window) :is(.row, .fx-row) input[type=range]::-moz-range-progress {
+    height: 6px; border-radius: 3px;
+    background: linear-gradient(90deg, color-mix(in srgb, var(--kind, #547082) 28%, #050302), var(--kind, #547082));
+    box-shadow: 0 0 5px color-mix(in srgb, var(--kind, #547082) 40%, transparent);
+  }
+  body[data-slider-theme="lime"] :is(#tone, #tone2, #tone3, .flyout-window) :is(.row, .fx-row) input[type=range]::-moz-range-thumb {
+    width: 10px !important;
+    height: 15px !important;
+    border-radius: 2px !important;
+    border: 1px solid #111 !important;
+    background: linear-gradient(#e6e4df, #66625c) !important;
   }
   /* ── hardware mixer skin: active only when TONE is in 3D knobs mode ──
      Material/volume from incoming/hardware.html + green→lime backlight from
@@ -1259,6 +1333,7 @@
     text-shadow: 0 0 6px #b9ff6a80;
     padding: 0 3px;
   }
+  body[data-tone-style="3d"] #mixer .row.is-cut .v,
   body[data-tone-style="3d"] #mixer .row.is-livecut .v {
     color: #ffb35c !important;
     text-shadow: 0 0 6px #ff9a3c99;
@@ -1274,7 +1349,7 @@
     --fill: 0%;
     --cap: #d9ff3d;
   }
-  body[data-tone-style="3d"] #mixer .row.is-cut input[type=range] { --cap: #7fb0ff; }
+  body[data-tone-style="3d"] #mixer .row.is-cut input[type=range],
   body[data-tone-style="3d"] #mixer .row.is-livecut input[type=range] { --cap: #ff9a3c; }
   body[data-tone-style="3d"] #mixer .row input[type=range]::-webkit-slider-runnable-track {
     -webkit-appearance: none !important;
@@ -1353,19 +1428,21 @@
   .rows.knobs .row.is-select .param-select,
   .rows.knobs .row.is-voice .voice-select { width: 100%; min-width: 0; }
   .rows.knobs .preset-select { grid-column: 1 / -1; }
-  /* TONE selects: thin cyan border, a real gap before the arrow */
+  /* TONE selects: thin lime border like the active timeline section, gap before the arrow */
   #tonelist select, #tonelist2 select, #tonelist3 select {
     appearance: none;
     -webkit-appearance: none;
-    border: 1px solid rgba(47, 214, 214, 0.5);
+    border: 1px solid transparent;
+    box-shadow: inset 0 0 0 .4px var(--accent);
     padding: 3px 22px 3px 7px;
-    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'><path d='M1 1l4 4 4-4' fill='none' stroke='%2389e6e6' stroke-opacity='0.7' stroke-width='1.5'/></svg>");
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'><path d='M1 1l4 4 4-4' fill='none' stroke='%23b3d80d' stroke-opacity='0.8' stroke-width='1.5'/></svg>");
     background-repeat: no-repeat;
     background-position: right 7px center;
   }
   #tonelist select:focus, #tonelist2 select:focus, #tonelist3 select:focus {
     outline: none;
-    border-color: rgba(47, 214, 214, 0.85);
+    border-color: transparent;
+    box-shadow: inset 0 0 0 1px var(--accent);
   }
   .rk-cell {
     position: relative;
@@ -1428,7 +1505,7 @@
     border: 1px solid #2a2622;
     border-radius: 6px;
     background: radial-gradient(#ffffff09 20%, #0000 21%) 0 0/3px 3px,
-      linear-gradient(175deg, #1b1b1d, #111113 60%, #0a0a0b);
+      linear-gradient(175deg, #1b1b1c, #111113 60%, #0a0a0b);
     box-shadow: inset 0 1px 1px #fff3, inset 0 0 24px #000;
   }
   .rows.knobs3d .rk-cell { width: auto; gap: 2px; }
@@ -1551,6 +1628,9 @@
   .tone-sec-col .rk-cell { align-items: center; }
   .tone-sec-col .sw { display: flex; flex-direction: column; align-items: stretch; gap: 3px; }
   .tone-sec-col .sw .btns { justify-content: center; }
+  /* sliders mode: stack the section columns vertically so slider rows get full width */
+  body[data-tone-style="sliders"] .tone-sec-cols { grid-template-columns: 1fr; }
+  body[data-tone-style="sliders"] .tone-sec-col { align-items: stretch; }
   .tone-toggles {
     margin-left: auto;
     display: inline-flex;
@@ -1591,10 +1671,14 @@
     border-radius: 2px;
     cursor: pointer;
   }
-  .sl-sw[data-slider-theme="lime"] { background: linear-gradient(to right, #5d8632 50%, #3b3b3b 50%); }
   .sl-sw[data-slider-theme="herb"] { background: linear-gradient(to right, #65762d 50%, #2b2f28 50%); }
   .sl-sw[data-slider-theme="mono"] { background: linear-gradient(to right, #7d8776 50%, #000 50%); }
   .sl-sw[data-slider-theme="colorful"] { background: linear-gradient(90deg, #5d8632, #a29020, #aa8826, #aa4d3a, #ad4378, #634fb3, #3d4ebf); }
+  /* last button: 3D steel faders — muted→saturated backlight + metallic cap */
+  .sl-sw[data-slider-theme="lime"] {
+    background: linear-gradient(90deg, #0000 4px, #547082 4px 6px, #0000 6px),
+      linear-gradient(90deg, #050302, #547082);
+  }
   .sl-sw[aria-pressed="true"] { border-color: var(--text); box-shadow: 0 0 0 1px var(--text); }
   /* ── sample / grain waveform in TONE ── */
   .grain-viz {
@@ -2367,7 +2451,10 @@
   /* dev-only UI: hidden in prod unless features.js enables the feature */
   html[data-mode="prod"]:not(.feat-phrase) #phraseBtn { display: none !important; }
   #phrasePop {
-    position: fixed; z-index: 70; display: none;
+    /* 999 = top of the TONE flyout band (800–998): floats above instrument
+       windows, stays under the open live code inspector (1000) and menus. */
+    position: fixed; z-index: 999; display: none;
+    min-width: 320px; min-height: 200px; max-width: calc(100vw - 8px); max-height: calc(100vh - 8px);
     padding: 10px; background: #151814; border: 1px solid #39402f;
     border-radius: 6px; box-shadow: 0 18px 44px rgba(0, 0, 0, 0.7);
     color: var(--text); font-size: 11px;
@@ -2375,7 +2462,23 @@
     --ph-cell: 24px; --ph-row-h: 16px; --ph-key-w: 30px;
   }
   #phrasePop.open { display: flex; }
-  #phrasePop .ph-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; flex: none; padding-right: 26px; }
+  #phrasePop .ph-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; flex: none; padding-right: 26px; cursor: grab; user-select: none; touch-action: none; }
+  #phrasePop .ph-head input, #phrasePop .ph-head select, #phrasePop .ph-head button, #phrasePop .ph-head label { cursor: pointer; }
+  #phrasePop .ph-head input[type=search], #phrasePop .ph-head input[type=number] { cursor: text; }
+  #phrasePop.ph-dragging .ph-head, #phrasePop.ph-dragging .ph-head * { cursor: grabbing !important; }
+  #phrasePop .ph-resize { position: absolute; width: 16px; height: 16px; z-index: 6; touch-action: none; }
+  #phrasePop .ph-resize.nw { left: 0; top: 0; cursor: nwse-resize; }
+  #phrasePop .ph-resize.se { right: 0; bottom: 0; cursor: nwse-resize; }
+  #phrasePop .ph-resize::after { content: ''; position: absolute; width: 7px; height: 7px; border: 0 solid #5b6a4c; opacity: .8; }
+  #phrasePop .ph-resize.nw::after { left: 3px; top: 3px; border-left-width: 2px; border-top-width: 2px; }
+  #phrasePop .ph-resize.se::after { right: 3px; bottom: 3px; border-right-width: 2px; border-bottom-width: 2px; }
+  #phrasePop .ph-resize:hover::after { border-color: var(--accent); opacity: 1; }
+  #phrasePop #phDrumGen {
+    padding: 3px 8px; font-size: 9px; letter-spacing: 0.05em; text-transform: uppercase;
+    background: #11140f; border: 1px solid var(--line); border-radius: 3px; color: var(--text); cursor: pointer;
+  }
+  #phrasePop #phDrumGen:hover { border-color: var(--accent); color: var(--accent); }
+  #phrasePop:not(.drum-mode) #phDrumGen { display: none !important; }
   #phrasePop .pop-close { position: absolute; top: 10px; right: 10px; }
   #phrasePop .ph-modes { display: inline-flex; gap: 2px; }
   #phrasePop .ph-modes button {
@@ -2529,14 +2632,46 @@
   #phrasePop.drum-mode #phVoice { display: none !important; }
   #phrasePop .ph-drum th.ph-step { height: 20px; }
   #phrasePop .ph-drum td.ph-key.drum-key {
-    height: 20px; text-align: left; padding: 0 8px; color: var(--text); background: #12150f;
-    font-size: 10px; letter-spacing: 0.02em;
+    height: 28px; text-align: left; padding: 0 8px; color: var(--text); background: #12150f;
+    font-size: 10px; letter-spacing: 0.02em; cursor: pointer; white-space: nowrap;
   }
-  #phrasePop .ph-drum td.ph-slot { height: 20px; }
-  #phrasePop button.drum-cell.accent { background: #ffb46a; box-shadow: inset 0 0 0 1px #ffd2a6; }
-  #phrasePop button.drum-cell.accent:hover { background: #ffc485; }
-  #phrasePop button.drum-cell.drum-ghost { background: #3a4231; box-shadow: inset 0 0 0 1px #55633f; }
-  #phrasePop button.drum-cell.drum-ghost:hover { background: #48523d; }
+  #phrasePop .ph-drum td.ph-key.drum-key:hover { background: #1c2218; color: var(--accent); }
+  #phrasePop .ph-drum td.ph-key.drum-key .drum-key-caret { margin-left: 5px; color: var(--dim); font-size: 8px; }
+  #phrasePop .ph-drum td.ph-slot { height: 28px; }
+  /* Korg-Gadget style hit blocks: the bottom fill is the hit volume, the
+     remaining upper part of the cell stays as a semi-transparent track. */
+  #phrasePop button.drum-cell {
+    position: relative; overflow: hidden; background: transparent;
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.04);
+  }
+  #phrasePop button.drum-cell:hover { background: #2a3024; }
+  #phrasePop button.drum-cell .drum-fill {
+    position: absolute; left: 0; right: 0; bottom: 0; height: 0; pointer-events: none;
+  }
+  #phrasePop button.drum-cell.on { background: rgba(179, 216, 13, 0.24); }
+  #phrasePop button.drum-cell.on .drum-fill { background: var(--accent); box-shadow: inset 0 0 0 1px #e4ff4f; }
+  #phrasePop button.drum-cell.accent { background: rgba(255, 180, 106, 0.24); }
+  #phrasePop button.drum-cell.accent .drum-fill { background: #ffb46a; box-shadow: inset 0 0 0 1px #ffd2a6; }
+  #phrasePop button.drum-cell.drum-ghost { background: rgba(91, 108, 63, 0.28); }
+  #phrasePop button.drum-cell.drum-ghost .drum-fill { background: #5b6c3f; box-shadow: inset 0 0 0 1px #8a9a68; }
+  #phrasePop button.drum-cell.vel-drag { box-shadow: inset 0 0 0 1px var(--accent); }
+  /* drum sound picker (click a drum name) */
+  .drum-variants {
+    position: fixed; z-index: 1001; min-width: 176px; max-width: 280px;
+    background: #151814; border: 1px solid #39402f; border-radius: 5px;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, .65); padding: 4px;
+    display: flex; flex-direction: column; gap: 2px;
+    color: var(--text); font-size: 11px;
+  }
+  .drum-variants .dv-title { padding: 3px 7px; font-size: 9px; letter-spacing: .08em; text-transform: uppercase; color: var(--dim); }
+  .drum-variants button {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    padding: 5px 8px; background: transparent; border: 0; border-radius: 3px;
+    color: var(--text); font: inherit; font-size: 11px; text-align: left; cursor: pointer;
+  }
+  .drum-variants button:hover { background: #232a1f; }
+  .drum-variants button.on { background: #2a3024; color: var(--accent); }
+  .drum-variants button .dv-meta { color: var(--dim); font-size: 9px; }
   /* ── GROOVE EDITOR (drum grid) ────────────────────────────────── */
   .drum-btn {
     width: 26px; height: 20px; flex: none; display: inline-flex; align-items: center; justify-content: center;
@@ -2790,6 +2925,10 @@
     padding: 0 5px; min-width: 22px; height: 22px; font: inherit; font-size: 11px; line-height: 20px;
     background: #171b14; color: var(--dim); border: 1px solid #303a28; border-radius: 4px; cursor: pointer;
   }
+  .rig-osc-toggle { flex: none; min-width: 20px; padding: 0 3px; font-size: 10px; }
+  .rig-osc-toggle:hover { color: var(--accent); border-color: var(--accent); }
+  .rig-osc-more { display: flex; flex-direction: column; }
+  .rig-osc-more[hidden] { display: none; }
   .rig-osc-del:hover, .rig-mini-btn:hover:not(:disabled) { color: var(--accent); border-color: var(--accent); }
   .rig-osc-del:hover { color: var(--bad); border-color: var(--bad); }
   .rig-mini-btn:disabled { opacity: 0.3; cursor: default; }
@@ -2949,10 +3088,10 @@
     pointer-events: none;
   }
   .row.live-override .rig-live-badge { display: inline-block; }
-  /* RIG tracks: hide legacy timeline body / automation / tensions; the header
-     stays as the transport bar. */
-  html.rig-track #arcStrip,
-  html.rig-track #automation { display: none !important; }
+  /* RIG tracks: hide legacy tensions; the timeline header stays as the
+     transport bar. #automation stays visible: it is the unified yellow-lines
+     editor for RIG.automation too (with the `+ LANE` row). */
+  html.rig-track #arcStrip { display: none !important; }
   html.rig-track #timeline .tl-chk,
   html.rig-track #timeline #tlLoop,
   html.rig-track #timeline #playModeGroup { display: none !important; }
@@ -3345,7 +3484,10 @@
     <div class="rig-matrix-wrap">
       <table class="rig-matrix" id="rigMatrix"></table>
     </div>
-    <details id="rigAutoBox" class="rig-auto" open hidden>
+    <!-- SOFT-DEPRECATED (2026-12-27): the numeric RIG automation runner. Superseded by
+         the unified yellow-lines editor in #automation (#autolist), which now reads and
+         writes RIG.automation too. Kept hidden for now; remove once every track moved on. -->
+    <details id="rigAutoBox" class="rig-auto" hidden data-deprecated="soft">
       <summary><span class="cap">Automation</span> <span id="rigAutoInfo"></span></summary>
       <div class="rig-auto-body">
         <div class="rig-auto-add">
@@ -3379,6 +3521,11 @@
     <span id="autoStatus">no AUTOMATION</span>
     <span class="hint">click to expand</span>
   </summary>
+  <div class="auto-add" id="autoAddRow" hidden>
+    <select id="autoAddTarget" aria-label="automation target"></select>
+    <button id="autoAddBtn" type="button" title="add an automation lane for the selected parameter">+ LANE</button>
+    <span class="auto-add-hint">multiplier over base / section values; carries through the form; LIVE knobs override it</span>
+  </div>
   <div class="auto-body" id="autolist"></div>
 </details>
 
@@ -3430,10 +3577,10 @@
           <input type="checkbox" id="grainViz" /> viz
         </label>
         <span class="sl-theme" id="sliderTheme" role="group" aria-label="slider colour theme">
-          <button type="button" class="sl-sw" data-slider-theme="lime" title="lime sliders" aria-label="lime sliders" aria-pressed="true"></button>
           <button type="button" class="sl-sw" data-slider-theme="herb" title="herb green sliders" aria-label="herb green sliders" aria-pressed="false"></button>
           <button type="button" class="sl-sw" data-slider-theme="mono" title="monochrome sliders" aria-label="monochrome sliders" aria-pressed="false"></button>
           <button type="button" class="sl-sw" data-slider-theme="colorful" title="colourful sliders by parameter kind" aria-label="colourful sliders" aria-pressed="false"></button>
+          <button type="button" class="sl-sw" data-slider-theme="lime" title="3D steel sliders" aria-label="3D steel sliders" aria-pressed="true"></button>
         </span>
       </span>
     </div>

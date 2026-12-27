@@ -1114,6 +1114,27 @@ export function rigParamTargets(model) {
   return out;
 }
 
+// Lane view of RIG.automation for the unified yellow-lines automation editor
+// (#autolist): same shape the native `const AUTOMATION` lanes use (path / points
+// / step / off / anchors), plus a readable label such as `vol (osc1.vol)` and
+// source: 'rig' so the editor knows to write back through the RIG model.
+export function rigAutomationLanes(model) {
+  const targets = new Map(rigParamTargets(model).map((t) => [t.target, t]));
+  return (model?.automation || []).map((lane) => {
+    const t = targets.get(lane.target);
+    return {
+      path: String(lane.target),
+      label: t ? `${t.param} (${t.target})` : String(lane.target),
+      points: cleanAutomationPoints(lane.points).map((p) => [p[0], p[1]]),
+      anchors: null,
+      absolute: false,
+      off: !!lane.off,
+      step: !!lane.step,
+      source: 'rig',
+    };
+  });
+}
+
 function cleanAutomationPoints(points) {
   const arr = [];
   for (const p of Array.isArray(points) ? points : []) {

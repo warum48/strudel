@@ -8,6 +8,7 @@ import { clearBuses, readBus, getBus, getBusMeta } from '../web/cv-bus.js';
 import {
   readHarmonyLeader, readHarmonyState, publishTrackHarmony, parseTrackHarmony,
   upsertTrackHarmony, isTrackHarmonyStale, harmonySourceHash, followRootScale, FOLLOW_DEPTH,
+  stripTrailingHarmony,
 } from '../web/harmony-bus.js';
 import { makeAetherPads, harmonyAt } from '../web/complex-pads.js';
 import { makeJazzPad } from '../web/jazz-pad.js';
@@ -167,6 +168,23 @@ test('track HARMONY literal parses, round-trips and detects stale code', () => {
   assert.equal(isTrackHarmonyStale(upserted + "\n$: aetherPads({\n  label: 'aether.pads',\n  harmonyRole: slider(0, 0, 3, 1),\n})\n", reparsed), false);
   assert.equal(isTrackHarmonyStale(upserted.replace("m('c4 e4 g4')", "m('d4 f4 a4')"), reparsed), true);
   assert.equal(harmonySourceHash(upserted), harmonySourceHash(upserted.replace(/\/\/[^\n]*/g, '')));
+});
+
+test('stripTrailingHarmony removes only a trailing HARMONY block and keeps offsets', () => {
+  const src = trackHarmonySrc([
+    { bar: 0, bars: 4, root: 5, quality: 'm7', pcs: [5, 8, 0, 3], scalePcs: [5, 7, 8, 10, 0, 1, 3], conf: 0.9 },
+  ]);
+  // The trailing block is dropped (the Strudel transpiler needs the last
+  // statement to be an expression) and the code before it is byte-identical.
+  const stripped = stripTrailingHarmony(src);
+  assert.equal(stripped, src.slice(0, src.indexOf('const HARMONY')).trimEnd() + '\n');
+  assert.ok(!stripped.includes('const HARMONY'));
+  assert.equal(stripped.length < src.length, true);
+  // Code after HARMONY (panel-generated regions) means it is not last -> untouched.
+  const withRegion = src + "\nglobalThis.panelAnim = {};\n";
+  assert.equal(stripTrailingHarmony(withRegion), withRegion);
+  // A track without HARMONY passes through unchanged.
+  assert.equal(stripTrailingHarmony("$: s('bd')\n"), "$: s('bd')\n");
 });
 
 test('Aether Auto follows a track harmony leader; explicit Lead overrides it', () => {

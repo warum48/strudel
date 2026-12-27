@@ -110,6 +110,8 @@
 - Tune experimental/01 by ear: WT warp/pos, FM index/ratio, shape, duck, modes.
 
 ## Horizon
+- Native DAW plugin (AUv2 / VST3 / CLAP via JUCE) — backlog I-009: generative
+  composer as a first-class automatable instrument, fix long-run CPU degradation.
 - Halftime / autonomic character as a separate track.
 - A second IDM character (8-bit/micro-edit or dark ambient glitch).
 - A second Khmer character (mahori / arak / boxing standalone).

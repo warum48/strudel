@@ -30,6 +30,7 @@ import {
   setAutomationPoints,
   setAutomationFlag,
   rigParamTargets,
+  rigAutomationLanes,
   setOscPolyphony,
   setOscVoices,
   oscVoiceLimit,
@@ -469,6 +470,26 @@ test('automation: lanes on osc and module params, multipliers compile over secti
   assert.equal(removeAutomation(model, 'osc1.cut'), true);
   assert.equal(removeAutomation(model, 'osc1.cut'), false);
   assert.equal(model.automation.some((l) => l.target === 'osc1.cut'), false);
+});
+
+test('rigAutomationLanes: unified editor lane shape with readable labels', () => {
+  const model = starterRig();
+  addAutomation(model, 'osc1.cut', [[8, 2], [0, 1]]);
+  setAutomationFlag(model, 'osc1.cut', 'step', true);
+  setAutomationFlag(model, 'osc1.cut', 'off', true);
+  const lanes = rigAutomationLanes(model);
+  assert.equal(lanes.length, 1);
+  assert.deepEqual(lanes[0], {
+    path: 'osc1.cut',
+    label: 'cut (osc1.cut)',
+    points: [[0, 1], [8, 2]],
+    anchors: null,
+    absolute: false,
+    off: true,
+    step: true,
+    source: 'rig',
+  });
+  assert.deepEqual(rigAutomationLanes(starterRig()), []);
 });
 
 test('polyphony metadata: preset defaults, setters, parse/compile round-trip', () => {

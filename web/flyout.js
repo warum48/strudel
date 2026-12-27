@@ -12,7 +12,9 @@ import { clamp } from '/web/dom.js';
 
 const OPEN_CLASS = 'flyout-node';
 const Z_BASE = 800; // stay below the intro overlay (z-index 1000)
-const Z_MAX = 999;
+// 998 keeps every TONE window under the phrase editor (999), which shares
+// this band and is meant to sit on top of instrument windows when opened.
+const Z_MAX = 998;
 
 let z = Z_BASE;
 let scope = 'untitled';

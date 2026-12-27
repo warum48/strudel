@@ -92,6 +92,10 @@ let selectedVoiceKey = '';
 let hybridPop = null;
 let hybridPopOpen = false;
 let hybridPopIndex = -1;
+// Oscillator cards are compact by default: the secondary controls (tone link,
+// lane patterns, mono/voices/+ lane) live behind a chevron toggle. Keyed by osc
+// id so the open/closed state survives re-renders.
+const oscMoreOpen = new Set();
 
 const REST_VALUE = '__rest__';
 const NEW_VALUE = '__new__';
@@ -875,7 +879,26 @@ function renderMatrix() {
       if (!(await confirmAction({ title: 'Remove oscillator?', text: `Delete ${osc.name} (${osc.id}) and its lanes?`, ok: 'Remove' }))) return;
       await commit((m) => removeOscillator(m, osc.id), { msg: 'oscillator removed' });
     });
-    top.append(nameInp, badge, rm);
+    const moreOpen = oscMoreOpen.has(osc.id);
+    const moreBtn = document.createElement('button');
+    moreBtn.type = 'button';
+    moreBtn.className = 'rig-osc-del rig-osc-toggle';
+    moreBtn.textContent = moreOpen ? '▾' : '▸';
+    moreBtn.title = moreOpen ? 'hide voice settings' : 'show voice settings (tone link, lanes, mono/voices)';
+    moreBtn.setAttribute('aria-expanded', String(moreOpen));
+    const more = document.createElement('div');
+    more.className = 'rig-osc-more';
+    more.hidden = !moreOpen;
+    moreBtn.addEventListener('click', () => {
+      const next = !oscMoreOpen.has(osc.id);
+      if (next) oscMoreOpen.add(osc.id);
+      else oscMoreOpen.delete(osc.id);
+      more.hidden = !next;
+      moreBtn.textContent = next ? '▾' : '▸';
+      moreBtn.title = next ? 'hide voice settings' : 'show voice settings (tone link, lanes, mono/voices)';
+      moreBtn.setAttribute('aria-expanded', String(next));
+    });
+    top.append(nameInp, badge, moreBtn, rm);
 
     // shared TONE/mixer group link
     const toneRow = document.createElement('div');
@@ -1032,7 +1055,12 @@ function renderMatrix() {
       });
     });
     polyRow.append(polySel, capLab, capInp, addLaneBtn);
-    th.append(top, toneRow, lanesWrap, polyRow);
+    // `tone / own TONE` only means something when another oscillator of the same
+    // preset can be linked (or this one is already linked). With no alternatives
+    // the select is a dead control — hide it instead of showing a one-option menu.
+    if (toneSel.options.length > 1) more.append(toneRow);
+    more.append(lanesWrap, polyRow);
+    th.append(top, more);
     tr.appendChild(th);
 
     for (let si = 0; si < model.form.length; si++) {
@@ -1194,180 +1222,14 @@ function formTotalBars(m) {
   return Math.max(1, (m?.form || []).reduce((n, s) => n + Math.max(1, Math.round(Number(s.bars) || 0)), 0));
 }
 
+// SOFT-DEPRECATED (2026-12-27): the numeric RIG automation runner is superseded
+// by the unified yellow-lines editor in #automation (#autolist, panel.js), which
+// reads and writes RIG.automation through the same lane shape as native
+// `const AUTOMATION`. The #rigAutoBox markup stays in index.html, hidden, until
+// every track has moved on; do not build new UI on it.
 function renderAutomationPanel() {
   const box = $('rigAutoBox');
-  if (!box) return;
-  if (!model) {
-    box.hidden = true;
-    return;
-  }
-  const targets = rigParamTargets(model);
-  if (!targets.length) {
-    box.hidden = true;
-    return;
-  }
-  box.hidden = false;
-  const lanes = model.automation || [];
-  const info = $('rigAutoInfo');
-  if (info) info.textContent = lanes.length ? `${lanes.length} lane${lanes.length === 1 ? '' : 's'}` : 'no lanes';
-  const labelOf = new Map(targets.map((t) => [t.target, t.label]));
-  const used = new Set(lanes.map((l) => l.target));
-  const sel = $('rigAutoTarget');
-  const prevSel = sel?.value || '';
-  if (sel) {
-    sel.innerHTML = '';
-    const groups = new Map();
-    const nameOf = (t) => {
-      if (t.kind === 'oscillator') return (model.oscillators || []).find((o) => o.id === t.id)?.name || t.id;
-      return (model.modules || []).find((m) => m.id === t.id)?.name || t.id;
-    };
-    for (const t of targets) {
-      if (used.has(t.target)) continue;
-      const key = `${t.kind}:${t.id}`;
-      if (!groups.has(key)) {
-        const og = document.createElement('optgroup');
-        og.label = `${t.kind === 'oscillator' ? 'Osc' : 'Module'} · ${nameOf(t)}`;
-        groups.set(key, og);
-        sel.appendChild(og);
-      }
-      const o = document.createElement('option');
-      o.value = t.target;
-      o.textContent = `${t.param} (${t.target})`;
-      groups.get(key).appendChild(o);
-    }
-    const available = [...sel.options].some((o) => !o.disabled);
-    if (!available) {
-      const o = document.createElement('option');
-      o.value = '';
-      o.textContent = 'all parameters have lanes';
-      o.disabled = true;
-      sel.appendChild(o);
-    } else if (prevSel && [...sel.options].some((o) => o.value === prevSel)) {
-      sel.value = prevSel;
-    }
-  }
-  const addBtn = $('rigAutoAdd');
-  if (addBtn) addBtn.disabled = !sel || !sel.value;
-
-  const root = $('rigAutoLanes');
-  if (!root) return;
-  root.innerHTML = '';
-  if (!lanes.length) {
-    const empty = document.createElement('div');
-    empty.className = 'rig-auto-lanes-empty';
-    empty.textContent = 'No automation yet — pick a parameter above and press + LANE.';
-    root.appendChild(empty);
-    return;
-  }
-  for (const lane of lanes) {
-    const row = document.createElement('div');
-    row.className = 'rig-auto-lane' + (lane.off ? ' off' : '');
-    row.dataset.target = lane.target;
-    const head = document.createElement('div');
-    head.className = 'rig-auto-lane-head';
-    const nm = document.createElement('b');
-    nm.textContent = labelOf.get(lane.target) || lane.target;
-    const tgt = document.createElement('span');
-    tgt.className = 'rig-auto-tgt';
-    tgt.textContent = `× ${lane.target}`;
-    const mode = document.createElement('button');
-    mode.type = 'button';
-    mode.className = 'rig-btn';
-    mode.textContent = lane.step ? 'step' : 'lin';
-    mode.title = lane.step ? 'step/hold — click for linear interpolation' : 'linear — click for step/hold';
-    mode.addEventListener('click', async () => {
-      await commit((m) => setAutomationFlag(m, lane.target, 'step', !lane.step), {
-        msg: `${labelOf.get(lane.target) || lane.target}: ${lane.step ? 'linear' : 'step'}`,
-      });
-    });
-    const power = document.createElement('button');
-    power.type = 'button';
-    power.className = 'rig-btn';
-    power.textContent = lane.off ? 'off' : 'on';
-    power.title = lane.off ? 'automation off — click to enable' : 'automation on — click to disable';
-    power.addEventListener('click', async () => {
-      await commit((m) => setAutomationFlag(m, lane.target, 'off', !lane.off), {
-        msg: `${labelOf.get(lane.target) || lane.target}: ${lane.off ? 'on' : 'off'}`,
-      });
-    });
-    const del = document.createElement('button');
-    del.type = 'button';
-    del.className = 'rig-btn';
-    del.textContent = '×';
-    del.title = 'remove automation lane';
-    del.addEventListener('click', async () => {
-      if (!(await confirmAction({ title: 'Remove automation?', text: `Remove the automation lane for ${lane.target}?`, ok: 'Remove' }))) return;
-      await commit((m) => removeAutomation(m, lane.target), { msg: `automation removed: ${lane.target}` });
-    });
-    head.append(nm, tgt, mode, power, del);
-    row.appendChild(head);
-
-    const pts = document.createElement('div');
-    pts.className = 'rig-auto-pts';
-    const updatePoints = async (next, msg) => {
-      await commit((m) => setAutomationPoints(m, lane.target, next), { msg });
-    };
-    lane.points.forEach((pt, pi) => {
-      const wrap = document.createElement('span');
-      wrap.className = 'rig-auto-pt';
-      const barInp = document.createElement('input');
-      barInp.type = 'number';
-      barInp.min = '0';
-      barInp.step = '1';
-      barInp.value = String(pt[0]);
-      barInp.title = 'bar';
-      barInp.setAttribute('aria-label', 'bar');
-      barInp.addEventListener('change', () => {
-        const v = Number(barInp.value);
-        if (!Number.isFinite(v)) { render(); return; }
-        const next = lane.points.map((p) => p.slice());
-        next[pi][0] = v;
-        updatePoints(next, `${lane.target}: bar ${v}`);
-      });
-      const valInp = document.createElement('input');
-      valInp.type = 'number';
-      valInp.step = 'any';
-      valInp.className = 'rig-auto-val';
-      valInp.value = String(pt[1]);
-      valInp.title = 'multiplier';
-      valInp.setAttribute('aria-label', 'multiplier');
-      valInp.addEventListener('change', () => {
-        const v = Number(valInp.value);
-        if (!Number.isFinite(v)) { render(); return; }
-        const next = lane.points.map((p) => p.slice());
-        next[pi][1] = v;
-        updatePoints(next, `${lane.target}: ×${v}`);
-      });
-      const delPt = document.createElement('button');
-      delPt.type = 'button';
-      delPt.textContent = '×';
-      delPt.title = 'remove point';
-      delPt.addEventListener('click', () => {
-        const next = lane.points.map((p) => p.slice());
-        next.splice(pi, 1);
-        updatePoints(next, `${lane.target}: point removed`);
-      });
-      wrap.append(document.createTextNode('bar'), barInp, document.createTextNode('×'), valInp, delPt);
-      pts.appendChild(wrap);
-    });
-    const addPt = document.createElement('button');
-    addPt.type = 'button';
-    addPt.className = 'rig-btn';
-    addPt.textContent = '+ point';
-    addPt.title = 'add an automation point';
-    addPt.addEventListener('click', () => {
-      const next = lane.points.map((p) => p.slice());
-      const last = next[next.length - 1];
-      const total = formTotalBars(model);
-      const bar = last ? Math.min(total, Number(last[0]) + 1) : 0;
-      const val = last ? Number(last[1]) : 1;
-      next.push([bar, val]);
-      updatePoints(next, `${lane.target}: point added`);
-    });
-    pts.appendChild(addPt);
-    row.appendChild(pts);
-    root.appendChild(row);
-  }
+  if (box) box.hidden = true;
 }
 
 function renderModuleSettings() {
@@ -2269,20 +2131,9 @@ function initRigEditor(deps = {}) {
       render();
     }
   });
-  $('rigAutoTarget')?.addEventListener('change', () => {
-    const btn = $('rigAutoAdd');
-    if (btn) btn.disabled = !$('rigAutoTarget')?.value;
-  });
-  $('rigAutoAdd')?.addEventListener('click', async () => {
-    const target = $('rigAutoTarget')?.value;
-    if (!target || !model) return;
-    const total = formTotalBars(model);
-    const mid = Math.max(1, Math.floor(total / 2));
-    const label = rigParamTargets(model).find((t) => t.target === target)?.label || target;
-    await commit((m) => addAutomation(m, target, [[0, 1], [mid, 2]]), {
-      msg: `automation added: ${label}`,
-    });
-  });
+  // The old numeric automation runner (#rigAutoBox) is soft-deprecated; the
+  // unified yellow-lines editor in #automation drives RIG.automation now via
+  // addRigAutomationLane() / writeRigAutomation() below.
   $('rigSecName')?.addEventListener('change', async (e) => {
     const val = e.target.value;
     await commit((m) => (m.hybrid ? setHybridSectionMeta(m, selectedSec, { name: val }) : setSectionMeta(m, selectedSec, { name: val })), { msg: 'section renamed' });
@@ -2309,6 +2160,35 @@ function initRigEditor(deps = {}) {
   // The pattern menu is created lazily on the panel; not used by core cells
   // but kept for future context actions.
   refreshRigEditor();
+}
+
+// ── RIG automation bridge for the unified yellow-lines editor ──────
+// panel.js reads RIG.automation through rigAutomationLanes() and writes edits
+// back through these two functions, so the track is recompiled from the model
+// (compileRig / writeHybrid) instead of hand-editing a generated literal.
+
+export async function addRigAutomationLane(target) {
+  if (!target) return null;
+  const src = sourceNow();
+  const fresh = parseRig(src) || parseHybrid(src);
+  if (!fresh) return null;
+  const total = formTotalBars(fresh);
+  const mid = Math.max(1, Math.floor(total / 2));
+  const t = rigParamTargets(fresh).find((x) => x.target === target);
+  return commit((m) => addAutomation(m, target, [[0, 1], [mid, 2]]), {
+    msg: `automation added: ${t ? `${t.param} (${target})` : target}`,
+  });
+}
+
+export async function writeRigAutomation(lanes) {
+  return commit((m) => {
+    m.automation = (lanes || []).map((l) => ({
+      target: String(l.target || l.path),
+      points: (l.points || []).map((p) => [Number(p[0]), Number(p[1])]),
+      step: !!l.step,
+      off: !!l.off,
+    }));
+  }, { msg: 'automation updated' });
 }
 
 export { initRigEditor, refreshRigEditor, openHybridSection, selectSection };
