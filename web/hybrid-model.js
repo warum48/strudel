@@ -653,6 +653,11 @@ export function parseHybrid(src) {
     automation: overlay.automation,
     drums: overlay.drums,
     drumPatterns: overlay.drumPatterns || {},
+    mainDrummer: (() => {
+      const m = /(?:const|let|var)\s+MAIN_DRUMMER\s*=\s*slider\(\s*([-\d.]+)/.exec(String(src || ''));
+      const v = m ? Number(m[1]) : NaN;
+      return Number.isFinite(v) && v >= 0 && v <= 1.5 ? v : 1;
+    })(),
   };
 }
 
@@ -1096,7 +1101,7 @@ function compileOverlayRegion(model) {
       const bars = normalizeDrumPatternBars(pat.bars, kitIds);
       out.push(formatDrumPhrase(id, bars));
     }
-    out.push('const MAIN_DRUMMER = slider(1, 0, 1.5, 0.01)');
+    out.push(`const MAIN_DRUMMER = slider(${num(model.mainDrummer ?? 1)}, 0, 1.5, 0.01)`);
     out.push('');
   }
   const autoExprs = autoMapFor(model);

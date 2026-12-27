@@ -1574,6 +1574,9 @@ function phRenderDrumGrid() {
       key.classList.add('has-vol');
       const holder = document.createElement('span');
       holder.className = 'ph-vol';
+      for (const name of ['pointerdown', 'click', 'wheel', 'dblclick']) {
+        holder.addEventListener(name, (e) => e.stopPropagation());
+      }
       const inp = document.createElement('input');
       inp.type = 'range';
       inp.min = vol.min;
@@ -2364,6 +2367,7 @@ function ensurePhrasePop() {
       }
       return;
     }
+    if (e.target.closest?.('.ph-vol')) return; // mini-mixer knob, not sample picker
     const drumKey = e.target.closest?.('.drum-key');
     if (drumKey && drumKey.dataset.drumInst) {
       openDrumPicker(drumKey);

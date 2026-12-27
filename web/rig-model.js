@@ -1399,6 +1399,12 @@ function extractModuleParams(src, modules) {
   }
 }
 
+function readMainDrummer(src) {
+  const m = /(?:const|let|var)\s+MAIN_DRUMMER\s*=\s*slider\(\s*([-\d.]+)/.exec(String(src || ''));
+  const v = m ? Number(m[1]) : NaN;
+  return Number.isFinite(v) && v >= 0 && v <= 1.5 ? v : 1;
+}
+
 export function parseRig(src) {
   if (!src || !/const\s+RIG\s*=/.test(src)) return null;
   const lit = getConstLiteral(src, 'RIG', '{');
@@ -1431,6 +1437,7 @@ export function parseRig(src) {
   const instrumentParams = extractInstrumentParams(src);
   const parsedDrums = normalizeDrums(raw.drums);
   if (parsedDrums) {
+    model.mainDrummer = readMainDrummer(src);
     model.drums = parsedDrums;
     model.drumPatterns = {};
     syncKitParamsFromSource(src, DRUM_GROUP, model.drums);
@@ -2076,7 +2083,7 @@ export function compileRig(input, opts = {}) {
   out.push('}');
   out.push(`const { ${model.drums ? `rig, ${DRUM_GROUP}` : 'rig'} } = instruments`);
   if (model.drums) {
-    out.push('const MAIN_DRUMMER = slider(1, 0, 1.5, 0.01)');
+    out.push(`const MAIN_DRUMMER = slider(${num(model.mainDrummer ?? 1)}, 0, 1.5, 0.01)`);
   }
   out.push('');
   if (model.oscillators.length || (model.modules || []).length) {
