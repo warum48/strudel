@@ -8662,8 +8662,8 @@ function bpmFromCode(src) {
   return null;
 }
 
-// The BPM field in the timeline header edits the tempo line in the code; the
-// change is applied only on Ctrl+Enter (the usual evaluate), never on blur.
+// The BPM field in the timeline header edits the tempo line in the code;
+// Enter (including Ctrl+Enter) applies it and evaluates, blur never does.
 function applyTempoInput() {
   const el = $('tlBpm');
   if (!el) return;
@@ -8671,8 +8671,8 @@ function applyTempoInput() {
   if (!(bpm > 0)) { setStatus('BPM must be a positive number', true); return; }
   const src = editorCode();
   let next = src;
-  if (/(?:const|let|var)\s+BPM\s*=\s*\d+(?:\.\d+)?/.test(next)) {
-    next = next.replace(/((?:const|let|var)\s+BPM\s*=\s*)\d+(?:\.\d+)?/, `$1${bpm}`);
+  if (/(?:const|let|var)\s+(?:BPM|TEMPO)\s*=\s*\d+(?:\.\d+)?/.test(next)) {
+    next = next.replace(/((?:const|let|var)\s+(?:BPM|TEMPO)\s*=\s*)\d+(?:\.\d+)?/, `$1${bpm}`);
   } else if (/\bsetcpm\(/.test(next)) {
     next = next.replace(/(\bsetcpm\(\s*)[^)]*(\))/, `$1${bpm} / 4$2`);
   } else if (/\bsetcps\(/.test(next)) {
@@ -10608,8 +10608,9 @@ $('codeClose')?.addEventListener('click', () => $('right')?.classList.remove('co
 $('showTensions')?.addEventListener('change', (e) => $('arcStrip')?.classList.toggle('force-show', e.target.checked));
 $('showAutomation')?.addEventListener('change', (e) => $('automation')?.classList.toggle('force-show', e.target.checked));
 $('tlBpm')?.addEventListener('keydown', (e) => {
-  if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
+  if (e.key === 'Enter' && !e.shiftKey) {
     e.preventDefault();
+    e.stopPropagation();
     applyTempoInput();
   } else if (e.key === 'Escape') {
     e.currentTarget.blur();
