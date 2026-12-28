@@ -11,10 +11,15 @@
 // waveform selectors): a wider fluted skirt, a smaller centre hub and a long
 // white pointer that snaps to integer detents.
 //
+// `opts.design` selects a visual design for 3d mode (see DESIGNS below); skins
+// in web/knob-skins.js map an instrument to a knob design + a switch design.
+// The rotation/interaction mechanism is shared by every design.
+//
 // Usage:
 //   import { attachRoundKnob } from '/web/round-knob.js'
 //   const rk = attachRoundKnob(input, { format: (v) => v.toFixed(2), style: '3d',
-//                                      defValue: 0.5, title: 'cutoff' })
+//                                      defValue: 0.5, title: 'cutoff',
+//                                      design: 'roland-tk' })
 //   row.append(rk.el, lab, rk.readout)   // readout is separate in 3d style
 //   rk.sync()                            // after changing input.value from outside
 
@@ -32,6 +37,31 @@ const TICKS_3D = [...Array(11)].map((_, i) => {
   const x = Math.sin(a), y = -Math.cos(a);
   return `<line x1="${(35 + x * 28).toFixed(2)}" y1="${(35 + y * 28).toFixed(2)}" x2="${(35 + x * (i % 5 ? 31 : 34)).toFixed(2)}" y2="${(35 + y * (i % 5 ? 31 : 34)).toFixed(2)}" stroke="#eeeae0" stroke-width="1.3"/>`;
 }).join('');
+
+// 3d control designs. Each supplies its own DOM markup + wrapper class, while
+// `cap` names the rotating element and `sweep` is the usable arc in degrees.
+// Additional designs (Buchla, CS-80 fader, DX7 membrane...) drop in here.
+const DESIGNS = {
+  volumetric: {
+    cls: '', cap: '.cap', sweep: 270,
+    html: `<svg viewBox="0 0 70 70" aria-hidden="true">${TICKS_3D}</svg><div class="body"><div class="cap"><i></i></div><div class="metal"></div></div>`,
+  },
+  stepped: {
+    cls: 'rk-stepped', cap: '.hub', sweep: 270,
+    html: `<svg viewBox="0 0 70 70" aria-hidden="true">${TICKS_3D}</svg><div class="body"><div class="skirt"></div><div class="hub"><i></i></div></div>`,
+  },
+  // Roland TB-303 chamfered knob (from incoming/roland-ok_strudex-synth-controls.html)
+  'roland-tk': {
+    cls: 'rk-roland rk-roland-tk', cap: '.tk i', sweep: 270,
+    html: `<div class="tk"><i></i></div>`,
+  },
+  // Roland TB-303 bar-on-disc selector; spread narrows for 2-option switches
+  'roland-sel': {
+    cls: 'rk-roland rk-roland-sel', cap: '.sel i',
+    sweep: (steps) => (steps > 2 ? 150 : 80),
+    html: `<div class="sel"><i></i></div>`,
+  },
+};
 
 function svgNode(tag, attrs) {
   const node = document.createElementNS(SVG_NS, tag);
@@ -77,11 +107,16 @@ export function attachRoundKnob(input, opts = {}) {
   const style = opts.style === '3d' ? '3d' : 'flat';
   const is3d = style === '3d';
   const stepped = opts.stepped === true;
+  const designId = opts.design || (stepped ? 'stepped' : 'volumetric');
+  const design = DESIGNS[designId] || DESIGNS[stepped ? 'stepped' : 'volumetric'];
+  const sweep = typeof design.sweep === 'function'
+    ? design.sweep(Math.max(2, Number(opts.steps) || 2))
+    : design.sweep;
   const defValue = Number.isFinite(Number(opts.defValue)) ? Number(opts.defValue) : kind(input);
   const { min, max, step } = bounds(input);
 
   const wrap = document.createElement('span');
-  wrap.className = (is3d ? 'rk rk-3d' : 'rk') + (stepped ? ' rk-stepped' : '');
+  wrap.className = (is3d ? 'rk rk-3d' : 'rk') + (is3d && design.cls ? ' ' + design.cls : '');
   wrap.tabIndex = 0;
   wrap.setAttribute('role', 'slider');
   wrap.setAttribute('aria-valuemin', String(min));
@@ -91,12 +126,8 @@ export function attachRoundKnob(input, opts = {}) {
   let cap = null;
   let valueArc = null;
   if (is3d) {
-    // Stepped rotary switch: wide fluted skirt + small centre hub carrying a
-    // long white pointer that reaches across the skirt to the tick ring.
-    wrap.innerHTML = stepped
-      ? `<svg viewBox="0 0 70 70" aria-hidden="true">${TICKS_3D}</svg><div class="body"><div class="skirt"></div><div class="hub"><i></i></div></div>`
-      : `<svg viewBox="0 0 70 70" aria-hidden="true">${TICKS_3D}</svg><div class="body"><div class="cap"><i></i></div><div class="metal"></div></div>`;
-    cap = wrap.querySelector(stepped ? '.hub' : '.cap');
+    wrap.innerHTML = design.html;
+    cap = wrap.querySelector(design.cap);
   } else {
     const svg = svgNode('svg', { viewBox: '0 0 40 40', 'aria-hidden': 'true' });
     const track = svgNode('circle', {
@@ -129,7 +160,7 @@ export function attachRoundKnob(input, opts = {}) {
     const b = bounds(input);
     const v = kind(input);
     const f = b.max === b.min ? 0 : clamp01((v - b.min) / (b.max - b.min));
-    if (is3d) cap.style.transform = `rotate(${(f * 270 - 135).toFixed(2)}deg)`;
+    if (is3d) cap.style.transform = `rotate(${(f * sweep - sweep / 2).toFixed(2)}deg)`;
     else valueArc.setAttribute('stroke-dasharray', `${ARC * f} ${CIRC}`);
     const text = format(v);
     readout.textContent = text;

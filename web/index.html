@@ -1590,6 +1590,76 @@
     background: #ff5a32; border-color: #ffbfa8;
     box-shadow: 0 0 6px 2px #ff3d14;
   }
+  /* ── instrument control skins (declarative in web/knob-skins.js) ──
+     Panel theme via CSS vars, plus per-design control markup. Default 3d look
+     is untouched; a skin only overrides the vars and its own designs. */
+  .rows.knobs3d[data-skin] {
+    background: radial-gradient(#ffffff09 20%, #0000 21%) 0 0/3px 3px,
+      linear-gradient(175deg, var(--skin-panel, #1b1b1c), #0d0d0f 65%, #080809);
+  }
+  .rows.knobs3d[data-skin] .rk-label,
+  .rows.knobs3d[data-skin] .k3-val,
+  .rows.knobs3d[data-skin] .tone-sec,
+  .rows.knobs3d[data-skin] .harmony-line { color: var(--skin-label, #d8d5cc); }
+  .rows.knobs3d[data-skin] .rk-cell:hover .rk-label { color: #fff; }
+  .skin-logo {
+    grid-column: 1 / -1;
+    padding: 0 2px 6px;
+    border-bottom: 1px solid #ffffff1f;
+    margin-bottom: 4px;
+    color: var(--skin-label, #e4e5e7);
+    font: 700 13px/1 "Helvetica Neue", Arial, sans-serif;
+    letter-spacing: .22em;
+    text-transform: uppercase;
+  }
+  .skin-logo::after {
+    content: ""; display: inline-block; vertical-align: middle;
+    width: 18px; height: 2px; margin-left: 8px;
+    background: var(--skin-accent, #e8492a);
+  }
+  /* Roland TB-303: chamfered metal knobs (.tk) + bar-on-disc selectors (.sel),
+     adapted from incoming/roland-ok_strudex-synth-controls.html */
+  .rk-3d.rk-roland { width: 48px; height: 48px; }
+  .rk-3d.rk-roland svg { display: none; }
+  .rk-3d .tk {
+    width: 48px; height: 48px; border-radius: 50%; position: relative;
+    background: conic-gradient(#6d7074, #f2f3f4, #8d9094, #55585c, #a9acb0, #e4e5e7, #777a7e, #6d7074);
+    box-shadow: 0 0 0 1px #000, 0 4px 7px #000;
+  }
+  .rk-3d .tk i {
+    position: absolute; inset: 6px; border-radius: 50%;
+    border: 2px solid transparent;
+    background: radial-gradient(circle, #c4c7ca, #b4b7bb) padding-box,
+      repeating-conic-gradient(#35373a 0 4deg, #eef0f2 4deg 8deg) border-box;
+    transform: rotate(-135deg);
+  }
+  .rk-3d .tk i:before {
+    content: ""; position: absolute; inset: 0; border-radius: 50%;
+    clip-path: inset(0 0 70% 0); background: linear-gradient(#fafbfc, #85888d);
+  }
+  .rk-3d .tk i:after {
+    content: ""; position: absolute; left: 15px; top: 0;
+    width: 2px; height: 15px; background: #111;
+  }
+  .rk-3d .sel {
+    width: 48px; height: 48px; border-radius: 50%; border: 0; padding: 0;
+    position: relative;
+    background: linear-gradient(150deg, #b9bcc0, #55585c);
+    box-shadow: 0 0 0 1px #000, 0 4px 7px #000;
+  }
+  .rk-3d .sel i {
+    position: absolute; left: 12px; top: 2px; width: 24px; height: 44px;
+    border-radius: 2px;
+    background: linear-gradient(90deg, #f4f5f6, #c9cbce 50%, #8f9296);
+    box-shadow: 0 3px 5px #000a;
+    transform: rotate(-40deg);
+  }
+  .rk-3d .sel i:after {
+    content: ""; position: absolute; left: 11px; top: 3px;
+    width: 2px; height: 13px; background: #111;
+  }
+  .rk-3d.rk-roland:focus-visible .tk,
+  .rk-3d.rk-roland:focus-visible .sel { outline: 2px solid var(--skin-accent, #fff); outline-offset: 2px; }
   /* ── opt-in `UI.sections` grouping (additive, only for tracks that declare it) ── */
   .tone-sec {
     grid-column: 1 / -1;

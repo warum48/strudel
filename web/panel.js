@@ -61,6 +61,7 @@ import { introTrackOrder } from '/web/intro.js';
 import { parseArrangeTrack } from '/web/arrange-parse.js';
 import { scanPatternSources, scanInlinePatterns } from '/web/pattern-sources.js';
 import { attachRoundKnob } from '/web/round-knob.js';
+import { resolveSkin } from '/web/knob-skins.js';
 import { kindIndex, paramKind } from '/web/param-kinds.js';
 import { paramHint } from '/web/param-hints.js';
 import { createGrainViz } from '/web/grain-viz.js';
@@ -2909,6 +2910,7 @@ function initPatternLibrary() {
 // Подписи. Приоритет: `name:` из трека → человеческая форма ключа.
 const pretty = (key) => key.replace(/([a-z0-9])([A-Z])/g, '$1 $2').toLowerCase();
 let labels = {}; // 'drums.kick' → 'Kick', заполняется в buildKnobs
+let uiSkins = null; // 'const UI = { skins: ... }' — явное назначение скинов по инструменту
 
 const groupLabel = (g) => labels[g] || cap(g);
 const instLabel = (g, inst) => labels[`${g}.${inst}`] || cap(inst);
@@ -3866,6 +3868,7 @@ function buildKnobs() {
   }
   const src = mirror.editor.state.doc.toString();
   const ui = scanUI(src);
+  uiSkins = ui?.skins && typeof ui.skins === 'object' ? ui.skins : null;
   // MOD state: the tagged block in the document is the source of truth for
   // baked paths. A fresh track clears live previews; a baked path drops its
   // live entry so the code and the panel never modulate the same param twice.
@@ -4133,7 +4136,7 @@ function render() {
   renderPads(pads);
   renderMixer(groups);
   beginFlyoutRender();
-  renderTone(groups, internalSwitches, trackSections);
+  renderTone(groups, internalSwitches, trackSections, uiSkins);
   endFlyoutRender();
 
   $('mixCount').textContent = timelineReadOnly && importedArrange
@@ -6081,9 +6084,9 @@ function fxBlock(g, inst) {
 // instrument knob first, then to a voice-owned switch (rendered as a stepped
 // rotary knob in volumetric mode, or its button group in sliders mode).
 function makeSectionItem(name, ctx) {
-  const { byName, swByName, useStyle } = ctx;
+  const { byName, swByName, useStyle, skin } = ctx;
   const p = byName.get(name);
-  if (p) return makeRow(p, p.virtual && p.label ? p.label : paramLabel(p.name), { style: useStyle });
+  if (p) return makeRow(p, p.virtual && p.label ? p.label : paramLabel(p.name), { style: useStyle, skin });
   const sw = swByName.get(name);
   if (!sw) return null;
   const caps = switchCaps[sw.name] || [];
@@ -6103,6 +6106,7 @@ function makeSectionItem(name, ctx) {
     const rk = attachRoundKnob(input, {
       format: show, style: useStyle, defValue: sw.value,
       title: caps.length ? `${sw.name}: ${caps.join(' / ')}` : sw.name, stepped: true,
+      design: skin?.switch, steps: Math.max(2, sw.max - sw.min + 1),
     });
     input.addEventListener('input', () => queueKnob(sw, Number(input.value)));
     row.append(rk.el, lab, rk.readout);
@@ -6111,7 +6115,7 @@ function makeSectionItem(name, ctx) {
   return buildSwitchBox(sw);
 }
 
-function renderTone(groups, internalSwitches = new Map(), sections = null) {
+function renderTone(groups, internalSwitches = new Map(), sections = null, uiSkins = null) {
   const roots = [$('tonelist'), $('tonelist2'), $('tonelist3')].filter(Boolean);
   for (const viz of grainVizInstances) viz.destroy();
   grainVizInstances = [];
@@ -6556,6 +6560,20 @@ function renderTone(groups, internalSwitches = new Map(), sections = null) {
       }
       const body = document.createElement('div');
       body.className = 'rows' + (useStyle !== 'sliders' ? ' knobs' : '') + (useStyle === '3d' ? ' knobs3d' : '');
+      const skin = useStyle === '3d' ? resolveSkin(key, { rigModel: rigModelActive, uiSkins, labels }) : null;
+      if (skin) {
+        if (skin.panel) body.classList.add('skin-' + skin.panel);
+        body.dataset.skin = skin.id;
+        if (skin.panelColor) body.style.setProperty('--skin-panel', skin.panelColor);
+        if (skin.accentColor) body.style.setProperty('--skin-accent', skin.accentColor);
+        if (skin.labelColor) body.style.setProperty('--skin-label', skin.labelColor);
+        if (skin.logo && useStyle === '3d') {
+          const logo = document.createElement('div');
+          logo.className = 'skin-logo';
+          logo.textContent = skin.logo;
+          body.appendChild(logo);
+        }
+      }
       if (hInfo && hInfo.inst === key) {
         const line = document.createElement('div');
         line.className = 'harmony-line';
@@ -6598,7 +6616,7 @@ function renderTone(groups, internalSwitches = new Map(), sections = null) {
       const usedSw = new Set();
       const usedParams = new Set();
       if (secDefs?.length) {
-        const ctx = { byName, swByName, useStyle };
+        const ctx = { byName, swByName, useStyle, skin };
         const noteNames = (items) => {
           for (const n of items || []) {
             if (swByName.has(n)) usedSw.add(n);
@@ -6642,10 +6660,10 @@ function renderTone(groups, internalSwitches = new Map(), sections = null) {
         }
         // Additive: any knob not listed in sections still renders.
         for (const p of own) {
-          if (!usedParams.has(p.name)) body.appendChild(makeRow(p, p.virtual && p.label ? p.label : paramLabel(p.name), { style: useStyle }));
+          if (!usedParams.has(p.name)) body.appendChild(makeRow(p, p.virtual && p.label ? p.label : paramLabel(p.name), { style: useStyle, skin }));
         }
       } else {
-        for (const p of own) body.appendChild(makeRow(p, p.virtual && p.label ? p.label : paramLabel(p.name), { style: useStyle }));
+        for (const p of own) body.appendChild(makeRow(p, p.virtual && p.label ? p.label : paramLabel(p.name), { style: useStyle, skin }));
       }
       const fx = fxBlock(g, inst);
       if (fx) body.appendChild(fx);
@@ -7996,9 +8014,12 @@ function makeRow(k, label, opts = {}) {
       queueKnob(k, v);
     });
   }
+  const skin = opts.skin || null;
+  const design = isStepped ? skin?.switch : skin?.knob;
+  const steps = isStepped ? (hasOptions ? k.options.length : Math.round((k.max - k.min) / (k.step || 1)) + 1) : undefined;
   const rk = !isSelect && knobStyle ? attachRoundKnob(input, {
     format: show, style: knobStyle, defValue: k.value,
-    title: label || k.label || k.name, stepped: isStepped,
+    title: label || k.label || k.name, stepped: isStepped, design, steps,
   }) : null;
   if (rk) {
     row.className = 'rk-cell' + (canMod ? ' has-mod' : '') + (k.name === LIVE_CUT_NAME ? ' is-livecut' : '');
