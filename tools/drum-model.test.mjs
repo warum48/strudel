@@ -205,7 +205,7 @@ test('compileDrumLanes emits native sample lanes with hits, velocity, kit params
   assert.match(kick, /drumHits\(DP1\.kick\)/);
   assert.match(kick, /drumVelocity\(DP1\.kick\)/);
   assert.match(kick, /drumKit\.kick\.cut/);
-  assert.match(kick, /drumKit\.kick\.vol\.mul\(MAIN_DRUMMER\)/);
+  assert.match(kick, /drumKit\.kick\.vol\.mul\(maindrum\.machine\.vol\)/);
   assert.match(kick, /\.label\('drumKit\.kick'\)/);
   assert.match(kick, /arrange\(/);
   assert.match(kick, /\[8, silence\]/);
@@ -230,7 +230,7 @@ test('compiled drum machine evaluates to native events with hits, velocities and
     ...DRUM_HELPER_LINES,
     "const DP1 = drumPhrase({ kick: ['x ~ ~ ~ X ~ ~ ~ x0.6 ~ ~ ~ ~ ~ ~ ~'] })",
     'const drumKit = { kick: { vol: slider(0.8, 0, 2, 0.01), cut: slider(9000, 50, 12000, 10), decay: slider(0.2, 0.01, 2, 0.01), pan: slider(0.5, 0, 1, 0.01) } }',
-    'const MAIN_DRUMMER = slider(1, 0, 1.5, 0.01)',
+    'const maindrum = { machine: { name: \'Main Drummer\', vol: slider(1, 0, 1.5, 0.01) } }',
     lanes[0],
   ].join('\n');
   const pats = [];

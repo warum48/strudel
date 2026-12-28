@@ -17,6 +17,7 @@ import { makeDnbDrummer } from '../web/dnb-drummer.js';
 import { makeJungleDrummer } from '../web/jungle-drummer.js';
 import { makeDubstep } from '../web/dubstep.js';
 import { makeGabber } from '../web/gabber.js';
+import { makeChopper } from '../web/chopper.js';
 import { makeAmon } from '../web/amon.js';
 import { makeMorphTable } from '../web/morph-table.js';
 import { makeBreaksDrummer } from '../web/breaks-drummer.js';
@@ -57,6 +58,7 @@ export function panelHelpers(core, mini) {
     jungleDrummer: makeJungleDrummer({ core, mini }),
     dubstep: makeDubstep({ core, mini }),
     gabber: makeGabber({ core, mini }),
+    chopper: makeChopper({ core, mini }),
     amon: makeAmon({ core, mini }),
     morphTable: makeMorphTable({ core, mini }),
     breaksDrummer: makeBreaksDrummer({ core, mini }),

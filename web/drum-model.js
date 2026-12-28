@@ -498,7 +498,7 @@ function drumRowHasHits(bars) {
   return bars.some((bar) => drumBarTokens(bar).some((t) => t !== '~'));
 }
 
-function drumLaneText(inst, block, pid, drums, kitVar) {
+function drumLaneText(inst, block, pid, drums, kitVar, masterVar = 'maindrum.machine.vol') {
   const kitInst = drums.instruments?.[inst] || {};
   const sound = kitInst.sound || 'bd';
   const bank = kitInst.bank || '';
@@ -510,7 +510,7 @@ function drumLaneText(inst, block, pid, drums, kitVar) {
   chain.push(`.lpf(${params}.cut)`);
   chain.push(`.release(${params}.decay)`);
   chain.push(`.pan(${params}.pan)`);
-  chain.push(`.gain(${params}.vol.mul(MAIN_DRUMMER))`);
+  chain.push(`.gain(${params}.vol.mul(${masterVar}))`);
   chain.push(`.label(${q(`${DRUM_GROUP}.${inst}`)})`);
   return chain.join('');
 }

@@ -287,9 +287,10 @@ shows when `const RIG` is present.
   plus injected `sample` and `bank` selects (tidal-drum-machines names, e.g.
   `RolandTR909`). Each drum row also carries a compact flat volume knob with
   its number to the left — the drum machine's own mini-mixer; those `drumKit.*`
-  rows are hidden from the main mixer, which shows a single **main drummer**
-  slider (`MAIN_DRUMMER`, a code-level native slider multiplying every drum
-  lane's gain). The compiler emits **native stock sample lanes**
+  rows are hidden from the main mixer, which shows **Main Drummer**
+  (`maindrum.machine.vol`) as a regular instrument row with mute, solo, level
+  and meter — its slider multiplies every drum lane's gain in code. The
+  compiler emits **native stock sample lanes**
   (`s('bd').bank(...).struct(drumHits(DP1.kick)).velocity(...)`) with
   `arrange` spans for rest/override sections, so the drum machine stays fully
   stock-Strudel compatible. Hybrid/overlay tracks store the kit metadata in

@@ -86,7 +86,12 @@ export function planBar(P, bar, harmony = null, salt = 0, stepS = 240 / 70 / N) 
   const phrase = Math.floor(pos / 4)
   const fill = mod(bar, 4) === 3
   const slots = Array.from({ length: N }, () => [])
-  const put = (i, e) => { if (e.bank) e.s = SUB[e.bank]?.[e.s] || e.s; e.gain *= P.vol * 0.75; if (e.gain > 0.001) slots[mod(i, N)].push(e) }
+  const put = (i, { lpf, hpf, lpq, ...e }) => {
+    // raw event values: superdough reads cutoff / hcutoff / resonance, not the method aliases
+    if (lpf != null) e.cutoff = lpf
+    if (hpf != null) e.hcutoff = hpf
+    if (lpq != null) e.resonance = lpq
+    if (e.bank) e.s = SUB[e.bank]?.[e.s] || e.s; e.gain *= P.vol * 0.75; if (e.gain > 0.001) slots[mod(i, N)].push(e) }
 
   // which part of the version: intro drop-in, then the operator picks per 4 bars
   let scene = Math.round(P.scene)
@@ -109,14 +114,15 @@ export function planBar(P, bar, harmony = null, salt = 0, stepS = 240 / 70 / N) 
   const swing = (i) => (st === 0 && i % 4 === 2 ? P.swing * 0.6 : i % 2 ? P.swing * 0.3 : 0)
 
   // ── drums ──
-  const bank = BANKS[auto(P.kit, BANKS.length, 2)]
+  const fixed = (tag) => hash(seed, tag, 0, 0, 0) // by seed only, same in every riddim
+  const bank = BANKS[Math.round(P.kit) > 0 ? Math.round(P.kit) - 1 : Math.floor(fixed(2) * BANKS.length)]
   const kickA = pick(KICK[st], 3), kickB = pick(KICK[st], 4)
   const snA = pick(SNARE[st], 5), snB = pick(SNARE[st], 6)
   const hh = pick(HATS, 7)
   const kick = fill && R(8) < 0.6 ? kickB : kickA
   const snare = fill ? snB : snA
-  const snSound = pick(['rim', 'sd', 'rim', 'cp'], 9)
-  const percSound = pick(['cb', 'lt', 'mt', 'ht', 'rim'], 10)
+  const snSound = ['rim', 'sd', 'rim', 'cp'][Math.floor(fixed(9) * 4)]
+  const percSound = ['cb', 'lt', 'mt', 'ht', 'rim'][Math.floor(fixed(10) * 5)]
   const euK = 2 + Math.floor(R(11) * 4), rot = Math.floor(R(12) * N)
   for (let i = 0; i < N; i++) {
     const late = swing(i)
@@ -143,6 +149,17 @@ export function planBar(P, bar, harmony = null, salt = 0, stepS = 240 / 70 / N) 
   const deg = harmony ? 0 : prog[Math.floor(bar / 2) % 4]
   const tone = (d) => scale[mod(d, scale.length)] + 12 * Math.floor(d / scale.length)
 
+  const at = (pc) => 57 + mod(pc - 9, 12)
+  const pcs = harmony?.pcs
+  const chord = pcs ? pcs.slice(0, 4).map(at) : [0, 2, 4].map((k) => at(root + tone(deg + k)))
+  if (!pcs && R(29) < 0.3) chord.push(at(root + tone(deg + 6)))
+  // riff symbols are scale degrees, so thirds and fifths follow major / minor
+  const offs = pcs ? pcs.map((x) => mod(x - root, 12)) : []
+  const step = (c) => {
+    const own = c === '3' ? offs.find((x) => x === 3 || x === 4) : c === '7' ? offs.find((x) => x >= 6 && x <= 8) : undefined
+    return own ?? tone(deg + { 0: 0, 3: 2, 5: 3, 7: 4, s: -1 }[c]) - tone(deg)
+  }
+
   // ── bass: two riffs per riddim (call / answer), mutated notes ──
   const riffA = pick(RIFF[st], 24), riffB = pick(RIFF[st], 25)
   const riff = mod(bar, 4) >= 2 ? riffB : riffA
@@ -158,7 +175,7 @@ export function planBar(P, bar, harmony = null, salt = 0, stepS = 240 / 70 / N) 
       if (c === '.') continue
       let dur = 1
       while (i + dur < N && riff[i + dur] === '.' && dur < (st === 2 ? 2 : 4)) dur++
-      const semi = c === 's' ? -2 : Number(c)
+      const semi = step(c)
       const base = 33 + mod(root + tone(deg) - 9, 12)
       const { lpfMul = 1, g = 1, ...voice } = BV
       put(i, { ...voice, note: base + semi, gain: P.bass * 0.75 * g, attack: 0.008, decay: 0.3, sustain: 0.8, release: 0.06, clip: dur * 0.9, lpf: P.bass_cut * lpfMul, orbit: 'dry' })
@@ -166,8 +183,6 @@ export function planBar(P, bar, harmony = null, salt = 0, stepS = 240 / 70 / N) 
   }
 
   // ── skank, organ bubble ──
-  const chord = [0, 2, 4].map((k) => 57 + mod(root + tone(deg + k) - 9, 12))
-  if (R(29) < 0.3) chord.push(57 + mod(root + tone(deg + 6) - 9, 12))
   const sk = pick(SKANK[st], 30)
   const SV = [
     { s: 'sawtooth', lpq: 3 }, { s: 'square', g: 0.7 }, { s: 'triangle', fmi: 0.7, fmh: 2, g: 1.3 },
@@ -195,7 +210,7 @@ export function planBar(P, bar, harmony = null, salt = 0, stepS = 240 / 70 / N) 
     const n = 1 + Math.floor(R(39, phrase) * 3)
     let i = Math.floor(R(40, phrase) * 8)
     for (let k = 0; k < n; k++) {
-      put(i, wet({ attack: 0.005, ...HV, note: 69 + mod(root + tone(deg + [0, 2, 4, 6][Math.floor(R(41 + k, phrase) * 4)]) - 9, 12), gain: P.hook * 0.3, decay: 0.16, sustain: 0, release: 0.08, hpf: 300 }, 0.3 + P.echo * 0.5, 'chord'))
+      put(i, wet({ attack: 0.005, ...HV, note: 12 + chord[Math.floor(R(41 + k, phrase) * chord.length)], gain: P.hook * 0.3, decay: 0.16, sustain: 0, release: 0.08, hpf: 300 }, 0.3 + P.echo * 0.5, 'chord'))
       i += 2 + Math.floor(R(45 + k, phrase) * 3)
     }
   }
@@ -246,18 +261,19 @@ export function makeDub({ core, mini }) {
       acc = acc.fmap((x) => (y) => ({ ...x, [k]: y })).appLeft(mult === 1 ? raw : raw.slow(mult))
     }
     const cache = new Map()
-    const plan = (P, bar) => {
-      const h = readActiveHarmony(bar / mult + 1e-9) // harmony lives in track time
+    const plan = (P, bar, i) => {
+      const h = readActiveHarmony((bar + i / N) / mult + 1e-9) // harmony lives in track time
       const harmony = h?.key ? (() => {
-        const root = h.chord ? h.chord.root : h.key.root
-        const scale = stepsForMode(h.key.mode).map((x) => (x + h.key.root - root + 24) % 12).sort((x, y) => x - y)
-      return { root: mod(root, 12), scale }
-    })() : null
-      const id = bar + ':' + (harmony ? harmony.root : '-') + ':' + keys.map((k) => P[k]).join(',')
+        const root = mod(h.chord ? h.chord.root : h.key.root, 12)
+        const steps = h.scale?.steps || stepsForMode(h.key.mode)
+        const scale = [...new Set([0, ...steps.map((x) => mod(x + h.key.root - root, 12))])].sort((x, y) => x - y)
+        return { root, scale, pcs: h.chord?.pcs?.length ? h.chord.pcs.map((x) => mod(x, 12)) : null }
+      })() : null
+      const id = bar + ':' + (harmony ? harmony.root + '/' + harmony.scale + '/' + harmony.pcs : '-') + ':' + keys.map((k) => P[k]).join(',')
       let out = cache.get(id)
       if (!out) {
         out = planBar(P, bar, harmony, salt, stepS)
-        if (cache.size > 64) cache.clear()
+        if (cache.size > 128) cache.clear()
         cache.set(id, out)
       }
       return out
@@ -268,7 +284,7 @@ export function makeDub({ core, mini }) {
       return h.withValue(() => ({ bar, i: Math.round((b - bar) * N) }))
     })
     const slot = (info, P) => {
-      const hits = plan(P, info.bar).slots[info.i]
+      const hits = plan(P, info.bar, info.i).slots[info.i]
       if (!hits.length) return silence
       return stack(...hits.map(({ late = 0, ...e }) => {
         const v = { ...e, orbit: orbits[e.orbit] || orbit }
