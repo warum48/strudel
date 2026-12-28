@@ -3803,10 +3803,20 @@ class StrudexProcessor extends AudioWorkletProcessor {
     super();
     const po = (options && options.processorOptions) || {};
     this.def = MANIFEST[name];
-    this.instance = new WebAssembly.Instance(po.module, { env: { abort() {} } });
-    this.ex = this.instance.exports;
-    if (this.ex._initialize) this.ex._initialize();
-    this.ex.init(sampleRate);
+    this.alive = true;
+    this.events = [];
+    try {
+      this.instance = new WebAssembly.Instance(po.module, { env: { abort() {} } });
+      this.ex = this.instance.exports;
+      if (this.ex._initialize) this.ex._initialize();
+      this.ex.init(sampleRate);
+    } catch (err) {
+      // Report the failure on the port: the loader waits for 'ready', and an
+      // exception thrown here would leave that promise pending forever.
+      this.alive = false;
+      try { this.port.postMessage({ type: 'error', message: String((err && err.message) || err) }); } catch {}
+      throw err;
+    }
     // AssemblyScript modules (glitch) use static inL/outL arrays, setParam and
     // process(n, sampleRate); C modules use in_ptr/out_ptr, set_param, process(n).
     this.legacy = !this.ex.in_ptr && typeof this.ex.inLPtr === 'function';
@@ -3815,8 +3825,6 @@ class StrudexProcessor extends AudioWorkletProcessor {
       : (id, v) => this.ex.setParam(id, v);
     this.params = this.def.params;
     this.last = new Float32Array(this.params.length).fill(NaN);
-    this.events = [];
-    this.alive = true;
     this.viewBuf = null;
     this.blocks = 0;
     this.port.onmessage = (e) => this.onMessage(e.data);
@@ -3856,6 +3864,7 @@ class StrudexProcessor extends AudioWorkletProcessor {
     } else if (msg.type === 'reset') {
       this.ex.init(sampleRate);
       this.last.fill(NaN);
+      this.events.length = 0;
     } else if (msg.type === 'dispose') {
       this.alive = false;
     }

@@ -64,7 +64,7 @@ Do not build a second parallel loader or worklet.
 | `instruments/wasm/glitch-master/` | External AssemblyScript example; `dist/glitch.wasm` is copied from it. |
 | `instruments/wasm/strudex-reverbs/` | Source drop for Superverb + Shimmer (reverb_core.h, C, wasmtime tests, audition renders); integrated copies live in `strudex-wasm/`. |
 | `web/wasm-sfx.js` | SFX registry (`EFFECTS`), routing (master preEq / per-instrument orbit tap), track `UI.sfx`, `AUTOMATION`, MOD LFO, **tempo sync** (`tempoTarget`/`syncSfxTempo`), SFX UI. |
-| `web/strudex-voices.js` | Voice registry (`VOICES`), per-note module instance, `s('<name>')` trigger, `w_<param>` controls, note/velocity/noteOff/tail handling. |
+| `web/strudex-voices.js` | Voice registry (`VOICES`), pooled per-note module instances, `s('<name>')` trigger, `w_<param>` controls, note/velocity/noteOff/tail handling. |
 | `instruments/wasm/braids/braids-wasm-100.js`, `instruments/wasm/buchla/buchla-259-wasm-100.js`, `instruments/wasm/morph/morph-wasm-100.js` | Voice instrument templates (sliders, scenes, FORM/arrange, automation, level calibration). |
 
 ## Native C ABI (preferred)
@@ -272,12 +272,19 @@ on `test_clouds.py` or `test_braids.py` and add it to `test/run_all.sh`.
   `web/strudex-voices.js`. At boot it registers all manifest controls
   (`<param>` and `w_<param>`) as Pattern methods and registers the sound
   trigger.
-- Each note gets its own `loader.createModule(ctx, name)` instance (per-note
-  AudioWorkletNode, like the Kabel `.worklet()` templates). Do **not** replace
-  this with one shared WASM instance + gain-tap stealing: cutting a shared tap
-  clicks on overlapping notes. Keep `w_<param>` controls; bare names are a
-  fallback but collide with core controls (`shape`, `coarse`, `attack`,
-  `release`, `rate`).
+- Each sounding note owns its own `loader.createModule(ctx, name)` instance
+  (per-note AudioWorkletNode, like the Kabel `.worklet()` templates), taken from
+  a **bounded pool** (`MAX_VOICES` per voice name per AudioContext) and reset
+  (`api.reset()`) + returned when its release tail ends. Do **not** replace this
+  with one shared WASM instance + gain-tap stealing: cutting a shared tap clicks
+  on overlapping notes. Do **not** create and dispose an instance per note
+  either: Chrome reserves a ~10 GB guard region per `WebAssembly.Memory`
+  (~124 live instances per page, the 125th throws "Cannot allocate Wasm memory
+  for new instance"), and disposed instances are only freed on GC, which the
+  AudioWorklet isolate does not run promptly — the old per-note path OOM'd
+  after ~124 notes. When all `MAX_VOICES` are busy the oldest voice is cut and
+  reused. Keep `w_<param>` controls; bare names are a fallback but collide with
+  core controls (`shape`, `coarse`, `attack`, `release`, `rate`).
 - Trigger reads the note from `hap.value` for numeric lanes (`m('0 7 12')`) and
   from `hap.note` for named notes; `hap.release ?? hap.w_release` sets the tail
   after `noteOff`. `isDrone()` has a Braids/Buchla special case; a new voice

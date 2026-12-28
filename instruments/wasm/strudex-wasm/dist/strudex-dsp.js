@@ -3842,16 +3842,21 @@ export async function createModule(ctx, name, opts = {}) {
     processorOptions: { module },
   });
   const meter = { grains: 0, env: 0, lpg: 0 };
-  let readyResolve;
-  const ready = new Promise((res) => { readyResolve = res; });
+  let readyResolve, readyReject;
+  const ready = new Promise((res, rej) => { readyResolve = res; readyReject = rej; });
   let ackId = 0;
   const acks = new Map();
   node.port.onmessage = (e) => {
     const d = e.data;
     if (d && d.type === 'ready') { readyResolve(); return; }
+    if (d && d.type === 'error') { readyReject(new Error('strudex-dsp: ' + name + ' failed: ' + d.message)); return; }
     if (d && d.type === 'ack') { acks.get(d.id)?.(); acks.delete(d.id); return; }
     if (d && d.type === 'meter') { Object.assign(meter, d); if (api.onmeter) api.onmeter(meter); }
   };
+  // A processor constructor that throws (e.g. WASM instance allocation failed)
+  // fires 'processorerror' instead of posting on the port; reject so callers
+  // never hang on `await ready`.
+  node.onprocessorerror = () => readyReject(new Error('strudex-dsp: ' + name + ' processor error'));
   // Wait for the processor to exist / its message port to be live: an
   // OfflineAudioContext renders before late port messages otherwise.
   // (The meter handler references `api`, so define it before awaiting.)
@@ -3882,6 +3887,11 @@ export async function createModule(ctx, name, opts = {}) {
     disconnect(...a) { return node.disconnect(...a); },
     dispose() { node.port.postMessage({ type: 'dispose' }); node.disconnect(); },
   };
-  await ready;
+  try {
+    await ready;
+  } catch (err) {
+    try { node.disconnect(); } catch {}
+    throw err;
+  }
   return api;
 }

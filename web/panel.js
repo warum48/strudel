@@ -379,7 +379,20 @@ const { transpiler } = V.transpilerMod;
 // "unexpected ast format without body expression" for a declaration, so every
 // such track failed to eval. Strip the trailing block before transpiling: it
 // sits at the very end, so slider / widget offsets before it do not move.
-const panelTranspiler = (src) => transpiler(stripTrailingHarmony(src));
+const panelTranspiler = (src) => {
+  const s = stripTrailingHarmony(src);
+  try {
+    return transpiler(s);
+  } catch (err) {
+    if (!/unexpected ast format without body expression/.test(String(err?.message))) throw err;
+    // Any other trailing declaration (a preserved custom `const` block, a
+    // HARMONY block with something after it, ...) hits the same transpiler
+    // limit. Append an empty lane at the very end so the last statement is an
+    // expression again; offsets before it (slider/widget ids) stay unchanged
+    // and the repl stacks all `$:` lanes regardless of the returned pattern.
+    return transpiler(s + '\n$: silence\n');
+  }
+};
 
 // Custom theme: all syntax colors from sublime, code panel + gutters black.
 const ROOMV = 'RoomVDark';

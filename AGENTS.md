@@ -36,7 +36,11 @@ agent playbook: native C ABI, manifest, build, SFX (`web/wasm-sfx.js`
 delivery. Reference implementations: `instruments/wasm/strudex-wasm/`,
 `instruments/wasm/glitch-master/`, `instruments/wasm/braids/braids-wasm-100.js`,
 `instruments/wasm/buchla/buchla-259-wasm-100.js`. Voices get one WASM instance per
-note (like Kabel `.worklet()`), never a shared instance + gain-tap stealing.
+sounding note from a bounded pool (like Kabel `.worklet()`), never a shared
+instance + gain-tap stealing. Never create+dispose a WASM instance per note:
+Chrome caps a page at ~124 live `WebAssembly.Memory` reservations and frees
+them only on GC, so per-note instances OOM after ~124 notes (see
+`docs/WASM-PLUGINS.en.md` → Voices).
 When shipping a plugin: run its tests/gates, then commit, push and run
 `bash tools/deploy-vps.sh` if the user asked to ship.
 
