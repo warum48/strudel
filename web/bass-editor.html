@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Strudex · Bass Editor</title>
+<style>
+:root{color-scheme:dark}
+body{margin:0;padding:12px;background:#14161a;color:#dde;font:13px system-ui,sans-serif}
+button{background:#262a31;color:#dde;border:1px solid #3a404a;border-radius:4px;padding:5px 9px;cursor:pointer}
+button.on{background:#c8ff3d;color:#111;border-color:#c8ff3d}
+.row{display:flex;flex-wrap:wrap;gap:5px;align-items:center;margin:8px 0}
+.row b{width:70px;color:#8a93a3;font-weight:500}
+#wrap{overflow-x:auto}
+.line{display:grid;grid-template-columns:36px repeat(32,minmax(20px,1fr));min-width:700px}
+.line i,.line span{height:19px;border-bottom:1px solid #23272e;border-right:1px solid #23272e;font-style:normal;font-size:10px;line-height:19px;overflow:hidden;white-space:nowrap}
+.line i.q{border-left:1px solid #555d6b}
+.line i.n{background:#5d7a1f}.line i.n.h{background:#86b02a}.line i.sel{background:#c8ff3d!important}
+.lane span{color:#9fb;background:#1b1e24;padding-left:2px;overflow:visible}
+textarea{width:100%;box-sizing:border-box;height:170px;background:#0d0e11;color:#bfc;border:1px solid #333;font:11px monospace}
+input[type=range]{width:140px}
+</style>
+<div class="row">
+ <button id="play">▶ Играть</button><button id="stop">■</button>
+ BPM <input id="bpm" type="number" min="60" max="200" style="width:55px">
+ Жир <input id="fat" type="range" min="0" max="1" step="0.05">
+ <button id="drums">Драмы</button><button id="clear">Очистить</button><span id="st">загрузка…</span>
+</div>
+<div id="wrap"></div>
+<p>Клик по пустой клетке ставит ноту, протяжка вправо задаёт длину. Клик по ноте выбирает, Delete или правый клик удаляет.</p>
+<div id="ctl"></div>
+<div class="row"><button id="copy">Копировать код</button></div>
+<textarea id="code" readonly></textarea>
+<script type="module">
+const $ = (id) => document.getElementById(id)
+const NAMES = ['c','db','d','eb','e','f','gb','g','ab','a','bb','b']
+const PITCH = Array.from({length:13},(_,i)=>41-i) // f2..f1
+const nm = (m) => NAMES[m%12] + (Math.floor(m/12)-1)
+const OPT = {
+  rate:  [['1/2',2],['1/4',4],['1/4T',6],['1/8',8],['1/8T',12],['1/16',16],['1/16T',24],['1/32',32]],
+  voice: [['wob','wob'],['growl','growl'],['reese','reese'],['sqr','sqr']],
+  shape: [['треуг',0],['синус',1],['рамп',2],['пила',3],['квадр',4]],
+  cut:   [['темно',250],['средне',520],['открыто',1200],['ярко',2600]],
+  vowel: [['a','a'],['e','e'],['i','i'],['o','o'],['u','u']],
+}
+const TITLE = {rate:'Скорость',voice:'Голос',shape:'Форма',cut:'Cutoff',vowel:'Гласная'}
+const GEST = {
+  'уаа':{rate:2,shape:1,cut:1200}, 'ва-ва':{rate:8,shape:1,cut:520},
+  'триоли':{rate:12,shape:4,cut:1200}, 'йой':{voice:'growl',rate:4,shape:3,vowel:'o'},
+  'пулемёт':{rate:32,shape:4,cut:2600}, 'падение':{rate:2,shape:3,cut:2600},
+}
+const note = (s,l,m,x={}) => ({s,l,m,rate:8,voice:'wob',shape:1,cut:520,vowel:'a',...x})
+let st = {bpm:140,fat:.6,drums:true,notes:[
+  note(0,6,29,{rate:4}), note(8,4,29,{rate:8}), note(12,4,32,{voice:'growl',rate:12,vowel:'o'}),
+  note(16,6,29,{rate:4,cut:1200}), note(22,2,41,{rate:16,shape:4}), note(24,8,27,{voice:'reese',rate:2}),
+]}
+try { const d = JSON.parse(localStorage.getItem('bassEd')); if (d?.notes) st = d } catch {}
+let sel = st.notes[0] || null, drag = null, repl = null, playing = false
+
+const at = (step) => st.notes.find(n => step >= n.s && step < n.s+n.l)
+
+// one mini-notation string per field: two bars, same step grid as the notes
+function seq(val, rest) {
+  const bars = [0,16].map(b => {
+    const out = []; let p = b
+    for (const n of st.notes.filter(n => n.s>=b && n.s<b+16).sort((a,c)=>a.s-c.s)) {
+      if (n.s > p) out.push(`${rest}@${n.s-p}`)
+      out.push(`${val(n)}@${n.l}`); p = n.s+n.l
+    }
+    if (p < b+16) out.push(`${rest}@${b+16-p}`)
+    return `[${out.join(' ')}]`
+  })
+  return `"<${bars.join(' ')}>"`
+}
+
+function gen() {
+  const f = st.fat, out = [`setcps(${st.bpm}/60/4)`]
+  const used = [...new Set(st.notes.map(n=>n.voice))]
+  const lfo = `.lpsync(${seq(n=>n.rate,8)}).lpshape(${seq(n=>n.shape,1)}).lpdepth(1.8)`
+  if (st.notes.length) out.push(`// sub: чистый синус, без фильтра и дисторшна
+$: note(${seq(n=>nm(n.m),'~')}).s("sine").attack(.005).release(.05).gain(${(.6+.25*f).toFixed(2)}).orbit(2)`)
+  for (const v of used) {
+    const notes = seq(n=>n.voice===v ? nm(n.m+12) : '~','~')
+    const src = {
+      wob: `.s("supersaw").unison(5).detune(${(.12+.3*f).toFixed(2)}).spread(.6)`,
+      reese: `.s("supersaw").unison(3).detune(${(.3+.3*f).toFixed(2)}).spread(.4)`,
+      growl: `.s("sawtooth").fm(${(2+3*f).toFixed(1)}).fmh(1).vowel(${seq(n=>n.vowel,'a')})`,
+      sqr: `.s("pulse").pw(.5)`,
+    }[v]
+    const d = (.4+1.4*f).toFixed(2), dv = (.62/(1+d*.9)).toFixed(2)
+    out.push(`// ${v}: середина
+$: note(${notes})${src}
+  .lpf(${seq(n=>n.cut,520)}).lpq(7)${lfo}
+  .hpf(90).distort(${d}).distorttype("fold").distortvol(${dv}).attack(.004).release(.04).gain(.9).orbit(3)`)
+  }
+  if (st.notes.length && f > 0) out.push(`// верх: грязь и ширина
+$: note(${seq(n=>nm(n.m+24),'~')}).s("square")
+  .lpf(${seq(n=>n.cut*4,2000)}).lpq(4)${lfo}
+  .hpf(700).distort(2.2).distorttype("fold").distortvol(.2).release(.04).gain(${(.35*f).toFixed(2)}).pan(sine.range(.3,.7).fast(3)).orbit(3)`)
+  if (st.drums) out.push(`$: note("c2 ~").s("sine").penv(28).pdecay(.07).decay(.3).sustain(0).gain(1).orbit(1)
+$: s("~ white").decay(.16).sustain(0).hpf(900).lpf(7000).gain(.6).orbit(1)`)
+  return out.join('\n')
+}
+
+function render() {
+  const cell = (cls,i,extra='') => `<i class="${i%4?'':'q '}${cls}" data-s="${i}" ${extra}></i>`
+  let h = PITCH.map(m => `<div class="line"><span>${nm(m)}</span>${Array.from({length:32},(_,i)=>{
+    const n = at(i), on = n && n.m===m
+    return cell(on ? `n${n.s===i?' h':''}${n===sel?' sel':''}` : '', i, `data-m="${m}"`)
+  }).join('')}</div>`).join('')
+  for (const k of ['rate','voice','shape','cut']) h += `<div class="line lane"><span>${TITLE[k].slice(0,5)}</span>${
+    st.notes.slice().sort((a,b)=>a.s-b.s).map(n=>`<span style="grid-column:${n.s+2}/span ${n.l};grid-row:1">${OPT[k].find(o=>o[1]===n[k])?.[0]}</span>`).join('')}</div>`
+  $('wrap').innerHTML = h
+  $('ctl').innerHTML = `<div class="row"><b>Жесты</b>${Object.keys(GEST).map(g=>`<button data-g="${g}">${g}</button>`).join('')}</div>` +
+    Object.keys(OPT).map(k=>`<div class="row"><b>${TITLE[k]}</b>${OPT[k].map(([t,v])=>`<button data-k="${k}" data-v="${v}" class="${sel&&sel[k]===v?'on':''}">${t}</button>`).join('')}</div>`).join('')
+  $('drums').className = st.drums ? 'on' : ''
+}
+
+let timer
+function changed() {
+  render(); $('code').value = gen()
+  try { localStorage.setItem('bassEd', JSON.stringify(st)) } catch {}
+  clearTimeout(timer); timer = setTimeout(run, 150)
+}
+async function run() {
+  if (!playing || !repl) return
+  try { await repl.evaluate($('code').value); $('st').textContent = 'играет' }
+  catch (e) { $('st').textContent = 'ошибка: ' + e.message }
+}
+function remove() { st.notes = st.notes.filter(n=>n!==sel); sel = null; changed() }
+
+$('wrap').onpointerdown = (e) => {
+  const c = e.target.closest('i'); if (!c) return
+  const s = +c.dataset.s, m = +c.dataset.m, hit = at(s)
+  if (e.button === 2) { if (hit) { sel = hit; remove() } return }
+  if (hit && hit.m === m) { sel = hit; changed(); return }
+  // monophonic: a new note trims the one under it
+  if (hit) { if (hit.s === s) st.notes = st.notes.filter(n=>n!==hit); else hit.l = s - hit.s }
+  const {s:_s,l:_l,m:_m,...tone} = sel || {}
+  sel = note(s,1,m,tone); st.notes.push(sel); drag = sel; changed()
+}
+$('wrap').onpointermove = (e) => {
+  if (!drag) return
+  const c = document.elementFromPoint(e.clientX,e.clientY)?.closest('#wrap i'); if (!c) return
+  const next = Math.min(...st.notes.filter(n=>n.s>drag.s).map(n=>n.s), drag.s<16?16:32)
+  const l = Math.max(1, Math.min(+c.dataset.s+1, next) - drag.s)
+  if (l !== drag.l) { drag.l = l; changed() }
+}
+window.onpointerup = () => drag = null
+$('wrap').oncontextmenu = (e) => e.preventDefault()
+window.onkeydown = (e) => { if ((e.key==='Delete'||e.key==='Backspace') && sel && e.target.tagName!=='INPUT') remove() }
+$('ctl').onclick = (e) => {
+  const d = e.target.dataset; if (!sel) return
+  if (d.g) Object.assign(sel, GEST[d.g])
+  else if (d.k) sel[d.k] = OPT[d.k].find(o=>String(o[1])===d.v)[1]
+  else return
+  changed()
+}
+$('bpm').value = st.bpm; $('fat').value = st.fat
+$('bpm').onchange = (e) => { st.bpm = Math.min(200,Math.max(60,+e.target.value||140)); changed() }
+$('fat').oninput = (e) => { st.fat = +e.target.value; changed() }
+$('drums').onclick = () => { st.drums = !st.drums; changed() }
+$('clear').onclick = () => { st.notes = []; sel = null; changed() }
+$('copy').onclick = () => navigator.clipboard.writeText($('code').value).then(()=>$('st').textContent='скопировано')
+changed()
+
+try {
+  const V = await import('/web/vendor/strudel.js')
+  V.wa.initAudioOnFirstClick(); V.mini.miniAllStrings()
+  await V.core.evalScope(V.core, V.mini, V.tonal, V.wa)
+  await V.wa.registerSynthSounds()
+  repl = V.wa.webaudioRepl({ transpiler: V.transpilerMod.transpiler })
+  $('st').textContent = 'готово'
+  $('play').onclick = async () => { await V.wa.getAudioContext().resume(); await V.wa.initAudio(); playing = true; repl.scheduler.stop(); await run() }
+  $('stop').onclick = () => { playing = false; repl.stop(); $('st').textContent = 'стоп' }
+} catch (e) { $('st').textContent = 'движок не загрузился: ' + e.message }
+</script>
+</html>
