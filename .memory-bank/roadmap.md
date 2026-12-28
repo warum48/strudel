@@ -10,7 +10,7 @@
 - Paused: phrase editor v2 — P0–P2 except playhead/zoom + P3a done; P3b I-004.
 
 ## Done
-- Drummer mixer refactor: `MAIN_DRUMMER` code-level slider, drum grid flat
+- Drummer mixer refactor: `maindrum.machine.vol` universal instrument row, drum grid flat
   knobs, fractional resize; `plans/done/drummer-mixer-refactor.md`.
 - Data Scar v3 LFO: exposed `lfo_rate` / `lfo_shape` (incl. stepped) /
   `lfo_depth` / `lfo_steps`; `plans/done/data-scar-lfo.md`.

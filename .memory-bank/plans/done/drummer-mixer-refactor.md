@@ -7,10 +7,11 @@
   would be a large change with no sonic gain.
 - Main mixer sliders stay horizontal; hide all `drumKit.*` rows and show one
   `main drummer` slider instead.
-- `main drummer` is a **code-level native slider** (`const MAIN_DRUMMER =
-  slider(1, 0, 1.5, 0.01)`) emitted by `compileRig()` when `model.drums`,
-  multiplying every drum lane's `.gain(...)` — so generated tracks work in
-  stock strudel.cc (with the same sample-map caveat as all drum-machine banks).
+- `Main Drummer` is a **real generated instrument** (`instruments.maindrum.machine.vol
+  = slider(1, 0, 1.5, 0.01)`) emitted by `compileRig()` when `model.drums`,
+  multiplying every drum lane's `.gain(...)` — so it uses the universal mixer
+  machinery (M/S, meter, activity) and generated tracks work in stock
+  strudel.cc (with the same sample-map caveat as all drum-machine banks).
 - Drum editor (`drumPop` / `phrasePop.drum-mode`) gets its own compact mixer:
   a small flat round knob per drum row pinned right of the name with the number
   right-aligned immediately to its left, no extra labels, wired to
