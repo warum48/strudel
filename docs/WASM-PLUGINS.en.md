@@ -277,7 +277,11 @@ on `test_clouds.py` or `test_braids.py` and add it to `test/run_all.sh`.
   a **bounded pool** (`MAX_VOICES` per voice name per AudioContext) and reset
   (`api.reset()`) + returned when its release tail ends. Do **not** replace this
   with one shared WASM instance + gain-tap stealing: cutting a shared tap clicks
-  on overlapping notes. Do **not** create and dispose an instance per note
+  on overlapping notes (detailed case study with FM6 and a click-measuring
+  probe: `docs/pitfalls.en.md` → “Clicks at note boundaries”). A persistent
+  polysynth node is only click-free if per-note audio is routed out of the
+  worklet (multi-output / per-voice gain inside the DSP), not by reconnecting
+  one mixed output per trigger. Do **not** create and dispose an instance per note
   either: Chrome reserves a ~10 GB guard region per `WebAssembly.Memory`
   (~124 live instances per page, the 125th throws "Cannot allocate Wasm memory
   for new instance"), and disposed instances are only freed on GC, which the

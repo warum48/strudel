@@ -245,6 +245,111 @@ writing a track. Every item is a real breakage, not theory.
 - `struct('<x ~ ...>')` on a sample is the same per-cycle retrigger; for “one
   time every N bars” you need `slow(N)` and a gate from the timeline.
 
+## Clicks at note boundaries (WASM / polyphonic synth voices)
+
+Case study: the FM6 six-operator WASM synth
+(`incoming/fm6-strudel-wasm/fm6-external-instrument.js`, `s('fm6wasm')`).
+Symptom: the synth played at a normal level with no console errors, but there
+were audible clicks on almost every note — at a dense 16th arpeggio it was a
+continuous crackle. RMS looked healthy, so “check the level” finds nothing.
+
+### Cause 1 — a persistent poly node reconnected per trigger
+
+FM6 is a polysynth: one WASM instance holds 16 voices, the patch is 154
+`set_param`s, `note_on(midi, vel)` / `note_off(midi)` are scheduled in the
+worklet queue, and the engine has its own per-operator envelopes. The adapter
+kept **one** persistent `AudioWorkletNode` per `AudioContext` (the
+“single node with internal voice distribution” idea — correct for DSP, but it
+does not fit Strudel’s trigger contract).
+
+`registerSound` / superdough calls the trigger once per hap as
+`(time, hap, onended)` and expects `{ node, stop }` to be a **private** node:
+it connects that node into the hap’s own FX/gain chain (`gain`, `lpf`, `room`,
+`delay`, …) and calls `releaseAudioNode()` (disconnect) when the hap ends.
+To expose the one shared node through that API, the adapter did on **every**
+trigger:
+
+```js
+node.disconnect(node.__fmLastGain); // hard cut of the whole mix
+node.connect(newGain);              // new note's FX chain
+```
+
+Any ringing voice — release tail, slow decay, overlapping attack — is cut
+mid-waveform with no crossfade; the discontinuity is a click. In a 16th arp
+that is 8–16 clicks per bar. Worse: triggers run with scheduler lookahead, so
+the cut happens tens of milliseconds *before* the next note’s onset, not even
+on the beat. A single mixed output also cannot be split across per-note
+`gain`/`lpf`/`room` chains: feeding it to several chains would apply every
+chain’s FX to the whole mix.
+
+Related: `web/strudex-voices.js` already documents the same failure for
+Braids/Buchla — “the old shared-tap trigger clicked whenever notes overlapped”.
+The “one node per note” approach there is not an aesthetic preference: it is
+what gives each hap its own gain/FX chain and independent release tail.
+
+### Cause 2 — wrong release rate + fixed hard-cut timer
+
+The FM6 envelope step is `s = 0.28 * 2^(rate * 0.16) * dt` with
+`dt = 32 / sr` once per 32-sample control tick, i.e. the envelope moves
+`0.28 * 2^(rate * 0.16)` units per second (0..99 scale). To fall `delta`
+units in `sec` seconds the rate must be
+
+```
+rate = (log2(delta / sec) + 1.8365) / 0.16
+```
+
+The adapter computed the release rate with `delta = max(1, sustain)` instead
+of `99`. For patches with `sustain = 0` (epiano, bell, marimba, clav, metal)
+`delta` became `1`, but at gate-off the envelope was still near ~90, so the
+release took ~90× longer than the stated release — epiano’s 0.25 s release
+became ~22 s. Voices piled up, the mix got louder and the adapter’s fixed
+3.5 s cleanup timer then disconnected still-loud audio: another click on every
+note. Release must be sized for the full 99-unit fall (or use the actual
+current level); decay uses `99 - sustain`, attack uses the attack rate with
+its acceleration term.
+
+### Fix that worked
+
+Replace the shared node with a bounded pool of **one FM6 worklet node per
+sounding note**, the same model as `web/strudex-voices.js` / Kabel:
+
+- `MAX_VOICES = 16` per `AudioContext`; each node gets its own WASM instance
+  (`VOICES = 1` in the patch, one note per node). Compiled `WebAssembly.Module`
+  is shared via `processorOptions`.
+- Each note has a private `GainNode`: 6 ms fade-in at the note time, 6 ms
+  fade-out at the end; connect/disconnect never cuts a waveform.
+- Patch params are cached per node (`node.__fmPatch`) and sent only when the
+  preset/feedback/detune changes; `panic` at the note time clears any stolen
+  voice before `note_on`.
+- A note is returned to the pool when its **actual preset release tail** ends
+  (`max ENV release` + 0.12 s margin), not at a magic 3.5 s; stealing the oldest
+  voice fades its gain out over 6 ms first.
+- Release rate computed for a full 99-unit fall, so gates/tails match the
+  preset ENV (`epiano` release is 0.25 s again).
+
+Why not just keep one persistent node? It can work only if the host routes
+per-note audio out of the worklet (multi-output node / per-voice gain inside
+the worklet) instead of per-hap gain chains. Until the loader/superdough
+supports that, pooled per-note nodes are the click-free option. Do not create
+and dispose a WASM instance per note either — Chrome caps live
+`WebAssembly.Memory` reservations at ~124 per page and frees them only on GC;
+16 pooled nodes × ~1.1 MB is fine.
+
+### How to measure a click (no ears required)
+
+Clicks are discontinuities, not level problems. In the live panel put an
+`AnalyserNode` on the master (`window.__panel.analyser`, `fftSize = 2048`),
+poll `getFloatTimeDomainData()` every ~8 ms for a few seconds and compute
+`max |x[i] - x[i - 1]|` plus the count of jumps above `0.05`:
+
+- FM6 before: max jump **0.2302**, **253** jumps > 0.05 in 4 s.
+- FM6 after: max jump **0.0360**, **0** jumps > 0.05 in 4 s.
+
+A normal mid-range waveform at amplitude 0.1–0.3 has per-sample slopes around
+0.01–0.03; a cut mid-waveform shows up as a jump of 0.1–0.5. RMS is identical
+in both cases (before it was even a bit higher because of the broken long
+release tails), so level meters hide the bug.
+
 ## Checks and file structure
 
 - `npm run verify -- tracks/...` is the single source of truth about whether

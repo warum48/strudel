@@ -55,6 +55,7 @@ import { initAppMenu, openAppMenu } from '/web/menu.js';
 import { initWavExport } from '/web/wav-export.js';
 import { initSavedTracks } from '/web/saved-tracks.js';
 import { initShare, readSharedCode } from '/web/share.js';
+import { initExternalInstruments, buildExternalInstrumentBlock } from '/web/external-instruments.js';
 import { initWasmRack, bindWasmAudio } from '/web/wasm-rack.js';
 import { initWasmSfx, bindWasmSfxAudio, prepareWasmSfxOffline, sfxOrbitFor, refreshSfxUi, syncTrackSfx, applySfxAutomationAt, syncSfxTempo } from '/web/wasm-sfx.js';
 import { introTrackOrder } from '/web/intro.js';
@@ -1714,6 +1715,11 @@ const HELPER_INSTRUMENTS = {
     },
   },
 };
+// Runtime factories of external instruments imported in this browser.
+const externalHelperFactories = Object.create(null);
+const BUILTIN_HELPER_CALLS = new Set(Object.keys(HELPER_INSTRUMENTS));
+const RESERVED_PANEL_CALLS = new Set(['slider', 'sliderWithID', 'core', 'mini', 'tonal', 'wa', 'cm']);
+
 // Declarative options for helper params: `options: ['Name', ...]` in the
 // helper's params manifest turns a numeric slider into a TONE select. The track
 // keeps its slider(...) literal so the same code still runs in stock strudel.cc.
@@ -1727,7 +1733,7 @@ function helperParamDef(path, key) {
   };
   for (const [call, spec] of Object.entries(HELPER_INSTRUMENTS)) {
     if (spec.group !== group) continue;
-    const fn = factories[call];
+    const fn = factories[call] || externalHelperFactories[call];
     if (!fn?.params) continue;
     const targetInst = typeof spec.instFor === 'function' ? spec.instFor(key) : spec.inst;
     if (targetInst !== inst) continue;
@@ -9038,6 +9044,7 @@ async function boot() {
   window.addEventListener('pointerdown', kickPreload, { once: true, capture: true });
   window.addEventListener('keydown', kickPreload, { once: true, capture: true });
   mini.miniAllStrings();
+  await externalInstruments.loadStored();
 
   setStatus('reading track…');
   track = await fillTrackSelect();
@@ -10291,6 +10298,63 @@ const studioBridge = {
     writeAutosave(track, editorCode());
   },
 };
+
+const EXTERNAL_COMPLEX = new Map(); // call -> kind in COMPLEX_INSTRUMENTS
+
+function reservedCallName(call) {
+  if (BUILTIN_HELPER_CALLS.has(call) || RESERVED_PANEL_CALLS.has(call)) return true;
+  for (const mod of [core, mini, tonal, wa, cm]) {
+    if (mod && typeof mod === 'object' && call in mod) return true;
+  }
+  return !EXTERNAL_COMPLEX.has(call) && typeof globalThis[call] !== 'undefined';
+}
+
+async function registerExternalInstrument(inst) {
+  const { call, fn, title, group, inst: instName } = inst;
+  if (reservedCallName(call)) {
+    throw new Error(`"${call}" is already a built-in or reserved name — set INSTRUMENT.call to another identifier`);
+  }
+  await core.evalScope({ [call]: fn });
+  const kind = `ext:${call}`;
+  HELPER_INSTRUMENTS[call] = {
+    group,
+    inst: instName,
+    labels: { [group]: title, [`${group}.${instName}`]: title },
+  };
+  externalHelperFactories[call] = fn;
+  COMPLEX_INSTRUMENTS[kind] = {
+    title,
+    call,
+    available: () => !!fn?.params?.length,
+    block: () => buildExternalInstrumentBlock({
+      params: fn.params, call, group, inst: instName,
+    }),
+  };
+  EXTERNAL_COMPLEX.set(call, kind);
+  const src = mirror?.editor?.state?.doc?.toString?.() || '';
+  if (mirror?.evaluate && new RegExp(`\\b${call}\\s*\\(`).test(src)) {
+    await mirror.evaluate().catch((err) => setStatus(err.message, true));
+  }
+}
+
+async function unregisterExternalInstrument(call) {
+  const kind = EXTERNAL_COMPLEX.get(call);
+  if (kind) delete COMPLEX_INSTRUMENTS[kind];
+  EXTERNAL_COMPLEX.delete(call);
+  delete HELPER_INSTRUMENTS[call];
+  delete externalHelperFactories[call];
+  try {
+    await core.evalScope({ [call]: undefined });
+  } catch {}
+}
+
+const externalInstruments = initExternalInstruments({
+  core,
+  mini,
+  wa,
+  register: registerExternalInstrument,
+  unregister: unregisterExternalInstrument,
+});
 
 initAppMenu();
 initPatternLibrary();

@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<!-- Generated from docs/help/pages; run npm run build:help after editing. -->
+
+<link rel="icon" type="image/svg+xml" href="/web/favicon.svg" />
+<link rel="stylesheet" href="/web/help.css" />
+<title>STRUDEX · External Instruments</title>
+</head>
+<body data-nav="public">
+<div class="layout">
+  <aside class="sidebar"></aside>
+  <script src="/web/help-nav.js"></script>
+  <div class="wrap">
+
+<header>
+  <h1>STRUDEX · External Instruments</h1>
+  <span class="spacer"></span>
+  <a class="btn" href="/">← Back to home</a>
+</header>
+
+<div class="lead"><p><strong>External Instruments</strong> let you add a new complex instrument to the studio without editing the repository. Open the studio menu (☰) → <strong>Instruments</strong>, then paste module code, enter a <code>.js</code> URL, or load a local <code>.js</code> file and press <strong>Apply</strong>. The instrument is stored in this browser (<code>localStorage</code>), survives reloads, and appears in <strong>ADD COMPLEX INSTRUMENT</strong> like a built-in helper.</p></div>
+<h2>Importing an instrument</h2>
+<ol><li>Open the <strong>Instruments</strong> tab in the studio menu (☰).</li><li>Do one of these:</li><li>paste a complete module into <strong>Module code</strong>;</li><li>enter a direct <code>.js</code> URL in <strong>URL</strong> (GitHub <code>blob</code> links are converted to raw automatically);</li><li>press <strong>Load file</strong> and pick a local <code>.js</code> file.</li><li>Press <strong>Apply</strong>.</li><li>Press <strong>ADD COMPLEX INSTRUMENT</strong> in the track bar and choose the new instrument; the panel inserts a ready <code>$: helper({ ... })</code> block with sliders.</li><li>Click a row in the Instruments list to edit and re-Apply it, or <code>×</code> to remove it.</li></ol>
+<p>Removing an instrument unregisters its call. A track that still references it fails to evaluate until that call block is removed or the instrument is imported again.</p>
+<h2>Module format</h2>
+<p>An external instrument is an ES module with optional <code>INSTRUMENT</code> metadata and a factory (<code>make*</code>, <code>create*</code>, <code>build*</code>, or <code>default</code>) that receives <code>{ core, mini, wa }</code> and returns a helper function with <code>.params</code>. Paste the whole file below as a working minimal template:</p>
+<pre><code>export const INSTRUMENT = {
+  call: 'mySynth',     // identifier used in the track (optional)
+  title: 'My Synth',   // menu / TONE caption (optional)
+  group: 'mySynth',    // TONE &amp; MIXER group (optional, default = call)
+  inst: 'main',        // MIXER instrument (optional, default = 'main')
+  export: 'makeMySynth', // optional: force a specific factory export
+};
+
+export function makeMySynth({ core, mini }) {
+  const { pure } = core;
+  const m = mini.m || mini.mini;
+  const asPat = (o, key, def) =&gt; {
+    const v = o[key];
+    if (v == null) return pure(def);
+    if (v &amp;&amp; typeof v.fmap === 'function') return v;
+    return pure(Number(v));
+  };
+
+  const mySynth = (opts = {}) =&gt; {
+    // Return a Strudel Pattern. Options can be numbers or slider refs.
+    const vol = asPat(opts, 'vol', 0.8);
+    const cut = asPat(opts, 'cut', 2000);
+    return m('c3 e3 g3 b3').note().s('sawtooth')
+      .gain(vol).lpf(cut)
+      .label(String(opts.label || 'mySynth.main'));
+  };
+
+  mySynth.defaults = { vol: 0.8, cut: 2000 };
+  mySynth.params = [
+    { key: 'vol', def: 0.8, min: 0, max: 1.5, step: 0.01 },
+    { key: 'cut', def: 2000, min: 50, max: 16000, step: 50 },
+  ];
+  return mySynth;
+}</code></pre>
+<p>The template creates the call <code>mySynth(...)</code> with two TONE sliders. After Apply, insert it with <strong>ADD COMPLEX INSTRUMENT</strong>; the generated block looks like:</p>
+<pre><code>$: mySynth({
+  label: 'mySynth.main',
+  vol: slider(0.8, 0, 1.5, 0.01),
+  cut: slider(2000, 50, 16000, 50),
+})</code></pre>
+<h2>Naming and metadata rules</h2>
+<ul><li><code>call</code> must be a valid JS identifier and must not shadow a built-in helper or anything in <code>core</code> / <code>mini</code> / <code>tonal</code> / <code>wa</code> / <code>cm</code>. If omitted, the loader derives it from <code>INSTRUMENT.call</code>, <code>helper.call</code>, <code>make&lt;Name&gt;</code> (<code>makeMySynth</code> → <code>mySynth</code>), a default function's name, or the file name.</li><li><code>title</code> falls back to a humanized <code>call</code>; <code>group</code> and <code>inst</code> default to <code>call</code> and <code>main</code>. They are used in <code>.label('&lt;group&gt;.&lt;inst&gt;')</code> and slider paths <code>&lt;group&gt;.&lt;inst&gt;.&lt;key&gt;</code>.</li><li>The loader prefers <code>INSTRUMENT.export</code>, then <code>make*</code> / <code>create*</code> / <code>build*</code>, then <code>default</code>, then any exported function. The factory must return a function with a non-empty <code>.params</code> array (or a matching <code>*_PARAMS</code> export).</li></ul>
+<h2>Parameters become sliders</h2>
+<p>Every entry in <code>.params</code> is <code>{ key, def, min, max, step, options?, label? }</code>:</p>
+<ul><li><code>key</code> must be a valid identifier; <code>def</code>, <code>min</code>, <code>max</code>, <code>step</code> are numbers.</li><li><code>options: ['Label 0', 'Label 1', ...]</code> turns the slider into a TONE select; the track still stores the numeric index.</li><li>Keep cutoff/filter parameters at <code>min: 50</code> or lower so the layer can be closed.</li><li>Include a <code>vol</code> parameter for the MIXER row and multiply it into the output gain so mute/solo and level metering work.</li></ul>
+<h2>Pattern rules inside the helper</h2>
+<ul><li>Mini-notation must go through <code>mini.m('...')</code> with single quotes inside; never pass a bare string to <code>note()</code>, <code>s()</code>, <code>struct()</code>, <code>.fast()</code> and friends.</li><li>Accept both plain numbers and live slider refs for options (built-in helpers use an <code>asPat</code> check for this).</li><li>Do not call <code>setcpm()</code> / <code>setcps()</code> or define track-level globals in the helper.</li><li>Return the pattern with <code>.label('&lt;group&gt;.&lt;inst&gt;')</code> so activity lamps and the TONE / MIXER panels match the lane.</li></ul>
+<h2>Imports, assets and custom audio</h2>
+<ul><li>Relative <code>import</code> / <code>export ... from</code> specifiers in a URL module resolve against that module's URL; in pasted code or a local file they resolve under <code>/web/</code> (so <code>./pure.js</code> / <code>/web/pure.js</code> can be imported).</li><li>URL imports require CORS. GitHub <code>blob</code> links are normalized to <code>raw.githubusercontent.com</code>.</li><li>Pasted and uploaded modules are loaded from a <code>blob:</code> URL, so <code>fetch('./file.wasm')</code> will not resolve next to the source. Use absolute URLs or embed assets inline (for example base64 WASM); self-contained modules are the most portable.</li><li><code>wa</code> is the studio's superdough module (<code>registerSound</code>, <code>getAudioContext</code>, <code>registerWorklet</code>, <code>loadWorklets</code>, <code>getSuperdoughAudioController</code>, ...). Use it to register a custom <code>s('&lt;name&gt;')</code> sound backed by an AudioWorklet/WASM voice. Register the sound once, load the worklet lazily on the first note, and use a unique processor name per load.</li></ul>
+<h2>Worked example: FM6 WASM synth</h2>
+<p><code>incoming/fm6-strudel-wasm/fm6-external-instrument.js</code> is a complete self-contained external instrument built from the six-operator FM6 WASM engine. It embeds <code>fm6.wasm</code> and its AudioWorklet, exposes 10 presets and all sliders. Paste the whole file into ☰ → <strong>Instruments</strong> → <strong>Apply</strong>, then use:</p>
+<pre><code>setcpm(130 / 4)
+$: fm6Synth({
+  label: 'fm6.main',
+  vol: slider(0.75, 0, 1.5, 0.01),
+  preset: slider(0, 0, 9, 1),
+  cut: slider(9000, 50, 16000, 50),
+})</code></pre>
+<h2>Using an AI</h2>
+<p>Give an AI the guide URL <a href="/docs/EXTERNAL-INSTRUMENTS.en.md"><code>/docs/EXTERNAL-INSTRUMENTS.en.md</code></a> or the single-file context <code>/llms-full.txt</code>, describe the sound and the controls you want, and ask for one self-contained ES module matching the template above. Paste the result into <strong>Instruments</strong> → <strong>Apply</strong>. The guide is included in <code>/llms-full.txt</code>, so agents that read the single-file context already have the contract and template.</p>
+<h2>Reference</h2>
+<p>The raw markdown reference (including the full FM6 details) is <a href="/docs/EXTERNAL-INSTRUMENTS.en.md"><code>/docs/EXTERNAL-INSTRUMENTS.en.md</code></a>.</p>
+
+<div class="footer">
+  <a class="btn" href="/">← Back to home</a>
+  <span class="spacer"></span>
+  <a class="btn" href="https://strudel.cc/" target="_blank" rel="noreferrer">Strudel ↗</a>
+</div>
+
+  </div>
+</div>
+</body>
+</html>

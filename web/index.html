@@ -608,13 +608,22 @@
   #appMenu [data-menu-panel] { display: flex; flex-direction: column; gap: 12px; }
   #appMenu [data-menu-panel][hidden] { display: none; }
   #appMenu .am-hint { color: var(--dim); font-size: 11px; margin: 0; }
+  #appMenu .am-hint a { color: var(--accent); }
   #appMenu .am-grid { display: grid; grid-template-columns: 116px minmax(0, 1fr); gap: 8px 10px; align-items: center; }
   #appMenu label { color: var(--dim); font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase; }
-  #appMenu input[type="text"], #appMenu input[type="number"], #appMenu select {
+  #appMenu input[type="text"], #appMenu input[type="number"], #appMenu select, #appMenu textarea {
     width: 100%; background: #11140f; color: var(--text); border: 1px solid var(--line);
     border-radius: 3px; padding: 6px 8px; font: inherit; font-size: 12px;
   }
-  #appMenu input:focus, #appMenu select:focus { outline: none; border-color: var(--accent); }
+  #appMenu textarea { min-height: 160px; resize: vertical; font: 11px/1.45 ui-monospace, SFMono-Regular, Menlo, monospace; }
+  #appMenu input:focus, #appMenu select:focus, #appMenu textarea:focus { outline: none; border-color: var(--accent); }
+  #appMenu .am-lbl { color: var(--dim); font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase; }
+  #appMenu .ext-row { display: flex; gap: 4px; align-items: stretch; }
+  #appMenu .ext-row .ext-open { flex: 1; min-width: 0; display: flex; align-items: center; justify-content: space-between; gap: 10px; text-align: left; background: transparent; border-color: var(--line); }
+  #appMenu .ext-row .ext-open small { color: var(--dim); font-size: 10px; white-space: nowrap; }
+  #appMenu .ext-row .ext-open small.err { color: var(--bad); }
+  #appMenu .ext-del { color: var(--bad); padding: 0 8px; }
+  #appMenu #extInstStatus.err { color: var(--bad); }
   #appMenu .am-check { display: flex; align-items: center; gap: 8px; color: var(--text); font-size: 12px; text-transform: none; letter-spacing: 0; }
   #appMenu .am-actions { display: flex; flex-wrap: wrap; gap: 6px; }
   #appMenu .am-actions button { font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase; padding: 7px 10px; }
@@ -687,7 +696,7 @@
   .sfx-mod-btn.bypass { background: transparent; border-color: var(--warn); color: var(--warn); }
   .sfx-mod-byp { width: auto; margin: 0 1px; accent-color: var(--warn); }
   /* shared confirm modal (web/ui-kit.js) */
-  .confirm-pop { position: fixed; inset: 0; z-index: 1000; display: flex; align-items: center; justify-content: center; background: rgba(0,0,0,.55); }
+  .confirm-pop { position: fixed; inset: 0; z-index: 20000; display: flex; align-items: center; justify-content: center; background: rgba(0,0,0,.55); }
   .confirm-pop[hidden] { display: none; }
   .confirm-box { min-width: 260px; max-width: min(420px, 90vw); background: #0d0f0c; border: 1px solid var(--line); border-radius: 6px; padding: 14px; box-shadow: 0 12px 40px rgba(0,0,0,.6); }
   .confirm-title { font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; margin-bottom: 8px; }
@@ -3378,6 +3387,7 @@
       <button type="button" data-menu-tab="share">Share</button>
       <button type="button" data-menu-tab="patterns">Patterns</button>
       <button type="button" data-menu-tab="dsp">DSP</button>
+      <button type="button" data-menu-tab="instruments">Instruments</button>
     </nav>
     <div class="am-body">
       <section data-menu-panel="wav">
@@ -3475,6 +3485,24 @@
           </div>
           <div id="wrMods" class="wr-mods"></div>
         </div>
+      </section>
+
+      <section data-menu-panel="instruments" hidden>
+        <p class="am-hint">Import an external complex instrument from a .js URL, pasted module code, or a local file. It is stored in this browser and appears in ADD COMPLEX INSTRUMENT after Apply. The module must export a make* factory (or default) that receives { core, mini, wa } and returns a helper with .params = [{ key, def, min, max, step }]. <a href="/web/help/external-instruments.html" target="_blank" rel="noreferrer">Format guide &amp; template</a> · <a href="/docs/EXTERNAL-INSTRUMENTS.en.md" target="_blank" rel="noreferrer">raw doc</a></p>
+        <div class="am-grid">
+          <label for="extInstUrl">URL</label>
+          <input id="extInstUrl" type="text" placeholder="https://.../my-instrument.js" />
+        </div>
+        <label for="extInstCode" class="am-lbl">Module code</label>
+        <textarea id="extInstCode" class="ext-code" spellcheck="false" placeholder="export function makeMySynth({ core, mini, wa }) { return mySynth }"></textarea>
+        <div class="am-actions">
+          <button type="button" id="extInstApply" class="am-run">Apply</button>
+          <button type="button" id="extInstFileBtn">Load file</button>
+          <button type="button" id="extInstClear">Clear</button>
+          <input id="extInstFile" type="file" accept=".js,text/javascript,application/javascript" hidden />
+        </div>
+        <p class="am-hint" id="extInstStatus"></p>
+        <div id="extInstList" class="am-list"></div>
       </section>
     </div>
   </aside>

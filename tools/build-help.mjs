@@ -73,6 +73,7 @@ const PUBLIC_NAV = [
   {
     section: 'GUIDES',
     items: [
+      { slug: 'external-instruments', label: 'External Instruments', src: 'pages/guides/external-instruments.md' },
       { slug: 'harmony', label: 'Harmony Bus', src: 'pages/guides/harmony.md' },
     ],
   },

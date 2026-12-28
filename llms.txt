@@ -18,6 +18,10 @@ automation). It is designed to be driven by an AI agent as well as a human.
    - **WASM plugin (effect / SFX or synth voice): `/docs/WASM-PLUGINS.en.md`** —
      ABI, manifest, build, `EFFECTS` / `VOICES` wiring, tempo sync, tests,
      commit/push/deploy.
+   - **External complex instrument (JS module added via ☰ → Instruments, no
+     repo edit): `/docs/EXTERNAL-INSTRUMENTS.en.md`** — `INSTRUMENT` metadata,
+     `make*` factory, `.params` sliders, imports and custom `wa` sound/worklet
+     audio; includes a working template and a self-contained FM6 WASM example.
    - Only if the user named a style: that style's playbook under `/docs/<style>/`.
      Do not read other styles. Big beat is the deepest worked example
      (`/docs/bigbeat/README.en.md` → `06-practice` → `07-variants`).
@@ -82,7 +86,7 @@ the electronic equivalent — do not announce it. See `/docs/rules.en.md`.
 | `play()` / `stop()` | Transport |
 | `getTrack()` | Currently loaded track path |
 | `getStatus()` | Status-line text (errors show up here) |
-| `openMenu(tab)` | Open the overlay studio menu: `wav`, `tracks` or `share` |
+| `openMenu(tab)` | Open the overlay studio menu: `wav`, `tracks`, `share`, `patterns`, `dsp` or `instruments` |
 
 UI ids if a real click is needed: `#track` (picker), `#newTrack`, `#play`,
 `#stop`, `#root` (editor), `#status`, `#help`, `#appMenuBtn` (lime studio

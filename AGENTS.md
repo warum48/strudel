@@ -52,6 +52,11 @@ insert with **ADD COMPLEX INSTRUMENT**, read
 **`docs/COMPLEX-INSTRUMENTS.en.md`** before editing. It covers `web/<name>.js`,
 the panel scanner/`HELPER_INSTRUMENTS`, the add-menu block, Node checker wiring
 (`tools/panel-helpers.mjs`), help pages and the headless probe.
+For an **external** complex instrument module (no repo edit, imported via
+☰ → **Instruments** from pasted JS, URL or file), read
+**`docs/EXTERNAL-INSTRUMENTS.en.md`** — it has the module contract, copyable
+template, `wa` audio hook and a paste-ready FM6 example at
+`incoming/fm6-strudel-wasm/fm6-external-instrument.js`.
 
 ## Docs & style loading — on demand only
 

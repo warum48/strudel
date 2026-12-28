@@ -192,6 +192,10 @@
       "section": "GUIDES",
       "items": [
         {
+          "label": "External Instruments",
+          "href": "/web/help/external-instruments.html"
+        },
+        {
           "label": "Harmony Bus",
           "href": "/web/help/harmony.html"
         }

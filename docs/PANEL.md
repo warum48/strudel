@@ -84,14 +84,23 @@ they remain loadable by direct URL, e.g. `#/tracks/refs/05-heartbeat-chops.js`.
 The lime `#appMenuBtn` opens `#appMenu`, a right-side sheet above every other
 layer with the same blurred backdrop as the intro warning. The old `#menuBtn`
 is untouched: on mobile both hamburgers are visible (lime = studio menu, plain
-= track dropdown). Tabs: **WAV export**, **Tracks**, **Share**; Escape or a
-backdrop click closes the sheet. `window.strudex.openMenu(tab)` opens a tab
-directly.
+= track dropdown). Tabs: **WAV export**, **Tracks**, **Share**, **Patterns**,
+**DSP**, **Instruments**; Escape or a backdrop click closes the sheet.
+`window.strudex.openMenu(tab)` opens a tab directly.
 
-The logic lives in five modules; `panel.js` only exposes a small `studioBridge`
-(getter/setter for the editor, transport, pattern/cps and audio reset):
+The **Instruments** tab imports an external complex-instrument `.js` module
+from a URL, pasted code or a local file; it is stored in this browser and
+appears in ADD COMPLEX INSTRUMENT after Apply (`web/external-instruments.js`;
+format guide in `docs/EXTERNAL-INSTRUMENTS.en.md`, contract in
+`docs/COMPLEX-INSTRUMENTS.en.md`).
+
+The logic lives in several modules; `panel.js` only exposes a small
+`studioBridge` (getter/setter for the editor, transport, pattern/cps and audio
+reset):
 
 - `web/menu.js` — open/close/tabs;
+- `web/external-instruments.js` — external complex-instrument import,
+  localStorage persistence and UI;
 - `web/wav-export.js` — form, progress and live-audio repair around the export;
 - `web/wav-render.js` — the current strudel.cc renderer, ported from
   `packages/webaudio/webaudio.mjs` on Codeberg: checkpoints follow cps changes,

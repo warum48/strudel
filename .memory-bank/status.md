@@ -1,6 +1,9 @@
 # strudel: Status
 
 ## Current Phase
+Next active plan: FM6 full controls, collapsible groups, brains & preset library
+— spec in `plans/fm6-full-controls-and-brains.md` (agreed 2026-12-29). External
+complex-instrument import and the FM6 external prototype are already working.
 Track library is green. Techno 01–18, dnb 01–02, breakcore 01–02, IDM 01,
 Khmer 01–04, experimental 01, psytrance 01–03 all verify and play. Big beat
 01/02 and techno/18-khmer-dub are done; the current mode is ear-tuning, not new

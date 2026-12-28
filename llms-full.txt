@@ -10,6 +10,8 @@ more docs. The same rules live at the public URLs below; this is their concatena
 - Pitfalls: https://strudex.runyourbiz.dpdns.org/docs/pitfalls.en.md
 - WASM DSP plugins & voices (effects + synths):
   https://strudex.runyourbiz.dpdns.org/docs/WASM-PLUGINS.en.md
+- External complex instruments (JS module for ☰ → Instruments):
+  https://strudex.runyourbiz.dpdns.org/docs/EXTERNAL-INSTRUMENTS.en.md
 
 Canonical ready tracks (copy the shape, then change the style):
 - **Latest native arrange:** https://strudex.runyourbiz.dpdns.org/tracks/bigbeat/04-acid-breaks-v5.js
@@ -47,6 +49,10 @@ automation). It is designed to be driven by an AI agent as well as a human.
    - **WASM plugin (effect / SFX or synth voice): `/docs/WASM-PLUGINS.en.md`** —
      ABI, manifest, build, `EFFECTS` / `VOICES` wiring, tempo sync, tests,
      commit/push/deploy.
+   - **External complex instrument (JS module added via ☰ → Instruments, no
+     repo edit): `/docs/EXTERNAL-INSTRUMENTS.en.md`** — `INSTRUMENT` metadata,
+     `make*` factory, `.params` sliders, imports and custom `wa` sound/worklet
+     audio; includes a working template and a self-contained FM6 WASM example.
    - Only if the user named a style: that style's playbook under `/docs/<style>/`.
      Do not read other styles. Big beat is the deepest worked example
      (`/docs/bigbeat/README.en.md` → `06-practice` → `07-variants`).
@@ -111,7 +117,7 @@ the electronic equivalent — do not announce it. See `/docs/rules.en.md`.
 | `play()` / `stop()` | Transport |
 | `getTrack()` | Currently loaded track path |
 | `getStatus()` | Status-line text (errors show up here) |
-| `openMenu(tab)` | Open the overlay studio menu: `wav`, `tracks` or `share` |
+| `openMenu(tab)` | Open the overlay studio menu: `wav`, `tracks`, `share`, `patterns`, `dsp` or `instruments` |
 
 UI ids if a real click is needed: `#track` (picker), `#newTrack`, `#play`,
 `#stop`, `#root` (editor), `#status`, `#help`, `#appMenuBtn` (lime studio
@@ -748,6 +754,16 @@ writing a track. Every item is a real breakage, not theory.
 
 ## Sliders and the panel
 
+- **A playback pause on panel edits or Ctrl+Enter is a synchronous main-thread
+  stall, not an audio bug.** All panel actions and Ctrl+Enter go through
+  `mirror.evaluate()` → `afterEval` → `buildKnobs` → `renderTimeline` →
+  `scheduleMixPreview`. The known culprit: `stepRms()` called `pat.queryArc`
+  once per quarter-bar bin (~568 calls, ~5 s on a 142-bar track), and the
+  Strudel scheduler (`wh`, latency 100 ms, `skip query: too late`) drops a
+  whole query window on any stall > ~150 ms. Fixed by time-slicing the RMS
+  preview in 30 ms ticks. If a similar dip returns, profile `evaluate()` with a
+  `queryArc` call-stack hook before touching the engine. Full report:
+  `docs/panel-eval-pause.en.md`.
 - **No negative literals in `slider(...)`**: the widget reads the raw
   literal, and `-2` is a unary minus → the value becomes `NaN`, the panel shows
   `NaN`, and the lane goes silent. Keep `0…N`, apply the sign in code
@@ -875,6 +891,111 @@ writing a track. Every item is a real breakage, not theory.
 - `struct('<x ~ ...>')` on a sample is the same per-cycle retrigger; for “one
   time every N bars” you need `slow(N)` and a gate from the timeline.
 
+## Clicks at note boundaries (WASM / polyphonic synth voices)
+
+Case study: the FM6 six-operator WASM synth
+(`incoming/fm6-strudel-wasm/fm6-external-instrument.js`, `s('fm6wasm')`).
+Symptom: the synth played at a normal level with no console errors, but there
+were audible clicks on almost every note — at a dense 16th arpeggio it was a
+continuous crackle. RMS looked healthy, so “check the level” finds nothing.
+
+### Cause 1 — a persistent poly node reconnected per trigger
+
+FM6 is a polysynth: one WASM instance holds 16 voices, the patch is 154
+`set_param`s, `note_on(midi, vel)` / `note_off(midi)` are scheduled in the
+worklet queue, and the engine has its own per-operator envelopes. The adapter
+kept **one** persistent `AudioWorkletNode` per `AudioContext` (the
+“single node with internal voice distribution” idea — correct for DSP, but it
+does not fit Strudel’s trigger contract).
+
+`registerSound` / superdough calls the trigger once per hap as
+`(time, hap, onended)` and expects `{ node, stop }` to be a **private** node:
+it connects that node into the hap’s own FX/gain chain (`gain`, `lpf`, `room`,
+`delay`, …) and calls `releaseAudioNode()` (disconnect) when the hap ends.
+To expose the one shared node through that API, the adapter did on **every**
+trigger:
+
+```js
+node.disconnect(node.__fmLastGain); // hard cut of the whole mix
+node.connect(newGain);              // new note's FX chain
+```
+
+Any ringing voice — release tail, slow decay, overlapping attack — is cut
+mid-waveform with no crossfade; the discontinuity is a click. In a 16th arp
+that is 8–16 clicks per bar. Worse: triggers run with scheduler lookahead, so
+the cut happens tens of milliseconds *before* the next note’s onset, not even
+on the beat. A single mixed output also cannot be split across per-note
+`gain`/`lpf`/`room` chains: feeding it to several chains would apply every
+chain’s FX to the whole mix.
+
+Related: `web/strudex-voices.js` already documents the same failure for
+Braids/Buchla — “the old shared-tap trigger clicked whenever notes overlapped”.
+The “one node per note” approach there is not an aesthetic preference: it is
+what gives each hap its own gain/FX chain and independent release tail.
+
+### Cause 2 — wrong release rate + fixed hard-cut timer
+
+The FM6 envelope step is `s = 0.28 * 2^(rate * 0.16) * dt` with
+`dt = 32 / sr` once per 32-sample control tick, i.e. the envelope moves
+`0.28 * 2^(rate * 0.16)` units per second (0..99 scale). To fall `delta`
+units in `sec` seconds the rate must be
+
+```
+rate = (log2(delta / sec) + 1.8365) / 0.16
+```
+
+The adapter computed the release rate with `delta = max(1, sustain)` instead
+of `99`. For patches with `sustain = 0` (epiano, bell, marimba, clav, metal)
+`delta` became `1`, but at gate-off the envelope was still near ~90, so the
+release took ~90× longer than the stated release — epiano’s 0.25 s release
+became ~22 s. Voices piled up, the mix got louder and the adapter’s fixed
+3.5 s cleanup timer then disconnected still-loud audio: another click on every
+note. Release must be sized for the full 99-unit fall (or use the actual
+current level); decay uses `99 - sustain`, attack uses the attack rate with
+its acceleration term.
+
+### Fix that worked
+
+Replace the shared node with a bounded pool of **one FM6 worklet node per
+sounding note**, the same model as `web/strudex-voices.js` / Kabel:
+
+- `MAX_VOICES = 16` per `AudioContext`; each node gets its own WASM instance
+  (`VOICES = 1` in the patch, one note per node). Compiled `WebAssembly.Module`
+  is shared via `processorOptions`.
+- Each note has a private `GainNode`: 6 ms fade-in at the note time, 6 ms
+  fade-out at the end; connect/disconnect never cuts a waveform.
+- Patch params are cached per node (`node.__fmPatch`) and sent only when the
+  preset/feedback/detune changes; `panic` at the note time clears any stolen
+  voice before `note_on`.
+- A note is returned to the pool when its **actual preset release tail** ends
+  (`max ENV release` + 0.12 s margin), not at a magic 3.5 s; stealing the oldest
+  voice fades its gain out over 6 ms first.
+- Release rate computed for a full 99-unit fall, so gates/tails match the
+  preset ENV (`epiano` release is 0.25 s again).
+
+Why not just keep one persistent node? It can work only if the host routes
+per-note audio out of the worklet (multi-output node / per-voice gain inside
+the worklet) instead of per-hap gain chains. Until the loader/superdough
+supports that, pooled per-note nodes are the click-free option. Do not create
+and dispose a WASM instance per note either — Chrome caps live
+`WebAssembly.Memory` reservations at ~124 per page and frees them only on GC;
+16 pooled nodes × ~1.1 MB is fine.
+
+### How to measure a click (no ears required)
+
+Clicks are discontinuities, not level problems. In the live panel put an
+`AnalyserNode` on the master (`window.__panel.analyser`, `fftSize = 2048`),
+poll `getFloatTimeDomainData()` every ~8 ms for a few seconds and compute
+`max |x[i] - x[i - 1]|` plus the count of jumps above `0.05`:
+
+- FM6 before: max jump **0.2302**, **253** jumps > 0.05 in 4 s.
+- FM6 after: max jump **0.0360**, **0** jumps > 0.05 in 4 s.
+
+A normal mid-range waveform at amplitude 0.1–0.3 has per-sample slopes around
+0.01–0.03; a cut mid-waveform shows up as a jump of 0.1–0.5. RMS is identical
+in both cases (before it was even a bit higher because of the broken long
+release tails), so level meters hide the bug.
+
 ## Checks and file structure
 
 - `npm run verify -- tracks/...` is the single source of truth about whether
@@ -964,7 +1085,7 @@ Do not build a second parallel loader or worklet.
 | `instruments/wasm/glitch-master/` | External AssemblyScript example; `dist/glitch.wasm` is copied from it. |
 | `instruments/wasm/strudex-reverbs/` | Source drop for Superverb + Shimmer (reverb_core.h, C, wasmtime tests, audition renders); integrated copies live in `strudex-wasm/`. |
 | `web/wasm-sfx.js` | SFX registry (`EFFECTS`), routing (master preEq / per-instrument orbit tap), track `UI.sfx`, `AUTOMATION`, MOD LFO, **tempo sync** (`tempoTarget`/`syncSfxTempo`), SFX UI. |
-| `web/strudex-voices.js` | Voice registry (`VOICES`), per-note module instance, `s('<name>')` trigger, `w_<param>` controls, note/velocity/noteOff/tail handling. |
+| `web/strudex-voices.js` | Voice registry (`VOICES`), pooled per-note module instances, `s('<name>')` trigger, `w_<param>` controls, note/velocity/noteOff/tail handling. |
 | `instruments/wasm/braids/braids-wasm-100.js`, `instruments/wasm/buchla/buchla-259-wasm-100.js`, `instruments/wasm/morph/morph-wasm-100.js` | Voice instrument templates (sliders, scenes, FORM/arrange, automation, level calibration). |
 
 ## Native C ABI (preferred)
@@ -1110,7 +1231,7 @@ on `test_clouds.py` or `test_braids.py` and add it to `test/run_all.sh`.
 ## Effects (SFX) wiring
 
 - Add the key to `const EFFECTS = [...]` in `web/wasm-sfx.js`. Current:
-  `['clouds', 'monsoon', 'glitch', 'superverb', 'shimmer', 'afterneath', 'warps', 'beads']`.
+  `['clouds', 'monsoon', 'glitch', 'shred', 'scar', 'superverb', 'shimmer', 'afterneath', 'rainbow', 'avalanche', 'phase', 'phase12', 'chorus', 'envelope', 'filterbank', 'warps', 'beads']`.
 - Panel routing is shared: master inserts a chain between `preEq` and `eqIn`;
   an instrument assignment rewrites its haps to a private orbit and taps that
   orbit's output through the instrument's chain before the master bus (so
@@ -1137,6 +1258,19 @@ on `test_clouds.py` or `test_braids.py` and add it to `test/run_all.sh`.
   `sfx.master.2.drywet`); MOD LFOs are available per non-switch param from the
   SFX UI. `bypass` routes that slot dry without destroying it; the SFX panel
   lists the chain in order with ↑/↓ to reorder slots.
+- **Persistence (export / sharing)**: the SFX panel writes the live state back
+  into `const UI = { sfx: ... }` in the track document on every change — enabled
+  effects, chain order (array order = slot ids), non-default params, `bypass`,
+  MOD LFOs (`mods: { <param>: { wave, mode, rate, depth | amode/to/factor,
+  bypass } }`) and shared links (`share: '<owner slot id>'`, e.g.
+  `{ effect: 'clouds', share: 'master' }` — the target feeds the owner's DSP
+  node instead of creating its own). Defaults are omitted, so a fresh effect is
+  just `{ effect: 'glitch' }`. The track file is therefore the single storage:
+  export/import or reload re-creates the same chain through `syncTrackSfx(ui)`
+  and `prepareWasmSfxOffline`. If the track has no `const UI`, the panel
+  inserts one after the `setcpm(...)` line. Slot keys are renumbered to match
+  array order when a chain changes, so `AUTOMATION` paths always use
+  `sfx.<target>` / `sfx.<target>.2` / ...
 - **Tempo sync metadata**: if an effect has a BPM-sensitive clock, add
   `tempo: { switch: 'tempo', bpm: 'bpm', beatsPerCycle: 4 }` to its manifest
   entry and expose:
@@ -1159,12 +1293,23 @@ on `test_clouds.py` or `test_braids.py` and add it to `test/run_all.sh`.
   `web/strudex-voices.js`. At boot it registers all manifest controls
   (`<param>` and `w_<param>`) as Pattern methods and registers the sound
   trigger.
-- Each note gets its own `loader.createModule(ctx, name)` instance (per-note
-  AudioWorkletNode, like the Kabel `.worklet()` templates). Do **not** replace
-  this with one shared WASM instance + gain-tap stealing: cutting a shared tap
-  clicks on overlapping notes. Keep `w_<param>` controls; bare names are a
-  fallback but collide with core controls (`shape`, `coarse`, `attack`,
-  `release`, `rate`).
+- Each sounding note owns its own `loader.createModule(ctx, name)` instance
+  (per-note AudioWorkletNode, like the Kabel `.worklet()` templates), taken from
+  a **bounded pool** (`MAX_VOICES` per voice name per AudioContext) and reset
+  (`api.reset()`) + returned when its release tail ends. Do **not** replace this
+  with one shared WASM instance + gain-tap stealing: cutting a shared tap clicks
+  on overlapping notes (detailed case study with FM6 and a click-measuring
+  probe: `docs/pitfalls.en.md` → “Clicks at note boundaries”). A persistent
+  polysynth node is only click-free if per-note audio is routed out of the
+  worklet (multi-output / per-voice gain inside the DSP), not by reconnecting
+  one mixed output per trigger. Do **not** create and dispose an instance per note
+  either: Chrome reserves a ~10 GB guard region per `WebAssembly.Memory`
+  (~124 live instances per page, the 125th throws "Cannot allocate Wasm memory
+  for new instance"), and disposed instances are only freed on GC, which the
+  AudioWorklet isolate does not run promptly — the old per-note path OOM'd
+  after ~124 notes. When all `MAX_VOICES` are busy the oldest voice is cut and
+  reused. Keep `w_<param>` controls; bare names are a fallback but collide with
+  core controls (`shape`, `coarse`, `attack`, `release`, `rate`).
 - Trigger reads the note from `hap.value` for numeric lanes (`m('0 7 12')`) and
   from `hap.note` for named notes; `hap.release ?? hap.w_release` sets the tail
   after `noteOff`. `isDrone()` has a Braids/Buchla special case; a new voice
@@ -1229,6 +1374,163 @@ Before saying a plugin is done:
   `instruments/wasm/morph/morph-wasm-100.js`; registration `web/strudex-voices.js`.
 - Tempo-synced effect metadata: `glitch` entry in `js/manifest.mjs` and
   `tempoTarget` / `syncSfxTempo` in `web/wasm-sfx.js`.
+
+
+# ===== docs/EXTERNAL-INSTRUMENTS.en.md =====
+
+# External complex instruments
+
+Complex instruments that live inside a track editor — Windchimes, IDM Drummer,
+Aether Pads — are JavaScript factories registered in the panel. The **Instruments**
+tab of the studio menu (☰) lets you import one without editing the repository:
+paste module code, enter a `.js` URL, or load a local `.js` file and press
+**Apply**.
+
+After Apply the instrument is stored in this browser (`localStorage`), survives
+reloads, and appears in **ADD COMPLEX INSTRUMENT** like a built-in helper. A row
+in the list reopens its source for editing; `×` removes it.
+
+## Module format
+
+An external instrument is an ES module with:
+
+1. optional `INSTRUMENT` metadata;
+2. a factory (`make*`, `create*`, `build*`, or `default`) that receives
+   `{ core, mini, wa }` and returns a helper function;
+3. `.params` on the helper — the list of TONE sliders and their defaults.
+
+```js
+export const INSTRUMENT = {
+  call: 'mySynth',     // identifier used in the track (optional)
+  title: 'My Synth',   // menu / TONE caption (optional)
+  group: 'mySynth',    // TONE & MIXER group (optional, default = call)
+  inst: 'main',        // MIXER instrument (optional, default = 'main')
+  export: 'makeMySynth', // optional: force a specific factory export
+};
+
+export function makeMySynth({ core, mini }) {
+  const { pure } = core;
+  const m = mini.m || mini.mini;
+  const asPat = (o, key, def) => {
+    const v = o[key];
+    if (v == null) return pure(def);
+    if (v && typeof v.fmap === 'function') return v;
+    return pure(Number(v));
+  };
+
+  const mySynth = (opts = {}) => {
+    // Return a Strudel Pattern. Options can be numbers or slider refs.
+    const vol = asPat(opts, 'vol', 0.8);
+    const cut = asPat(opts, 'cut', 2000);
+    return m('c3 e3 g3 b3').note().s('sawtooth')
+      .gain(vol).lpf(cut)
+      .label(String(opts.label || 'mySynth.main'));
+  };
+
+  mySynth.defaults = { vol: 0.8, cut: 2000 };
+  mySynth.params = [
+    { key: 'vol', def: 0.8, min: 0, max: 1.5, step: 0.01 },
+    { key: 'cut', def: 2000, min: 50, max: 16000, step: 50 },
+  ];
+  return mySynth;
+}
+```
+
+### Metadata and naming rules
+
+- `call` must be a valid JS identifier and must not shadow a built-in helper or
+  anything in `core` / `mini` / `tonal` / `wa` / `cm`. If omitted, the loader
+  derives it from `INSTRUMENT.call`, `helper.call`, `make<Name>` (`makeMySynth`
+  → `mySynth`), a default function's name, or the file name.
+- `title` falls back to a humanized `call`; `group`/`inst` default to
+  `call`/`main`. Both are used in `.label('<group>.<inst>')` and in slider paths
+  (`<group>.<inst>.<key>`).
+- The loader prefers `INSTRUMENT.export`, then `make*`/`create*`/`build*`, then
+  `default`, then any exported function. A factory must return a function with
+  a non-empty `.params` array (or a matching `*_PARAMS` export in the module).
+
+### Parameters become sliders
+
+Every entry in `.params` is `{ key, def, min, max, step, options?, label? }`:
+
+- `key` is a valid identifier; `def`/`min`/`max`/`step` are numbers.
+- `options: ['Label 0', 'Label 1', ...]` turns the slider into a TONE select
+  (the track still stores the numeric index).
+- Keep cutoff/filter parameters at `min: 50` or lower so the layer can be
+  closed; use `vol` for the MIXER row and multiply it into the output gain.
+- The generated block is always a flat inline call so the panel scanner can
+  read it:
+
+```js
+$: mySynth({
+  label: 'mySynth.main',
+  vol: slider(0.8, 0, 1.5, 0.01),
+  cut: slider(2000, 50, 16000, 50),
+})
+```
+
+### Pattern rules inside the helper
+
+- Mini-notation must go through `mini.m('...')` (single quotes inside); never
+  pass a bare string to `note()`, `s()`, `struct()`, `.fast()` and friends.
+- Accept both plain numbers and live slider refs for options, like built-in
+  helpers do with `asPat`.
+- Do not call `setcpm()`/`setcps()` or define track-level globals in the helper.
+- Return the pattern with `.label('<group>.<inst>')` so activity lamps and the
+  TONE/MIXER match the lane.
+
+### Imports, assets and audio
+
+- Relative `import` / `export ... from` specifiers:
+  - in a **URL** module resolve against that module's URL;
+  - in **pasted** code or a **local file** resolve under the studio's `/web/`
+    directory (so `/web/pure.js` or `./pure.js` can be imported).
+- URL imports require CORS. GitHub `blob` links are normalized to
+  `raw.githubusercontent.com` automatically.
+- A pasted/uploaded module is loaded from a `blob:` URL, so `fetch('./file.wasm')`
+  will not resolve next to the source; use absolute URLs or embed assets inline
+  (for example base64 WASM). Self-contained modules are the most portable.
+- `wa` is the studio's superdough module (`registerSound`, `getAudioContext`,
+  `registerWorklet`, `loadWorklets`, `getSuperdoughAudioController`, ...). Use
+  it to register a custom `s('<name>')` sound backed by an AudioWorklet/WASM
+  voice. Register the sound once, compile/load the worklet lazily on the first
+  note, and use a unique processor name per load; audio contexts can be
+  replaced by the panel after reset or offline rendering.
+
+### Updating and removing
+
+- Pressing **Apply** with the same `call` updates the instrument in place; the
+  editor re-evaluates if the current track calls it.
+- Removing an instrument unregisters the call. A track that still references it
+  fails to evaluate until the call block is removed or the instrument is
+  imported again.
+- To verify an import locally: run `npm run web`, open ☰ → **Instruments**,
+  Apply the module, check the row in ADD COMPLEX INSTRUMENT, insert it, and
+  confirm `window.strudelMirror.repl.state.evalError === null` with the expected
+  TONE knobs and MIXER row.
+
+## Worked example: FM6 WASM synth
+
+`incoming/fm6-strudel-wasm/fm6-external-instrument.js` is a self-contained
+external instrument built from the standalone FM6 six-operator WASM engine. It
+embeds `fm6.wasm` and its AudioWorklet source, exposes the 10 FM6 presets
+(`epiano`, `bass`, `brass`, `strings`, `bell`, `marimba`, `organ`, `clav`, `pad`,
+`metal`) and generates a deterministic 16-step arpeggio. Paste the whole file
+into ☰ → **Instruments** and press **Apply**, then use:
+
+```js
+setcpm(130 / 4)
+$: fm6Synth({
+  label: 'fm6.main',
+  vol: slider(0.75, 0, 1.5, 0.01),
+  preset: slider(0, 0, 9, 1),
+  cut: slider(9000, 50, 16000, 50),
+})
+```
+
+The generated block from ADD COMPLEX INSTRUMENT already includes every FM6
+slider (`root`, `scale`, `oct`, `dens`, `gate`, `seed`, `fb`, `detune`, `cut`,
+`room`, `dly`, `dlytime`, `dlyfb`).
 
 
 # ===== end =====

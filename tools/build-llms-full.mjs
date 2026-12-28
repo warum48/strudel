@@ -19,6 +19,8 @@ more docs. The same rules live at the public URLs below; this is their concatena
 - Pitfalls: https://strudex.runyourbiz.dpdns.org/docs/pitfalls.en.md
 - WASM DSP plugins & voices (effects + synths):
   https://strudex.runyourbiz.dpdns.org/docs/WASM-PLUGINS.en.md
+- External complex instruments (JS module for ☰ → Instruments):
+  https://strudex.runyourbiz.dpdns.org/docs/EXTERNAL-INSTRUMENTS.en.md
 
 Canonical ready tracks (copy the shape, then change the style):
 - **Latest native arrange:** https://strudex.runyourbiz.dpdns.org/tracks/bigbeat/04-acid-breaks-v5.js
@@ -48,6 +50,8 @@ const parts = [
   read('docs/pitfalls.en.md'),
   '\n\n# ===== docs/WASM-PLUGINS.en.md =====\n\n',
   read('docs/WASM-PLUGINS.en.md'),
+  '\n\n# ===== docs/EXTERNAL-INSTRUMENTS.en.md =====\n\n',
+  read('docs/EXTERNAL-INSTRUMENTS.en.md'),
   '\n\n# ===== end =====\n',
 ];
 

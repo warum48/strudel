@@ -1,6 +1,19 @@
 # Checklist
 
 ## Done (recent)
+- ✅ External complex-instrument import: studio menu → **Instruments** tab
+  (URL / pasted JS / local file), `web/external-instruments.js` loader with
+  localStorage persistence, dynamic registration into ADD COMPLEX INSTRUMENT
+  (`HELPER_INSTRUMENTS` + `COMPLEX_INSTRUMENTS` + eval scope), `{ core, mini,
+  wa }` factory contract, format guide `docs/EXTERNAL-INSTRUMENTS.en.md`,
+  public help page `web/help/external-instruments.html` (linked from the
+  Instruments tab and studio-menu help), `llms.txt` + `llms-full.txt` inclusion,
+  working copyable template test, paste-ready FM6 WASM example
+  (`incoming/fm6-strudel-wasm/fm6-external-instrument.js`), docs and
+  `tools/external-instruments.test.mjs`; headless panel probe green. FM6
+  clicks fixed: pooled per-note worklet nodes instead of one shared node
+  reconnected per trigger, correct release rates and tail-based reclaim
+  (probe max sample jump 0.23 → 0.033, 0 clicks).
 - ✅ Envelope Filter + Filter Bank SFX (`src/envelope.c` ladder auto-wah,
   `src/filterbank.c` 8-band MuRF-style sequencer, manifest, wasm, tests, help)
   — plan: `plans/done/moog-style-filter-sfx.md`
@@ -105,6 +118,16 @@
   `plans/done/noise-shredder-sfx.md`
 
 ## Active
+- ⬜ FM6 full controls, collapsible groups, brains & preset library —
+  plan: `plans/fm6-full-controls-and-brains.md` (agreed 2026-12-29)
+  - ⬜ P0 grouped param metadata (`group`/`parent`) + collapsible panel groups
+  - ⬜ P1 FM6 full 154-param patch, flat track block, grouped Global / Fine Tune
+    (Global + Operator 1..6) / FX, macros atk/dec/rel/sus default 1
+  - ⬜ P2 brain layer: Arp default, Riff/Jazz Pad/Jazz Solo adapters, Off
+  - ⬜ P3 Brain bus: Aether Pads + others publish notes, FM6 `listen` re-voices
+  - ⬜ P4 preset library: localStorage + JSON export/import; applying preset
+    resets ADSR/macros to 1
+  - ⬜ P5 docs/help/llms + gates + headless probes (clicks, RMS, CPU, pool size)
 - 🔄 panel:fx native FX rack prototype — plan: `plans/panel-fx-rack.md`
   - ✅ region parse/write, phaser catalog, +FX / remove UI, lane `.apply` opt-in
   - ✅ generated region runs in the real engine (verify/arc)

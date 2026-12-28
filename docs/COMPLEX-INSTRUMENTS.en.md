@@ -328,6 +328,65 @@ patterns around:
 The registry (`web/cv-bus.js`) is cleared before every evaluation in
 `beforeEval`, so a track never inherits another track's buses.
 
+## External instruments (studio menu → Instruments)
+
+A complex instrument can be imported without editing the repository: open the
+studio menu (☰) → **Instruments**, then paste module code, enter a `.js` URL,
+or load a local `.js` file and press **Apply**. The instrument is stored in
+this browser (`localStorage`) and re-registered on boot; it appears in
+**ADD COMPLEX INSTRUMENT** like a built-in helper. A row in the list loads the
+source back into the editor for updates; `×` removes it.
+
+The module contract is the same as `web/<name>.js`:
+
+```js
+export const INSTRUMENT = {
+  call: 'mySynth',       // optional identifier used in the track
+  title: 'My Synth',     // optional menu and TONE caption
+  group: 'mySynth',      // optional TONE/MIXER group
+  inst: 'main',          // optional MIXER/TONE instrument
+};
+
+export function makeMySynth({ core, mini, wa }) {
+  const mySynth = (opts = {}) => { /* return a Strudel pattern */ };
+  mySynth.params = [
+    { key: 'vol', def: 0.8, min: 0, max: 1.5, step: 0.01 },
+    // ... every option exposed as a TONE slider
+  ];
+  return mySynth;
+}
+```
+
+`wa` is optional and exposes superdough's sound/worklet API for custom audio
+voices. The full format guide is
+[`EXTERNAL-INSTRUMENTS.en.md`](EXTERNAL-INSTRUMENTS.en.md); a complete
+paste-ready WASM example lives in
+`incoming/fm6-strudel-wasm/fm6-external-instrument.js`.
+
+- The loader prefers `INSTRUMENT.export`, then a `make*` / `create*` /
+  `build*` export, then `default`, then any exported function; the call name
+  comes from `INSTRUMENT.call`, `helper.call`, the `make<Name>` name
+  (`makeMySynth` → `mySynth`), a default function's name, or the file name.
+  `*_PARAMS` exports are used when the returned helper has no `.params`.
+- A generated track block is `$: mySynth({ label: 'mySynth.main', vol:
+  slider(...), ... })`, so knobs, scenes and automation use the usual
+  `group.inst.param` paths. Slider ranges still follow the project rules
+  (`min: 50` for cutoff parameters).
+- Relative `import` / `export ... from` specifiers resolve against the
+  module's URL when loaded from a URL, and against the studio's `/web/`
+  directory for pasted code and local files (so built-in helper modules such
+  as `/web/pure.js` can be imported). URL fetches require CORS; GitHub `blob`
+  links are translated to `raw.githubusercontent.com` URLs.
+- Imported call names cannot shadow built-in helpers or Strudel/functions in
+  scope. Re-applying the same call updates it; removing it makes tracks that
+  still call it fail evaluation until the block is removed.
+
+To verify locally: run `npm run web`, open the menu, import a minimal
+`make*` module, assert the row appears in ADD COMPLEX INSTRUMENT, insert it,
+and confirm `window.strudelMirror.repl.state.evalError === null` and the knobs
+match `.params`. `node --test tools/external-instruments.test.mjs` covers the
+loader's rewriting, metadata discovery and generated block.
+
 ## Standalone demo (optional but recommended)
 
 Keeping a full demo track helps musicians and the gates:
