@@ -2282,6 +2282,11 @@
   details.param-group[open] > summary::before { content: '▾ '; }
   .param-group-body { padding: 0 0 4px 4px; }
   .param-group-body .row { grid-template-columns: 68px 1fr 38px 20px; gap: 5px; }
+  /* a grouped section inside a knob grid is a grid item too: span all columns,
+     otherwise each <details> collapses into one cell and its nested knob grid
+     overflows into the neighbours (overlapping knobs/labels). */
+  .rows.knobs > details.param-group { grid-column: 1 / -1; min-width: 0; }
+  .rows.knobs > details.param-group > .param-group-body { padding: 4px 0 8px 2px; }
   /* ── floating TONE windows ─────────────────────────────────── */
   .flyout-open {
     margin-left: auto; flex: none; border: 0; background: none; padding: 0 2px;
