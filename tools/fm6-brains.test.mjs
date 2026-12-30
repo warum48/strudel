@@ -87,10 +87,15 @@ test('brain params are prefixed, grouped under Brain and valid', () => {
   assert.equal(new Set(keys).size, keys.length);
   for (const p of BRAIN_PARAMS) {
     assert.ok(p.min <= p.def && p.def <= p.max, p.key);
-    if (p.key !== 'brain') {
-      assert.match(p.key, /^(arp|riff|jazz|listen)_/);
-      assert.equal(p.parent, 'Brain');
-      assert.ok(p.group && p.group !== 'Brain');
+    if (p.key === 'brain' || p.key === 'jazz_follow') {
+      assert.equal(p.group, 'Brain');
+      continue;
     }
+    assert.match(p.key, /^(arp|riff|jazz|listen)_/);
+    assert.equal(p.parent, 'Brain');
+    assert.ok(p.group && p.group !== 'Brain');
+    // Every brain-owned param names the brain(s) it belongs to, so the panel
+    // can hide it when another brain is active.
+    assert.ok(p.brain || (Array.isArray(p.brains) && p.brains.length), p.key);
   }
 });

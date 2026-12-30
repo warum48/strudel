@@ -372,6 +372,46 @@ voices. The full format guide is
 paste-ready WASM example lives in
 `incoming/fm6-strudel-wasm/fm6-external-instrument.js`.
 
+## Shared brains and the shell pattern
+
+A complex instrument is a **shell** around two swappable slots:
+
+```text
+Brain (notes)  ->  Voice / Oscillator (sound)  ->  FX (cut / room / delay / vol)
+```
+
+`web/brain-registry.js` is the single source of truth for brains:
+
+- canonical brains in `BRAIN_ORDER`: `off`, `arp`, `riff`, `jazzPad`,
+  `jazzSolo`, `listen`;
+- every brain declares `params` (canonical prefixed keys such as `arp_root`,
+  `riff_root`, `jazz_root`, `listen_owner`), a pure `plan(P, bar, ctx)`, and
+  optional `follow` / `harmony` / `busState` / `gate` / `listen` hooks;
+- each brain param carries `brain` or `brains` ownership metadata; the panel
+  hides rows/groups that do not belong to the active `brain` selector value
+  (`.brain-off`), so no dead sliders are shown;
+- `brainParamsFor({ rename, defaultBrain, only })` builds a lane's param list
+  from the canonical registry, optionally mapping canonical keys onto a lane's
+  legacy slider names (Techno Riff does this: `riff_root` → `root`,
+  `riff_dens` → `dens`, …);
+- `brainEvents()` / `brainPlan()` dispatch a brain id to notes; `brainHarmony()`,
+  `brainBusState()`, `brainGate()`, `brainPublishes()` and `publishBrainBus()`
+  expose the shared Harmony / Brain-bus behaviour.
+
+`web/riff-core.js` holds the pure Riff planner (`planBar(P, bar, key)`) with no
+Strudel or DOM imports, so both `web/brain-registry.js` and
+`web/techno-riff.js` can import it without a cycle.
+
+`web/techno-riff.js` is now a shell: `technoRiff({ brain, voice, ... })` picks a
+brain from the registry (default `riff`) and a voice kit from
+`web/voice-kits/` (default `stock`), publishes the planned notes on the Brain
+bus, and keeps the legacy Riff slider names and defaults. Any brain registered
+in `web/brain-registry.js` is available in every shell automatically; any voice
+registered in `web/voice-kits/index.js` appears in the `voice` selector.
+
+`web/fm6-brains.js` is kept as a compatibility re-export of
+`web/brain-registry.js` for existing imports and tests.
+
 ## Built-in FM6 reference (`web/fm6*.js`)
 
 The built-in **FM6 Synth** is the reference for a full complex instrument with
@@ -380,19 +420,23 @@ grouped controls, swappable brains and a preset library:
 - `web/fm6-patch.js` — pure 154-param patch builder, stock presets and macros;
 - `web/fm6-params.js` — grouped `.params` manifest (`Global`, `Fine Tune` →
   `Global` + `Operator 1..6`, `Macros`, `Brain` → `Arp/Riff/Jazz/Listen`, `FX`);
-- `web/fm6-brains.js` — brain registry and pure planners (Arp, Riff, Jazz Pad,
-  Jazz Solo adapters over `techno-riff.js` and `jazz-core.js`);
+- `web/brain-registry.js` — shared brain registry and pure planners (Arp, Riff,
+  Jazz Pad, Jazz Solo adapters over `riff-core.js` and `jazz-core.js`, Listen);
+  `web/fm6-brains.js` re-exports it for compatibility;
 - `web/brain-bus.js` + `web/cv-bus.js` — exact-note Brain bus (publish/read by
-  owner) on top of the CV bus registry; Aether Pads and FM6 publish events and
-  FM6's **Listen** brain re-voices them;
+  owner) on top of the CV bus registry; Aether Pads, FM6 and Techno Riff publish
+  events and the **Listen** brain re-voices them;
 - `web/fm6-presets.js` — localStorage user library (`strudex.fm6.presets.v1`)
   with JSON export/import;
 - `web/fm6.js` — pooled per-note WASM worklet voice (`s('fm6wasm')`), brain
-  dispatch, Brain/Harmony/Jazz publishing and FX chain; the track block stays
-  flat sliders, and the panel adds a preset card (save/delete/export/import)
-  for the FM6 main card.
+  dispatch through the shared registry, Brain/Harmony/Jazz publishing and FX
+  chain; the track block stays flat sliders, and the panel adds a preset card
+  (save/delete/export/import) for the FM6 main card;
+- `web/voice-kits/fm6.js` — FM6 as a voice kit, so `technoRiff({ voice: 'fm6' })`
+  plays any brain through the FM6 engine.
 
-See the musician guide at `web/help/fm6-synth.html`.
+See the musician guides at `web/help/fm6-synth.html` and
+`web/help/techno-riff.html`.
 
 - The loader prefers `INSTRUMENT.export`, then a `make*` / `create*` /
   `build*` export, then `default`, then any exported function; the call name

@@ -66,6 +66,7 @@ import { resolveSkin } from '/web/knob-skins.js';
 import { kindIndex, paramKind } from '/web/param-kinds.js';
 import { paramHint } from '/web/param-hints.js';
 import { buildParamLayout, normalizeParamMeta } from '/web/param-groups.js';
+import { BRAIN_IDS } from '/web/brain-registry.js';
 import {
   deletePreset as deleteFm6Preset,
   libraryPresetMap,
@@ -3493,6 +3494,7 @@ function initRiffVoiceState(src) {
       max: p.max,
       step: p.step,
       kind: paramKind('riff', p.key, p),
+      ...(Array.isArray(p.options) && p.options.length ? { options: p.options.slice() } : {}),
       ...(p.desc && { desc: p.desc }),
       ...(p.tip && { tip: p.tip }),
       idx: -1,
@@ -4033,6 +4035,9 @@ function buildKnobs() {
     knob.kind = paramKind(path[0], name, meta);
     if (meta?.desc) knob.desc = meta.desc;
     if (meta?.tip) knob.tip = meta.tip;
+    if (meta?.brain) knob.brain = String(meta.brain);
+    if (Array.isArray(meta?.brains) && meta.brains.length) knob.brains = meta.brains.map(String);
+    if (name === 'brain' && Array.isArray(meta?.options) && meta.options.length > 1) knob.brainSelector = true;
     const groupMeta = normalizeParamMeta(meta);
     if (groupMeta.group) knob.groupMeta = groupMeta;
     if (rigModelActive) knob.rigTarget = rigTargetForKnob(rigModelActive, path, name);
@@ -6120,6 +6125,39 @@ function fxBlock(g, inst) {
 // Render one named item from a `UI.sections` layout. Names resolve to an
 // instrument knob first, then to a voice-owned switch (rendered as a stepped
 // rotary knob in volumetric mode, or its button group in sliders mode).
+// Brain-aware TONE sections: rows whose manifest entry names a `brain` (or
+// `brains`) owner are hidden unless that brain is the active one selected by
+// the group's `brain` knob. Param groups left with no visible rows hide too.
+function activeBrainIdForGroup(g) {
+  const sel = knobs.find((k) => k.brainSelector && Array.isArray(k.path) && k.path[0] === g);
+  if (!sel) return null;
+  const idx = Math.max(0, Math.min(BRAIN_IDS.length - 1, Math.round(Number(sel.value) || 0)));
+  return BRAIN_IDS[idx] || null;
+}
+
+function applyBrainVisibility(root, active) {
+  if (!root || !active) return;
+  for (const row of root.querySelectorAll('[data-brain]')) {
+    const ids = String(row.dataset.brain || '').split(/\s+/).filter(Boolean);
+    row.classList.toggle('brain-off', !ids.includes(active));
+  }
+  for (const d of root.querySelectorAll('details.param-group')) {
+    const rows = [...d.querySelectorAll('.row, .rk-cell')];
+    if (!rows.length) continue;
+    d.classList.toggle('brain-off', !rows.some((r) => !r.classList.contains('brain-off')));
+  }
+}
+
+function syncBrainVisibility(k) {
+  const g = k?.path?.[0];
+  const inst = k?.path?.[1];
+  if (!g || !inst) return;
+  const card = document.querySelector(`details.inst[data-inst="${g}.${inst}"]`);
+  if (!card) return;
+  const idx = Math.max(0, Math.min(BRAIN_IDS.length - 1, Math.round(Number(k.value) || 0)));
+  applyBrainVisibility(card, BRAIN_IDS[idx] || null);
+}
+
 // Render parameter rows, turning `group`/`parent` metadata into collapsible
 // `<details>` sections (max two levels). The track call stays flat.
 function appendParamRows(root, params, renderRow, openKey, style, skin) {
@@ -6870,6 +6908,8 @@ function renderTone(groups, internalSwitches = new Map(), sections = null, uiSki
       } else {
         appendParamRows(body, own, (p) => makeRow(p, p.virtual && p.label ? p.label : paramLabel(p.name), { style: useStyle, skin }), key, useStyle, skin);
       }
+      const activeBrain = activeBrainIdForGroup(g);
+      if (activeBrain) applyBrainVisibility(body, activeBrain);
       const fx = fxBlock(g, inst);
       if (fx) body.appendChild(fx);
       // Instrument-owned switches left over sit at the bottom of the card, so
@@ -8159,6 +8199,8 @@ function makeRow(k, label, opts = {}) {
   const row = document.createElement('div');
   row.className = 'row' + (k.name === 'vol' ? ' is-vol' : '') + (k.name === 'cut' ? ' is-cut' : '') + (k.name === LIVE_CUT_NAME ? ' is-livecut' : '') + (!isSelect && knobStyle ? ' is-knob' : '') + (isSelect ? ' is-select' : '');
   if (k.kind) row.dataset.kind = k.kind;
+  const brainOwners = k.brain ? [k.brain] : (Array.isArray(k.brains) ? k.brains : null);
+  if (brainOwners && brainOwners.length) row.dataset.brain = brainOwners.join(' ');
   const lab = document.createElement('label');
   lab.textContent = label || k.label || k.name;
   // Hints are for complex instruments: a plain track keeps its native titles.
@@ -8425,6 +8467,7 @@ function applyKnob(k, v) {
   if (isGainKnob(k)) k.base = Number(v);
   const out = isGainKnob(k) ? effectiveGain(k, Number(v)) : Number(v);
   window.postMessage({ type: 'cm-slider', id: 'slider_' + k.anchor, value: out, internal: true }, null);
+  if (k.brainSelector) syncBrainVisibility(k);
 }
 
 // Immediate path: switches, pads, programmatic changes.

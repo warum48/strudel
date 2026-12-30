@@ -19,26 +19,20 @@ import {
 } from './fm6-patch.js';
 import { FM6_DEFAULTS, FM6_PARAMS } from './fm6-params.js';
 import {
-  ARP_SCALES,
-  BRAIN_IDS,
-  LISTEN_OWNER_IDS,
-  planBrain,
-} from './fm6-brains.js';
-import {
-  BRAIN_BUS,
-  publishBrainState,
-  readBrainState,
-} from './brain-bus.js';
+  brainBusState,
+  brainById,
+  brainEvents,
+  brainGate,
+  brainHarmony,
+  brainIdOf,
+  brainPublishes,
+  publishBrainBus,
+} from './brain-registry.js';
 import {
   HARMONY_BUS,
-  mod12,
   publishKeyHarmony,
-  readActiveHarmony,
-  scaleIndexFor,
   initialNum,
 } from './harmony-bus.js';
-import { SCALES as RIFF_SCALES } from './techno-riff.js';
-import { JAZZ_FORMS, chordAt, qualityOf } from './jazz-core.js';
 import { publishBus } from './cv-bus.js';
 
 export const FM6_SOUND = 'fm6wasm';
@@ -310,108 +304,9 @@ export function registerFm6Sound(wa, soundName = FM6_SOUND, opts = {}) {
   return true;
 }
 
-function brainIdOf(P) {
-  return BRAIN_IDS[clampInt(P.brain, 0, BRAIN_IDS.length - 1)] || 'arp';
-}
-
-function brainParams(P) {
-  return {
-    root: clampInt(P.jazz_root, 0, 11),
-    form: clampInt(P.jazz_form, 0, JAZZ_FORMS.length - 1),
-    mood: clamp(num(P.jazz_mood, 0.55), 0, 1),
-    dens: clamp(num(P.jazz_dens, 0.75), 0, 1),
-    spice: clamp(num(P.jazz_spice, 0.25), 0, 1),
-    swing: clamp(num(P.jazz_swing, 0.535), 0, 1),
-    half: num(P.jazz_half, 0) >= 0.5 ? 1 : 0,
-    seed: Math.round(num(P.jazz_seed, 34)),
-    voicing: clampInt(P.jazz_pad_voicing, 0, 4),
-    solo: clamp(num(P.jazz_solo_gate, 0.79), 0, 1),
-    follow: num(P.jazz_follow, 0) >= 0.5 ? 1 : 0,
-  };
-}
-
 function currentBpm(fallback = 120) {
   const cps = globalThis.strudelMirror?.repl?.scheduler?.cps;
   return cps > 0 ? cps * 240 : fallback;
-}
-
-function followHarmony(P, bar, brain) {
-  if (brain === 'off' || brain === 'listen') return P;
-  if (num(P.jazz_follow, 0) < 0.5) return P;
-  const st = readActiveHarmony(bar, HARMONY_BUS);
-  if (!st || !st.key || !Number.isFinite(Number(st.key.root))) return P;
-  const root = mod12(st.key.root);
-  const next = { ...P, jazz_follow: 0 };
-  if (brain === 'arp' || brain === 'riff') {
-    next.arp_root = root;
-    next.riff_root = root;
-    const mode = String(st.key.mode || '').toLowerCase();
-    const steps = st.scale && Array.isArray(st.scale.steps) ? st.scale.steps : null;
-    if (brain === 'arp') {
-      const idx = scaleIndexFor(mode, steps, ARP_SCALES);
-      if (idx >= 0) next.arp_scale = idx;
-    }
-    if (brain === 'riff') {
-      const idx = scaleIndexFor(mode, steps, RIFF_SCALES);
-      if (idx >= 0) next.riff_mode = idx;
-    }
-  }
-  if (brain === 'jazzPad' || brain === 'jazzSolo') next.jazz_root = root;
-  return next;
-}
-
-function harmonyStateFor(P, bar, brain) {
-  if (brain === 'riff') {
-    const root = clampInt(P.riff_root, 0, 11);
-    const sc = RIFF_SCALES[clampInt(P.riff_mode, 0, RIFF_SCALES.length - 1)] || RIFF_SCALES[0];
-    return { key: { root, mode: sc.id }, scale: { id: sc.id, root, steps: sc.steps.slice() }, chord: null };
-  }
-  if (brain === 'arp') {
-    const root = clampInt(P.arp_root, 0, 11);
-    const sc = ARP_SCALES[clampInt(P.arp_scale, 0, ARP_SCALES.length - 1)] || ARP_SCALES[0];
-    const mode = sc.name.toLowerCase().replace(/\s+/g, '-');
-    return { key: { root, mode }, scale: { id: mode, root, steps: sc.steps.slice() }, chord: null };
-  }
-  if (brain === 'jazzPad' || brain === 'jazzSolo') {
-    const jp = brainParams(P);
-    const root = jp.root;
-    const chord = chordAt(jp, bar);
-    const q = chord ? qualityOf(chord) : null;
-    const scaleSteps = q && q.scale ? q.scale : [0, 2, 3, 5, 7, 8, 10];
-    const chordPcs = chord
-      ? (Array.isArray(chord.pcs) && chord.pcs.length
-        ? chord.pcs.map(mod12)
-        : (q && Array.isArray(q.tones) ? q.tones : [0]).map((t) => mod12(chord.root + t)))
-      : null;
-    return {
-      key: { root, mode: 'aeolian' },
-      scale: { id: 'aeolian', root, steps: scaleSteps.slice() },
-      chord: chord ? { root: mod12(chord.root), quality: chord.quality, pcs: chordPcs, bar } : null,
-    };
-  }
-  return null;
-}
-
-function jazzBusState(P, bar, harmony) {
-  const jp = brainParams(P);
-  return {
-    bar,
-    leader: true,
-    source: 'fm6',
-    owner: BRAIN_BUS_OWNER,
-    mood: jp.mood,
-    dens: jp.dens,
-    swing: jp.swing,
-    half: jp.half,
-    form: jp.form,
-    root: jp.root,
-    voicing: jp.voicing,
-    spice: jp.spice,
-    seed: jp.seed,
-    key: harmony?.key || null,
-    scale: harmony?.scale || null,
-    chord: harmony?.chord || null,
-  };
 }
 
 function patchFromP(P) {
@@ -436,30 +331,24 @@ export function makeFm6Synth({ core, mini, wa } = {}) {
   };
 
   const eventsFor = (P, bar, info, selfOwner) => {
-    const brain = brainIdOf(P);
+    const brain = brainIdOf(P.brain, 'arp');
     if (brain === 'off') return { brain, events: [], gate: 1 };
-    if (brain === 'listen') {
-      const ownerIdx = clampInt(P.listen_owner, 0, LISTEN_OWNER_IDS.length - 1);
-      const owner = LISTEN_OWNER_IDS[ownerIdx];
-      const st = readBrainState(BRAIN_BUS, bar, owner, { excludeOwner: selfOwner || BRAIN_BUS_OWNER });
-      const oct = clampInt(P.listen_oct, -2, 2) * 12;
-      const all = (st?.events || []).map((e) => ({ ...e, midi: e.midi + oct }));
-      const events = all.filter((e) => (e.slot ?? 0) === info.i);
-      return { brain, events, all, gate: 1 };
-    }
-    const PP = followHarmony(P, bar, brain);
-    const all = planBrain(brain, PP, bar, { bpm: currentBpm() });
-    const events = all.filter((e) => e.slot === info.i);
-    return { brain, events, all };
+    const all = brainEvents(brain, P, bar, {
+      bpm: currentBpm(),
+      selfOwner: selfOwner || BRAIN_BUS_OWNER,
+      harmonyBus: HARMONY_BUS,
+    });
+    const events = all.filter((e) => (e.slot ?? 0) === info.i);
+    return { brain, events, all, gate: 1 };
   };
 
   const slotPattern = (info, P, selfOwner) => {
-    const brain = brainIdOf(P);
+    const brain = brainIdOf(P.brain, 'arp');
     if (brain === 'off') return silence;
     const { events, all } = eventsFor(P, info.bar, info, selfOwner);
     if (!events.length) return silence;
     const vol = Math.max(0, num(P.vol, FM6_DEFAULTS.vol));
-    const arpGate = brain === 'arp' ? clamp(num(P.arp_gate, 0.85), 0.1, 2) : 1;
+    const arpGate = brainGate(brain, P);
     const { patch, macros } = patchFromP(P);
     const flat = buildEnginePatch(patch, macros);
     const release = patchReleaseSeconds(patch, macros);
@@ -517,38 +406,25 @@ export function makeFm6Synth({ core, mini, wa } = {}) {
     // Each lane publishes under its own owner id (defaults to its label), so two
     // FM6 lanes do not overwrite each other and Listen can pick one of them.
     const owner = String(o.owner || label);
-    const initialBrain = BRAIN_IDS[clampInt(initialNum(o.brain, FM6_DEFAULTS.brain), 0, BRAIN_IDS.length - 1)] || 'arp';
+    const initialBrain = brainIdOf(initialNum(o.brain, FM6_DEFAULTS.brain), 'arp');
 
     // Publish planned events for other instruments' Listen brain (not for
     // listen/off lanes, which would otherwise claim the generic bus key).
-    const publishesNotes = initialBrain === 'arp' || initialBrain === 'riff'
-      || initialBrain === 'jazzPad' || initialBrain === 'jazzSolo';
-    if (publishesNotes) {
-      const brainState = stateGrid.fmap((info) => (P) => {
-        const brain = brainIdOf(P);
-        const events = [];
-        if (brain === 'arp' || brain === 'riff' || brain === 'jazzPad' || brain === 'jazzSolo') {
-          const PP = followHarmony(P, info.bar, brain);
-          for (const e of planBrain(brain, PP, info.bar, { bpm: currentBpm() })) {
-            events.push({ bar: info.bar, slot: e.slot, midi: e.midi, dur: e.dur, vel: e.vel });
-          }
-        }
-        return pure({
-          bar: info.bar,
-          owner,
-          source: 'fm6',
-          brain,
-          label,
-          leader: true,
-          events,
-        });
-      }).appLeft(acc).squeezeJoin();
-      publishBrainState(BRAIN_BUS, owner, brainState, { owner, source: 'fm6', leader: true });
+    if (brainPublishes(initialBrain)) {
+      publishBrainBus({
+        core, grid: stateGrid, acc, owner, source: 'fm6', label,
+        brainOf: (P) => brainIdOf(P.brain, 'arp'),
+        eventsAt: (P, bar, brain) => brainEvents(brain, P, bar, {
+          bpm: currentBpm(),
+          selfOwner: owner,
+          harmonyBus: HARMONY_BUS,
+        }),
+      });
     }
 
     // Harmony / Jazz bus publishing when a harmony-carrying brain leads.
-    const publishesHarmony = initialBrain === 'arp' || initialBrain === 'riff'
-      || initialBrain === 'jazzPad' || initialBrain === 'jazzSolo';
+    const initialDef = brainById(initialBrain);
+    const publishesHarmony = !!(initialDef && initialDef.harmony);
     if (publishesHarmony) {
       const leads = initialNum(o.jazz_follow, FM6_DEFAULTS.jazz_follow) < 0.5;
       if (leads) {
@@ -560,17 +436,28 @@ export function makeFm6Synth({ core, mini, wa } = {}) {
           owner: label,
           source: 'fm6',
           keyAt: (P, bar) => {
-            const brain = brainIdOf(P);
+            const brain = brainIdOf(P.brain, 'arp');
             if (num(P.jazz_follow, 0) >= 0.5) return null;
-            return harmonyStateFor(P, bar, brain);
+            return brainHarmony(brain, P, bar);
           },
         });
         if (initialBrain === 'jazzPad' || initialBrain === 'jazzSolo') {
           const jazzState = stateGrid.fmap((info) => (P) => {
-            const brain = brainIdOf(P);
+            const brain = brainIdOf(P.brain, 'arp');
             const follows = num(P.jazz_follow, 0) >= 0.5;
-            const harmony = follows ? null : harmonyStateFor(P, info.bar, brain);
-            return pure({ ...jazzBusState(P, info.bar, harmony), leader: !follows });
+            const harmony = follows ? null : brainHarmony(brain, P, info.bar);
+            const base = brainBusState(brain, P, info.bar, harmony) || {
+              bar: info.bar,
+              key: harmony?.key || null,
+              scale: harmony?.scale || null,
+              chord: harmony?.chord || null,
+            };
+            return pure({
+              ...base,
+              source: 'fm6',
+              owner: BRAIN_BUS_OWNER,
+              leader: !follows,
+            });
           }).appLeft(acc).squeezeJoin();
           publishBus('Jazz.state', jazzState, { kind: 'harmony', owner: 'fm6', role: 'jazzpad', source: 'fm6' });
           for (const field of ['mood', 'dens', 'swing', 'half', 'form', 'root', 'voicing', 'spice', 'seed']) {

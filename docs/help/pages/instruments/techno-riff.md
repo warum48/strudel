@@ -6,18 +6,26 @@ title: STRUDEX · Techno Riff
 A generative techno riff machine: a seeded monophonic loop built by
 mathematical rules — a scale random walk, a soft Euclidean gate mask, chord-tone
 anchors on beats — then transformed bar by bar and mutated every 4-bar phrase.
-No samples and no AI. The voice can be switched inside the same riff —
-**Stock Synth**, **Acid 303** or **BIA lite** — without rebuilding the pattern;
-each voice keeps its own knob values.
+No samples and no AI. Techno Riff is a **shell**: a swappable **brain** (Off /
+Arp / Riff / Jazz Pad / Jazz Solo / Listen) drives a swappable **voice**
+(**Stock Synth**, **Acid 303**, **BIA lite** or **FM6 Synth**) — the default
+combination is the classic Riff brain + Stock Synth. Each voice keeps its own
+knob values.
 :::
 
 ## How the brain works
 
-The brain is one pure function, `planBar(P, bar, key)`, in
-`web/techno-riff.js`. The sound helper and the step-grid visualizer both call
-it, so the picture is the exact plan that plays. No state is carried between
-bars: every bar is computed from the sliders and `seed`, so seeking or
-reloading reproduces the same note grid exactly.
+The brain is a pure note planner in `web/brain-registry.js`; the default Riff
+brain lives in `web/riff-core.js` as `planBar(P, bar, key)`. The sound helper
+and the visualizer both call the same planner, so the picture is the exact plan
+that plays. No state is carried between bars: every bar is computed from the
+sliders and `seed`, so seeking or reloading reproduces the same note grid
+exactly.
+
+The **Brain** selector at the top of the group switches the note source without
+rebuilding the lane: **Off**, **Arp**, **Riff**, **Jazz Pad**, **Jazz Solo**,
+**Listen**. Only the active brain's sliders are shown. The rest of this section
+describes the Riff brain.
 
 ### 1. Key source
 
@@ -150,21 +158,28 @@ insert a ready lane:
 
 ```js
 $: technoRiff({
-  voice: 'stock',          // 'stock' | 'acid303' | 'bia'
+  voice: 'stock',          // 'stock' | 'acid303' | 'bia' | 'fm6'
   label: 'riff.riff',
   vol: slider(0.7, 0, 1.5, 0.01),
+  brain: slider(2, 0, 5, 1), // 0 Off, 1 Arp, 2 Riff, 3 Jazz Pad, 4 Jazz Solo, 5 Listen
   dens: slider(0.62, 0, 1, 0.005),
   // ...the rest of the brain controls as slider(...)
 })
 ```
 
-Controls appear under **TONE → Techno Riff**: **Riff Brain** (pattern rules +
-the **Voice** selector) and the active voice's controls (**Stock Synth**,
-**Acid 303** or **BIA lite**). Switching **Voice** keeps the same riff and
-brings up that voice's knobs; each voice remembers its own settings in the
+Controls appear under **TONE → Techno Riff**: the **Brain** selector (Off /
+Arp / Riff / Jazz Pad / Jazz Solo / Listen), the active brain's pattern rules,
+the **Voice** selector and the active voice's controls (**Stock Synth**,
+**Acid 303**, **BIA lite** or **FM6 Synth**). Switching **Brain** keeps the
+same voice and swaps only the notes; switching **Voice** keeps the same brain
+and brings up that voice's knobs. Each voice remembers its own settings in the
 lane's `voiceParams` object. The `vol` row joins the MIXER with mute/solo and a
 level meter. The helper follows the panel tempo and plays on top of the track's
 own lanes.
+
+The lane also publishes its planned notes on the **Brain bus**, so another lane
+with the **Listen** brain can re-voice them (and `excludeOwner` keeps a lane
+from listening to itself).
 
 ## The visualization
 
@@ -183,10 +198,19 @@ Opening the Techno Riff group shows a live riff display:
   changes from phrase drift), Euclidean pulses `E(pulses/len)` and the current
   `dens` / `euclid`.
 
-The picture is computed from the same `planBar()` the audio uses, so it matches
-every knob move immediately.
+The picture is computed from the same brain planner the audio uses, so it
+matches every knob move immediately. With the **Riff** brain it shows the
+degree grid and phrase strip described above; with any other brain it switches
+to a 16-step × MIDI-pitch grid (chords stack as blocks, note length sets the
+block width) with a 4-bar note-count strip.
 
 ## Controls
+
+**Brain selector**
+
+- `brain` — **Off**, **Arp**, **Riff**, **Jazz Pad**, **Jazz Solo** or
+  **Listen**. The voice stays the same; only the note planner changes. Only the
+  active brain's controls are shown.
 
 **Riff Brain**
 
@@ -212,9 +236,9 @@ every knob move immediately.
 
 **Voice selector**
 
-- `voice` — **Stock Synth**, **Acid 303** or **BIA lite**. The brain stays
-  the same; only the sound source changes. Extra voices can be registered as
-  voice kits and appear in this selector automatically.
+- `voice` — **Stock Synth**, **Acid 303**, **BIA lite** or **FM6 Synth**. The
+  brain stays the same; only the sound source changes. Extra voices can be
+  registered as voice kits and appear in this selector automatically.
 
 **Stock Synth**
 
@@ -239,6 +263,14 @@ Full voice notes and clean-sound recipes: [Acid 303](/web/help/acid-303.html).
   additive/folding engine; `mode` — 0 skin, 1 liquid, 2 metal; `range` — bass /
   alto / treble (±octave); `cut`, `res`, `room`, `delay`.
 
+**FM6 Synth**
+
+- `preset` — FM6 stock patch; `cut`, `room`, `delay` — the shared FM6 FX;
+  `rel` — release. The full FM6 engine lives in its own instrument; see
+  [FM6 Synth](/web/help/fm6-synth.html). Every note is one pooled WASM worklet
+  voice, so FM6 is the heaviest voice in this selector — fine for a lead lane,
+  expensive for dense chords.
+
 ## Things to try
 
 - `vary = 0` for a hypnotic looping riff; raise `turn` for A A' A'' BBB-like
@@ -253,8 +285,10 @@ Full voice notes and clean-sound recipes: [Acid 303](/web/help/acid-303.html).
 - Change `seed` to roll a new riff; `root`/`oct` to place it in the track's key.
 - Leave `follow = 1` for an in-key riff; set `follow = 0` to override the
   detected key and use `root`/`mode` manually.
-- Keep the same `seed`/brain and switch `voice`: compare Stock, Acid 303 and
-  BIA lite on the same riff; each voice remembers its own knob values.
+- Keep the same `seed`/brain and switch `voice`: compare Stock, Acid 303, BIA
+  lite and FM6 on the same riff; each voice remembers its own knob values.
+- Keep the voice and switch `brain` to **Arp** or **Jazz Pad** to hear the same
+  sound play a completely different pattern from the same lane.
 
 ## Influences and further reading
 
