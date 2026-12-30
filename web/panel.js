@@ -65,6 +65,19 @@ import { attachRoundKnob } from '/web/round-knob.js';
 import { resolveSkin } from '/web/knob-skins.js';
 import { kindIndex, paramKind } from '/web/param-kinds.js';
 import { paramHint } from '/web/param-hints.js';
+import { buildParamLayout, normalizeParamMeta } from '/web/param-groups.js';
+import {
+  deletePreset as deleteFm6Preset,
+  libraryPresetMap,
+  loadFm6Library,
+  mergeLibraries as mergeFm6Libraries,
+  parseLibraryJSON as parseFm6LibraryJSON,
+  saveFm6Library,
+  savePreset as saveFm6Preset,
+  serializeLibrary as serializeFm6Library,
+  snapshotFromValues as fm6SnapshotFromValues,
+  stockPresetMap,
+} from '/web/fm6-presets.js';
 import { createGrainViz } from '/web/grain-viz.js';
 import { createRiffViz } from '/web/riff-viz.js';
 import { createPadsViz } from '/web/pads-viz.js';
@@ -359,6 +372,14 @@ try {
 } catch (err) {
   console.warn('[aetherPads] setup failed', err);
 }
+let fm6Synth = null;
+try {
+  const { makeFm6Synth } = await import('/web/fm6.js');
+  fm6Synth = makeFm6Synth({ core, mini, wa });
+} catch (err) {
+  console.warn('[fm6Synth] setup failed', err);
+}
+let fm6Library = loadFm6Library();
 
 // Faithful Plaits: custom s('plaits') source + controls in this exact instance.
 try {
@@ -1603,6 +1624,14 @@ const HELPER_INSTRUMENTS = {
       'drone.radio': 'Radio', 'drone.glass': 'Glass', 'drone.bells': 'Bells', 'drone.birds': 'Birds',
     },
   },
+  fm6Synth: {
+    group: 'fm6',
+    inst: 'main',
+    instFor: () => 'main',
+    presetInst: 'main',
+    presets: () => ({ ...stockPresetMap(), ...libraryPresetMap(fm6Library) }),
+    labels: { fm6: 'FM6 Synth', 'fm6.main': 'FM6 Synth' },
+  },
   aetherPads: {
     group: 'aether',
     inst: 'pads',
@@ -1728,7 +1757,7 @@ function helperParamDef(path, key) {
   const [group, inst] = path;
   const factories = {
     windchimes, idmDrummer, baliDrummer, khmerDrummer, koreanDrummer, eweDrummer, thaiDrummer, dnbDrummer, jungleDrummer, dubstep, robots, aliens, inferno, dub, testsignal, gabber, amon, chopper, drone, darkDrone, morphTable, technoRiff, grids,
-    benjolin, rings, marbles, aetherPads, jazzPad, jazzBass, jazzSolo, jazzDrummer,
+    benjolin, rings, marbles, aetherPads, fm6Synth, jazzPad, jazzBass, jazzSolo, jazzDrummer,
     glassHat, ghostWood, foleyBed, granular,
   };
   for (const [call, spec] of Object.entries(HELPER_INSTRUMENTS)) {
@@ -4004,6 +4033,8 @@ function buildKnobs() {
     knob.kind = paramKind(path[0], name, meta);
     if (meta?.desc) knob.desc = meta.desc;
     if (meta?.tip) knob.tip = meta.tip;
+    const groupMeta = normalizeParamMeta(meta);
+    if (groupMeta.group) knob.groupMeta = groupMeta;
     if (rigModelActive) knob.rigTarget = rigTargetForKnob(rigModelActive, path, name);
     knobs.push(knob);
   }
@@ -6089,6 +6120,36 @@ function fxBlock(g, inst) {
 // Render one named item from a `UI.sections` layout. Names resolve to an
 // instrument knob first, then to a voice-owned switch (rendered as a stepped
 // rotary knob in volumetric mode, or its button group in sliders mode).
+// Render parameter rows, turning `group`/`parent` metadata into collapsible
+// `<details>` sections (max two levels). The track call stays flat.
+function appendParamRows(root, params, renderRow, openKey, style, skin) {
+  if (!params.some((p) => p.groupMeta?.group)) {
+    for (const p of params) root.appendChild(renderRow(p));
+    return;
+  }
+  const layout = buildParamLayout(params.map((p, i) => ({ key: p.name, meta: p.groupMeta, item: p, index: i })));
+  const addNode = (parent, node, depth) => {
+    if (node.kind === 'row') {
+      parent.appendChild(renderRow(node.item));
+      return;
+    }
+    const d = document.createElement('details');
+    d.className = 'param-group' + (depth ? ' param-subgroup' : '');
+    const key = `${openKey}.pg.${depth}.${node.name}`;
+    d.open = openState.get(key) ?? true;
+    d.addEventListener('toggle', () => openState.set(key, d.open));
+    const sum = document.createElement('summary');
+    sum.textContent = node.name;
+    d.appendChild(sum);
+    const body = document.createElement('div');
+    body.className = 'rows param-group-body' + (style !== 'sliders' ? ' knobs' : '') + (style === '3d' ? ' knobs3d' : '');
+    for (const child of node.children) addNode(body, child, depth + 1);
+    d.appendChild(body);
+    parent.appendChild(d);
+  };
+  for (const node of layout) addNode(root, node, 0);
+}
+
 function makeSectionItem(name, ctx) {
   const { byName, swByName, useStyle, skin } = ctx;
   const p = byName.get(name);
@@ -6119,6 +6180,138 @@ function makeSectionItem(name, ctx) {
     return row;
   }
   return buildSwitchBox(sw);
+}
+
+function fm6KnobValues(g, inst) {
+  const out = {};
+  for (const k of knobs) {
+    if (!k.path || k.path.length < 3 || k.path[0] !== g || k.path[1] !== inst) continue;
+    const key = k.path[2];
+    if (key === 'vol') continue;
+    out[key] = Number(k.value);
+  }
+  return out;
+}
+
+function importFm6PresetText(text) {
+  try {
+    const incoming = parseFm6LibraryJSON(text);
+    const before = Object.keys(fm6Library.presets).length;
+    const merged = mergeFm6Libraries(fm6Library, incoming);
+    const added = Object.keys(merged.presets).length - before;
+    fm6Library = saveFm6Library(merged);
+    render();
+    setStatus(`FM6 presets imported (${added} new, ${Object.keys(merged.presets).length} total)`);
+  } catch (err) {
+    setStatus(`FM6 import failed: ${err.message}`, true);
+  }
+}
+
+function fm6PresetCard(g, inst, presetSel) {
+  const card = document.createElement('div');
+  card.className = 'fm6-preset-card';
+  const row1 = document.createElement('div');
+  row1.className = 'fm6-preset-row';
+  const name = document.createElement('input');
+  name.type = 'text';
+  name.className = 'fm6-preset-name';
+  name.placeholder = 'preset name';
+  name.title = 'name for the saved FM6 patch';
+  const save = document.createElement('button');
+  save.type = 'button';
+  save.textContent = 'Save';
+  save.title = 'save the current patch + macros to the browser library';
+  save.addEventListener('click', () => {
+    const label = name.value.trim();
+    if (!label) {
+      setStatus('FM6: enter a preset name first', true);
+      return;
+    }
+    const snap = fm6SnapshotFromValues(fm6KnobValues(g, inst), label);
+    if (!snap) {
+      setStatus('FM6: could not snapshot this patch', true);
+      return;
+    }
+    fm6Library = saveFm6Library(saveFm6Preset(fm6Library, label, snap));
+    render();
+    setStatus(`FM6 preset saved: ${snap.name}`);
+  });
+  const del = document.createElement('button');
+  del.type = 'button';
+  del.textContent = 'Delete';
+  del.title = 'delete the selected user preset';
+  del.addEventListener('click', () => {
+    const target = presetSel?.value || name.value.trim();
+    if (!target || !fm6Library.presets[target]) {
+      setStatus('FM6: select a saved user preset to delete', true);
+      return;
+    }
+    fm6Library = saveFm6Library(deleteFm6Preset(fm6Library, target));
+    render();
+    setStatus(`FM6 preset deleted: ${target}`);
+  });
+  row1.append(name, save, del);
+
+  const row2 = document.createElement('div');
+  row2.className = 'fm6-preset-row';
+  const exportBtn = document.createElement('button');
+  exportBtn.type = 'button';
+  exportBtn.textContent = 'Export JSON';
+  exportBtn.title = 'download the FM6 preset library as JSON';
+  exportBtn.addEventListener('click', () => {
+    const text = serializeFm6Library(fm6Library);
+    const blob = new Blob([text], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'fm6-presets.json';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    setStatus(`FM6 presets exported (${Object.keys(fm6Library.presets).length})`);
+  });
+  const copyBtn = document.createElement('button');
+  copyBtn.type = 'button';
+  copyBtn.textContent = 'Copy JSON';
+  copyBtn.title = 'copy the FM6 preset library JSON to the clipboard';
+  copyBtn.addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText(serializeFm6Library(fm6Library));
+      setStatus('FM6 presets copied to clipboard');
+    } catch (err) {
+      setStatus(`FM6 copy failed: ${err.message}`, true);
+    }
+  });
+  const fileInput = document.createElement('input');
+  fileInput.type = 'file';
+  fileInput.accept = '.json,application/json';
+  fileInput.hidden = true;
+  fileInput.addEventListener('change', async () => {
+    const file = fileInput.files?.[0];
+    if (!file) return;
+    importFm6PresetText(await file.text());
+    fileInput.value = '';
+  });
+  const importBtn = document.createElement('button');
+  importBtn.type = 'button';
+  importBtn.textContent = 'Import file';
+  importBtn.title = 'import an FM6 preset JSON file (merges into the library)';
+  importBtn.addEventListener('click', () => fileInput.click());
+  const pasteBtn = document.createElement('button');
+  pasteBtn.type = 'button';
+  pasteBtn.textContent = 'Import clipboard';
+  pasteBtn.title = 'import FM6 preset JSON from the clipboard (merges into the library)';
+  pasteBtn.addEventListener('click', async () => {
+    try {
+      importFm6PresetText(await navigator.clipboard.readText());
+    } catch (err) {
+      setStatus(`FM6 clipboard import failed: ${err.message}`, true);
+    }
+  });
+  row2.append(exportBtn, copyBtn, importBtn, pasteBtn, fileInput);
+  card.append(row1, row2);
+  return card;
 }
 
 function renderTone(groups, internalSwitches = new Map(), sections = null, uiSkins = null) {
@@ -6503,9 +6696,12 @@ function renderTone(groups, internalSwitches = new Map(), sections = null, uiSki
     for (const [inst, params] of insts) {
       let own = params.filter((p) => p.path[2] !== 'vol');
       if (voiceFilter) own = own.filter((p) => voiceFilter.has(p.name));
-      if (sliderTheme === 'colorful') own = [...own].sort((a, b) => kindIndex(a.kind) - kindIndex(b.kind));
-      // selects first in every TONE list (stable: keeps the kind order inside each class)
-      own = [...own].sort((a, b) => (b.options?.length ? 1 : 0) - (a.options?.length ? 1 : 0));
+      const hasParamGroups = own.some((p) => p.groupMeta?.group);
+      if (!hasParamGroups) {
+        if (sliderTheme === 'colorful') own = [...own].sort((a, b) => kindIndex(a.kind) - kindIndex(b.kind));
+        // selects first in every flat TONE list (stable: keeps the kind order inside each class)
+        own = [...own].sort((a, b) => (b.options?.length ? 1 : 0) - (a.options?.length ? 1 : 0));
+      }
       const key = `${g}.${inst}`;
       const hybridPartInst = !!rigModelActive?.hybrid
         && Object.values(rigModelActive.parts || {}).some((p) => p.inst === key);
@@ -6589,8 +6785,9 @@ function renderTone(groups, internalSwitches = new Map(), sections = null, uiSki
       const helperSpec = Object.values(HELPER_INSTRUMENTS).find((spec) => spec.group === g);
       const presets = inst === helperSpec?.presetInst ? helperSpec?.presets?.() || {} : {};
       const presetNames = Object.keys(presets);
+      let presetSel = null;
       if (presetNames.length) {
-        const sel = document.createElement('select');
+        const sel = presetSel = document.createElement('select');
         sel.className = 'preset-select';
         sel.title = 'load a preset into the sliders';
         const ph = document.createElement('option');
@@ -6614,6 +6811,9 @@ function renderTone(groups, internalSwitches = new Map(), sections = null, uiSki
           applyValues(values, `preset ${name}`);
         });
         body.appendChild(sel);
+      }
+      if (g === 'fm6' && inst === 'main') {
+        body.appendChild(fm6PresetCard(g, inst, presetSel));
       }
       const secDefs = (Array.isArray(sections) ? sections : sections?.[key]) || null;
       const inner = internalSwitches.get(key) || [];
@@ -6665,11 +6865,10 @@ function renderTone(groups, internalSwitches = new Map(), sections = null, uiSki
           }
         }
         // Additive: any knob not listed in sections still renders.
-        for (const p of own) {
-          if (!usedParams.has(p.name)) body.appendChild(makeRow(p, p.virtual && p.label ? p.label : paramLabel(p.name), { style: useStyle, skin }));
-        }
+        const rest = own.filter((p) => !usedParams.has(p.name));
+        appendParamRows(body, rest, (p) => makeRow(p, p.virtual && p.label ? p.label : paramLabel(p.name), { style: useStyle, skin }), key, useStyle, skin);
       } else {
-        for (const p of own) body.appendChild(makeRow(p, p.virtual && p.label ? p.label : paramLabel(p.name), { style: useStyle, skin }));
+        appendParamRows(body, own, (p) => makeRow(p, p.virtual && p.label ? p.label : paramLabel(p.name), { style: useStyle, skin }), key, useStyle, skin);
       }
       const fx = fxBlock(g, inst);
       if (fx) body.appendChild(fx);
@@ -9062,7 +9261,7 @@ async function boot() {
   showTrackInfo(track, code);
 
   // like loadModules() in strudel.cc: everything that must be visible in eval
-  await core.evalScope(core, mini, tonal, wa, cm, { sliderWithID, slider, windchimes, idmDrummer, baliDrummer, khmerDrummer, koreanDrummer, eweDrummer, thaiDrummer, dnbDrummer, jungleDrummer, dubstep, robots, aliens, inferno, dub, testsignal, gabber, amon, chopper, morphTable, breaksDrummer, jazzPad, jazzBass, jazzSolo, jazzDrummer, technoRiff, grids, benjolin, rings, marbles, marblesCv, aetherPads, drone, darkDrone, granular, glassHat, ghostWood, foleyBed });
+  await core.evalScope(core, mini, tonal, wa, cm, { sliderWithID, slider, windchimes, idmDrummer, baliDrummer, khmerDrummer, koreanDrummer, eweDrummer, thaiDrummer, dnbDrummer, jungleDrummer, dubstep, robots, aliens, inferno, dub, testsignal, gabber, amon, chopper, morphTable, breaksDrummer, jazzPad, jazzBass, jazzSolo, jazzDrummer, technoRiff, grids, benjolin, rings, marbles, marblesCv, aetherPads, fm6Synth, drone, darkDrone, granular, glassHat, ghostWood, foleyBed });
   registerInlineViz(); // _pianoroll / _spiral / ... на нашем Pattern.prototype
 
   const CDN = 'https://strudel.b-cdn.net';
@@ -9796,6 +9995,19 @@ function aetherPadsBlock() {
   return lines.join('\n');
 }
 
+function fm6Block(presetName = '') {
+  const params = fm6Synth?.params || [];
+  const presetMap = { ...stockPresetMap(), ...libraryPresetMap(fm6Library) };
+  const values = presetName ? presetMap[presetName] || null : null;
+  const lines = ['$: fm6Synth({', "  label: 'fm6.main',"];
+  for (const p of params) {
+    const v = values && Object.prototype.hasOwnProperty.call(values, p.key) ? values[p.key] : p.def;
+    lines.push(`  ${p.key}: slider(${v}, ${p.min}, ${p.max}, ${p.step}),`);
+  }
+  lines.push('})');
+  return lines.join('\n');
+}
+
 function droneBlock() {
   const params = drone?.params || [];
   const lines = ['$: drone({', "  label: 'drone.machine',"];
@@ -10048,6 +10260,13 @@ const COMPLEX_INSTRUMENTS = {
     available: () => !!aetherPads?.params?.length,
     block: () => aetherPadsBlock(),
   },
+  fm6synth: {
+    title: 'FM6 Synth',
+    call: 'fm6Synth',
+    available: () => !!fm6Synth?.params?.length,
+    block: (preset) => fm6Block(preset),
+    presets: () => Object.keys({ ...stockPresetMap(), ...libraryPresetMap(fm6Library) }),
+  },
   jazzpad: {
     title: 'Jazz Pad',
     call: 'jazzPad',
@@ -10074,7 +10293,7 @@ const COMPLEX_INSTRUMENTS = {
   },
 };
 
-async function addComplexInstrument(kind, stack = 0) {
+async function addComplexInstrument(kind, stack = 0, presetName = '') {
   const spec = COMPLEX_INSTRUMENTS[kind];
   if (!spec || !mirror?.editor) return;
   if (!spec.available()) {
@@ -10093,7 +10312,7 @@ async function addComplexInstrument(kind, stack = 0) {
   const group = HELPER_INSTRUMENTS[spec.call]?.group;
   if (group) stackOfGroup.set(group, clamp(stack, 0, 2));
   const sep = src.length ? (src.endsWith('\n') ? '\n' : '\n\n') : '';
-  mirror.editor.dispatch({ changes: { from: src.length, to: src.length, insert: sep + spec.block() + '\n' } });
+  mirror.editor.dispatch({ changes: { from: src.length, to: src.length, insert: sep + spec.block(presetName) + '\n' } });
   if (group) writeToneLayout();
   await new Promise((r) => setTimeout(r, 0));
   try {
@@ -10192,11 +10411,38 @@ function openComplexMenu(anchor, stack = 0) {
     b.textContent = `+ ${spec.title}`;
     b.title = spec.available() ? `insert ${spec.title} into the track` : `${spec.title} helper failed to load`;
     b.disabled = !spec.available();
+    let presetSel = null;
+    if (spec.presets && spec.available()) {
+      const names = spec.presets();
+      if (names.length) {
+        presetSel = document.createElement('select');
+        presetSel.className = 'sfx-menu-preset';
+        presetSel.title = `pre-fill ${spec.title} from a preset`;
+        const def = document.createElement('option');
+        def.value = '';
+        def.textContent = 'default patch';
+        presetSel.appendChild(def);
+        for (const name of names) {
+          const op = document.createElement('option');
+          op.value = name;
+          op.textContent = name;
+          presetSel.appendChild(op);
+        }
+        presetSel.addEventListener('click', (e) => e.stopPropagation());
+      }
+    }
     b.addEventListener('click', () => {
       closeComplexMenu();
-      void addComplexInstrument(kind, stack);
+      void addComplexInstrument(kind, stack, presetSel?.value || '');
     });
-    complexMenu.append(b);
+    if (presetSel) {
+      const wrap = document.createElement('div');
+      wrap.className = 'sfx-menu-row';
+      wrap.append(b, presetSel);
+      complexMenu.append(wrap);
+    } else {
+      complexMenu.append(b);
+    }
   }
   complexMenu.hidden = false;
   complexMenu.style.left = '0px';

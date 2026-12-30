@@ -728,6 +728,9 @@
   .sfx-menu[hidden] { display: none; }
   .sfx-menu-head { font-size: 9px; text-transform: uppercase; letter-spacing: 0.1em; color: var(--dim); padding: 2px 6px 4px; }
   .sfx-menu-item { display: block; width: 100%; text-align: left; font-size: 11px; padding: 4px 6px; border-radius: 3px; }
+  .sfx-menu-row { display: flex; align-items: center; gap: 4px; }
+  .sfx-menu-row .sfx-menu-item { flex: 1; width: auto; }
+  .sfx-menu-preset { max-width: 112px; font: inherit; font-size: 10px; background: #0f120d; color: var(--dim); border: 1px solid var(--line); border-radius: 3px; padding: 2px 3px; }
   #sfxPopup { position: fixed; inset: 0; z-index: 6000; background: rgba(0,0,0,.55); display: grid; place-items: center; }
   #sfxPopup[hidden] { display: none; }
   .sfx-pop-box { width: min(460px, 94vw); max-height: 86vh; display: flex; flex-direction: column; background: #151814; border: 1px solid var(--line); border-radius: 6px; box-shadow: 0 14px 44px rgba(0,0,0,.65); }
@@ -1437,6 +1440,23 @@
   .rows.knobs .row.is-select .param-select,
   .rows.knobs .row.is-voice .voice-select { width: 100%; min-width: 0; }
   .rows.knobs .preset-select { grid-column: 1 / -1; }
+  .fm6-preset-card {
+    grid-column: 1 / -1;
+    display: flex; flex-direction: column; gap: 4px;
+    padding: 4px 0 5px; border-bottom: 1px solid var(--line); margin-bottom: 4px;
+  }
+  .fm6-preset-row { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+  .fm6-preset-card input.fm6-preset-name {
+    flex: 1 1 90px; min-width: 70px; font: inherit; font-size: 10px;
+    background: #0f120d; color: var(--text); border: 1px solid var(--line);
+    border-radius: 3px; padding: 2px 6px;
+  }
+  .fm6-preset-card button {
+    flex: none; border: 1px solid var(--line); background: #0f120d; color: var(--dim);
+    border-radius: 3px; font: inherit; font-size: 9px; letter-spacing: .05em;
+    text-transform: uppercase; line-height: 18px; padding: 0 7px; cursor: pointer;
+  }
+  .fm6-preset-card button:hover { border-color: var(--accent); color: var(--text); }
   /* TONE selects: thin lime border like the active timeline section, gap before the arrow */
   #tonelist select, #tonelist2 select, #tonelist3 select {
     appearance: none;
@@ -2251,6 +2271,17 @@
   details.inst > .rows { padding: 2px 0 4px 2px; }
   /* в узком столбце подпись короче; 4-я колонка — маленькая кнопка A */
   details.inst > .rows .row { grid-template-columns: 68px 1fr 38px 20px; gap: 5px; }
+  /* metadata-driven collapsible sections inside a TONE card */
+  details.param-group { margin: 4px 0 2px; border-top: 1px solid var(--line); padding-top: 2px; }
+  details.param-subgroup { margin-left: 6px; border-top: 0; }
+  details.param-group > summary {
+    cursor: pointer; list-style: none; font-size: 10px; letter-spacing: .04em;
+    text-transform: uppercase; color: var(--dim); padding: 3px 0; font-weight: 600;
+  }
+  details.param-group > summary::before { content: '▸ '; color: var(--accent); }
+  details.param-group[open] > summary::before { content: '▾ '; }
+  .param-group-body { padding: 0 0 4px 4px; }
+  .param-group-body .row { grid-template-columns: 68px 1fr 38px 20px; gap: 5px; }
   /* ── floating TONE windows ─────────────────────────────────── */
   .flyout-open {
     margin-left: auto; flex: none; border: 0; background: none; padding: 0 2px;

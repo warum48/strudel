@@ -64,6 +64,26 @@ test('INSTRUMENT metadata overrides call, title, group and instrument', () => {
   assert.equal(inst.inst, 'core');
 });
 
+test('external params keep group/parent/order metadata and the block stays flat', () => {
+  const ns = {
+    makePad: () => {
+      const fn = () => {};
+      fn.params = [
+        { key: 'vol', def: 0.8, min: 0, max: 1.5, step: 0.01, group: 'FX', order: 20 },
+        { key: 'cut', def: 800, min: 50, max: 8000, step: 10, group: 'FX', parent: 'Voice', order: 10 },
+      ];
+      return fn;
+    },
+  };
+  const inst = resolveExternalInstrument(ns, { core: {}, mini: {} });
+  assert.equal(inst.params[0].group, 'FX');
+  assert.equal(inst.params[1].parent, 'Voice');
+  const block = buildExternalInstrumentBlock(inst);
+  assert.match(block, /^\$: pad\(\{$/m);
+  assert.match(block, /^  cut: slider\(800, 50, 8000, 10\),$/m);
+  assert.doesNotMatch(block, /group|parent/);
+});
+
 test('a factory can rely on a matching *_PARAMS export when fn.params is missing', () => {
   const ns = {
     SYNTH_PARAMS: [{ key: 'vol', def: 0.5, min: 0, max: 1, step: 0.01 }],

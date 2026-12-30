@@ -30,6 +30,15 @@ always `STRUDEL EXTENSION`.
   rows in kind order, so the list reads as a gradient: level → pattern → motion
   → pitch → envelope → timbre → space → switch → route → source. Kinds come from
   `web/param-kinds.js`; a helper param can also declare `kind` explicitly;
+- helper params with `group`/`parent` metadata render as collapsible
+  `<details>` sections inside the TONE card (max two levels, `web/param-groups.js`);
+  the track call stays flat; the built-in **FM6 Synth** uses this for its
+  Global / Fine Tune / Operator 1–6 / Macros / Brain / FX sections and adds a
+  preset select (stock + user library) plus a preset card under the TONE
+  controls: Save, Delete, Export JSON, Copy JSON, Import file and Import
+  clipboard. User presets live in `localStorage` under
+  `strudex.fm6.presets.v1` (`web/fm6-presets.js`); stock presets stay neutral
+  for macros and are never deleted;
 - every instrument TONE slider has a small **A** (automation) square: on a
   slider row it sits on the same line, on a round knob it sits in the arc
   opening under the readout. It opens an LFO preview (`from` / `to` / `cycle` /

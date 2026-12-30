@@ -32,6 +32,7 @@ import { planBar as riffPlanBar } from './techno-riff.js'
 import { canonicalMode, detectKey, parseKeyText, readTrackSource } from './key-detect.js'
 import { HARMONY_BUS, ROLE_OPTIONS, roleName, mod12, scaleIndexFor, readActiveHarmony, publishHarmonyState, initialNum } from './harmony-bus.js'
 import { getBus } from './cv-bus.js'
+import { publishBrainState } from './brain-bus.js'
 
 export const MODE_NAMES = ['Blocks', 'Blocks Led', 'Drift', 'Pedal Drift', 'Riff Chords']
 export const PRESET_NAMES = ['Juno Warm', 'Ice FM', 'Rhodes', 'Glass Organ', 'String Machine', 'Tape Haze', 'Air']
@@ -863,10 +864,10 @@ export function makeAetherPads({ core, mini }) {
     return pure(Number(v))
   }
 
-  const slotPattern = (info, P, hostKey, harmonyBus, followsBus) => {
+  const followP = (P, bar, harmonyBus, followsBus) => {
     let PP = P
     if (followsBus) {
-      const st = readActiveHarmony(info.bar, harmonyBus)
+      const st = readActiveHarmony(bar, harmonyBus)
       if (st && st.key && Number.isFinite(Number(st.key.root))) {
         const chordRoot = st.chord && Number.isFinite(Number(st.chord.root)) ? mod12(st.chord.root) : null
         const scale = scaleIndexFor(st.key.mode, st.scale && st.scale.steps, SCALES)
@@ -874,6 +875,11 @@ export function makeAetherPads({ core, mini }) {
         if (st.chord && Array.isArray(st.chord.pcs) && st.chord.pcs.length) PP = { ...PP, _chord: st.chord }
       }
     }
+    return PP
+  }
+
+  const slotPattern = (info, P, hostKey, harmonyBus, followsBus) => {
+    const PP = followP(P, info.bar, harmonyBus, followsBus)
     const P2 = { ...PP, _hostKey: hostKey }
     const plan = planPad(P2, info.bar)
     const hits = plan.events.filter((e) => e.slot === info.i)
@@ -915,6 +921,23 @@ export function makeAetherPads({ core, mini }) {
       }).appLeft(acc).squeezeJoin()
       publishHarmonyState(harmonyBus, statePat, { owner, role: 'lead', source: 'aether' })
     }
+    // Brain bus: exact planned notes (slot in 16th steps, dur in bars) so
+    // another instrument can re-voice Aether's notes without re-planning.
+    const brainBus = typeof o.brainBus === 'string' && o.brainBus ? o.brainBus : 'Brain'
+    const brainState = stateGrid.fmap((info) => (P) => {
+      const PP = followP(P, info.bar, harmonyBus, followsBus)
+      const P2 = { ...PP, _hostKey: hostKey }
+      const plan = planPad(P2, info.bar)
+      const events = plan.events.map((e) => ({
+        bar: info.bar,
+        slot: Math.max(0, Math.min(15, Math.round(e.slot * (16 / GRID)))),
+        midi: e.midi,
+        dur: e.dur,
+        vel: 0.8,
+      }))
+      return pure({ bar: info.bar, owner, source: 'aether', brain: 'aether', leader: true, events })
+    }).appLeft(acc).squeezeJoin()
+    publishBrainState(brainBus, owner, brainState, { owner, source: 'aether', brain: 'aether', leader: true })
     return grid.fmap((info) => (P) => slotPattern(info, P, hostKey, harmonyBus, followsBus)).appLeft(acc).squeezeJoin()
       .label(owner)
   }

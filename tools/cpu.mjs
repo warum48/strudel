@@ -55,6 +55,7 @@ function run(modeValue) {
       for (const k of KEYS) if (h.value[k] !== undefined) w++;
       if (h.value.ftype === 'ladder') w++;
       if (h.value.workletSrc !== undefined) w++;
+      if (h.value.s === 'fm6wasm') w++; // FM6: one AudioWorkletNode + WASM instance per note
       n += w;
     }
     if (n) per.push(i + ':' + Math.round(n / BARS));

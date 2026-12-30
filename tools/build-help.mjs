@@ -49,6 +49,7 @@ const PUBLIC_NAV = [
       { slug: 'thai-drummer', label: 'Thai Drummer', src: 'pages/instruments/thai-drummer.md' },
       { slug: 'techno-riff', label: 'Techno Riff', src: 'pages/instruments/techno-riff.md' },
       { slug: 'aether-pads', label: 'Aether Pads', src: 'pages/instruments/aether-pads.md' },
+      { slug: 'fm6-synth', label: 'FM6 Synth', src: 'pages/instruments/fm6-synth.md' },
       { slug: 'grids', label: 'Grids', src: 'pages/instruments/grids.md' },
       { slug: 'benjolin', label: 'Benjolin', src: 'pages/instruments/benjolin.md' },
       { slug: 'rings', label: 'Rings', src: 'pages/instruments/rings.md' },

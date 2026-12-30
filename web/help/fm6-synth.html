@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<!-- Generated from docs/help/pages; run npm run build:help after editing. -->
+
+<link rel="icon" type="image/svg+xml" href="/web/favicon.svg" />
+<link rel="stylesheet" href="/web/help.css" />
+<title>STRUDEX · FM6 Synth</title>
+</head>
+<body data-nav="public">
+<div class="layout">
+  <aside class="sidebar"></aside>
+  <script src="/web/help-nav.js"></script>
+  <div class="wrap">
+
+<header>
+  <h1>STRUDEX · FM6 Synth</h1>
+  <span class="spacer"></span>
+  <a class="btn" href="/">← Back to home</a>
+</header>
+
+<div class="lead"><p>A full six-operator FM synth with the real FM6 WASM engine, swappable note brains (Arp, Riff, Jazz Pad, Jazz Solo, Listen) and a preset library. Every one of the 154 engine parameters is on a TONE slider, organised into collapsible groups, so you can start from a stock preset and shape the patch from scratch.</p></div>
+<h2>How it works</h2>
+<p>FM6 has three layers that can be changed independently:</p>
+<ol><li><strong>Brain</strong> — generates notes. <code>brain</code> selects the note planner:</li><li><strong>Off</strong> — the voice is silent; play notes from another <code>s('fm6wasm')</code> lane.</li><li><strong>Arp</strong> (default) — a deterministic 16-step arpeggio in the chosen scale.</li><li><strong>Riff</strong> — the Techno Riff planner (seeded, evolving every phrase).</li><li><strong>Jazz Pad</strong> — comping chords from the Jazz core (<code>planKeys</code>).</li><li><strong>Jazz Solo</strong> — a seeded jazz lead line (<code>planSolo</code>).</li><li><strong>Listen</strong> — re-voices another lane's planned notes from the Brain bus.</li><li><strong>Voice</strong> — the FM6 patch: 6 operators × 22 fields, algorithm, feedback, pitch envelope, LFO and pitch bend. The patch is the sum of the flat sliders, so every value is visible in the code.</li><li><strong>FX</strong> — <code>cut</code>, <code>room</code>, <code>dly</code>, <code>dlytime</code>, <code>dlyfb</code> and the <code>vol</code> MIXER row.</li></ol>
+<h2>Controls</h2>
+<p>The TONE card is split into collapsible groups:</p>
+<ul><li><strong>Global</strong> — algorithm, feedback, oscillator sync, transpose, volume, bend range, voices.</li><li><strong>Fine Tune → Global</strong> — LFO (speed, delay, pitch/amp mod, sync, wave, sensitivity) and the pitch envelope (R1–R4, L1–L4).</li><li><strong>Fine Tune → Operator 1..6</strong> — per-operator output on/off, ratio/fixed mode, coarse, fine, detune, level, velocity, amp mod, rate scaling, keyboard level scaling and the 4-stage envelope (R1–R4, L1–L4).</li><li><strong>Macros</strong> — <code>Atk x</code>, <code>Dec x</code>, <code>Rel x</code> multiply the per-operator envelope times (0.25–4, default 1 = unchanged); <code>Sus x</code> multiplies the sustain level (0–2, default 1). <code>Car Atk/Dec</code>, <code>Mod Atk/Dec</code>, <code>Bright</code>, <code>Spread</code>, <code>LFO Rate x</code> and <code>LFO Depth x</code> are the remaining performance macros. All macros are neutral at <code>1</code> / <code>0</code>, so the preset sound is unchanged until you turn them.</li><li><strong>Brain</strong> — the brain select plus nested <strong>Arp</strong>, <strong>Riff</strong>, <strong>Jazz</strong> and <strong>Listen</strong> sections. Only the active brain's parameters are used.</li><li><strong>FX</strong> — filter cutoff (min 50), reverb/delay sends and <code>vol</code>.</li></ul>
+<h2>Presets</h2>
+<p>The preset select loads a stock or user patch into the sliders; switching a stock preset also resets the macros to neutral. Stock presets are <strong>E.Piano</strong>, <strong>Solid Bass</strong>, <strong>Brass</strong>, <strong>Strings</strong>, <strong>Tubular Bell</strong>, <strong>Marimba</strong>, <strong>Organ</strong>, <strong>Clav</strong>, <strong>Glass Pad</strong> and <strong>Metal Hit</strong>.</p>
+<p>Below the select is the preset card:</p>
+<ul><li><strong>Save</strong> stores the current patch (all 154 params + macros) in this browser's library under the name in the text box.</li><li><strong>Delete</strong> removes the selected user preset.</li><li><strong>Export JSON</strong> / <strong>Copy JSON</strong> write the whole library to a file or clipboard; <strong>Import file</strong> / <strong>Import clipboard</strong> merge a library back in.</li></ul>
+<p>A preset is only a starting point: applying it writes absolute values into the track's sliders, and the code remains the source of truth.</p>
+<h2>Brains and the Brain bus</h2>
+<p>Brains are shared pure planners. The Arp, Riff, Jazz Pad and Jazz Solo brains publish their planned notes on the <strong>Brain</strong> bus (events <code>{ slot, midi, dur, vel }</code>). Aether Pads publishes its pad notes on the same bus. Set a second FM6 lane to <strong>Listen</strong> and choose the owner (<code>Auto</code>, <code>Aether Pads</code>, <code>FM6</code>, <code>Arp</code>, <code>Riff</code>, <code>Jazz Pad</code>, <code>Jazz Solo</code>) plus an octave shift to re-voice those exact notes with a different FM6 patch. A Listen lane excludes itself from the bus so it never feeds back.</p>
+<p>Brains that carry harmony (Arp, Riff, Jazz Pad, Jazz Solo) publish key/scale (and chord for the Jazz brains) on the <strong>Harmony</strong> bus. Set <strong>Follow key</strong> to <code>Track key</code> to follow another leader instead of publishing your own.</p>
+<h2>In a track (panel helper)</h2>
+<p>Press <strong>ADD COMPLEX INSTRUMENT</strong> and choose <strong>FM6 Synth</strong> (optionally pick a stock or user preset in the menu first). The block is a flat list of sliders:</p>
+<pre><code>$: fm6Synth({
+  label: 'fm6.main',
+  vol: slider(0.75, 0, 1.5, 0.01),
+  brain: slider(1, 0, 5, 1),
+  alg: slider(0, 0, 31, 1),
+  cut: slider(9000, 50, 16000, 50),
+  // ...
+})</code></pre>
+<p>A second FM6 lane can listen to the first or to Aether Pads:</p>
+<pre><code>$: aetherPads({ label: 'aether.pads', vol: slider(0.6, 0, 1.5, 0.01) })
+
+$: fm6Synth({
+  label: 'fm6.main',
+  vol: slider(0.75, 0, 1.5, 0.01),
+  brain: slider(5, 0, 5, 1),        // Listen
+  listen_owner: slider(1, 0, 6, 1), // Aether Pads
+  cut: slider(9000, 50, 16000, 50),
+})</code></pre>
+<h2>Levels and CPU</h2>
+<ul><li>Each sounding FM6 note is one pooled AudioWorklet node + one FM6 WASM instance (up to 24 live voices per lane). <code>tools/cpu.mjs</code> counts them as worklet hits: the default Arp probe is 9 notes/bar at 130 BPM (~5/s). Typical brain loads at 130 BPM: Arp 9, Riff 11, Jazz Pad 12 (chords), Jazz Solo 4 notes/bar.</li><li>Overlapping notes (chords, Riff tails) are gain-normalised by the local voice load (<code>1 / sqrt(poly)</code>), so a 4-note Jazz Pad chord does not sum to +12 dB. Single notes keep their original gain.</li><li><code>Glass Pad</code> and <code>Strings</code> are slow-attack patches: with the default 16th-note Arp they stay quiet because each note releases before the attack completes. Use <strong>Jazz Pad</strong> or raise <code>arp_gate</code> for those presets; at default <code>vol 0.75</code> they sit around -3 dBFS peak with 0 clipped samples.</li><li>Offline renders schedule the whole range in advance, so FM6 uses a wider voice pool (64) and never detaches nodes in an <code>OfflineAudioContext</code>.</li></ul>
+<h2>Things to try</h2>
+<ul><li>Pick <strong>Glass Pad</strong>, switch the brain to <strong>Arp</strong>, lower <code>arp_dens</code> and raise <code>arp_gate</code> for slow plucks; then turn <code>Rel x</code> to 2–3 for a longer tail.</li><li>Try <strong>Organ</strong> with <strong>Riff</strong> in a minor mode and <code>cut</code> around 2500 for a filtered synth riff.</li><li>Load <strong>Solid Bass</strong> on a Listen lane under Aether Pads and play the pad's exact voicings as an FM bass.</li><li>Use <code>fine</code> and <code>coarse</code> on operators 4–6 with a high <code>fb</code> and an algorithm that routes them as modulators to find metallic or bell-like timbres.</li></ul>
+
+<div class="footer">
+  <a class="btn" href="/">← Back to home</a>
+  <span class="spacer"></span>
+  <a class="btn" href="https://strudel.cc/" target="_blank" rel="noreferrer">Strudel ↗</a>
+</div>
+
+  </div>
+</div>
+</body>
+</html>

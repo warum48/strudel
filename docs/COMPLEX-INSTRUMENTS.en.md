@@ -64,6 +64,15 @@ ADD COMPLEX INSTRUMENT menu inserts a ready block into the host track.
   label. Panels ignore custom labels for this; keep the default unless the user
   overrides it deliberately.
 
+- **Collapsible TONE groups (metadata only).** A `.params` entry may carry
+  `group` (visible section title), optional `parent` (wrapper section) and
+  optional `order` (number). The panel renders them as collapsible
+  `<details>` sections inside the instrument's TONE card, max two levels. The
+  track call stays flat (`key: slider(...)`) — never nest objects for layout.
+  Example: `{ key: 'op1_ol', group: 'Operator 1', parent: 'Fine Tune', order: 30 }`.
+  Params without `group` render as before; external instruments keep the same
+  metadata (`web/param-groups.js`, `tools/param-groups.test.mjs`).
+
 - **Options accept sliders.** The Strudel transpiler rewrites `slider(...)` into
   a live ref pattern. Every option must go through `asPat` (or an equivalent
   check) so both numbers and refs work:
@@ -362,6 +371,28 @@ voices. The full format guide is
 [`EXTERNAL-INSTRUMENTS.en.md`](EXTERNAL-INSTRUMENTS.en.md); a complete
 paste-ready WASM example lives in
 `incoming/fm6-strudel-wasm/fm6-external-instrument.js`.
+
+## Built-in FM6 reference (`web/fm6*.js`)
+
+The built-in **FM6 Synth** is the reference for a full complex instrument with
+grouped controls, swappable brains and a preset library:
+
+- `web/fm6-patch.js` — pure 154-param patch builder, stock presets and macros;
+- `web/fm6-params.js` — grouped `.params` manifest (`Global`, `Fine Tune` →
+  `Global` + `Operator 1..6`, `Macros`, `Brain` → `Arp/Riff/Jazz/Listen`, `FX`);
+- `web/fm6-brains.js` — brain registry and pure planners (Arp, Riff, Jazz Pad,
+  Jazz Solo adapters over `techno-riff.js` and `jazz-core.js`);
+- `web/brain-bus.js` + `web/cv-bus.js` — exact-note Brain bus (publish/read by
+  owner) on top of the CV bus registry; Aether Pads and FM6 publish events and
+  FM6's **Listen** brain re-voices them;
+- `web/fm6-presets.js` — localStorage user library (`strudex.fm6.presets.v1`)
+  with JSON export/import;
+- `web/fm6.js` — pooled per-note WASM worklet voice (`s('fm6wasm')`), brain
+  dispatch, Brain/Harmony/Jazz publishing and FX chain; the track block stays
+  flat sliders, and the panel adds a preset card (save/delete/export/import)
+  for the FM6 main card.
+
+See the musician guide at `web/help/fm6-synth.html`.
 
 - The loader prefers `INSTRUMENT.export`, then a `make*` / `create*` /
   `build*` export, then `default`, then any exported function; the call name

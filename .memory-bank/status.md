@@ -1,9 +1,14 @@
 # strudel: Status
 
 ## Current Phase
-Next active plan: FM6 full controls, collapsible groups, brains & preset library
-— spec in `plans/fm6-full-controls-and-brains.md` (agreed 2026-12-29). External
-complex-instrument import and the FM6 external prototype are already working.
+FM6 built-in instrument plan is complete (P0–P5, spec in
+`plans/fm6-full-controls-and-brains.md`, resolution log in
+`plans/fm6-remaining-work.md`). Built-in `fm6Synth` loads in the panel,
+evaluates in verify/arc (9 notes/bar, 208 sliders), offline renders full
+audio for all 10 stock presets and all 5 brains (clip=0, peak ≤ -1 dBFS),
+headless UI probe 18/18, helper tests 6/6, `test:helpers` 300/300. Work is
+uncommitted on branch `refactor/unified-voices` awaiting ear check / commit.
+External complex-instrument import and the FM6 external prototype still work.
 Track library is green. Techno 01–18, dnb 01–02, breakcore 01–02, IDM 01,
 Khmer 01–04, experimental 01, psytrance 01–03 all verify and play. Big beat
 01/02 and techno/18-khmer-dub are done; the current mode is ear-tuning, not new
@@ -19,6 +24,10 @@ architecture. Do not rewrite dnb/02, breakcore/01, or idm/01 — new work = new 
 
 ## Roadmap
 ### ✅ Done
+- FM6 built-in synth: full 154-param patch + 208 grouped sliders, Arp/Riff/Jazz
+  Pad/Jazz Solo/Listen/Off brains, Brain/Harmony/Jazz bus publishing, preset
+  library (localStorage + JSON), help page, offline render fix, helper tests —
+  `plans/fm6-remaining-work.md`.
 - Drummer mixer refactor: `drumKit.*` rows hidden from main mixer, single
   generated `maindrum.machine.vol` instrument multiplying every drum lane (stock
   compatible), compact flat vol knobs in the drum phrase grid, fractional-px

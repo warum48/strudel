@@ -151,6 +151,11 @@ $: fm6Synth({
 })
 ```
 
+The studio also ships a native **FM6 Synth** complex instrument (all 154
+engine params, swappable brains, preset library). See the FM6 Synth help page
+for that built-in instrument; the file above stays a self-contained external
+import example.
+
 ## Using an AI
 
 Give an AI the guide URL [`/docs/EXTERNAL-INSTRUMENTS.en.md`](/docs/EXTERNAL-INSTRUMENTS.en.md)

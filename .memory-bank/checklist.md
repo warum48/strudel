@@ -118,16 +118,22 @@
   `plans/done/noise-shredder-sfx.md`
 
 ## Active
-- ⬜ FM6 full controls, collapsible groups, brains & preset library —
-  plan: `plans/fm6-full-controls-and-brains.md` (agreed 2026-12-29)
-  - ⬜ P0 grouped param metadata (`group`/`parent`) + collapsible panel groups
-  - ⬜ P1 FM6 full 154-param patch, flat track block, grouped Global / Fine Tune
+- ✅ FM6 full controls, collapsible groups, brains & preset library —
+  plan: `plans/fm6-full-controls-and-brains.md` (agreed 2026-12-29);
+  handoff + resolution log: `plans/fm6-remaining-work.md` (2026-12-30)
+  - ✅ P0 grouped param metadata (`group`/`parent`) + collapsible panel groups
+  - ✅ P1 FM6 full 154-param patch, flat track block, grouped Global / Fine Tune
     (Global + Operator 1..6) / FX, macros atk/dec/rel/sus default 1
-  - ⬜ P2 brain layer: Arp default, Riff/Jazz Pad/Jazz Solo adapters, Off
-  - ⬜ P3 Brain bus: Aether Pads + others publish notes, FM6 `listen` re-voices
-  - ⬜ P4 preset library: localStorage + JSON export/import; applying preset
-    resets ADSR/macros to 1
-  - ⬜ P5 docs/help/llms + gates + headless probes (clicks, RMS, CPU, pool size)
+  - ✅ P2 brain layer: Arp default, Riff/Jazz Pad/Jazz Solo adapters, Off
+  - ✅ P3 Brain bus: Aether Pads + others publish notes, FM6 `listen` re-voices
+  - ✅ P4 preset library: localStorage + JSON export/import; stock preset resets
+    macros to 1; headless panel probe 18/18 (208 sliders, groups, Save/Delete/
+    Export/Copy/Import, invalid JSON path, ADD COMPLEX prefill)
+  - ✅ P5 docs/help/llms + gates + offline render fix (no detach in
+    OfflineAudioContext, pool 64), polyphony-aware gain norm, per-lane Brain
+    bus owner, `jazz_follow` scale map, slider-safe bus publishing, chord pcs;
+    `tools/fm6-helper.test.mjs` 6/6; CPU 9 worklet/bar = 5/s; render 10 presets
+    + 5 brains clip=0, peak ≤ -1 dBFS; `Strings` preset vol 2.2 → 1.7
 - 🔄 panel:fx native FX rack prototype — plan: `plans/panel-fx-rack.md`
   - ✅ region parse/write, phaser catalog, +FX / remove UI, lane `.apply` opt-in
   - ✅ generated region runs in the real engine (verify/arc)

@@ -62,6 +62,8 @@ export function makeMySynth({ core, mini }) {
   anything in `core` / `mini` / `tonal` / `wa` / `cm`. If omitted, the loader
   derives it from `INSTRUMENT.call`, `helper.call`, `make<Name>` (`makeMySynth`
   → `mySynth`), a default function's name, or the file name.
+- Param entries may add `group`, `parent` and `order` to render collapsible
+  TONE sections (max two levels); the track block stays flat.
 - `title` falls back to a humanized `call`; `group`/`inst` default to
   `call`/`main`. Both are used in `.label('<group>.<inst>')` and in slider paths
   (`<group>.<inst>.<key>`).
@@ -151,3 +153,8 @@ $: fm6Synth({
 The generated block from ADD COMPLEX INSTRUMENT already includes every FM6
 slider (`root`, `scale`, `oct`, `dens`, `gate`, `seed`, `fb`, `detune`, `cut`,
 `room`, `dly`, `dlytime`, `dlyfb`).
+
+The built-in **FM6 Synth** in the panel is separate from this external demo
+(`web/fm6.js`, `web/fm6.wasm`, all 154 engine params, swappable brains and a
+preset library). Use the external file above only as a self-contained import
+example.

@@ -53,6 +53,13 @@ automation). It is designed to be driven by an AI agent as well as a human.
      repo edit): `/docs/EXTERNAL-INSTRUMENTS.en.md`** — `INSTRUMENT` metadata,
      `make*` factory, `.params` sliders, imports and custom `wa` sound/worklet
      audio; includes a working template and a self-contained FM6 WASM example.
+   - **Built-in FM6 Synth (`fm6Synth({...})`): `/docs/help/pages/instruments/fm6-synth.md`**
+     (panel help `/web/help/fm6-synth.html`) — six-operator WASM FM with 208
+     flat sliders grouped into collapsible TONE sections, a stock/user preset
+     library (Save/Delete/Export/Import in the panel) and swappable note brains
+     (Off / Arp / Riff / Jazz Pad / Jazz Solo / Listen). The files under
+     `incoming/fm6-strudel-wasm/` are the external prototype/demo, not the
+     built-in helper.
    - Only if the user named a style: that style's playbook under `/docs/<style>/`.
      Do not read other styles. Big beat is the deepest worked example
      (`/docs/bigbeat/README.en.md` → `06-practice` → `07-variants`).
@@ -1442,6 +1449,8 @@ export function makeMySynth({ core, mini }) {
   anything in `core` / `mini` / `tonal` / `wa` / `cm`. If omitted, the loader
   derives it from `INSTRUMENT.call`, `helper.call`, `make<Name>` (`makeMySynth`
   → `mySynth`), a default function's name, or the file name.
+- Param entries may add `group`, `parent` and `order` to render collapsible
+  TONE sections (max two levels); the track block stays flat.
 - `title` falls back to a humanized `call`; `group`/`inst` default to
   `call`/`main`. Both are used in `.label('<group>.<inst>')` and in slider paths
   (`<group>.<inst>.<key>`).
@@ -1531,6 +1540,11 @@ $: fm6Synth({
 The generated block from ADD COMPLEX INSTRUMENT already includes every FM6
 slider (`root`, `scale`, `oct`, `dens`, `gate`, `seed`, `fb`, `detune`, `cut`,
 `room`, `dly`, `dlytime`, `dlyfb`).
+
+The built-in **FM6 Synth** in the panel is separate from this external demo
+(`web/fm6.js`, `web/fm6.wasm`, all 154 engine params, swappable brains and a
+preset library). Use the external file above only as a self-contained import
+example.
 
 
 # ===== end =====

@@ -85,6 +85,7 @@ $: fm6Synth({
   preset: slider(0, 0, 9, 1),
   cut: slider(9000, 50, 16000, 50),
 })</code></pre>
+<p>The studio also ships a native <strong>FM6 Synth</strong> complex instrument (all 154 engine params, swappable brains, preset library). See the FM6 Synth help page for that built-in instrument; the file above stays a self-contained external import example.</p>
 <h2>Using an AI</h2>
 <p>Give an AI the guide URL <a href="/docs/EXTERNAL-INSTRUMENTS.en.md"><code>/docs/EXTERNAL-INSTRUMENTS.en.md</code></a> or the single-file context <code>/llms-full.txt</code>, describe the sound and the controls you want, and ask for one self-contained ES module matching the template above. Paste the result into <strong>Instruments</strong> → <strong>Apply</strong>. The guide is included in <code>/llms-full.txt</code>, so agents that read the single-file context already have the contract and template.</p>
 <h2>Reference</h2>

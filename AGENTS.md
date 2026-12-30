@@ -25,6 +25,9 @@ Standing requirement of Vadim (2026-12-25): "CPU first, не должно нич
   per note) → Kabel `.worklet()` (JS DSP, compiled per note).
 - Before delivering: count voices/biquads per section (probe in
   `~/.workbuddy-ai/skills/strudel-cpu-audit/SKILL.md`) and render the intro.
+- Optimization candidates ranked by payoff/risk, plus the safe rollout checklist
+  (opt-in flags, A/B render, click metric, one candidate per commit):
+  **`docs/OPTIMIZATION.en.md`**.
 
 ## WASM plugins & voices — read this first
 

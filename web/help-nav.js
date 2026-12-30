@@ -111,6 +111,10 @@
           "href": "/web/help/aether-pads.html"
         },
         {
+          "label": "FM6 Synth",
+          "href": "/web/help/fm6-synth.html"
+        },
+        {
           "label": "Grids",
           "href": "/web/help/grids.html"
         },

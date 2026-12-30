@@ -1,13 +1,6 @@
 # Roadmap
 
 ## Active plan
-- FM6 full controls, collapsible groups, brains & preset library —
-  `plans/fm6-full-controls-and-brains.md` (agreed 2026-12-29, not started):
-  full 154-param FM6 patch, collapsible Fine Tune/Operator/Brain/FX groups,
-  preset = starting point (resets ADSR macros to 1), localStorage/JSON patch
-  library, swappable brains (Arp default, Riff/Jazz/Off + Aether Pads), Brain
-  bus so FM6 can re-voice another instrument's notes without duplicating the
-  generator.
 - UI form workflow — `plans/form-workflow.md`: phases 1–4 shipped (RIG model +
   compiler, FORM panel, RIG starter, complex modules/settings matrix,
   automation + LIVE overrides, polyphony caps + chord UI, phrase editor pass);
@@ -17,6 +10,11 @@
 - Paused: phrase editor v2 — P0–P2 except playhead/zoom + P3a done; P3b I-004.
 
 ## Done
+- FM6 built-in synth: 154-param patch + 208 grouped sliders, swappable brains
+  (Arp/Riff/Jazz Pad/Jazz Solo/Listen/Off), Brain/Harmony/Jazz buses, preset
+  library (localStorage + JSON), help page + docs, offline render fix,
+  `tools/fm6-helper.test.mjs`; `plans/fm6-full-controls-and-brains.md` +
+  `plans/fm6-remaining-work.md` (closed 2026-12-30).
 - Drummer mixer refactor: `maindrum.machine.vol` universal instrument row, drum grid flat
   knobs, fractional resize; `plans/done/drummer-mixer-refactor.md`.
 - Data Scar v3 LFO: exposed `lfo_rate` / `lfo_shape` (incl. stepped) /

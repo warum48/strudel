@@ -22,6 +22,13 @@ automation). It is designed to be driven by an AI agent as well as a human.
      repo edit): `/docs/EXTERNAL-INSTRUMENTS.en.md`** — `INSTRUMENT` metadata,
      `make*` factory, `.params` sliders, imports and custom `wa` sound/worklet
      audio; includes a working template and a self-contained FM6 WASM example.
+   - **Built-in FM6 Synth (`fm6Synth({...})`): `/docs/help/pages/instruments/fm6-synth.md`**
+     (panel help `/web/help/fm6-synth.html`) — six-operator WASM FM with 208
+     flat sliders grouped into collapsible TONE sections, a stock/user preset
+     library (Save/Delete/Export/Import in the panel) and swappable note brains
+     (Off / Arp / Riff / Jazz Pad / Jazz Solo / Listen). The files under
+     `incoming/fm6-strudel-wasm/` are the external prototype/demo, not the
+     built-in helper.
    - Only if the user named a style: that style's playbook under `/docs/<style>/`.
      Do not read other styles. Big beat is the deepest worked example
      (`/docs/bigbeat/README.en.md` → `06-practice` → `07-variants`).
