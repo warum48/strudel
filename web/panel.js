@@ -1630,7 +1630,7 @@ const HELPER_INSTRUMENTS = {
     inst: 'main',
     instFor: () => 'main',
     presetInst: 'main',
-    presets: () => ({ ...stockPresetMap(), ...libraryPresetMap(fm6Library) }),
+    presets: () => fm6PresetMap(),
     labels: { fm6: 'FM6 Synth', 'fm6.main': 'FM6 Synth' },
   },
   aetherPads: {
@@ -5765,6 +5765,21 @@ function renderScenes() {
   syncSwitchPanel();
 }
 
+// Last preset chosen from a group's preset select, keyed by `group.inst`.
+// The TONE panel is rebuilt after every apply (render()), so without this the
+// select snapped back to "preset…" and the chosen preset looked like it never
+// changed. Cleared again as soon as a knob is edited by hand.
+const presetSelection = new Map();
+let presetApplyDepth = 0;
+
+function clearPresetSelectionFor(path) {
+  if (!Array.isArray(path) || path.length < 3 || !presetSelection.size) return;
+  const pkey = `${path[0]}.${path[1]}`;
+  if (!presetSelection.has(pkey)) return;
+  presetSelection.delete(pkey);
+  for (const sel of document.querySelectorAll(`.preset-select[data-preset-key="${pkey}"]`)) sel.value = '';
+}
+
 // Apply values by knob paths, right-to-left so edits do not shift positions.
 function applyValues(values, label = 'scene') {
   const byKey = new Map(knobs.map((k) => [knobKey(k), k]));
@@ -5777,9 +5792,14 @@ function applyValues(values, label = 'scene') {
     pairs.push([k, Math.min(k.max, Math.max(k.min, v))]);
   }
   pairs.sort((a, b) => b[0].idx - a[0].idx);
-  for (const [k, v] of pairs) {
-    k.value = v;
-    setKnob(k, v);
+  presetApplyDepth++;
+  try {
+    for (const [k, v] of pairs) {
+      k.value = v;
+      setKnob(k, v);
+    }
+  } finally {
+    presetApplyDepth--;
   }
   render();
   renderScenes();
@@ -6828,6 +6848,8 @@ function renderTone(groups, internalSwitches = new Map(), sections = null, uiSki
         const sel = presetSel = document.createElement('select');
         sel.className = 'preset-select';
         sel.title = 'load a preset into the sliders';
+        const pkey = `${g}.${inst}`;
+        sel.dataset.presetKey = pkey;
         const ph = document.createElement('option');
         ph.value = '';
         ph.textContent = 'preset…';
@@ -6838,15 +6860,19 @@ function renderTone(groups, internalSwitches = new Map(), sections = null, uiSki
           op.textContent = name;
           sel.appendChild(op);
         }
+        const chosen = presetSelection.get(pkey);
+        if (chosen && presetNames.includes(chosen)) sel.value = chosen;
         sel.addEventListener('change', () => {
           const name = sel.value;
           if (!name) return;
+          presetSelection.set(pkey, name);
           const values = {};
           for (const [k, val] of Object.entries(presets[name] || {})) {
             const target = helperSpec.instFor?.(k) || helperSpec.inst;
             values[`${g}.${target}.${k}`] = val;
           }
-          applyValues(values, `preset ${name}`);
+          const n = applyValues(values, `preset ${name}`);
+          setStatus(n ? `preset ${name}: ${n} values` : `preset ${name}: no matching knobs`, !n);
         });
         body.appendChild(sel);
       }
@@ -8468,6 +8494,7 @@ function applyKnob(k, v) {
   const out = isGainKnob(k) ? effectiveGain(k, Number(v)) : Number(v);
   window.postMessage({ type: 'cm-slider', id: 'slider_' + k.anchor, value: out, internal: true }, null);
   if (k.brainSelector) syncBrainVisibility(k);
+  if (!presetApplyDepth) clearPresetSelectionFor(k.path);
 }
 
 // Immediate path: switches, pads, programmatic changes.
@@ -10038,9 +10065,11 @@ function aetherPadsBlock() {
   return lines.join('\n');
 }
 
+const fm6PresetMap = () => ({ ...stockPresetMap(), ...libraryPresetMap(fm6Library) });
+
 function fm6Block(presetName = '') {
   const params = fm6Synth?.params || [];
-  const presetMap = { ...stockPresetMap(), ...libraryPresetMap(fm6Library) };
+  const presetMap = fm6PresetMap();
   const values = presetName ? presetMap[presetName] || null : null;
   const lines = ['$: fm6Synth({', "  label: 'fm6.main',"];
   for (const p of params) {
@@ -10308,7 +10337,8 @@ const COMPLEX_INSTRUMENTS = {
     call: 'fm6Synth',
     available: () => !!fm6Synth?.params?.length,
     block: (preset) => fm6Block(preset),
-    presets: () => Object.keys({ ...stockPresetMap(), ...libraryPresetMap(fm6Library) }),
+    presets: () => Object.keys(fm6PresetMap()),
+    presetMap: () => fm6PresetMap(),
   },
   jazzpad: {
     title: 'Jazz Pad',
@@ -10347,13 +10377,35 @@ async function addComplexInstrument(kind, stack = 0, presetName = '') {
   const hit = new RegExp(`\\b${spec.call}\\s*\\(`).exec(src);
   if (hit) {
     const body = src.slice(hit.index, hit.index + 12000);
-    setStatus(body.includes('slider(')
-      ? `${spec.title} is already in this track`
-      : `${spec.title} already present — wrap its options in slider(...) for TONE knobs`);
+    if (!body.includes('slider(')) {
+      setStatus(`${spec.title} already present — wrap its options in slider(...) for TONE knobs`);
+      return;
+    }
+    // The instrument is already in the track: a preset picked in this menu
+    // loads into its existing sliders instead of being silently dropped.
+    const helperSpec = HELPER_INSTRUMENTS[spec.call];
+    const presetValues = presetName ? spec.presetMap?.()?.[presetName] : null;
+    if (presetValues && helperSpec?.group) {
+      const g = helperSpec.group;
+      const values = {};
+      for (const [k, val] of Object.entries(presetValues)) {
+        const target = helperSpec.instFor?.(k) || helperSpec.inst;
+        values[`${g}.${target}.${k}`] = val;
+      }
+      presetSelection.set(`${g}.${helperSpec.presetInst || helperSpec.inst}`, presetName);
+      const n = applyValues(values, `preset ${presetName}`);
+      setStatus(n ? `${spec.title}: preset ${presetName} loaded (${n} values)` : `${spec.title}: preset ${presetName} matched no knobs`, !n);
+      return;
+    }
+    setStatus(`${spec.title} is already in this track`);
     return;
   }
   const group = HELPER_INSTRUMENTS[spec.call]?.group;
   if (group) stackOfGroup.set(group, clamp(stack, 0, 2));
+  if (group && presetName && spec.presetMap?.()?.[presetName]) {
+    const hs = HELPER_INSTRUMENTS[spec.call];
+    presetSelection.set(`${group}.${hs?.presetInst || hs?.inst}`, presetName);
+  }
   const sep = src.length ? (src.endsWith('\n') ? '\n' : '\n\n') : '';
   mirror.editor.dispatch({ changes: { from: src.length, to: src.length, insert: sep + spec.block(presetName) + '\n' } });
   if (group) writeToneLayout();
