@@ -88,6 +88,73 @@ ADD COMPLEX INSTRUMENT menu inserts a ready block into the host track.
 
   Never call `Number(v)` on a slider ref.
 
+## Knob labels (required — short, human-readable, English)
+
+Every entry in `<NAME>_PARAMS` must carry a **`label`** field. This is the
+visible knob name in TONE, distinct from `desc`/`tip` (hover tooltips, full
+sentences) and from `.label('<group>.<inst>')` on the returned Pattern (the
+activity/meter tag).
+
+- Style: **humanized key, Title Case, one short line**, e.g. `keys_oct` →
+  `Keys oct`, `bdist` → `Bass dist`, `kdrive` → `Kick drive`, `width` → `Width`,
+  `rumble` → `Rumble`, `bd` → `Bass drum`. Not cryptic abbreviations
+  (`bdv`, `BD Volume`) and not long phrases.
+- The TONE `.row` label column is **74 px**, `white-space: nowrap` with
+  `text-overflow: ellipsis`. Anything longer gets cut off, so keep labels to
+  ~1–2 short words. Never use Cyrillic in the UI.
+- `renderTone` in `web/panel.js` resolves visible names with
+  `p.label || paramLabel(p.name)` in three places (`makeSectionItem` and both
+  `appendParamRows` calls). **Without `label` the panel falls back to
+  `paramLabel`/`pretty(key)`** and shows raw keys (`kdrive`, `bdist`, `osc_a`),
+  which is exactly what we want to avoid. Use `label`, not `desc`, for the knob
+  name (the old `desc`-as-label convention is retired on new machines).
+- Example manifest row:
+
+  ```js
+  const P_ = (key, def, min, max, step, label, options) =>
+    ({ key, def, min, max, step, label, ...(options && { options }) });
+  export const GABM_PARAMS = [
+    P_('vol', 0.8, 0, 1.5, 0.01, 'Volume'),
+    P_('bdist', 0.35, 0, 1, 0.01, 'Bass dist'),
+    P_('width', 0.85, 0, 1.5, 0.01, 'Width'),
+    P_('kdrive', 0.35, 0, 1, 0.01, 'Kick drive'),
+    // ...
+  ];
+  ```
+
+- Probe it: in the headless panel check, read
+  `[...document.querySelectorAll('#tonelist .row label')].map(x => x.textContent.trim())`
+  and assert every TONE label is a short human string, never a raw key. On
+  older machines without `label` fields the `p.label || paramLabel(p.name)`
+  fallback still applies, so retrofitting is simply adding `label` to the
+  manifest — no panel change needed.
+
+## Internal names must match the UI title
+
+The call name, group key, file names, viz export, manifest constant, `make*`
+factory, help slug and `COMPOSER_HINTS` key must all agree with the title shown
+in the ADD menu and TONE. Do not ship a machine titled "X Machine" that is
+internally called `y()` / group `z` — that mismatch is what forced the
+`hakken()` / `gabber()` rename in `7fa79a8`.
+
+- Pick the call name and group **before** wiring `web/panel.js`: they are used
+  in `HELPER_INSTRUMENTS`, `COMPLEX_INSTRUMENTS` (`title`, `call`, `block`),
+  `evalScope`, `helperParamDef` factories, the ADD-menu block builder
+  (`$: <call>({ label: '<group>.<inst>', ... })`), viz creation
+  (`if (g === '<group>')`), and the demo track.
+- `group` in `HELPER_INSTRUMENTS` is the TONE card key; the `.label()` on the
+  returned Pattern and the `label:` in the generated track block use
+  `<group>.<inst>` (e.g. `gabm.machine`). Keep them identical.
+- Keep `HELPER_NAMES` in `web/harmony-bus.js` in sync (so ADD-menu overlays do
+  not mark the track harmony annotation stale). Add to `FOLLOW_DEPTH` **only**
+  if the machine participates in the Harmony bus; timbral/rhythm-only machines
+  go in `SOUND_ONLY` in `web/composer-model.js`.
+- When two instruments share a theme, free the old name before reassigning it
+  so there is never a collision in `panel.js` or `tools/panel-helpers.mjs`.
+- Genre words inside comments, `SCENES` entries, or other instruments (e.g.
+  "gabber" as a rhythm style in DnB Drummer) are musical vocabulary, not
+  instrument identifiers — do not rename those.
+
 - **No global side effects.** A helper must not call `setcpm()`/`setcps()`,
   define `UI`, `AUTOMATION`, `FORM`, `instruments`, or top-level variables in
   the host track. Follow the host track's tempo
