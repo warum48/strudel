@@ -29,6 +29,8 @@
 // Loops are placed with unit:'c', speed = (1/bars) * cps, exactly like
 // loopAt(), so they fit any tempo (pitch follows tempo, as in jungle).
 
+import { labelParams } from './param-labels.js';
+
 import { clamp, hash5 } from './pure.js'
 
 const GRID = 32
@@ -141,7 +143,7 @@ const BRK_ORDER = [0, 4, 12, 8, 10, 2, 6, 14, 11, 13, 9, 5, 7, 15, 1, 3]
 const BRK_RANK = (() => { const r = new Array(16); BRK_ORDER.forEach((st, k) => { r[st] = k }); return r })()
 
 // ------------------------------------------------------------ params
-export const JUNGLE_DRUMMER_PARAMS = [
+export const JUNGLE_DRUMMER_PARAMS = labelParams([
   { key: 'vol', def: 0.8, min: 0, max: 1.5, step: 0.01 },
   { key: 'mode', def: 0, min: 0, max: 1, step: 1 }, // 0 jungle kit, 1 gabber/breakcore kit
   { key: 'dens', def: 0.285, min: 0, max: 1, step: 0.005 }, // 0.5 = lanes at their own density
@@ -206,7 +208,7 @@ export const JUNGLE_DRUMMER_PARAMS = [
   { key: 'room', def: 0.12, min: 0, max: 1, step: 0.01 },
   { key: 'rev_size', def: 2, min: 1, max: 8, step: 0.5 },
   { key: 'width', def: 0.5, min: 0, max: 1, step: 0.005 },
-]
+])
 export const DEFAULTS = Object.fromEntries(JUNGLE_DRUMMER_PARAMS.map((p) => [p.key, p.def]))
 const MUTE_KEYS = ['mute_kick', 'mute_snare', 'mute_ghost', 'mute_hat', 'mute_break', 'mute_perc']
 

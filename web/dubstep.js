@@ -31,6 +31,8 @@
 //
 // All randomness is a seeded hash: the same sliders replay the same track.
 
+import { labelParams } from './param-labels.js';
+
 import { clamp, hash5 } from './pure.js'
 import { HARMONY_BUS, ROLE_OPTIONS, followRootScale, followDepth, mod12, publishKeyHarmony, initialNum } from './harmony-bus.js'
 
@@ -113,7 +115,7 @@ export const BASS_TYPES = [
 ]
 const VOWELS = ['a', 'o', 'e', 'u', 'a', 'i', 'o', 'e']
 
-export const DUBSTEP_PARAMS = [
+export const DUBSTEP_PARAMS = labelParams([
   { key: 'vol', def: 0.7, min: 0, max: 1.5, step: 0.01 },
   // brain
   { key: 'style', def: 0, min: 0, max: STYLES.length - 1, step: 1, options: STYLES.map((s) => s.name) },
@@ -177,7 +179,7 @@ export const DUBSTEP_PARAMS = [
   { key: 'mute_bass', def: 0, min: 0, max: 1, step: 1 },
   { key: 'mute_sub', def: 0, min: 0, max: 1, step: 1 },
   { key: 'muteMode', def: 0, min: 0, max: 1, step: 1, options: ['Now', 'Next bar'] },
-]
+])
 export const DEFAULTS = Object.fromEntries(DUBSTEP_PARAMS.map((p) => [p.key, p.def]))
 
 const MUTE_KEYS = ['mute_kick', 'mute_snare', 'mute_hat', 'mute_perc', 'mute_bass', 'mute_sub']

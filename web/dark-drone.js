@@ -3,6 +3,8 @@
 // No formants and no voices. Darkness comes from minor, register and grit;
 // tritones and minor seconds live only behind the `dissonance` slider (0 = off).
 // Same engine as the Drone Machine: follows the Harmony Bus, else plays minor.
+import { labelParams } from './param-labels.js';
+
 import { makeDroneEngine } from './drone.js'
 import { ROLE_OPTIONS, mod12 } from './harmony-bus.js'
 
@@ -51,7 +53,7 @@ export const DARK_LAYERS = [
 ]
 
 const P = (key, def, min, max, step, options) => ({ key, def, min, max, step, ...(options ? { options } : {}) })
-export const DARK_PARAMS = [
+export const DARK_PARAMS = labelParams([
   P('vol', 0.8, 0, 1.5, 0.01),
   P('harmonyRole', 0, 0, 3, 1, ROLE_OPTIONS),
   P('root', 2, 0, 11, 1),
@@ -67,7 +69,7 @@ export const DARK_PARAMS = [
   P('dissonance', 0, 0, 1, 0.01),
   P('seed', 1, 1, 99, 1),
   ...DARK_LAYERS.filter((l) => !l.volKey).map((l) => P(`${l.id}_vol`, 1, 0, 2, 0.01)),
-]
+])
 
 const semis = (f, n) => f * Math.pow(2, n / 12)
 

@@ -15,12 +15,14 @@
 // ratios follow the selected model. The pure planBar() is exported so
 // web/rings-viz.js draws the same plucks, spectrum and string motion.
 
+import { labelParams } from './param-labels.js';
+
 import { SCALES, degreeToMidi } from './techno-riff.js'
 import { clamp, clampInt, hash4 } from './pure.js'
 import { readBus } from './cv-bus.js'
 import { HARMONY_BUS, ROLE_OPTIONS, followRootScale, followDepth, mod12, publishKeyHarmony, initialNum } from './harmony-bus.js'
 
-export const RINGS_PARAMS = [
+export const RINGS_PARAMS = labelParams([
   { key: 'vol', def: 0.7, min: 0, max: 1.5, step: 0.01 },
   { key: 'dens', def: 0.5, min: 0, max: 1, step: 0.005 },
   { key: 'harmonyRole', def: 0, min: 0, max: 3, step: 1, options: ROLE_OPTIONS },
@@ -42,7 +44,7 @@ export const RINGS_PARAMS = [
   { key: 'cvMod', def: 0.5, min: 0, max: 1, step: 0.005 },
   { key: 'cvGate', def: 0.7, min: 0, max: 1, step: 0.005 },
   { key: 'cvMode', def: 0, min: 0, max: 1, step: 1 },
-]
+])
 
 export const STEPS = 16
 export const MODELS = [

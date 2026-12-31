@@ -15,6 +15,8 @@
 // The Pad is the harmony leader: it publishes the Jazz control bus (harmony +
 // mood/dens/swing/half), so Bass, Solo and Drummer follow it.
 
+import { labelParams } from './param-labels.js';
+
 import { clamp, clamp01 } from './pure.js'
 import { JAZZ_FORMS, planKeys, chordAt, qualityOf } from './jazz-core.js'
 import { HARMONY_BUS, ROLE_OPTIONS, roleName, mod12, stepsForMode, readHarmonyLeader } from './harmony-bus.js'
@@ -24,7 +26,7 @@ import {
   SPICE_PARAM, DEFAULT_BUS,
 } from './jazz-shared.js'
 
-export const JAZZ_PAD_PARAMS = [
+export const JAZZ_PAD_PARAMS = labelParams([
   { key: 'vol', def: 0.8, min: 0, max: 1.5, step: 0.01 },
   { key: 'mood', def: 0.55, min: 0, max: 1, step: 0.005 },
   { key: 'dens', def: 0.75, min: 0, max: 1, step: 0.005 },
@@ -41,7 +43,7 @@ export const JAZZ_PAD_PARAMS = [
   { key: 'cut', def: 3650, min: 50, max: 8000, step: 50 },
   { key: 'verb', def: 0.75, min: 0, max: 1, step: 0.01 },
   { ...SEED_PARAM },
-]
+])
 
 const DEFAULTS = Object.fromEntries(JAZZ_PAD_PARAMS.map((p) => [p.key, p.def]))
 

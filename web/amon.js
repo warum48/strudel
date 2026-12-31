@@ -1,6 +1,8 @@
 // AMON MACHINE: generative drums, bass and harmony in an 8-scene story.
 //   $: amon({ label: 'amon.machine', vol: slider(0.8, 0, 1.3, 0.01) })
 // Engine = track amon-machine-v06. planBar() is shared by sound and visualizer.
+import { labelParams } from './param-labels.js';
+
 import { readActiveHarmony, stepsForMode } from './harmony-bus.js'
 
 let TEMPO = 92
@@ -405,7 +407,7 @@ export const PARTS = ['AUTO (story)', 'DUST - intro', 'ROOTS', 'CRAWL - groove',
 export const LANES = ['kick', 'dist', 'snare', 'brk', 'perc', 'fx', 'bass', 'pad', 'piano', 'vibe']
 const P_ = (key, def, min = 0, max = 1, step = 0.01, options, label) => ({ key, def, min, max, step, ...(options ? { options } : {}), ...(label ? { label } : {}) })
 const V = (lane, label) => P_(lane + '_vol', 1, 0, 2, 0.01, null, label)
-export const AMON_PARAMS = [
+export const AMON_PARAMS = labelParams([
   P_('vol', 0.8, 0, 1.3),
   P_('part', 0, 0, 9, 1, PARTS, 'scene'), P_('seed', 7, 0, 999, 1),
   P_('dark', 1.2, 0, 2), P_('aggr', 0.4), P_('live', 0.5), P_('chop', 0.45), P_('dens', 0.6),
@@ -415,7 +417,7 @@ export const AMON_PARAMS = [
   P_('brk', 0, 0, 14, 1, ['Auto', ...AUDIT], 'break lock'),
   V('kick', 'kick'), V('dist', 'dist kick'), V('snare', 'snare'), V('brk', 'breaks'), V('perc', 'machine perc'),
   V('fx', 'fx'), V('bass', 'bass'), V('pad', 'pad'), V('piano', 'e-piano'), V('vibe', 'vibraphone'),
-]
+])
 const DEFAULTS = Object.fromEntries(AMON_PARAMS.map((p) => [p.key, p.def]))
 
 const laneOf = (o) => {

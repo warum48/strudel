@@ -6,6 +6,8 @@
 // Every layer has its own loop length in 1/32 steps, counted from bar 0, so
 // loops drift against each other. No samples, no per-event worklets.
 
+import { labelParams } from './param-labels.js';
+
 import { clamp, hash5 } from './pure.js'
 
 const N = 32
@@ -41,7 +43,7 @@ const level = (key, def) => p(key, def, 0, 1.6, 0.01)
 const loop = (key, def) => p(key, def, 2, 64, 1)
 const algo = (key, def) => p(key, def, 0, ALGOS.length - 1, 1, ALGOS)
 
-export const SIGNAL_PARAMS = [
+export const SIGNAL_PARAMS = labelParams([
   p('vol', 0.8, 0, 1.5, 0.01),
   // lab
   p('scene', 0, 0, SCENES.length - 1, 1, SCENES), p('seed', 3, 0, 99, 1), unit('mutate', 0.15),
@@ -66,7 +68,7 @@ export const SIGNAL_PARAMS = [
   unit('feedback', 0.2), p('feedback_hz', 900, 100, 6000, 10),
   // space
   unit('width', 0.85), unit('room', 0.08), unit('echo', 0.15), p('echo_steps', 3, 1, 12, 1),
-]
+])
 export const DEFAULTS = Object.fromEntries(SIGNAL_PARAMS.map((q) => [q.key, q.def]))
 
 const mod = (a, b) => ((a % b) + b) % b

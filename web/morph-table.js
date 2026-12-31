@@ -21,6 +21,8 @@
 // a running voice cannot change its partials. A seeded arpeggio walks a scale
 // so the demo is music, not a sweep generator.
 
+import { labelParams } from './param-labels.js';
+
 import { clamp, hash5 } from './pure.js'
 import { HARMONY_BUS, ROLE_OPTIONS, followRootScale, followDepth, mod12, publishKeyHarmony, initialNum } from './harmony-bus.js'
 
@@ -90,7 +92,7 @@ export function spectrumAt(bank, x, y, tilt = 0.5) {
   return norm(out)
 }
 
-export const MORPH_PARAMS = [
+export const MORPH_PARAMS = labelParams([
   { key: 'vol', def: 0.7, min: 0, max: 1.5, step: 0.01 },
   { key: 'harmonyRole', def: 0, min: 0, max: 3, step: 1, options: ROLE_OPTIONS },
   // morph
@@ -111,7 +113,7 @@ export const MORPH_PARAMS = [
   { key: 'rel', def: 2.5, min: 0.1, max: 8, step: 0.1 },
   { key: 'cut', def: 6000, min: 50, max: 12000, step: 50 },
   { key: 'room', def: 0.4, min: 0, max: 1, step: 0.01 },
-]
+])
 const DEFAULTS = Object.fromEntries(MORPH_PARAMS.map((p) => [p.key, p.def]))
 
 const SCALES = [

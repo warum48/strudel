@@ -12,6 +12,8 @@
 //    comping with phrase tendencies and ghost-note velocities;
 //  - solo: seeded cells on the chord scale, targeting guide tones, with rests.
 
+import { labelParams } from './param-labels.js';
+
 import { clamp, clamp01, hash4 } from './pure.js'
 
 const mod = (n, m) => ((n % m) + m) % m
@@ -172,7 +174,7 @@ export const JAZZ_FORMS = [
   },
 ]
 
-export const JAZZ_COMBO_PARAMS = [
+export const JAZZ_COMBO_PARAMS = labelParams([
   { key: 'vol', def: 0.8, min: 0, max: 1.5, step: 0.01 },
   { key: 'mood', def: 0.55, min: 0, max: 1, step: 0.005 },
   { key: 'dens', def: 0.75, min: 0, max: 1, step: 0.005 },
@@ -193,9 +195,9 @@ export const JAZZ_COMBO_PARAMS = [
   { key: 'cut', def: 3650, min: 50, max: 8000, step: 50 },
   { key: 'verb', def: 0.75, min: 0, max: 1, step: 0.01 },
   { key: 'seed', def: 34, min: 0, max: 64, step: 1 },
-]
+])
 
-export const JAZZ_DRUMMER_PARAMS = [
+export const JAZZ_DRUMMER_PARAMS = labelParams([
   { key: 'vol', def: 0.5, min: 0, max: 1.5, step: 0.01 },
   { key: 'mood', def: 0.81, min: 0, max: 1, step: 0.005 },
   { key: 'dens', def: 0.955, min: 0, max: 1, step: 0.005 },
@@ -204,7 +206,7 @@ export const JAZZ_DRUMMER_PARAMS = [
   { key: 'half', def: 0, min: 0, max: 1, step: 1, options: ['Normal', 'Half-time'] },
   { key: 'fill', def: 0.77, min: 0, max: 1, step: 0.005 },
   { key: 'seed', def: 41, min: 0, max: 64, step: 1 },
-]
+])
 
 // ---------------------------------------------------------------- harmony
 

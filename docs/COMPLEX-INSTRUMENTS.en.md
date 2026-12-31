@@ -122,12 +122,20 @@ activity/meter tag).
   ];
   ```
 
+- **Standard helper: `web/param-labels.js`.** Export `shortLabel(key)` (a
+  curated dictionary + short humanizer, max ~14 chars so it fits the 70 px
+  `.rk-label` under 3D knobs) and `labelParams(list)` (attaches `label` in place
+  to every param lacking one, preserving object identity). Wrap every
+  `*_PARAMS` manifest: `export const FOO_PARAMS = labelParams([...]);`. If the
+  array is later extended with `.push(...)` in a loop, call `labelParams(FOO_PARAMS);`
+  once after the loop too. This is how all older machines were retroactively
+  labeled — no `panel.js` change needed, and new machines can use explicit
+  `label` fields directly or wrap with `labelParams` for consistency.
 - Probe it: in the headless panel check, read
   `[...document.querySelectorAll('#tonelist .row label')].map(x => x.textContent.trim())`
   and assert every TONE label is a short human string, never a raw key. On
   older machines without `label` fields the `p.label || paramLabel(p.name)`
-  fallback still applies, so retrofitting is simply adding `label` to the
-  manifest — no panel change needed.
+  fallback still applies.
 
 ## Internal names must match the UI title
 

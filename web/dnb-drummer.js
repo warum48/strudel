@@ -20,6 +20,8 @@
 // the helper plays. Breaks are sliced with begin/end + unit:'c' and a speed
 // that fits one loop into `bars` bars.
 
+import { labelParams } from './param-labels.js';
+
 import { clamp, hash5 } from './pure.js'
 
 const GRID = 16
@@ -70,7 +72,7 @@ export const BREAKS = [
 ]
 const CUT_NATIVE_BPM = 136 // amencutup files are played by speed ratio
 
-export const DNB_DRUMMER_PARAMS = [
+export const DNB_DRUMMER_PARAMS = labelParams([
   { key: 'vol', def: 0.8, min: 0, max: 1.5, step: 0.01 },
   { key: 'mode', def: 0, min: 0, max: 1, step: 1 },
   { key: 'style', def: 0, min: 0, max: STYLES.length - 1, step: 1 },
@@ -110,7 +112,7 @@ export const DNB_DRUMMER_PARAMS = [
   { key: 'width', def: 0.5, min: 0, max: 1, step: 0.005 },
   { key: 'kick_lpf', def: 1500, min: 50, max: 8000, step: 10 },
   { key: 'break_lpf', def: 20000, min: 50, max: 20000, step: 10 },
-]
+])
 export const DEFAULTS = Object.fromEntries(DNB_DRUMMER_PARAMS.map((p) => [p.key, p.def]))
 
 const NAMES = ['kick', 'snare', 'hat', 'break', 'perc']

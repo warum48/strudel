@@ -19,6 +19,8 @@
 // standalone instrument demo stays in
 // instruments/strudel/windchimes/windchimes-100.js.
 
+import { labelParams } from './param-labels.js';
+
 import { analyzeTrackSource, canonicalMode, detectKey, pcOf, parseKeyText, readTrackSource } from './key-detect.js'
 import { clamp, hash5, smooth } from './pure.js'
 import { HARMONY_BUS, ROLE_OPTIONS, followState, mod12, publishKeyHarmony, initialNum } from './harmony-bus.js'
@@ -33,7 +35,7 @@ const MODE_STEPS = {
   locrian: [0, 1, 3, 5, 6, 8, 10],
 }
 
-export const WINDCHIMES_PARAMS = [
+export const WINDCHIMES_PARAMS = labelParams([
   { key: 'vol', def: 0.85, min: 0, max: 1.5, step: 0.01 },
   { key: 'harmonyRole', def: 0, min: 0, max: 3, step: 1, options: ROLE_OPTIONS },
   { key: 'dens', def: 0.55, min: 0, max: 1, step: 0.005 },
@@ -69,7 +71,7 @@ export const WINDCHIMES_PARAMS = [
   { key: 'mid_oct', def: 4, min: 3, max: 5, step: 1 },
   { key: 'high_oct', def: 5, min: 4, max: 6, step: 1 },
   { key: 'rev_size', def: 2.8, min: 0.1, max: 8, step: 0.1 },
-]
+])
 const DEFAULTS = Object.fromEntries(WINDCHIMES_PARAMS.map((p) => [p.key, p.def]))
 
 // Windchimes speaks the 7 standard modes; extended comment keys collapse to

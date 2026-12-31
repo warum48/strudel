@@ -28,6 +28,8 @@
 // TONE ribbon (web/pads-viz.js), so the picture is what is played. All
 // randomness is a seeded hash: the same sliders replay the same harmony.
 
+import { labelParams } from './param-labels.js';
+
 import { planBar as riffPlanBar } from './techno-riff.js'
 import { canonicalMode, detectKey, parseKeyText, readTrackSource } from './key-detect.js'
 import { HARMONY_BUS, ROLE_OPTIONS, roleName, mod12, scaleIndexFor, readActiveHarmony, publishHarmonyState, initialNum } from './harmony-bus.js'
@@ -47,7 +49,7 @@ export const SCALES = [
   { id: 'phrygian', name: 'Phrygian', steps: [0, 1, 3, 5, 7, 8, 10] },
 ]
 
-export const AETHER_PADS_PARAMS = [
+export const AETHER_PADS_PARAMS = labelParams([
   { key: 'vol', def: 0.7, min: 0, max: 1.5, step: 0.01 },
   // harmony
   { key: 'mode', def: 2, min: 0, max: 4, step: 1, options: MODE_NAMES },
@@ -79,7 +81,7 @@ export const AETHER_PADS_PARAMS = [
   { key: 'size', def: 4, min: 0.5, max: 10, step: 0.1 },
   // microtonal colour: 0 = 12-TET, 1 = just intervals above the chord root
   { key: 'micro', def: 0, min: 0, max: 1, step: 0.01 },
-]
+])
 
 const DEFAULTS = Object.fromEntries(AETHER_PADS_PARAMS.map((p) => [p.key, p.def]))
 

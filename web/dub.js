@@ -1,6 +1,8 @@
 // DUB MACHINE — roots / dub techno / UK steppers, one desk. Pattern helper: dub({...})
 // Tempo = track tempo x `mult` (typed option, not a slider). One inner cycle = one bar.
 // Every `length` bars a new "riddim" is drawn from the seed: drums, bass, chords, kit, voices.
+import { labelParams } from './param-labels.js';
+
 import { readActiveHarmony, stepsForMode } from './harmony-bus.js'
 
 const N = 16
@@ -17,7 +19,7 @@ const p = (key, def, min = 0, max = 1, step = 0.01, options) => ({ key, def, min
 const sel = (key, list, def = 0) => p(key, def, 0, list.length - 1, 1, list)
 const vol = (key, def) => p(key, def, 0, 1.6, 0.01)
 
-export const DUB_PARAMS = [
+export const DUB_PARAMS = labelParams([
   vol('vol', 0.8),
   sel('style', STYLES), sel('scene', SCENES), p('seed', 7, 0, 999, 1), p('length', 16, 4, 64, 4),
   p('mutate', 0.35), p('busy', 0.5), p('swing', 0.35), sel('key', KEYS, 9),
@@ -27,7 +29,7 @@ export const DUB_PARAMS = [
   sel('bass_voice', BASSES), vol('bass', 0.8), p('bass_cut', 500, 50, 3000, 10),
   sel('skank_voice', SKANKS), vol('skank', 0.45), p('skank_cut', 2400, 50, 8000, 50), vol('organ', 0.25),
   sel('hook_voice', HOOKS), vol('hook', 0.25), vol('siren', 0.2), vol('fx', 0.25), vol('tape', 0.12),
-]
+])
 export const DEFAULTS = Object.fromEntries(DUB_PARAMS.map((q) => [q.key, q.def]))
 
 // x = hit, . = rest, 16 steps per bar

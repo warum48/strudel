@@ -18,10 +18,12 @@
 // pattern the helper plays. The drum map data lives in grids-data.js and comes
 // from the GPL-3.0 Grids firmware (see web/grids-NOTICE.txt).
 
+import { labelParams } from './param-labels.js';
+
 import { GRIDS_MAP, GRIDS_NODES } from './grids-data.js'
 import { clamp, clampInt, hash4 } from './pure.js'
 
-export const GRIDS_PARAMS = [
+export const GRIDS_PARAMS = labelParams([
   { key: 'vol', def: 0.8, min: 0, max: 1.5, step: 0.01 },
   { key: 'x', def: 64, min: 0, max: 255, step: 1 },
   { key: 'y', def: 64, min: 0, max: 255, step: 1 },
@@ -30,7 +32,7 @@ export const GRIDS_PARAMS = [
   { key: 'sd', def: 0.55, min: 0, max: 1, step: 0.005 },
   { key: 'hh', def: 0.65, min: 0, max: 1, step: 0.005 },
   { key: 'seed', def: 7, min: 0, max: 64, step: 1 },
-]
+])
 
 export const STEPS = 32
 export const PARTS = ['bd', 'sd', 'hh']

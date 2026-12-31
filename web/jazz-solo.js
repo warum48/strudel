@@ -3,6 +3,8 @@
 // its own SFX. Follows the Pad's Jazz bus (key, form, spice, swing, half)
 // when `link` is on; otherwise works standalone with its own sliders.
 
+import { labelParams } from './param-labels.js';
+
 import { clamp, clamp01 } from './pure.js'
 import { feelOf, planSolo } from './jazz-core.js'
 import {
@@ -11,7 +13,7 @@ import {
   SPICE_PARAM, LINK_PARAM, DEFAULT_BUS,
 } from './jazz-shared.js'
 
-export const JAZZ_SOLO_PARAMS = [
+export const JAZZ_SOLO_PARAMS = labelParams([
   { key: 'vol', def: 0.8, min: 0, max: 1.5, step: 0.01 },
   { key: 'mood', def: 0.55, min: 0, max: 1, step: 0.005 },
   { key: 'dens', def: 0.75, min: 0, max: 1, step: 0.005 },
@@ -28,7 +30,7 @@ export const JAZZ_SOLO_PARAMS = [
   { key: 'verb', def: 0.75, min: 0, max: 1, step: 0.01 },
   { ...LINK_PARAM },
   { ...SEED_PARAM },
-]
+])
 
 const DEFAULTS = Object.fromEntries(JAZZ_SOLO_PARAMS.map((p) => [p.key, p.def]))
 

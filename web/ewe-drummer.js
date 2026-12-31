@@ -18,10 +18,12 @@
 // Registered into the Strudel eval scope by web/panel.js; scanned as
 // `ewe.drums` plus brain/bell/rattle TONE groups.
 
+import { labelParams } from './param-labels.js';
+
 import { clamp, hash5 } from './pure.js'
 
 // ── parameters ────────────────────────────────────────────────────────────
-export const EWE_DRUMMER_PARAMS = [
+export const EWE_DRUMMER_PARAMS = labelParams([
   { key: 'vol', def: 0.8, min: 0, max: 1.5, step: 0.01 },
   { key: 'dens', def: 0.6, min: 0, max: 1, step: 0.005 },
   { key: 'energy', def: 0.55, min: 0, max: 1, step: 0.005 },
@@ -37,7 +39,7 @@ export const EWE_DRUMMER_PARAMS = [
   { key: 'bell', def: 1, min: 0, max: 1.5, step: 0.01 },
   { key: 'rattle', def: 0.9, min: 0, max: 1.5, step: 0.01 },
   { key: 'drum', def: 1, min: 0, max: 1.5, step: 0.01 },
-]
+])
 const VOICE_IDS = ['gankogui', 'axatse', 'kagan', 'kidi', 'sogo', 'atsimevu']
 for (const id of VOICE_IDS) {
   EWE_DRUMMER_PARAMS.push(
@@ -46,6 +48,7 @@ for (const id of VOICE_IDS) {
     { key: id + '_dec', def: 1, min: 0.3, max: 3, step: 0.01 },
   )
 }
+labelParams(EWE_DRUMMER_PARAMS);
 const DEFAULTS = Object.fromEntries(EWE_DRUMMER_PARAMS.map((p) => [p.key, p.def]))
 
 // ── styles ──────────────────────────────────────────────────────────────

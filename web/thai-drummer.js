@@ -19,10 +19,12 @@
 // Registered into the Strudel eval scope by web/panel.js; scanned as
 // `thai.drums` plus brain/cymbals/gongs/ranat TONE groups.
 
+import { labelParams } from './param-labels.js';
+
 import { clamp, hash5 } from './pure.js'
 
 // ── parameters ────────────────────────────────────────────────────────────
-export const THAI_DRUMMER_PARAMS = [
+export const THAI_DRUMMER_PARAMS = labelParams([
   { key: 'vol', def: 0.8, min: 0, max: 1.5, step: 0.01 },
   { key: 'dens', def: 0.6, min: 0, max: 1, step: 0.005 },
   { key: 'energy', def: 0.55, min: 0, max: 1, step: 0.005 },
@@ -39,7 +41,7 @@ export const THAI_DRUMMER_PARAMS = [
   { key: 'cymbals', def: 0.9, min: 0, max: 1.5, step: 0.01 },
   { key: 'gongs', def: 1, min: 0, max: 1.5, step: 0.01 },
   { key: 'ranat', def: 1, min: 0, max: 1.5, step: 0.01 },
-]
+])
 const VOICE_IDS = ['taphon', 'klong', 'ching', 'chap', 'khong_yai', 'khong_lek', 'ranat_ek', 'ranat_thum']
 for (const id of VOICE_IDS) {
   THAI_DRUMMER_PARAMS.push(
@@ -48,6 +50,7 @@ for (const id of VOICE_IDS) {
     { key: id + '_dec', def: 1, min: 0.3, max: 3, step: 0.01 },
   )
 }
+labelParams(THAI_DRUMMER_PARAMS);
 const DEFAULTS = Object.fromEntries(THAI_DRUMMER_PARAMS.map((p) => [p.key, p.def]))
 
 // ── tuning ───────────────────────────────────────────────────────────────

@@ -9,6 +9,8 @@
 //
 // Riff notation, 16 steps: semitones from the root, '.' rest, '_' hold,
 // '!' accent, '~' slide into this note.
+import { labelParams } from './param-labels.js';
+
 import { detectKey, readTrackSource } from './key-detect.js'
 import { clamp, clampInt, hash4 } from './pure.js'
 import { acid303w } from './voice-kits/acid303w.js'
@@ -65,15 +67,15 @@ const PROGRESSIONS = [
 ]
 
 const P = (key, def, min, max, step = 0.005) => ({ key, def, min, max, step })
-export const BRAIN_PARAMS = [
+export const BRAIN_PARAMS = labelParams([
   P('style', 0, 0, 4, 1), P('seed', 3, 0, 99, 1), P('follow', 1, 0, 1, 1), P('root', 5, 0, 11, 1),
   P('oct', 0, -2, 2, 1), P('dens', 0.55, 0, 1), P('variation', 0.45, 0, 1), P('harm', 0.4, 0, 1),
   P('slides', 0.3, 0, 1), P('push', 0.5, 0, 1), P('gate', 0.55, 0.1, 1), P('move', 0.6, 0, 1),
   P('fshape', 0, 0, 5, 1),
   P('engine', 0, 0, 1, 1), P('bars', 0, 0, 16, 1), P('sync', 0.4, 0, 1),
-]
+])
 export const VOICE_PARAMS = acid303w.params.filter((p) => p.key !== 'slides')
-export const TECHNO_PHRASE_PARAMS = [P('vol', 0.8, 0, 1.5, 0.01), ...BRAIN_PARAMS, ...VOICE_PARAMS]
+export const TECHNO_PHRASE_PARAMS = labelParams([P('vol', 0.8, 0, 1.5, 0.01), ...BRAIN_PARAMS, ...VOICE_PARAMS])
 const DEFAULTS = Object.fromEntries(TECHNO_PHRASE_PARAMS.map((p) => [p.key, p.def]))
 
 export function parseRiff(text) {

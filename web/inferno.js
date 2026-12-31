@@ -7,6 +7,8 @@
 // Families: two beasts (call and answer), flesh and bone, chains and hooks,
 // the box mechanism, footsteps, air/fire/rumble, iron toll, and the OPENING.
 
+import { labelParams } from './param-labels.js';
+
 import { clamp, hash5 } from './pure.js'
 
 const N = 32
@@ -31,7 +33,7 @@ const p = (key, def, min, max, step, options) => ({ key, def, min, max, step, ..
 const unit = (key, def) => p(key, def, 0, 1, 0.01)
 const level = (key, def) => p(key, def, 0, 1.6, 0.01)
 
-export const INFERNO_PARAMS = [
+export const INFERNO_PARAMS = labelParams([
   p('vol', 0.8, 0, 1.5, 0.01),
   // brain
   p('scene', 0, 0, SCENES.length - 1, 1, SCENES), p('seed', 66, 0, 99, 1), unit('dens', 0.5),
@@ -53,7 +55,7 @@ export const INFERNO_PARAMS = [
   unit('gate', 0.8), p('every', 16, 8, 32, 8), level('gate_vol', 0.8),
   // space
   unit('width', 0.75), unit('room', 0.55), p('room_size', 7, 1, 9, 0.1), unit('echo', 0.3),
-]
+])
 export const DEFAULTS = Object.fromEntries(INFERNO_PARAMS.map((q) => [q.key, q.def]))
 
 const idx = (v, list) => clamp(Math.round(v), 0, list.length - 1)

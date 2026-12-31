@@ -7,6 +7,8 @@
 // Families: two alien voices (dialogue), bodies (slime, tentacles, wings),
 // ship (hover, beam, warp), space radio, and the rare CONTACT melody.
 
+import { labelParams } from './param-labels.js';
+
 import { clamp, hash5 } from './pure.js'
 
 const N = 32
@@ -33,7 +35,7 @@ const p = (key, def, min, max, step, options) => ({ key, def, min, max, step, ..
 const unit = (key, def) => p(key, def, 0, 1, 0.01)
 const level = (key, def) => p(key, def, 0, 1.6, 0.01)
 
-export const ALIENS_PARAMS = [
+export const ALIENS_PARAMS = labelParams([
   p('vol', 0.8, 0, 1.5, 0.01),
   // brain
   p('scene', 0, 0, SCENES.length - 1, 1, SCENES), p('seed', 51, 0, 99, 1), unit('dens', 0.55),
@@ -55,7 +57,7 @@ export const ALIENS_PARAMS = [
   p('lead_oct', 0, -1, 1, 1), unit('vibrato', 0.5), level('contact_vol', 0.7),
   // space
   unit('width', 0.7), unit('room', 0.45), p('room_size', 6, 1, 9, 0.1), unit('echo', 0.35),
-]
+])
 export const DEFAULTS = Object.fromEntries(ALIENS_PARAMS.map((q) => [q.key, q.def]))
 
 const idx = (v, list) => clamp(Math.round(v), 0, list.length - 1)

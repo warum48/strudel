@@ -3,6 +3,8 @@
 //   $: hakken({ label: 'hkn.machine', vol: slider(0.5, 0, 1.5, 0.01), scene: slider(0, 0, 9, 1), ... })
 // scene 0 = Manual (layer knobs only), 1..8 = sections, 9 = Auto (whole track).
 // Slider changes are applied on the next bar. Seeded hash: same knobs, same music.
+import { labelParams } from './param-labels.js';
+
 import { clamp, hash5 } from './pure.js'
 import { HARMONY_BUS, ROLE_OPTIONS, followRootScale, followDepth, mod12, publishKeyHarmony, initialNum } from './harmony-bus.js'
 
@@ -98,7 +100,7 @@ const P_ = (key, def, min = 0, max = 1.5, step = 0.01, options) => ({
   ...(options && { options }),
   ...(HINTS[key] && { desc: HINTS[key][0], tip: HINTS[key][1] }),
 })
-export const HAKKEN_PARAMS = [
+export const HAKKEN_PARAMS = labelParams([
   P_('vol', 0.5),
   P_('harmonyRole', 0, 0, 3, 1, ROLE_OPTIONS),
   P_('scene', 9, 0, 9, 1, SCENES), P_('energy', 0.7, 0, 1), P_('chaos', 0.3, 0, 1), P_('seed', 3, 0, 64, 1),
@@ -112,7 +114,7 @@ export const HAKKEN_PARAMS = [
   P_('rbass_vol', 0.6), P_('rbass_cut', 420, 50, 2000, 10),
   P_('pad_vol', 0.6), P_('pad_cut', 900, 50, 5000, 10),
   P_('duck', 0.75, 0, 1),
-]
+])
 export const DEFAULTS = Object.fromEntries(HAKKEN_PARAMS.map((p) => [p.key, p.def]))
 
 export function planBar(Pin = {}, bar = 0) {

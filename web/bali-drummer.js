@@ -20,6 +20,8 @@
 // call as the instrument `bali.drums` (+ kendang/gongs/gangsa/brain TONE
 // groups). No UI, FORM, instruments or top-level constants are touched.
 
+import { labelParams } from './param-labels.js';
+
 import { clamp, hash5 } from './pure.js'
 
 // ── tuning ────────────────────────────────────────────────────────────────
@@ -33,7 +35,7 @@ const scaleMidi = (deg, oct = 0) => {
 }
 
 // ── parameters ────────────────────────────────────────────────────────────
-export const BALI_DRUMMER_PARAMS = [
+export const BALI_DRUMMER_PARAMS = labelParams([
   { key: 'vol', def: 0.8, min: 0, max: 1.5, step: 0.01 },
   { key: 'dens', def: 0.6, min: 0, max: 1, step: 0.005 },
   { key: 'energy', def: 0.55, min: 0, max: 1, step: 0.005 },
@@ -54,7 +56,7 @@ export const BALI_DRUMMER_PARAMS = [
   { key: 'reyong', def: 0.95, min: 0, max: 1.5, step: 0.01 },
   { key: 'gongs', def: 1, min: 0, max: 1.5, step: 0.01 },
   { key: 'ceng', def: 0.95, min: 0, max: 1.5, step: 0.01 },
-]
+])
 const VOICE_IDS = ['gong', 'kempur', 'kemong', 'kempli', 'kajar', 'ceng', 'klanang', 'kwadon', 'gangsa', 'reyong', 'jegogan']
 for (const id of VOICE_IDS) {
   BALI_DRUMMER_PARAMS.push(
@@ -63,6 +65,7 @@ for (const id of VOICE_IDS) {
     { key: id + '_dec', def: 1, min: 0.3, max: 3, step: 0.01 },
   )
 }
+labelParams(BALI_DRUMMER_PARAMS);
 const DEFAULTS = Object.fromEntries(BALI_DRUMMER_PARAMS.map((p) => [p.key, p.def]))
 
 // ── colotomic cycles ──────────────────────────────────────────────────────

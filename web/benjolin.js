@@ -21,11 +21,13 @@
 // deterministic and cheap to evaluate (no hidden state). Same settings always
 // replay the same chaos.
 
+import { labelParams } from './param-labels.js';
+
 import { SCALES, degreeToMidi } from './techno-riff.js'
 import { clamp, clampInt, hash4 } from './pure.js'
 import { HARMONY_BUS, ROLE_OPTIONS, followRootScale, followDepth, mod12, publishKeyHarmony, initialNum } from './harmony-bus.js'
 
-export const BENJOLIN_PARAMS = [
+export const BENJOLIN_PARAMS = labelParams([
   { key: 'vol', def: 0.75, min: 0, max: 1.5, step: 0.01 },
   { key: 'harmonyRole', def: 0, min: 0, max: 3, step: 1, options: ROLE_OPTIONS },
   { key: 'rateA', def: 0.55, min: 0.05, max: 4, step: 0.01 },
@@ -38,7 +40,7 @@ export const BENJOLIN_PARAMS = [
   { key: 'root', def: 9, min: 0, max: 11, step: 1 },
   { key: 'oct', def: 0, min: -2, max: 2, step: 1 },
   { key: 'seed', def: 7, min: 0, max: 64, step: 1 },
-]
+])
 
 export const STEPS = 16
 export const PHRASE = 8

@@ -20,6 +20,8 @@
 // tracks use, and `brain` defaults to Riff. `planBar(P, bar, key)` is still
 // exported (from riff-core) for the visualizer and old callers.
 
+import { labelParams } from './param-labels.js';
+
 import { clampInt, hash4 } from './pure.js'
 import { VOICE_KITS, voiceKit } from './voice-kits/index.js'
 import { HARMONY_BUS, ROLE_OPTIONS, followRootScale, followDepth, mod12, publishKeyHarmony, initialNum } from './harmony-bus.js'
@@ -55,7 +57,7 @@ export const RIFF_BRAIN_RENAME = {
   riff_acc: 'acc',
 }
 
-export const TECHNO_RIFF_PARAMS = [
+export const TECHNO_RIFF_PARAMS = labelParams([
   { key: 'vol', def: 0.7, min: 0, max: 1.5, step: 0.01 },
   ...brainParamsFor({ rename: RIFF_BRAIN_RENAME, defaultBrain: RIFF_DEFAULT_BRAIN }),
   {
@@ -65,7 +67,7 @@ export const TECHNO_RIFF_PARAMS = [
     tip: 'Manual = use Root/Mode sliders; Track key = follow the key detected in the track source.',
   },
   { key: 'harmonyRole', label: 'Harmony role', def: 0, min: 0, max: 3, step: 1, options: ROLE_OPTIONS, group: 'Brain', order: 4 },
-]
+])
 
 const DEFAULTS = Object.fromEntries(TECHNO_RIFF_PARAMS.map((p) => [p.key, p.def]))
 

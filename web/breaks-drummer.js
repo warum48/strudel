@@ -27,6 +27,8 @@
 // The 9 breaks are exactly the breakSel list of bigbeat/03-acid-breaks-v3.
 // planBar(P, bar) is pure and exported so a visualiser can draw the slices.
 
+import { labelParams } from './param-labels.js';
+
 import { clamp, hash5 } from './pure.js'
 
 const GRID = 32 // 32nd-note steps
@@ -99,7 +101,7 @@ const BRK_ORDER = [0, 4, 12, 8, 10, 2, 6, 14, 11, 13, 9, 5, 7, 15, 1, 3]
 const BRK_RANK = (() => { const r = new Array(16); BRK_ORDER.forEach((st, k) => { r[st] = k }); return r })()
 
 // ------------------------------------------------------------ params
-export const BREAKS_DRUMMER_PARAMS = [
+export const BREAKS_DRUMMER_PARAMS = labelParams([
   { key: 'vol', def: 0.9, min: 0, max: 1.5, step: 0.01 },
   { key: 'brk', def: 1, min: 0, max: BREAKS.length - 1, step: 1 },
   { key: 'mode', def: 1, min: 0, max: MODES.length - 1, step: 1 },
@@ -121,7 +123,7 @@ export const BREAKS_DRUMMER_PARAMS = [
   { key: 'room', def: 0.1, min: 0, max: 1, step: 0.01 },
   { key: 'rev_size', def: 2, min: 1, max: 8, step: 0.5 },
   { key: 'width', def: 0.4, min: 0, max: 1, step: 0.005 },
-]
+])
 export const DEFAULTS = Object.fromEntries(BREAKS_DRUMMER_PARAMS.map((p) => [p.key, p.def]))
 
 // Slider presets offered by the Slice Brain select. `mid` is the default

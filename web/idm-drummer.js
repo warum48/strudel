@@ -14,9 +14,11 @@
 // The standalone 96-bar track stays in
 // instruments/strudel/idm-drummer/idm-drummer-140.js.
 
+import { labelParams } from './param-labels.js';
+
 import { clamp, hash5, smooth } from './pure.js'
 
-export const IDM_DRUMMER_PARAMS = [
+export const IDM_DRUMMER_PARAMS = labelParams([
   { key: 'vol', def: 0.8, min: 0, max: 1.5, step: 0.01 },
   { key: 'dens', def: 0.55, min: 0, max: 1, step: 0.005 },
   { key: 'kick', def: 1, min: 0, max: 1.5, step: 0.01 },
@@ -39,7 +41,7 @@ export const IDM_DRUMMER_PARAMS = [
   { key: 'rev_snare', def: 0.12, min: 0, max: 1, step: 0.01 },
   { key: 'rev_click', def: 0.08, min: 0, max: 1, step: 0.01 },
   { key: 'rev_size', def: 2, min: 1, max: 8, step: 0.5 },
-]
+])
 
 const VOICES = [
   ...['k1', 'k2', 'k3', 'k4', 'k5', 'k6'],
@@ -53,6 +55,7 @@ for (const id of VOICES) {
     { key: id + '_dec', def: 1, min: 0.3, max: 3, step: 0.01 },
   )
 }
+labelParams(IDM_DRUMMER_PARAMS);
 const DEFAULTS = Object.fromEntries(IDM_DRUMMER_PARAMS.map((p) => [p.key, p.def]))
 
 const hz2n = (f) => 12 * Math.log2(f / 440) + 69

@@ -4,6 +4,8 @@
 // leader it plays a major key of its own and publishes it.
 // Every note is planned per bar without state: a note starts when its "life"
 // starts, and restarts on the new chord when the harmony changes under it.
+import { labelParams } from './param-labels.js';
+
 import { HARMONY_BUS, ROLE_OPTIONS, mod12, readActiveHarmony, publishHarmonyState, initialNum, stepsForMode } from './harmony-bus.js'
 import { getBus } from './cv-bus.js'
 
@@ -52,7 +54,7 @@ export const DRONE_LAYERS = [
 ]
 
 const P = (key, def, min, max, step, options) => ({ key, def, min, max, step, ...(options ? { options } : {}) })
-export const DRONE_PARAMS = [
+export const DRONE_PARAMS = labelParams([
   P('vol', 0.8, 0, 1.5, 0.01),
   P('harmonyRole', 0, 0, 3, 1, ROLE_OPTIONS),
   P('root', 2, 0, 11, 1),
@@ -67,7 +69,7 @@ export const DRONE_PARAMS = [
   P('seed', 1, 1, 99, 1),
   ...DRONE_LAYERS.map((l) => P(`${l.id}_vol`, l.id === 'bells' ? 0.35 : 1, 0, 2, 0.01)),
   P('bells_attack', 0.6, 0.02, 2, 0.01),
-]
+])
 export const hash = (a, b = 0, c = 0, d = 0) => {
   let h = 2166136261
   for (const x of [a, b, c, d]) h = Math.imul(h ^ (x | 0), 16777619)

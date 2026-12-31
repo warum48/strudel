@@ -3,6 +3,8 @@
 // makeMinimalist() turns its events into superdough voices.
 //
 //   $: minimalist({ label: 'mini.machine', mix: slider(0.5, 0, 1, 0.01) })
+import { labelParams } from './param-labels.js';
+
 import { HARMONY_BUS, publishHarmonyState, readActiveHarmony, initialNum } from './harmony-bus.js'
 import { getBus } from './cv-bus.js'
 
@@ -26,7 +28,7 @@ const KEYS = [
 ]
 
 const G = (key, def, min, max, step) => ({ key, def, min, max, step })
-export const MINIMALIST_PARAMS = [
+export const MINIMALIST_PARAMS = labelParams([
   G('vol', 0.8, 0, 1.5, 0.01), G('mix', 0.5, 0, 1, 0.01), G('mood', 0, 0, 2, 1), G('seed', 7, 0, 999, 1),
   G('trans', 0, -6, 6, 1), G('chordbars', 6, 1, 16, 1), G('morph', 0.45, 0, 1, 0.01), G('mutate', 8, 0, 32, 1),
   G('lock', 6, 1, 24, 1), G('drift', 4, 1, 16, 1), G('human', 0.55, 0, 1, 0.01), G('breath', 0.6, 0, 1, 0.01),
@@ -36,7 +38,7 @@ export const MINIMALIST_PARAMS = [
     ...(v === 'swell' ? [] : [G(`${v}_ac`, AC[i], 0, SOUNDS.length - 1, 1)]),
     G(`${v}_el`, EL[i], 0, SOUNDS.length - 1, 1),
   ]),
-]
+])
 const DEFAULTS = Object.fromEntries(MINIMALIST_PARAMS.map((q) => [q.key, q.def]))
 
 function rnd(a, b = 0, c = 0) {

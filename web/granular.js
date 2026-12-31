@@ -35,6 +35,8 @@
 // Micro-loop recipe: scan 0, jit 0, ovl 1, small win, dens 2..5, soft low.
 // Cloud recipe: dens 5..7, ovl 3..6, jit 0.2..0.6, soft 0.5+.
 
+import { labelParams } from './param-labels.js';
+
 export const BANKS = [
   ['padlong', 'space', 'wind', 'sitar', 'sax', 'sheffield', 'pad', 'world'],
   ['breaks125', 'breaks165', 'jungle', 'tabla', 'metal', 'industrial', 'glitch', 'breaks152'],
@@ -86,12 +88,12 @@ const VOICE_DEFS = [
   },
 ]
 
-export const GRANULAR_PARAMS = [
+export const GRANULAR_PARAMS = labelParams([
   { key: 'vol', def: 0.8, min: 0, max: 1.5, step: 0.01, kind: 'level' },
   { key: 'dlytime', def: 0.375, min: 0.05, max: 1, step: 0.005, kind: 'space' },
   { key: 'dlyfb', def: 0.45, min: 0, max: 0.9, step: 0.01, kind: 'space' },
   { key: 'rsize', def: 4, min: 0.5, max: 10, step: 0.1, kind: 'space' },
-]
+])
 for (const v of VOICE_DEFS) {
   const bank = BANKS[Number(v.id[1]) - 1]
   GRANULAR_PARAMS.push(
@@ -102,6 +104,7 @@ for (const v of VOICE_DEFS) {
   for (const k of VOICE_KNOBS) GRANULAR_PARAMS.push({ ...k, key: `${v.id}_${k.key}`, def: v.defs[k.key] })
 }
 
+labelParams(GRANULAR_PARAMS);
 export const GRANULAR_DEFAULTS = Object.fromEntries(GRANULAR_PARAMS.map((p) => [p.key, p.def]))
 
 // The old `@scenes` buttons, now a preset select in the Trio TONE card. Values

@@ -16,12 +16,14 @@
 // curves the helper plays. Deja vu is deterministic: the state is rebuilt from
 // `seed` + phrase number every 8 bars (same approach as Benjolin).
 
+import { labelParams } from './param-labels.js';
+
 import { SCALES, degreeToMidi } from './techno-riff.js'
 import { clamp, clampInt, hash4 } from './pure.js'
 import { publishBus } from './cv-bus.js'
 import { HARMONY_BUS, ROLE_OPTIONS, followRootScale, followDepth, mod12, publishKeyHarmony, initialNum } from './harmony-bus.js'
 
-export const MARBLES_PARAMS = [
+export const MARBLES_PARAMS = labelParams([
   { key: 'vol', def: 0.7, min: 0, max: 1.5, step: 0.01 },
   { key: 'harmonyRole', def: 0, min: 0, max: 3, step: 1, options: ROLE_OPTIONS },
   { key: 'rate', def: 0.5, min: 0, max: 1, step: 0.005 },
@@ -36,7 +38,7 @@ export const MARBLES_PARAMS = [
   { key: 'root', def: 9, min: 0, max: 11, step: 1 },
   { key: 'oct', def: 0, min: -2, max: 2, step: 1 },
   { key: 'seed', def: 7, min: 0, max: 64, step: 1 },
-]
+])
 
 export const STEPS = 16
 export const PHRASE = 8

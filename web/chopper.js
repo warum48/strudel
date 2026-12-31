@@ -1,13 +1,15 @@
 // CHOPPER: one break, user-defined slice sets.
 //   sets: 'SLICES;0 1 2r 3x2 4m|...'  (r reverse, xN roll, m mute; | splits sets)
+import { labelParams } from './param-labels.js';
+
 export const BREAKS = ['amen', 'funkydrummer', 'impeach', 'squib', 'newday', 'think', 'riffin', 'apache', 'action', 'neworleans', 'sport', 'do', 'eeloil', 'movement']
 const BARS = { amen: 4, sport: 1, impeach: 1 }
 const P_ = (key, def, min, max, step, options, label) => ({ key, def, min, max, step, ...(options ? { options } : {}), ...(label ? { label } : {}) })
-export const CHOPPER_PARAMS = [
+export const CHOPPER_PARAMS = labelParams([
   P_('vol', 0.8, 0, 1.3, 0.01), P_('set', 1, 1, 16, 1),
   P_('brk', 1, 0, BREAKS.length, 1, ['URL', ...BREAKS], 'break'),
   P_('bars', 0, 0, 3, 1, ['Auto', '1', '2', '4'], 'break bars'),
-]
+])
 export const defaultSets = () => '16;' + Array.from({ length: 16 }, (_, i) => i).join(' ')
 export function parseSets(text) {
   const [n, body] = String(text || defaultSets()).split(';')

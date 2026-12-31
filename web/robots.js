@@ -7,6 +7,8 @@
 // Families: two droid voices (dialogue), gestures (servo + lock + exhale),
 // hydraulics, walker gait, data chatter, motor hum, alarms.
 
+import { labelParams } from './param-labels.js';
+
 import { clamp, hash5 } from './pure.js'
 
 const N = 32
@@ -34,7 +36,7 @@ const p = (key, def, min, max, step, options) => ({ key, def, min, max, step, ..
 const unit = (key, def) => p(key, def, 0, 1, 0.01)
 const level = (key, def) => p(key, def, 0, 1.6, 0.01)
 
-export const ROBOTS_PARAMS = [
+export const ROBOTS_PARAMS = labelParams([
   p('vol', 0.8, 0, 1.5, 0.01),
   // brain
   p('scene', 0, 0, SCENES.length - 1, 1, SCENES), p('seed', 11, 0, 99, 1), unit('dens', 0.55),
@@ -61,7 +63,7 @@ export const ROBOTS_PARAMS = [
   unit('alarm', 0.2), level('alarm_vol', 0.6),
   // space
   unit('width', 0.6), unit('room', 0.3), p('room_size', 4, 1, 9, 0.1), unit('echo', 0.2),
-]
+])
 export const DEFAULTS = Object.fromEntries(ROBOTS_PARAMS.map((q) => [q.key, q.def]))
 
 const idx = (v, list) => clamp(Math.round(v), 0, list.length - 1)
