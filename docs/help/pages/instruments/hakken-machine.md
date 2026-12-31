@@ -76,8 +76,8 @@ Use **ADD COMPLEX INSTRUMENT -> Hakken Machine**, or:
 ```js
 setcpm(180 / 4)
 if (typeof samples === 'function') samples('github:tidalcycles/dirt-samples')
-$: gabber({
-  label: 'gab.machine',
+$: hakken({
+  label: 'hkn.machine',
   vol: slider(0.5, 0, 1.5, 0.01),
   scene: slider(9, 0, 9, 1),
   energy: slider(0.7, 0, 1, 0.01),
@@ -86,8 +86,8 @@ $: gabber({
 })
 ```
 
-Scene and automation paths are `gab.<group>.<key>`, for example
-`gab.arrange.scene` or `gab.synth.open`.
+Scene and automation paths are `hkn.<group>.<key>`, for example
+`hkn.arrange.scene` or `hkn.synth.open`.
 
 ## Things to try
 

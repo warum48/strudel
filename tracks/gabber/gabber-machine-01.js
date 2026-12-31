@@ -2,7 +2,7 @@
 // or imported via studio menu -> Instruments). scene: 9 = Auto, 1..8 = sections.
 setcpm(180 / 4)
 
-$: gabbermachine({
+$: gabber({
   label: 'gabm.machine',
   vol: slider(0.8, 0, 1.5, 0.01),
   scene: slider(9, 0, 9, 1),

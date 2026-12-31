@@ -152,7 +152,7 @@
         },
         {
           "label": "Hakken Machine",
-          "href": "/web/help/gabber-machine.html"
+          "href": "/web/help/hakken-machine.html"
         },
         {
           "label": "Gabber Machine",

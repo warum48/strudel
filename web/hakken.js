@@ -1,6 +1,6 @@
 // HAKKEN MACHINE: gabber drums, bass, riffs, pads and arrangement from one plan.
 //   samples('github:tidalcycles/dirt-samples')   // needed for sample kicks / shouts / breaks
-//   $: gabber({ label: 'gab.machine', vol: slider(0.5, 0, 1.5, 0.01), scene: slider(0, 0, 9, 1), ... })
+//   $: hakken({ label: 'hkn.machine', vol: slider(0.5, 0, 1.5, 0.01), scene: slider(0, 0, 9, 1), ... })
 // scene 0 = Manual (layer knobs only), 1..8 = sections, 9 = Auto (whole track).
 // Slider changes are applied on the next bar. Seeded hash: same knobs, same music.
 import { clamp, hash5 } from './pure.js'
@@ -98,7 +98,7 @@ const P_ = (key, def, min = 0, max = 1.5, step = 0.01, options) => ({
   ...(options && { options }),
   ...(HINTS[key] && { desc: HINTS[key][0], tip: HINTS[key][1] }),
 })
-export const GABBER_PARAMS = [
+export const HAKKEN_PARAMS = [
   P_('vol', 0.5),
   P_('harmonyRole', 0, 0, 3, 1, ROLE_OPTIONS),
   P_('scene', 9, 0, 9, 1, SCENES), P_('energy', 0.7, 0, 1), P_('chaos', 0.3, 0, 1), P_('seed', 3, 0, 64, 1),
@@ -113,7 +113,7 @@ export const GABBER_PARAMS = [
   P_('pad_vol', 0.6), P_('pad_cut', 900, 50, 5000, 10),
   P_('duck', 0.75, 0, 1),
 ]
-export const DEFAULTS = Object.fromEntries(GABBER_PARAMS.map((p) => [p.key, p.def]))
+export const DEFAULTS = Object.fromEntries(HAKKEN_PARAMS.map((p) => [p.key, p.def]))
 
 export function planBar(Pin = {}, bar = 0) {
   const P = { ...DEFAULTS, ...Pin }
@@ -260,7 +260,7 @@ export function planBar(Pin = {}, bar = 0) {
   return out
 }
 
-export function makeGabber({ core, mini }) {
+export function makeHakken({ core, mini }) {
   const { pure, stack, silence, signal } = core
   const m = mini.m || mini.mini
   const asPat = (o, k) => {
@@ -269,7 +269,7 @@ export function makeGabber({ core, mini }) {
     if (v && typeof v.fmap === 'function') return v
     return pure(Number(v))
   }
-  const gabber = (opts = {}) => {
+  const hakken = (opts = {}) => {
     const keys = Object.fromEntries(Object.keys(DEFAULTS).map((k) => [k, asPat(opts, k)]))
     const harmonyBus = typeof opts.harmonyBus === 'string' && opts.harmonyBus ? opts.harmonyBus : HARMONY_BUS
     // A 1e-6 span hits a pathological slow path in Strudel's cycle splitter
@@ -292,7 +292,7 @@ export function makeGabber({ core, mini }) {
       })
       const ids = ['phrygian', 'aeolian', 'harmonic', 'locrian']
       publishKeyHarmony({
-        core, grid: stateGrid, acc, bus: harmonyBus, owner: String(opts.label || 'gab.machine'), source: 'gabber',
+        core, grid: stateGrid, acc, bus: harmonyBus, owner: String(opts.label || 'hkn.machine'), source: 'hakken',
         keyAt: (P) => {
           const mode = clamp(Math.round(Number(P.scale) || 0), 0, SCALES.length - 1)
           const root = mod12(P.key)
@@ -310,7 +310,7 @@ export function makeGabber({ core, mini }) {
       const fr = followRootScale(bar, P.harmonyRole, harmonyBus, SCALES, {
         root: clamp(Math.round(P.key), 0, 11),
         scale: clamp(Math.round(P.scale), 0, SCALES.length - 1),
-      }, { depth: followDepth('gabber') })
+      }, { depth: followDepth('hakken') })
       const PP = fr.followed ? { ...P, key: fr.root, scale: fr.scale } : P
       cacheBar = bar
       cachePlan = planBar(PP, bar)
@@ -323,9 +323,9 @@ export function makeGabber({ core, mini }) {
       })
       return evs.length ? stack(...evs) : silence
     }
-    return barOf.fmap(slot).squeezeJoin().label(String(opts.label || 'gab.machine'))
+    return barOf.fmap(slot).squeezeJoin().label(String(opts.label || 'hkn.machine'))
   }
-  gabber.defaults = DEFAULTS
-  gabber.params = GABBER_PARAMS
-  return gabber
+  hakken.defaults = DEFAULTS
+  hakken.params = HAKKEN_PARAMS
+  return hakken
 }

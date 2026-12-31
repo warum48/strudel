@@ -11,7 +11,7 @@ knobs replay the same track.
 
 ## How it works
 
-`gabbermachine({...})` plans 16 steps per bar from a seeded hash and posts each
+`gabber({...})` plans 16 steps per bar from a seeded hash and posts each
 event to a single `gabm-engine` AudioWorkletProcessor (one per AudioContext, not
 one per note). The kick samples load from Dirt Samples in the background; a
 synthesised kick covers the gap until they arrive. Everything is inside the

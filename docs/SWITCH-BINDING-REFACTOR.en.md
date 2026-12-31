@@ -130,7 +130,7 @@ Spot-check helper option routing before finishing:
 brain; `koreanDrummer` jangdan -> brain; `eweDrummer` style -> brain;
 `thaiDrummer` chan -> brain; `dubstep` style/key/scale/oct -> brain, bass
 selectors -> bass, kit selectors/muteMode -> kit; `aetherPads` mode/scale ->
-harmony, preset -> voice; `gabber` scene -> arrange; `morphTable` bank -> morph,
+harmony, preset -> voice; `hakken` scene -> arrange; `morphTable` bank -> morph,
 scale/oct -> seq; `jazz*` form/voicing/follow/half/voice/link -> brain. No
 helper has top-level global switches.
 

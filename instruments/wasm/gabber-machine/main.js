@@ -1,7 +1,7 @@
 // GABBER MACHINE: dark WASM gabber engine + seeded sequencer. GENERATED FILE.
 // Source: instruments/wasm/gabber-machine/ (gm.c, worklet.js, main.js, build.mjs)
 // Works built-in or imported through the studio menu -> Instruments.
-export const INSTRUMENT = { call: 'gabbermachine', title: 'Gabber Machine', group: 'gabm', inst: 'machine' }
+export const INSTRUMENT = { call: 'gabber', title: 'Gabber Machine', group: 'gabm', inst: 'machine' }
 const WASM_B64 = '__WASM__'
 const WORKLET = __WORKLET__
 const SMP_BASE = 'https://cdn.jsdelivr.net/gh/tidalcycles/Dirt-Samples@master/'
@@ -161,13 +161,13 @@ async function createEngine(ctx, wa) {
       const mono = buf.getChannelData(0).slice()
       if (buf.numberOfChannels > 1) buf.getChannelData(1).forEach((v, i) => { mono[i] = (mono[i] + v) / 2 })
       await post({ sample: mono, slot, rate: buf.sampleRate })
-    } catch (e) { console.warn('[gabbermachine] kick sample failed', path, e) }
+    } catch (e) { console.warn('[gabber] kick sample failed', path, e) }
   }))
   if (typeof ctx.startRendering === 'function') await load
   return { post }
 }
 
-export function makeGabbermachine({ core, mini, wa }) {
+export function makeGabber({ core, mini, wa }) {
   const { pure, stack, silence, signal } = core
   const m = mini.m || mini.mini
   wa?.registerSound?.('gabm_engine', async (time, value, onended) => {

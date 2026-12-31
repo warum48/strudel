@@ -38,15 +38,15 @@
 <p>Use <strong>ADD COMPLEX INSTRUMENT -&gt; Hakken Machine</strong>, or:</p>
 <pre><code>setcpm(180 / 4)
 if (typeof samples === 'function') samples('github:tidalcycles/dirt-samples')
-$: gabber({
-  label: 'gab.machine',
+$: hakken({
+  label: 'hkn.machine',
   vol: slider(0.5, 0, 1.5, 0.01),
   scene: slider(9, 0, 9, 1),
   energy: slider(0.7, 0, 1, 0.01),
   kick_kit: slider(0, 0, 6, 1),
   osc_a: slider(0, 0, 5, 1),
 })</code></pre>
-<p>Scene and automation paths are <code>gab.&lt;group&gt;.&lt;key&gt;</code>, for example <code>gab.arrange.scene</code> or <code>gab.synth.open</code>.</p>
+<p>Scene and automation paths are <code>hkn.&lt;group&gt;.&lt;key&gt;</code>, for example <code>hkn.arrange.scene</code> or <code>hkn.synth.open</code>.</p>
 <h2>Things to try</h2>
 <ul><li>Scene 9 (Auto) and ride <code>energy</code> from 0.3 to 1.</li><li><code>kick_pat</code> Gallop with <code>kick_len</code> 1.4: a wall of kick.</li><li>Hoover + Screech with <code>mix_b</code> 0.8 and <code>bend</code> 1.</li><li>Scene 5 (Stop) on the last bar before a drop, then back to 4.</li></ul>
 <h2>Harmony Bus</h2>

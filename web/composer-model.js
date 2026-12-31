@@ -67,7 +67,7 @@ export const COMPOSER_HINTS = {
     desc: 'Builds wobble / growl bass, stabs and hook on the leader\'s chord root + key/scale. When Lead it publishes key + scale, chord: null.',
     tip: 'Auto follows at root depth; make it Lead to set the root for other root-depth followers.',
   },
-  gabber: {
+  hakken: {
     title: 'Hakken Machine', harmonic: true, canLead: true, canFollow: true,
     bus: 'Harmony', outBus: 'Harmony', depth: 'root',
     desc: 'Follows chord root + leader key/scale (default phrygian) for rave stab, hoover and dark-pad voices. When Lead it publishes key + scale, chord: null.',

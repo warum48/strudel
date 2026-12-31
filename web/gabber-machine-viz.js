@@ -1,4 +1,4 @@
-// Gabber Machine visualizer for the gabbermachine complex instrument.
+// Gabber Machine visualizer for the gabber complex instrument.
 // Reuses the TONE viz shell (.grids-viz / .gd-head / .gd-canvas / .gd-foot)
 // and reads the same SCENES, AUTO_FORM and planBar() web/gabber-machine.js plays.
 // Draws the 11-section auto form strip and the current bar's 16-step event grid.
@@ -30,7 +30,7 @@ const loop = createVizLoop((list) => {
   for (const inst of list) inst.update(inst.now());
 });
 
-export function createGabberMachineViz(opts) {
+export function createGabberViz(opts) {
   const el = document.createElement('div');
   el.className = 'grids-viz';
   const head = document.createElement('div');

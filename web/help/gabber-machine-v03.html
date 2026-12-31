@@ -23,7 +23,7 @@
 
 <div class="lead"><p>A dark WASM gabber engine and a seeded 16-step sequencer in one instrument: one persistent stereo engine (voices, buses, OTT-style master wall), with kick kits, rumble, snare/hats, IDM glitch cuts, a riff synth and a dark drone. Same knobs replay the same track.</p></div>
 <h2>How it works</h2>
-<p><code>gabbermachine({...})</code> plans 16 steps per bar from a seeded hash and posts each event to a single <code>gabm-engine</code> AudioWorkletProcessor (one per AudioContext, not one per note). The kick samples load from Dirt Samples in the background; a synthesised kick covers the gap until they arrive. Everything is inside the panel tempo — 180 BPM in the demo (<code>setcpm(180 / 4)</code>).</p>
+<p><code>gabber({...})</code> plans 16 steps per bar from a seeded hash and posts each event to a single <code>gabm-engine</code> AudioWorkletProcessor (one per AudioContext, not one per note). The kick samples load from Dirt Samples in the background; a synthesised kick covers the gap until they arrive. Everything is inside the panel tempo — 180 BPM in the demo (<code>setcpm(180 / 4)</code>).</p>
 <h2>Scenes and form</h2>
 <p><code>scene</code> selects a section: 0 Manual, 1 Intro, 2 Grind, 3 Gabber, 4 Glitch, 5 Void, 6 Build, 7 Peak, 8 Outro, 9 Auto (default). In Auto the 11-section <code>AUTO_FORM</code> runs across the whole track (each section 8–32 bars), so the same track has an intro, grind, peak and outro without automation. Pick 1–8 to loop one section while you dial in the sound.</p>
 <p><code>seed</code> (0–64) picks the variation; <code>key</code> (0–11, 0 = A) sets the root; <code>kit</code> (0–6) picks the kick kit (Amon Hard, Rotterdam, Zaag, Terror, Doom, ...).</p>

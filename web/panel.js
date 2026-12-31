@@ -90,14 +90,14 @@ import { createRingsViz } from '/web/rings-viz.js';
 import { createMarblesViz } from '/web/marbles-viz.js';
 import { createPsyViz } from '/web/psy-viz.js';
 import { createInsectsViz } from '/web/insects-viz.js';
-import { createGabberMachineViz } from '/web/gabber-machine-viz.js';
+import { createGabberViz } from '/web/gabber-machine-viz.js';
 import { createIdmDrummerViz } from '/web/idm-drummer-viz.js';
 import { createBaliDrummerViz } from '/web/bali-drummer-viz.js';
 import { createKhmerDrummerViz } from '/web/khmer-drummer-viz.js';
 import { createKoreanDrummerViz } from '/web/korean-drummer-viz.js';
 import { createEweDrummerViz } from '/web/ewe-drummer-viz.js';
 import { createThaiDrummerViz } from '/web/thai-drummer-viz.js';
-import { createGabberViz } from '/web/gabber-viz.js';
+import { createHakkenViz } from '/web/hakken-viz.js';
 import { createChopperViz } from '/web/chopper-viz.js';
 import { createAmonViz } from '/web/amon-viz.js';
 import { createDnbDrummerViz } from '/web/dnb-drummer-viz.js';
@@ -218,12 +218,12 @@ try {
 } catch (err) {
   console.warn('[perc-patterns] setup failed', err);
 }
-let gabber = null;
+let hakken = null;
 try {
-  const { makeGabber } = await import('/web/gabber.js');
-  gabber = makeGabber({ core, mini });
+  const { makeHakken } = await import('/web/hakken.js');
+  hakken = makeHakken({ core, mini });
 } catch (err) {
-  console.warn('[gabber] setup failed', err);
+  console.warn('[hakken] setup failed', err);
 }
 let chopper = null;
 try {
@@ -232,10 +232,10 @@ try {
 } catch (err) {
   console.warn('[chopper] setup failed', err);
 }
-let gabbermachine = null;
+let gabber = null;
 try {
-  const { makeGabbermachine } = await import('/web/gabber-machine.js');
-  gabbermachine = makeGabbermachine({ core, mini, wa });
+  const { makeGabber } = await import('/web/gabber-machine.js');
+  gabber = makeGabber({ core, mini, wa });
 } catch (err) {
   console.warn('[gabber-machine] setup failed', err);
 }
@@ -1461,7 +1461,7 @@ const HELPER_INSTRUMENTS = {
     inst: 'machine',
     labels: { chopper: 'Chopper', 'chopper.machine': 'Chopper' },
   },
-  gabbermachine: {
+  gabber: {
     group: 'gabm',
     inst: 'machine',
     instFor: (key) => (key === 'vol' ? 'machine' : /^(kit|kick|tune|kdrive|tail|rumble)$/.test(key) ? 'kick' : 'brain'),
@@ -1573,8 +1573,8 @@ const HELPER_INSTRUMENTS = {
       'robots.space': 'Space',
     },
   },
-  gabber: {
-    group: 'gab',
+  hakken: {
+    group: 'hkn',
     inst: 'machine',
     harmony: { roleKey: 'harmonyRole', roleDefault: 'auto', bus: 'Harmony', outBus: 'Harmony' },
     instFor: (key) => {
@@ -1586,8 +1586,8 @@ const HELPER_INSTRUMENTS = {
       return 'synth';
     },
     labels: {
-      gab: 'Hakken Machine', 'gab.machine': 'Hakken Machine', 'gab.arrange': 'Arrange',
-      'gab.kick': 'Kick', 'gab.drums': 'Drums + FX', 'gab.synth': 'Riff Synth', 'gab.bed': 'Bass + Pad',
+      hkn: 'Hakken Machine', 'hkn.machine': 'Hakken Machine', 'hkn.arrange': 'Arrange',
+      'hkn.kick': 'Kick', 'hkn.drums': 'Drums + FX', 'hkn.synth': 'Riff Synth', 'hkn.bed': 'Bass + Pad',
     },
   },
   technoRiff: {
@@ -1822,7 +1822,7 @@ function helperParamDef(path, key) {
   if (!Array.isArray(path) || path.length < 3) return null;
   const [group, inst] = path;
   const factories = {
-    windchimes, idmDrummer, baliDrummer, khmerDrummer, koreanDrummer, eweDrummer, thaiDrummer, dnbDrummer, jungleDrummer, dubstep, psy, robots, aliens, insects, inferno, dub, testsignal, gabber, gabbermachine, amon, chopper, drone, darkDrone, morphTable, technoRiff, grids,
+    windchimes, idmDrummer, baliDrummer, khmerDrummer, koreanDrummer, eweDrummer, thaiDrummer, dnbDrummer, jungleDrummer, dubstep, psy, robots, aliens, insects, inferno, dub, testsignal, hakken, gabber, amon, chopper, drone, darkDrone, morphTable, technoRiff, grids,
     benjolin, rings, marbles, aetherPads, fm6Synth, jazzPad, jazzBass, jazzSolo, jazzDrummer,
     glassHat, ghostWood, foleyBed, granular,
   };
@@ -3618,7 +3618,7 @@ let ringsVizInstances = [];
 let marblesVizInstances = [];
 let psyVizInstances = [];
 let insectsVizInstances = [];
-let gabberMachineVizInstances = [];
+let hakkenVizInstances = [];
 let idmVizInstances = [];
 let baliVizInstances = [];
 let khmerVizInstances = [];
@@ -6461,8 +6461,8 @@ function renderTone(groups, internalSwitches = new Map(), sections = null, uiSki
   psyVizInstances = [];
   for (const viz of insectsVizInstances) viz.destroy();
   insectsVizInstances = [];
-  for (const viz of gabberMachineVizInstances) viz.destroy();
-  gabberMachineVizInstances = [];
+  for (const viz of hakkenVizInstances) viz.destroy();
+  hakkenVizInstances = [];
   for (const viz of idmVizInstances) viz.destroy();
   idmVizInstances = [];
   for (const viz of baliVizInstances) viz.destroy();
@@ -6663,14 +6663,14 @@ function renderTone(groups, internalSwitches = new Map(), sections = null, uiSki
         for (const params of insts.values()) for (const p of params) out[p.name] = p.value;
         return out;
       };
-      const viz = createGabberMachineViz({
+      const viz = createGabberViz({
         getNow: () => mirror?.repl?.scheduler?.now?.() ?? 0,
         getCps: () => mirror?.repl?.scheduler?.cps ?? 1,
         isPlaying: () => playing,
         controls,
       });
       gbody.appendChild(viz.el);
-      gabberMachineVizInstances.push(viz);
+      gabberVizInstances.push(viz);
     }
 
     if (g === 'aether') {
@@ -6801,20 +6801,20 @@ function renderTone(groups, internalSwitches = new Map(), sections = null, uiSki
       thaiVizInstances.push(viz);
     }
 
-    if (g === 'gab') {
+    if (g === 'hkn') {
       const controls = () => {
         const out = {};
         for (const params of insts.values()) for (const p of params) out[p.name] = p.value;
         return out;
       };
-      const viz = createGabberViz({
+      const viz = createHakkenViz({
         getNow: () => mirror?.repl?.scheduler?.now?.() ?? 0,
         getCps: () => mirror?.repl?.scheduler?.cps ?? 1,
         isPlaying: () => playing,
         controls,
       });
       gbody.appendChild(viz.el);
-      gabberVizInstances.push(viz);
+      hakkenVizInstances.push(viz);
     }
 
     if (g === 'chopper') {
@@ -9455,7 +9455,7 @@ async function boot() {
   showTrackInfo(track, code);
 
   // like loadModules() in strudel.cc: everything that must be visible in eval
-  await core.evalScope(core, mini, tonal, wa, cm, { sliderWithID, slider, windchimes, idmDrummer, baliDrummer, khmerDrummer, koreanDrummer, eweDrummer, thaiDrummer, dnbDrummer, jungleDrummer, dubstep, psy, robots, aliens, insects, inferno, dub, testsignal, gabber, gabbermachine, amon, chopper, morphTable, breaksDrummer, jazzPad, jazzBass, jazzSolo, jazzDrummer, technoRiff, grids, benjolin, rings, marbles, marblesCv, aetherPads, fm6Synth, drone, darkDrone, granular, glassHat, ghostWood, foleyBed });
+  await core.evalScope(core, mini, tonal, wa, cm, { sliderWithID, slider, windchimes, idmDrummer, baliDrummer, khmerDrummer, koreanDrummer, eweDrummer, thaiDrummer, dnbDrummer, jungleDrummer, dubstep, psy, robots, aliens, insects, inferno, dub, testsignal, hakken, gabber, amon, chopper, morphTable, breaksDrummer, jazzPad, jazzBass, jazzSolo, jazzDrummer, technoRiff, grids, benjolin, rings, marbles, marblesCv, aetherPads, fm6Synth, drone, darkDrone, granular, glassHat, ghostWood, foleyBed });
   registerInlineViz(); // _pianoroll / _spiral / ... на нашем Pattern.prototype
 
   const CDN = 'https://strudel.b-cdn.net';
@@ -10180,9 +10180,9 @@ function chopperBlock() {
   return lines.join('\n');
 }
 
-function gabberMachineBlock() {
-  const lines = ['setcpm(180 / 4)', '$: gabbermachine({', "  label: 'gabm.machine',"];
-  for (const q of gabbermachine?.params || []) lines.push(`  ${q.key}: slider(${q.def}, ${q.min}, ${q.max}, ${q.step}),`);
+function gabberBlock() {
+  const lines = ['setcpm(180 / 4)', '$: gabber({', "  label: 'gabm.machine',"];
+  for (const q of gabber?.params || []) lines.push(`  ${q.key}: slider(${q.def}, ${q.min}, ${q.max}, ${q.step}),`);
   lines.push('})');
   return lines.join('\n');
 }
@@ -10196,9 +10196,9 @@ function amonBlock() {
 
 const AMON_SAMPLES = ["if (typeof samples === 'function') {", "samples({", "    am_kick: ['clubkick/1.wav', 'clubkick/3.wav'],", "    am_crack: ['sn/ST0T0S0.wav', 'sn/ST3T0SA.wav'],", "    am_iron: ['industrial/003_04.wav', 'industrial/005_06.wav', 'industrial/012_13.wav', 'industrial/017_18.wav', 'industrial/008_09.wav'],", "    am_plate: ['metal/000_0.wav', 'metal/003_3.wav', 'metal/006_6.wav'],", "    am_tin: ['can/000_1.wav', 'can/009_5.wav', 'can/004_13.wav'],", "    am_glass: ['glasstap/000_0.wav', 'glasstap/001_1.wav', 'bottle/000_1.wav', 'bottle/005_2.wav'],", "    am_wood: ['east/000_nipon_wood_block.wav', 'rm/RIMA.wav'],", "    am_skin: ['tabla/019_lower1_hit.wav', 'tabla/021_lower3_hit.wav', 'tabla/023_lower5_hit.wav'],", "    am_hard: 'hardkick/VEC1%20BD%20Distortion%2039.wav',", "    am_toms: ['incoming/001_Mattel%20%20Tom%20VHigh.wav', 'incoming/005_Mattel%20Tom%20High.wav', 'incoming/006_Mattel%20Tom%20Low.wav', 'incoming/007_Mattel%20Tom%20VLow.wav'],", "    am_rim: 'drumtraks/008_DT%20Rimshot.wav',", "    am_bit: ['glitch/001_CB.wav', 'glitch/002_FX.wav', 'glitch/003_HH.wav', 'glitch/005_P1.wav', 'glitch/006_P2.wav'],", "    am_slab: ['industrial/000_01.wav', 'industrial/006_07.wav', 'industrial/010_11.wav'],", "    am_bug: ['insect/000_everglades_conehead.wav', 'insect/001_robust_shieldback.wav'],", "    am_gust: ['wind/000_wind1.wav', 'wind/004_wind4.wav'],", "    am_gravel: ['pebbles/90788__kmoon__pebbles-scrape-drag-foot.wav'],", "}, 'https://cdn.jsdelivr.net/gh/tidalcycles/Dirt-Samples@master/')", "samples({", "    am_action: ['sounds/Orange_Krush_-_Action%20%5B2019-03-04%20124551%5D.wav'],", "    am_amen: ['sounds/The_Winstons_-_Amen_Brother%20%5B2019-03-04%20124550%5D.wav'],", "    am_apache: ['sounds/Michael_Viner%27s_Incredible_Bongo_Band_-_Apache_(1)(Fixed-End)%20%5B2019-03-04%20124550%5D.wav'],", "    am_do: ['sounds/Bobby_Byrd_Feat._The_J.B%27s_-_Doin%27_The_Do%20%5B2019-03-04%20124553%5D.wav'],", "    am_eeloil: ['sounds/The_Bamboos_-_Eel_Oil%20%5B2019-03-04%20124549%5D.wav'],", "    am_funkydrummer: ['sounds/James_Brown_-_Funky_Drummer_(2)%20%5B2019-03-04%20124553%5D.wav'],", "    am_impeach: ['sounds/The_Honeydrippers_-_Impeach_The_President%20%5B2019-03-04%20124550%5D.wav'],", "    am_movement: ['sounds/SL_Troopers_-_Movement_(2)%20%5B2019-03-04%20124549%5D.wav'],", "    am_newday: ['sounds/Skull_Snaps_-_Its_A_New_Day%20%5B2019-03-04%20124549%5D.wav'],", "    am_neworleans: ['sounds/Nat_Adderley_-_New_Orleans%20%5B2019-03-04%20124550%5D.wav'],", "    am_riffin: ['sounds/M.c_Duke_-_I%27m_Riffin_(Smokin%27_Beats_Small_Edit)%20%5B2019-03-04%20124552%5D.wav'],", "    am_sport: ['sounds/Lightnin%27_Rod_-_Sport%20%5B2019-03-04%20124552%5D.wav'],", "    am_squib: ['sounds/Tower_Of_Power_-_Squib_Cakes%20%5B2019-03-04%20124552%5D.wav'],", "    am_think: ['sounds/Lyn_Collins_-_Think_(4)%20%5B2019-03-04%20124551%5D.wav'],", "}, 'https://cdn.jsdelivr.net/gh/yaxu/clean-breaks@main/')", "}"];
 
-function gabberBlock() {
-  const params = gabber?.params || [];
-  const lines = ["if (typeof samples === 'function') samples('github:tidalcycles/dirt-samples')", '$: gabber({', "  label: 'gab.machine',"];
+function hakkenBlock() {
+  const params = hakken?.params || [];
+  const lines = ["if (typeof samples === 'function') samples('github:tidalcycles/dirt-samples')", '$: hakken({', "  label: 'hkn.machine',"];
   for (const p of params) lines.push(`  ${p.key}: slider(${p.def}, ${p.min}, ${p.max}, ${p.step}),`);
   lines.push('})');
   return lines.join('\n');
@@ -10360,11 +10360,11 @@ const COMPLEX_INSTRUMENTS = {
     available: () => !!chopper?.params?.length,
     block: () => chopperBlock(),
   },
-  gabbermachine: {
+  gabber: {
     title: 'Gabber Machine',
-    call: 'gabbermachine',
-    available: () => !!gabbermachine?.params?.length,
-    block: () => gabberMachineBlock(),
+    call: 'gabber',
+    available: () => !!gabber?.params?.length,
+    block: () => gabberBlock(),
   },
   amon: {
     title: 'Amon Machine',
@@ -10408,11 +10408,11 @@ const COMPLEX_INSTRUMENTS = {
     available: () => !!testsignal?.params?.length,
     block: () => testSignalBlock(),
   },
-  gabber: {
+  hakken: {
     title: 'Hakken Machine',
-    call: 'gabber',
-    available: () => !!gabber?.params?.length,
-    block: () => gabberBlock(),
+    call: 'hakken',
+    available: () => !!hakken?.params?.length,
+    block: () => hakkenBlock(),
   },
   technoriff: {
     title: 'Techno Riff',

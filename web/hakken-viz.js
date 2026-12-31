@@ -8,7 +8,7 @@
 //
 // All instances share one rAF loop; hidden groups are skipped.
 
-import { planBar, SCENES } from '/web/gabber.js'
+import { planBar, SCENES } from '/web/hakken.js'
 import { clamp01, num } from '/web/pure.js'
 import { canObserve, createVizLoop } from '/web/viz-loop.js'
 
@@ -167,9 +167,9 @@ const { instances, ensureLoop } = vizLoop
 
 export const pokeGabberViz = vizLoop.poke
 
-export function createGabberViz(opts) {
+export function createHakkenViz(opts) {
   const el = document.createElement('div')
-  el.className = 'gabber-viz'
+  el.className = 'hakken-viz'
   const head = document.createElement('div')
   head.className = 'iv-head'
   const canvas = document.createElement('canvas')

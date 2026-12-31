@@ -15,7 +15,7 @@ import { makeJazzPad } from '../web/jazz-pad.js';
 import { makeJazzBass } from '../web/jazz-bass.js';
 import { makeJazzSolo } from '../web/jazz-solo.js';
 import { makeTechnoRiff } from '../web/techno-riff.js';
-import { makeGabber } from '../web/gabber.js';
+import { makeHakken } from '../web/hakken.js';
 
 mini.miniAllStrings();
 
@@ -24,7 +24,7 @@ const jazzPad = makeJazzPad({ core, mini });
 const bass = makeJazzBass({ core, mini });
 const solo = makeJazzSolo({ core, mini });
 const riff = makeTechnoRiff({ core, mini });
-const gabber = makeGabber({ core, mini });
+const hakken = makeHakken({ core, mini });
 
 const withHost = (src, fn) => {
   const prev = globalThis.strudelMirror;
@@ -134,10 +134,10 @@ test('explicit generic lead publishes Harmony key/scale', () => {
   assert.equal(st.key.mode, 'dorian');
   clearBuses();
   // Gabber can also be a leader and publish key/scale.
-  gabber({ label: 'gab.machine', key: 5, scale: 0, harmonyRole: 1 });
+  hakken({ label: 'hkn.machine', key: 5, scale: 0, harmonyRole: 1 });
   const gs = readHarmonyLeader('Harmony', 0);
   assert.ok(gs);
-  assert.equal(gs.source, 'gabber');
+  assert.equal(gs.source, 'hakken');
   assert.equal(gs.key.root, 5);
   clearBuses();
 });

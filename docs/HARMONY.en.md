@@ -158,7 +158,7 @@ Explicit leader for a non-chordal set (Techno Riff + Gabber + Dubstep):
 
 ```js
 $: technoRiff({ label: 'riff.riff', harmonyRole: slider(1, 0, 3, 1), /* Lead */ ... })
-$: gabber({ label: 'gab.machine', harmonyRole: slider(0, 0, 3, 1), /* Auto */ ... })
+$: hakken({ label: 'hkn.machine', harmonyRole: slider(0, 0, 3, 1), /* Auto */ ... })
 ```
 
 The explicit leader publishes key/scale; `Auto` followers use it. A

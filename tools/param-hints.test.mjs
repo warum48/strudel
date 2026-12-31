@@ -33,7 +33,7 @@ test('every complex-instrument param has a tooltip description', async () => {
   const files = ['windchimes', 'idm-drummer', 'bali-drummer', 'khmer-drummer', 'korean-drummer',
     'ewe-drummer', 'thai-drummer', 'dnb-drummer', 'jungle-drummer', 'dubstep', 'morph-table',
     'techno-riff', 'grids', 'benjolin', 'rings', 'marbles', 'complex-pads', 'jazz-core',
-    'jazz-bass', 'jazz-pad', 'jazz-solo', 'breaks-drummer', 'gabber'];
+    'jazz-bass', 'jazz-pad', 'jazz-solo', 'breaks-drummer', 'hakken'];
   const groups = {
     windchimes: 'windchimes', 'idm-drummer': 'idm', 'bali-drummer': 'bali',
     'khmer-drummer': 'pinpeat', 'korean-drummer': 'korean', 'ewe-drummer': 'ewe',
@@ -41,7 +41,7 @@ test('every complex-instrument param has a tooltip description', async () => {
     dubstep: 'dub', 'morph-table': 'morph', 'techno-riff': 'riff', grids: 'grids',
     benjolin: 'benjolin', rings: 'rings', marbles: 'marbles', 'complex-pads': 'aether',
     'jazz-core': 'jazzcore', 'jazz-bass': 'jazzbass', 'jazz-pad': 'jazzpad',
-    'jazz-solo': 'jazzsolo', 'breaks-drummer': 'breaks', gabber: 'gab',
+    'jazz-solo': 'jazzsolo', 'breaks-drummer': 'breaks', hakken: 'hkn',
   };
   for (const file of files) {
     const mod = await import(`../web/${file}.js`);
