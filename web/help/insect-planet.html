@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<!-- Generated from docs/help/pages; run npm run build:help after editing. -->
+
+<link rel="icon" type="image/svg+xml" href="/web/favicon.svg" />
+<link rel="stylesheet" href="/web/help.css" />
+<title>STRUDEX · Help</title>
+</head>
+<body data-nav="public">
+<div class="layout">
+  <aside class="sidebar"></aside>
+  <script src="/web/help-nav.js"></script>
+  <div class="wrap">
+
+<header>
+  <h1>STRUDEX · Help</h1>
+  <span class="spacer"></span>
+  <a class="btn" href="/">← Back to home</a>
+</header>
+
+<h1>Insect Planet</h1>
+<p>From two flies over a compote to pterodactyl-sized swarms and a continent of wings. Everything is synthesized from native Strudel voices — no samples, no worklets — so it stays light even at high density. Seeded: the same settings and <code>seed</code> replay the same swarm.</p>
+<h2>Scenes</h2>
+<p><code>scene</code> (0–8) picks a habitat, or 0 = <strong>Auto</strong>, which starts with two flies over a compote and moves to a new scene every 8 bars:</p>
+<ul><li><strong>1 Compote</strong> — a couple of flies, lazy buzzing.</li><li><strong>2 Meadow</strong> — bees, butterfly, dragonfly, a few beetles.</li><li><strong>3 Summer night</strong> — mosquitoes and crickets, with the occasional slap.</li><li><strong>4 Jungle</strong> — everything at once, cicada wall, crawling chitin.</li><li><strong>5 Hive</strong> — a dense bee colony.</li><li><strong>6 Under the bark</strong> — beetles and crawlers.</li><li><strong>7 Giants</strong> — pterodactyl wings, deep roaring buzz.</li><li><strong>8 Insect planet</strong> — a breathing continent of wings.</li></ul>
+<h2>How it moves</h2>
+<p>Every insect is a short flight path: pitch glides from point to point (Doppler), pan and loudness follow the path, and a close pass by your ear shows up now and then. Wing strokes are soft noise bursts; swarms are built from many small overlapping voices rather than one loud oscillator.</p>
+<h2>Controls</h2>
+<ul><li><strong>Master</strong>: <code>vol</code> (MIXER row).</li><li><strong>Brain</strong>: <code>scene</code>, <code>seed</code>, <code>dens</code> (density), <code>size</code> (-1 tiny to +1 colossal, shifts register and slows the wings), <code>swarm</code> (voices per family), <code>agitation</code>, <code>flight</code> (how far voices travel in pitch and pan), <code>variety</code>.</li><li><strong>Species</strong>: one level slider per family — <code>flies</code>, <code>mosquito</code>, <code>bees</code>, <code>beetles</code>, <code>dragonfly</code>, <code>butterfly</code>, <code>crickets</code>, <code>cicadas</code>, <code>crawlers</code>, <code>giants</code>, <code>planet</code>.</li><li><strong>Space</strong>: <code>cut</code> (master lowpass), <code>width</code>, <code>room</code>, <code>room_size</code>, <code>echo</code>.</li></ul>
+<h2>In a track (panel helper)</h2>
+<p>ADD COMPLEX INSTRUMENT → <strong>Env</strong> → Insect Planet. Or write it directly:</p>
+<pre><code>setcpm(90 / 4)
+$: insects({
+  label: 'insects.swarm',
+  vol: slider(0.8, 0, 1.5, 0.01),
+  scene: slider(0, 0, 8, 1),
+  // ...full slider list in tracks/experimental/insects-machine-01.js
+})</code></pre>
+<p>The demo track also defines a <code>UI.scenes</code> map (<code>compote</code>, <code>meadow</code>, <code>night</code>, <code>jungle</code>, <code>hive</code>, <code>bark</code>, <code>giants</code>, <code>planet</code>) that sets <code>insects.brain.scene</code> and <code>insects.brain.size</code> together.</p>
+<h2>Things to try</h2>
+<ul><li><code>scene</code> = 0 (Auto), <code>dens</code> 0.6, <code>size</code> -0.3 for a subtle background buzz.</li><li><code>scene</code> = 3 Summer night, <code>crickets</code> 1.2, <code>mosquito</code> 1.3, <code>room</code> 0.4.</li><li><code>scene</code> = 8 Insect planet, <code>size</code> 0.85, <code>planet</code> 1.2, <code>room_size</code> 8 for a slow, overwhelming wall of wings.</li></ul>
+
+<div class="footer">
+  <a class="btn" href="/">← Back to home</a>
+  <span class="spacer"></span>
+  <a class="btn" href="https://strudel.cc/" target="_blank" rel="noreferrer">Strudel ↗</a>
+</div>
+
+  </div>
+</div>
+</body>
+</html>

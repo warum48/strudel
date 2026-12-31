@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<!-- Generated from docs/help/pages; run npm run build:help after editing. -->
+
+<link rel="icon" type="image/svg+xml" href="/web/favicon.svg" />
+<link rel="stylesheet" href="/web/help.css" />
+<title>STRUDEX · Help</title>
+</head>
+<body data-nav="public">
+<div class="layout">
+  <aside class="sidebar"></aside>
+  <script src="/web/help-nav.js"></script>
+  <div class="wrap">
+
+<header>
+  <h1>STRUDEX · Help</h1>
+  <span class="spacer"></span>
+  <a class="btn" href="/">← Back to home</a>
+</header>
+
+<h1>Psy Machine</h1>
+<p>A dark psytrance complex instrument: four-on-the-floor kick, three-layer bass, FM growl, Acid 303 line, percussion and flying atmospheric FX — all in one seeded call. Same knobs give the same music every time.</p>
+<h2>Styles and album</h2>
+<p><code>style</code> picks one of six voices with their own bass and riff pools, scales, growl FM ratios and FX types:</p>
+<ul><li><strong>0 Forest</strong> (default) — the classic rolling psy groove.</li><li><strong>1 Darkpsy</strong> — heavier, more aggressive bass and growl.</li><li><strong>2 Night</strong> — slower, more open, nocturnal.</li><li><strong>3 Hitech</strong> — bright, fast, glassy percussion.</li><li><strong>4 Swamp</strong> — broken kick on some bars; try about <strong>140 BPM</strong>.</li><li><strong>5 Ritual</strong> — tribal accents, longer form.</li></ul>
+<p><code>track</code> (1–16) is the album track number: it re-seeds the notes, accents and form so every track is a new piece. <code>key</code> (0–11) chooses the tonal centre. For darkpsy and hitech try <strong>155–165 BPM</strong> via <code>setcpm</code> in the track, e.g. <code>setcpm(150 / 4)</code>.</p>
+<p><code>section</code> loops one of the 16 eight-bar sections (-1 = full form). It is handy for dialling in a sound without the arrangement moving under you.</p>
+<p><strong>Structural knobs</strong> (<code>style</code>, <code>track</code>, <code>section</code>, <code>key</code>, <code>dens</code>, <code>wave</code>) take effect on the <strong>next bar line</strong>, never mid-bar, so live tweaks stay musical.</p>
+<h2>Controls</h2>
+<ul><li><strong>Machine</strong>: <code>vol</code> — master level (MIXER row).</li><li><strong>Brain</strong>: <code>style</code>, <code>track</code>, <code>section</code>, <code>key</code>, <code>dens</code> (density).</li><li><strong>Mix</strong>: <code>kick</code>, <code>bass</code>, <code>sub</code>, <code>growl</code>, <code>perc</code>, <code>fx</code> — level of each layer.</li><li><strong>Tone</strong>: <code>dark</code> (bass tone), <code>open</code> (filter opening), <code>rough</code> (drive / grit).</li><li><strong>Acid 303</strong>: every engine knob is here — <code>avol</code> (acid level, about 3 dB quieter by default so it sits under the kick), <code>wave</code> (-1 Auto / 0 Saw / 1 Pulse), <code>root</code>, <code>cut</code>, <code>sweep</code> (automatic filter movement), <code>res</code>, <code>env</code>, <code>decay</code>, <code>accent</code>, <code>drive</code>, <code>aAtt</code>, <code>rel</code>, <code>asub</code>, <code>abass</code>, <code>muffler</code>, <code>accDecay</code>, <code>slop</code>, <code>cutJitter</code>, <code>beef</code>, <code>room</code>, <code>delay</code>.</li></ul>
+<h3>CPU note</h3>
+<p>The Acid 303 still creates a worklet <strong>per note</strong>, so in the denser styles (<code>hitech</code>, <code>swamp</code>, full <code>bdrgf</code> sections) watch the CPU before moving the acid engine to WASM. Its DSP source is the single <code>ACID_SRC</code> block at the top of <code>web/psy.js</code>, ready to lift into a WASM voice.</p>
+<h2>In a track (panel helper)</h2>
+<p>ADD COMPLEX INSTRUMENT, then <strong>Psy Machine</strong>. Or write it directly:</p>
+<pre><code>setcpm(150 / 4)
+$: psy({
+  label: 'psy.machine',
+  vol: slider(0.8, 0, 1.5, 0.01),
+  style: slider(0, 0, 5, 1),
+  track: slider(7, 1, 16, 1),
+  // ...full slider list in tracks/psytrance/psy-machine-01.js
+})</code></pre>
+<h2>Things to try</h2>
+<ul><li><code>style</code> = Swamp, <code>setcpm(140 / 4)</code>, <code>section</code> = 2 to loop a broken-kick part.</li><li><code>style</code> = Darkpsy, <code>track</code> = 11, <code>dark</code> 0.8, <code>rough</code> 0.6 for a heavier low end.</li><li><code>style</code> = Hitech, <code>setcpm(160 / 4)</code>, <code>fx</code> 1.1, <code>perc</code> 1.2 for bright glassy air.</li><li><code>section</code> = 6 with <code>cut</code> 900 and <code>sweep</code> 1.5 to ride the acid filter alone.</li></ul>
+
+<div class="footer">
+  <a class="btn" href="/">← Back to home</a>
+  <span class="spacer"></span>
+  <a class="btn" href="https://strudel.cc/" target="_blank" rel="noreferrer">Strudel ↗</a>
+</div>
+
+  </div>
+</div>
+</body>
+</html>

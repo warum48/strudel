@@ -86,6 +86,8 @@ import { createGridsViz } from '/web/grids-viz.js';
 import { createBenjolinViz } from '/web/benjolin-viz.js';
 import { createRingsViz } from '/web/rings-viz.js';
 import { createMarblesViz } from '/web/marbles-viz.js';
+import { createPsyViz } from '/web/psy-viz.js';
+import { createInsectsViz } from '/web/insects-viz.js';
 import { createIdmDrummerViz } from '/web/idm-drummer-viz.js';
 import { createBaliDrummerViz } from '/web/bali-drummer-viz.js';
 import { createKhmerDrummerViz } from '/web/khmer-drummer-viz.js';
@@ -187,6 +189,13 @@ try {
 } catch (err) {
   console.warn('[dubstep] setup failed', err);
 }
+let psy = null;
+try {
+  const { makePsy } = await import('/web/psy.js');
+  psy = makePsy({ core, mini });
+} catch (err) {
+  console.warn('[psy] setup failed', err);
+}
 let morphTable = null;
 try {
   const { makeMorphTable } = await import('/web/morph-table.js');
@@ -240,6 +249,13 @@ try {
   aliens = makeAliens({ core, mini });
 } catch (err) {
   console.warn('[aliens] setup failed', err);
+}
+let insects = null;
+try {
+  const { makeInsects } = await import('/web/insects.js');
+  insects = makeInsects({ core, mini });
+} catch (err) {
+  console.warn('[insects] setup failed', err);
 }
 let inferno = null;
 try {
@@ -1393,6 +1409,25 @@ const HELPER_INSTRUMENTS = {
       'dub.kit': 'Drum Kit',
     },
   },
+  psy: {
+    group: 'psy',
+    inst: 'machine',
+    instFor: (key) => {
+      if (key === 'vol') return 'machine';
+      if (/^(style|track|section|key|dens|wave)$/.test(key)) return 'brain';
+      if (/^(kick|bass|sub|growl|perc|fx)$/.test(key)) return 'mix';
+      if (/^(dark|open|rough)$/.test(key)) return 'tone';
+      return 'acid';
+    },
+    labels: {
+      psy: 'Psy Machine',
+      'psy.machine': 'Psy Machine',
+      'psy.brain': 'Brain',
+      'psy.mix': 'Mix',
+      'psy.tone': 'Tone',
+      'psy.acid': 'Acid 303',
+    },
+  },
   morphTable: {
     group: 'morph',
     inst: 'table',
@@ -1463,6 +1498,20 @@ const HELPER_INSTRUMENTS = {
     labels: {
       aliens: 'Alien Contact', 'aliens.contact': 'Alien Contact', 'aliens.brain': 'Brain', 'aliens.voices': 'Voices',
       'aliens.bodies': 'Bodies', 'aliens.ship': 'Ship', 'aliens.radio': 'Space Radio', 'aliens.melody': 'Contact Melody', 'aliens.space': 'Space',
+    },
+  },
+  insects: {
+    group: 'insects',
+    inst: 'swarm',
+    instFor: (key) => {
+      if (key === 'vol') return 'swarm';
+      if (/^(scene|seed|dens|size|swarm|agitation|flight|variety)$/.test(key)) return 'brain';
+      if (/^(cut|width|room|room_size|echo)$/.test(key)) return 'space';
+      return 'species';
+    },
+    labels: {
+      insects: 'Insect Planet', 'insects.swarm': 'Insect Planet', 'insects.brain': 'Brain',
+      'insects.species': 'Species', 'insects.space': 'Space',
     },
   },
   inferno: {
@@ -1757,7 +1806,7 @@ function helperParamDef(path, key) {
   if (!Array.isArray(path) || path.length < 3) return null;
   const [group, inst] = path;
   const factories = {
-    windchimes, idmDrummer, baliDrummer, khmerDrummer, koreanDrummer, eweDrummer, thaiDrummer, dnbDrummer, jungleDrummer, dubstep, robots, aliens, inferno, dub, testsignal, gabber, amon, chopper, drone, darkDrone, morphTable, technoRiff, grids,
+    windchimes, idmDrummer, baliDrummer, khmerDrummer, koreanDrummer, eweDrummer, thaiDrummer, dnbDrummer, jungleDrummer, dubstep, psy, robots, aliens, insects, inferno, dub, testsignal, gabber, amon, chopper, drone, darkDrone, morphTable, technoRiff, grids,
     benjolin, rings, marbles, aetherPads, fm6Synth, jazzPad, jazzBass, jazzSolo, jazzDrummer,
     glassHat, ghostWood, foleyBed, granular,
   };
@@ -3551,6 +3600,8 @@ let gridsVizInstances = [];
 let benjolinVizInstances = [];
 let ringsVizInstances = [];
 let marblesVizInstances = [];
+let psyVizInstances = [];
+let insectsVizInstances = [];
 let idmVizInstances = [];
 let baliVizInstances = [];
 let khmerVizInstances = [];
@@ -6388,6 +6439,10 @@ function renderTone(groups, internalSwitches = new Map(), sections = null, uiSki
   ringsVizInstances = [];
   for (const viz of marblesVizInstances) viz.destroy();
   marblesVizInstances = [];
+  for (const viz of psyVizInstances) viz.destroy();
+  psyVizInstances = [];
+  for (const viz of insectsVizInstances) viz.destroy();
+  insectsVizInstances = [];
   for (const viz of idmVizInstances) viz.destroy();
   idmVizInstances = [];
   for (const viz of baliVizInstances) viz.destroy();
@@ -6548,6 +6603,38 @@ function renderTone(groups, internalSwitches = new Map(), sections = null, uiSki
       });
       gbody.appendChild(viz.el);
       ringsVizInstances.push(viz);
+    }
+
+    if (g === 'psy') {
+      const controls = () => {
+        const out = {};
+        for (const params of insts.values()) for (const p of params) out[p.name] = p.value;
+        return out;
+      };
+      const viz = createPsyViz({
+        getNow: () => mirror?.repl?.scheduler?.now?.() ?? 0,
+        getCps: () => mirror?.repl?.scheduler?.cps ?? 1,
+        isPlaying: () => playing,
+        controls,
+      });
+      gbody.appendChild(viz.el);
+      psyVizInstances.push(viz);
+    }
+
+    if (g === 'insects') {
+      const controls = () => {
+        const out = {};
+        for (const params of insts.values()) for (const p of params) out[p.name] = p.value;
+        return out;
+      };
+      const viz = createInsectsViz({
+        getNow: () => mirror?.repl?.scheduler?.now?.() ?? 0,
+        getCps: () => mirror?.repl?.scheduler?.cps ?? 1,
+        isPlaying: () => playing,
+        controls,
+      });
+      gbody.appendChild(viz.el);
+      insectsVizInstances.push(viz);
     }
 
     if (g === 'aether') {
@@ -9331,7 +9418,7 @@ async function boot() {
   showTrackInfo(track, code);
 
   // like loadModules() in strudel.cc: everything that must be visible in eval
-  await core.evalScope(core, mini, tonal, wa, cm, { sliderWithID, slider, windchimes, idmDrummer, baliDrummer, khmerDrummer, koreanDrummer, eweDrummer, thaiDrummer, dnbDrummer, jungleDrummer, dubstep, robots, aliens, inferno, dub, testsignal, gabber, amon, chopper, morphTable, breaksDrummer, jazzPad, jazzBass, jazzSolo, jazzDrummer, technoRiff, grids, benjolin, rings, marbles, marblesCv, aetherPads, fm6Synth, drone, darkDrone, granular, glassHat, ghostWood, foleyBed });
+  await core.evalScope(core, mini, tonal, wa, cm, { sliderWithID, slider, windchimes, idmDrummer, baliDrummer, khmerDrummer, koreanDrummer, eweDrummer, thaiDrummer, dnbDrummer, jungleDrummer, dubstep, psy, robots, aliens, insects, inferno, dub, testsignal, gabber, amon, chopper, morphTable, breaksDrummer, jazzPad, jazzBass, jazzSolo, jazzDrummer, technoRiff, grids, benjolin, rings, marbles, marblesCv, aetherPads, fm6Synth, drone, darkDrone, granular, glassHat, ghostWood, foleyBed });
   registerInlineViz(); // _pianoroll / _spiral / ... на нашем Pattern.prototype
 
   const CDN = 'https://strudel.b-cdn.net';
@@ -9995,6 +10082,13 @@ function aliensBlock() {
   return lines.join('\n');
 }
 
+function insectsBlock() {
+  const lines = ['$: insects({', "  label: 'insects.swarm',"];
+  for (const p of insects?.params || []) lines.push(`  ${p.key}: slider(${p.def}, ${p.min}, ${p.max}, ${p.step}),`);
+  lines.push('})');
+  return lines.join('\n');
+}
+
 function infernoBlock() {
   const lines = ['$: inferno({', "  label: 'inferno.gate',"];
   for (const p of inferno?.params || []) lines.push(`  ${p.key}: slider(${p.def}, ${p.min}, ${p.max}, ${p.step}),`);
@@ -10020,6 +10114,14 @@ function testSignalBlock() {
 function dubstepBlock() {
   const params = dubstep?.params || [];
   const lines = ['$: dubstep({', "  label: 'dub.machine',"];
+  for (const p of params) lines.push(`  ${p.key}: slider(${p.def}, ${p.min}, ${p.max}, ${p.step}),`);
+  lines.push('})');
+  return lines.join('\n');
+}
+
+function psyBlock() {
+  const params = psy?.params || [];
+  const lines = ['$: psy({', "  label: 'psy.machine',"];
   for (const p of params) lines.push(`  ${p.key}: slider(${p.def}, ${p.min}, ${p.max}, ${p.step}),`);
   lines.push('})');
   return lines.join('\n');
@@ -10224,6 +10326,12 @@ const COMPLEX_INSTRUMENTS = {
     available: () => !!dubstep?.params?.length,
     block: () => dubstepBlock(),
   },
+  psy: {
+    title: 'Psy Machine',
+    call: 'psy',
+    available: () => !!psy?.params?.length,
+    block: () => psyBlock(),
+  },
   morphTable: {
     title: 'Morph Table',
     call: 'morphTable',
@@ -10253,6 +10361,12 @@ const COMPLEX_INSTRUMENTS = {
     call: 'aliens',
     available: () => !!aliens?.params?.length,
     block: () => aliensBlock(),
+  },
+  insects: {
+    title: 'Insect Planet',
+    call: 'insects',
+    available: () => !!insects?.params?.length,
+    block: () => insectsBlock(),
   },
   inferno: {
     title: 'Abyss Gate',

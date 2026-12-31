@@ -147,6 +147,10 @@
           "href": "/web/help/dubstep-machine.html"
         },
         {
+          "label": "Psy Machine",
+          "href": "/web/help/psy-machine.html"
+        },
+        {
           "label": "Hakken Machine",
           "href": "/web/help/gabber-machine.html"
         },
@@ -165,6 +169,10 @@
         {
           "label": "Alien Contact",
           "href": "/web/help/alien-contact.html"
+        },
+        {
+          "label": "Insect Planet",
+          "href": "/web/help/insect-planet.html"
         },
         {
           "label": "Abyss Gate",

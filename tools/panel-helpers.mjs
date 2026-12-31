@@ -9,6 +9,7 @@ import { makeKoreanDrummer } from '../web/korean-drummer.js';
 import { makeEweDrummer } from '../web/ewe-drummer.js';
 import { makeRobots } from '../web/robots.js';
 import { makeAliens } from '../web/aliens.js';
+import { makeInsects } from '../web/insects.js';
 import { makeDub } from '../web/dub.js';
 import { makeInferno } from '../web/inferno.js';
 import { makeThaiDrummer } from '../web/thai-drummer.js';
@@ -16,6 +17,7 @@ import { makeTestSignal } from '../web/signal.js';
 import { makeDnbDrummer } from '../web/dnb-drummer.js';
 import { makeJungleDrummer } from '../web/jungle-drummer.js';
 import { makeDubstep } from '../web/dubstep.js';
+import { makePsy } from '../web/psy.js';
 import { makeGabber } from '../web/gabber.js';
 import { makeChopper } from '../web/chopper.js';
 import { makeAmon } from '../web/amon.js';
@@ -51,6 +53,7 @@ export function panelHelpers(core, mini) {
     eweDrummer: makeEweDrummer({ core, mini }),
     robots: makeRobots({ core, mini }),
     aliens: makeAliens({ core, mini }),
+    insects: makeInsects({ core, mini }),
     dub: makeDub({ core, mini }),
     inferno: makeInferno({ core, mini }),
     thaiDrummer: makeThaiDrummer({ core, mini }),
@@ -58,6 +61,7 @@ export function panelHelpers(core, mini) {
     dnbDrummer: makeDnbDrummer({ core, mini }),
     jungleDrummer: makeJungleDrummer({ core, mini }),
     dubstep: makeDubstep({ core, mini }),
+    psy: makePsy({ core, mini }),
     gabber: makeGabber({ core, mini }),
     chopper: makeChopper({ core, mini }),
     amon: makeAmon({ core, mini }),
