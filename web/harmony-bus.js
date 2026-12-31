@@ -279,7 +279,7 @@ function stripJsComments(src) {
 const HELPER_NAMES = [
   'windchimes', 'idmDrummer', 'baliDrummer', 'khmerDrummer', 'koreanDrummer',
   'eweDrummer', 'thaiDrummer', 'dnbDrummer', 'jungleDrummer', 'dubstep', 'hakken', 'gabber', 'amon',
-  'morphTable', 'breaksDrummer', 'technoRiff', 'aetherPads', 'fm6Synth', 'drone', 'darkDrone', 'grids', 'benjolin',
+  'morphTable', 'breaksDrummer', 'technoRiff', 'aetherPads', 'minimalist', 'birds', 'fm6Synth', 'drone', 'darkDrone', 'sakamoto', 'grids', 'benjolin',
   'rings', 'marbles', 'marblesCv', 'jazzPad', 'jazzBass', 'jazzSolo', 'jazzDrummer',
 ]
 const HELPER_CALL_RE = new RegExp(`^[ \\t]*(?:\\$\\s*:\\s*)?(?:${HELPER_NAMES.join('|')})\\s*\\(`)
@@ -490,9 +490,11 @@ export function publishTrackHarmony({ core, mini, src, bus = HARMONY_BUS }) {
 // (and pass followDepth(name) to followRootScale) to extend the contract.
 export const FOLLOW_DEPTH = {
   aetherPads: 'chord',
+  minimalist: 'chord',
   fm6Synth: 'key',
   drone: 'chord',
   darkDrone: 'chord',
+  sakamoto: 'chord',
   jazzPad: 'chord',
   jazzBass: 'chord',
   jazzSolo: 'chord',

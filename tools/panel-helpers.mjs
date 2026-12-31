@@ -26,9 +26,12 @@ import { makeMorphTable } from '../web/morph-table.js';
 import { makeBreaksDrummer } from '../web/breaks-drummer.js';
 import { makeTechnoRiff } from '../web/techno-riff.js';
 import { makeTechnoPhrase } from '../web/techno-phrase.js';
+import { makeMinimalist } from '../web/minimalist.js';
+import { makeBirds } from '../web/birds.js';
 import { makeAetherPads } from '../web/complex-pads.js';
 import { makeFm6Synth } from '../web/fm6.js';
 import { makeDrone } from '../web/drone.js';
+import { makeSakamoto } from '../web/sakamoto.js';
 import { makeDarkDrone } from '../web/dark-drone.js';
 import { makeGrids } from '../web/grids.js';
 import { makeBenjolin } from '../web/benjolin.js';
@@ -72,9 +75,12 @@ export function panelHelpers(core, mini) {
     breaksDrummer: makeBreaksDrummer({ core, mini }),
     technoRiff: makeTechnoRiff({ core, mini }),
     technoPhrase: makeTechnoPhrase({ core, mini }),
+    minimalist: makeMinimalist({ core, mini }),
+    birds: makeBirds({ core, mini }),
     aetherPads: makeAetherPads({ core, mini }),
     fm6Synth: makeFm6Synth({ core, mini }),
     drone: makeDrone({ core, mini }),
+    sakamoto: makeSakamoto({ core, mini }),
     darkDrone: makeDarkDrone({ core, mini }),
     grids: makeGrids({ core, mini }),
     benjolin: makeBenjolin({ core, mini }),

@@ -14,6 +14,10 @@
           "href": "/web/help/dark-drone.html"
         },
         {
+          "label": "Sakamoto Machine",
+          "href": "/web/help/sakamoto-machine.html"
+        },
+        {
           "label": "Drone Machine",
           "href": "/web/help/drone-machine.html"
         },
@@ -109,6 +113,14 @@
         {
           "label": "Techno Phrase",
           "href": "/web/help/techno-phrase.html"
+        },
+        {
+          "label": "Minimalist Machine",
+          "href": "/web/help/minimalist-machine.html"
+        },
+        {
+          "label": "Birds",
+          "href": "/web/help/birds.html"
         },
         {
           "label": "Aether Pads",

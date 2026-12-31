@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<!-- Generated from docs/help/pages; run npm run build:help after editing. -->
+
+<link rel="icon" type="image/svg+xml" href="/web/favicon.svg" />
+<link rel="stylesheet" href="/web/help.css" />
+<title>STRUDEX · Help</title>
+</head>
+<body data-nav="public">
+<div class="layout">
+  <aside class="sidebar"></aside>
+  <script src="/web/help-nav.js"></script>
+  <div class="wrap">
+
+<header>
+  <h1>STRUDEX · Help</h1>
+  <span class="spacer"></span>
+  <a class="btn" href="/">← Back to home</a>
+</header>
+
+<h1>Minimalist Machine</h1>
+<p>A living minimalist texture after Steve Reich and Philip Glass. Add it from ADD COMPLEX.</p>
+<h2>Voices</h2>
+<ul><li><strong>steady / drifter</strong> play one 12-note cell; drifter slides one 16th ahead and locks (<code>lock</code>, <code>drift</code>, in cells).</li><li><strong>builder</strong> fills rests with beats and removes them. <strong>additive</strong> grows and shrinks a figure.</li><li><strong>arp</strong> is three against two. <strong>pulse</strong> breathes on the chord. <strong>bass</strong> and <strong>swell</strong> hold long tones.</li></ul>
+<h2>Main controls</h2>
+<ul><li><code>mix</code>: acoustic (0) to electric (1). Bass switches at 0.5; swell always uses <code>swell_el</code>.</li><li><code>morph</code>: how gradually a new chord arrives, note by note (0 = at once).</li><li><code>mutate</code>: cells between note changes (1 = most change, 0 = off).</li><li><code>human</code>, <code>breath</code>: performance feel. <code>auto</code>: voices come and go.</li><li><code>*_vol</code>, <code>*_cut</code>, <code>*_ac</code>, <code>*_el</code>: level, cutoff and sounds per voice.</li></ul>
+<h2>Sound ids</h2>
+<p>0 piano, 1 marimba, 2 vibraphone, 3 kalimba, 4 organ, 5 pluck, 6 epiano, 7 mallet, 8 blip, 9 sub, 10 pad.</p>
+<h2>The composer</h2>
+<p>Everything the machine plays comes from one deterministic 12-note cell, rebuilt per seed: six ascending tones taken from the current chord (so tone 1 is always the bass), then the low half of the cell picks three of the lower chord tones and the high half two of the upper ones. <code>mutate</code> swaps one cell note every <code>mutate</code> cells; 0 turns mutation off. Same seed, same music — reloads and exports reproduce it.</p>
+<ul><li><strong>steady</strong> hits the cell on every 16th; <strong>drifter</strong> solves its own timing equation so it slides continuously between locked periods (<code>lock</code> locked cells, <code>drift</code> gliding cells, smooth-stepped).</li><li><strong>builder</strong> follows the classic additive cycle: one beat added per cycle up to six, then removed again. <strong>additive</strong> grows and shrinks its figure from the same table.</li><li><strong>arp</strong> runs three against two (attacks every 4/3 pulses). <strong>pulse</strong> breathes with a sine over one chord long. <strong>bass</strong> sounds the chord root an octave down every sixteenth cell; <strong>swell</strong> holds a mid chord tone for the whole chord, a fifth up on every fourth chord.</li><li>With <strong>auto</strong> on, every voice fades in and out on its own long sine period (prime-length periods, so combinations rarely repeat).</li><li><strong>breath</strong> shapes a slow tide over four chords plus a per-chord wave (soft attacks at the quiet end); <strong>human</strong> layers a 12-step accent pattern, micro-timing offsets and ±6 cents of detune. Velocity also opens the low-pass (<code>bright</code>).</li></ul>
+<p><strong>morph</strong> is the harmonic glissando: when the chord changes, each of the six tones switches to the new chord at its own moment, spread across the <code>morph</code> fraction of the chord — at 0 the whole chord flips at once.</p>
+<h2>Harmony</h2>
+<p><code>harmonyRole</code>: 0 auto, 1 lead, 2 follow, 3 free. To follow Aether Pads, place the pads block <strong>above</strong> this one. While following, <code>mood</code> and <code>trans</code> do not apply; <code>chordbars</code> still sets the breathing length.</p>
+<p>Alone, the machine leads with one of three <code>mood</code> progressions — A minor aeolian, D ionian or D dorian, four six-tone chords each, transposed by <code>trans</code> — and publishes the key, the bass root and the chord pitch classes on Harmony.state. Following, it reads the leader's chord and builds its own six-tone voicing strictly from the leader's chord tones (or, without a chord, from its scale), so everything it plays stays inside the host harmony. The morph timing anchors to the first bar of the current chord (up to 16 bars back).</p>
+
+<div class="footer">
+  <a class="btn" href="/">← Back to home</a>
+  <span class="spacer"></span>
+  <a class="btn" href="https://strudel.cc/" target="_blank" rel="noreferrer">Strudel ↗</a>
+</div>
+
+  </div>
+</div>
+</body>
+</html>

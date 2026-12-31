@@ -334,6 +334,20 @@ try {
 } catch (err) {
   console.warn('[technoPhrase] setup failed', err);
 }
+let minimalist = null;
+try {
+  const { makeMinimalist } = await import('/web/minimalist.js');
+  minimalist = makeMinimalist({ core, mini });
+} catch (err) {
+  console.warn('[minimalist] setup failed', err);
+}
+let birds = null;
+try {
+  const { makeBirds } = await import('/web/birds.js');
+  birds = makeBirds({ core, mini });
+} catch (err) {
+  console.warn('[birds] setup failed', err);
+}
 let grids = null;
 try {
   const { makeGrids } = await import('/web/grids.js');
@@ -383,6 +397,13 @@ try {
   drone = makeDrone({ core, mini });
 } catch (err) {
   console.warn('[drone] setup failed', err);
+}
+let sakamoto = null;
+try {
+  const { makeSakamoto } = await import('/web/sakamoto.js');
+  sakamoto = makeSakamoto({ core, mini });
+} catch (err) {
+  console.warn('[sakamoto] setup failed', err);
 }
 let darkDrone = null;
 try {
@@ -1631,6 +1652,22 @@ const HELPER_INSTRUMENTS = {
       'tphrase.osc': 'Acid 303 W',
     },
   },
+  minimalist: {
+    group: 'mini',
+    inst: 'machine',
+    instFor: (key) => (/^(steady|drifter|builder|additive|arp|pulse|bass|swell)_/.test(key) ? key.split('_')[0] : 'machine'),
+    labels: { mini: 'Minimalist Machine', 'mini.machine': 'Composer' },
+  },
+  birds: {
+    group: 'birds',
+    inst: 'main',
+    instFor: (key) => (key === 'vol' ? 'main' : /^(bird_a|bird_b|sing|answer|ornament|song_vol)$/.test(key) ? 'song' : /^(call|calls|call_vol)$/.test(key) ? 'calls' : /^(flock|wings|flock_vol)$/.test(key) ? 'flock' : /^(beast|menace|rasp|beast_vol)$/.test(key) ? 'beast' : 'sky'),
+    labels: {
+      birds: 'Birds', 'birds.main': 'Birds',
+      'birds.song': 'Songbirds', 'birds.calls': 'Calls', 'birds.flock': 'Flock',
+      'birds.beast': 'Predators', 'birds.sky': 'Sky',
+    },
+  },
   grids: {
     group: 'grids',
     inst: 'drums',
@@ -1717,6 +1754,16 @@ const HELPER_INSTRUMENTS = {
       'drone.strings': 'Strings', 'drone.violin': 'Violin', 'drone.organ': 'Organ', 'drone.choir': 'Choir',
       'drone.theremin': 'Theremin', 'drone.wind': 'Singing Wind', 'drone.surf': 'Tape Surf',
       'drone.radio': 'Radio', 'drone.glass': 'Glass', 'drone.bells': 'Bells', 'drone.birds': 'Birds',
+    },
+  },
+  sakamoto: {
+    group: 'sakamoto',
+    inst: 'machine',
+    harmony: { roleKey: 'harmonyRole', roleDefault: 'auto', bus: 'Harmony', outBus: 'Harmony' },
+    instFor: (key) => (key === 'vol' ? 'machine' : /^haze_/.test(key) ? 'haze' : key === 'grain_vol' ? 'grains' : key === 'hiss_vol' ? 'tape' : 'piano'),
+    labels: {
+      sakamoto: 'Sakamoto Machine', 'sakamoto.machine': 'Sakamoto Machine', 'sakamoto.piano': 'Piano',
+      'sakamoto.haze': 'Haze', 'sakamoto.grains': 'Grains', 'sakamoto.tape': 'Tape',
     },
   },
   fm6Synth: {
@@ -1851,9 +1898,9 @@ function helperParamDef(path, key) {
   if (!Array.isArray(path) || path.length < 3) return null;
   const [group, inst] = path;
   const factories = {
-    windchimes, idmDrummer, baliDrummer, khmerDrummer, koreanDrummer, eweDrummer, thaiDrummer, dnbDrummer, jungleDrummer, dubstep, psy, robots, aliens, insects, inferno, dub, testsignal, hakken, gabber, amon, chopper, drone, darkDrone, morphTable, technoRiff, technoPhrase, grids,
+    sakamoto, windchimes, idmDrummer, baliDrummer, khmerDrummer, koreanDrummer, eweDrummer, thaiDrummer, dnbDrummer, jungleDrummer, dubstep, psy, robots, aliens, insects, inferno, dub, testsignal, hakken, gabber, amon, chopper, drone, darkDrone, morphTable, technoRiff, technoPhrase, grids,
     benjolin, rings, marbles, aetherPads, fm6Synth, jazzPad, jazzBass, jazzSolo, jazzDrummer,
-    glassHat, ghostWood, foleyBed, granular,
+    glassHat, ghostWood, foleyBed, granular, minimalist, birds,
   };
   for (const [call, spec] of Object.entries(HELPER_INSTRUMENTS)) {
     if (spec.group !== group) continue;
@@ -9484,7 +9531,7 @@ async function boot() {
   showTrackInfo(track, code);
 
   // like loadModules() in strudel.cc: everything that must be visible in eval
-  await core.evalScope(core, mini, tonal, wa, cm, { sliderWithID, slider, windchimes, idmDrummer, baliDrummer, khmerDrummer, koreanDrummer, eweDrummer, thaiDrummer, dnbDrummer, jungleDrummer, dubstep, psy, robots, aliens, insects, inferno, dub, testsignal, hakken, gabber, amon, chopper, morphTable, breaksDrummer, jazzPad, jazzBass, jazzSolo, jazzDrummer, technoRiff, technoPhrase, grids, benjolin, rings, marbles, marblesCv, aetherPads, fm6Synth, drone, darkDrone, granular, glassHat, ghostWood, foleyBed });
+  await core.evalScope(core, mini, tonal, wa, cm, { sliderWithID, slider, minimalist, birds, sakamoto, windchimes, idmDrummer, baliDrummer, khmerDrummer, koreanDrummer, eweDrummer, thaiDrummer, dnbDrummer, jungleDrummer, dubstep, psy, robots, aliens, insects, inferno, dub, testsignal, hakken, gabber, amon, chopper, morphTable, breaksDrummer, jazzPad, jazzBass, jazzSolo, jazzDrummer, technoRiff, technoPhrase, grids, benjolin, rings, marbles, marblesCv, aetherPads, fm6Synth, drone, darkDrone, granular, glassHat, ghostWood, foleyBed });
   registerInlineViz(); // _pianoroll / _spiral / ... на нашем Pattern.prototype
 
   const CDN = 'https://strudel.b-cdn.net';
@@ -9510,6 +9557,9 @@ async function boot() {
       // tracks then quietly complain "sound not found", audible as empty hats
       await Promise.all([
         wa.registerSynthSounds(),
+        // piano and mallets for Minimalist Machine (audio loads on first use)
+        wa.samples('https://raw.githubusercontent.com/felixroos/dough-samples/main/piano.json'),
+        wa.samples('https://raw.githubusercontent.com/felixroos/dough-samples/main/vcsl.json'),
         wa.samples('github:tidalcycles/dirt-samples'),
         wa.samples(`${CDN}/uzu-drumkit.json`, `${CDN}/uzu-drumkit/`, { tag: 'drum-machines' }),
         wa.samples(`${CDN}/tidal-drum-machines.json`, `${CDN}/tidal-drum-machines/machines/`, {
@@ -9634,7 +9684,7 @@ async function play() {
 // Stopping the scheduler does not cancel notes it has already started, and a
 // drone note can be half a minute long. Fade and drop the drone orbits (their
 // reverb and delay included); the engine rebuilds them on the next note.
-const DRONE_ORBITS = [7, 8];
+const DRONE_ORBITS = [7, 8, 9, 10, 11]; // 9-11: Sakamoto Machine
 function cutDroneTails() {
   const nodes = masterChain?.controller?.nodes;
   if (!nodes) return;
@@ -10067,6 +10117,20 @@ function technoPhraseBlock() {
   return lines.join('\n');
 }
 
+function minimalistBlock() {
+  const lines = ['$: minimalist({', "  label: 'mini.machine',"];
+  for (const p of minimalist?.params || []) lines.push(`  ${p.key}: slider(${p.def}, ${p.min}, ${p.max}, ${p.step}),`);
+  lines.push('})');
+  return lines.join('\n');
+}
+
+function birdsBlock() {
+  const lines = ['$: birds({', "  label: 'birds.main',"];
+  for (const p of birds?.params || []) lines.push(`  ${p.key}: slider(${p.def}, ${p.min}, ${p.max}, ${p.step}),`);
+  lines.push('})');
+  return lines.join('\n');
+}
+
 function gridsBlock() {
   const params = grids?.params || [];
   const lines = ['$: grids({', "  label: 'grids.drums',"];
@@ -10271,6 +10335,14 @@ function droneBlock() {
   return lines.join('\n');
 }
 
+function sakamotoBlock() {
+  const params = sakamoto?.params || [];
+  const lines = ['$: sakamoto({', "  label: 'sakamoto.machine',"];
+  for (const p of params) lines.push(`  ${p.key}: slider(${p.def}, ${p.min}, ${p.max}, ${p.step}),`);
+  lines.push('})');
+  return lines.join('\n');
+}
+
 function darkDroneBlock() {
   const params = darkDrone?.params || [];
   const lines = ['$: darkDrone({', "  label: 'dark.machine',"];
@@ -10462,6 +10534,18 @@ const COMPLEX_INSTRUMENTS = {
     available: () => !!technoPhrase?.params?.length,
     block: () => technoPhraseBlock(),
   },
+  minimalist: {
+    title: 'Minimalist Machine',
+    call: 'minimalist',
+    available: () => !!minimalist?.params?.length,
+    block: () => minimalistBlock(),
+  },
+  birds: {
+    title: 'Birds',
+    call: 'birds',
+    available: () => !!birds?.params?.length,
+    block: () => birdsBlock(),
+  },
   grids: {
     title: 'Grids',
     call: 'grids',
@@ -10503,6 +10587,12 @@ const COMPLEX_INSTRUMENTS = {
     call: 'drone',
     available: () => !!drone?.params?.length,
     block: () => droneBlock(),
+  },
+  sakamoto: {
+    title: 'Sakamoto Machine',
+    call: 'sakamoto',
+    available: () => !!sakamoto?.params?.length,
+    block: () => sakamotoBlock(),
   },
   aetherpads: {
     title: 'Aether Pads',

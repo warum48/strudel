@@ -2,6 +2,8 @@
 // Acid 303 v2 (per-event worklet), percussion, flying FX. Seeded: same knobs = same music.
 // style: 0 forest (default), 1 darkpsy, 2 night, 3 hitech, 4 swamp, 5 ritual
 // track: album track number (new notes and accents); section: -1 full form, 0..15 loop one
+// follow: 1 = tune the key root to the host track's detected key, 0 = local Key knob.
+import { detectKey, readTrackSource } from './key-detect.js'
 const ACID_SRC = [
   '(pat[0] === 1 ? pulse(sFreq * Math.pow(2, pat[13]/1200), 0.5) : saw(sFreq * Math.pow(2, pat[13]/1200)))',
   '  .add(saw(sFreq * Math.pow(2, pat[13]/1200) * 1.006).mul(pat[15] * 0.4))',
@@ -21,13 +23,13 @@ const ACID_SRC = [
 // key, default value
 export const DEFAULTS = {
   vol: 0.8,
-  style: 0, track: 7, section: -1, key: 6, dens: 0.5,
+  style: 0, track: 7, section: -1, key: 6, follow: 1, dens: 0.5,
   dark: 0.6, open: 1, rough: 0.45, fx: 0.8, perc: 0.8, kick: 1, bass: 0.8, sub: 0.7, growl: 0.8,
   avol: 0.7, wave: -1, root: 0, cut: 520, sweep: 1, res: 14, env: 0.7, decay: 0.2, accent: 0.6,
   drive: 0.4, aAtt: 0.003, rel: 0.05, asub: 0.3, abass: 0.5, muffler: 0.45, accDecay: 0.3,
   slop: 4, cutJitter: 60, beef: 0.5, room: 0.1, delay: 0.25,
 }
-const STRUCT = ['style', 'track', 'section', 'key', 'dens', 'wave']
+const STRUCT = ['style', 'track', 'section', 'key', 'follow', 'dens', 'wave']
 
 // Panel manifest: flat slider keys, grouped into collapsible TONE sections.
 // `label` is the short front-panel caption (fits the 74px knob column on one line).
@@ -37,7 +39,8 @@ export const PSY_PARAMS = [
   q('vol', 0.8, 0, 1.5, 0.01, 'Machine', 1, 'Volume'),
   q('style', 0, 0, 5, 1, 'Brain', 1, 'Style'), q('track', 7, 1, 16, 1, 'Brain', 2, 'Track'),
   q('section', -1, -1, 15, 1, 'Brain', 3, 'Section'), q('key', 6, 0, 11, 1, 'Brain', 4, 'Key'),
-  q('dens', 0.5, 0, 1, 0.01, 'Brain', 5, 'Density'),
+  q('follow', 1, 0, 1, 1, 'Brain', 5, 'Follow key', ['Local', 'Track']),
+  q('dens', 0.5, 0, 1, 0.01, 'Brain', 6, 'Density'),
   q('kick', 1, 0, 1.3, 0.01, 'Mix', 1, 'Kick'), q('bass', 0.8, 0, 1.3, 0.01, 'Mix', 2, 'Bass'),
   q('sub', 0.7, 0, 1.2, 0.01, 'Mix', 3, 'Sub'), q('growl', 0.8, 0, 1.5, 0.01, 'Mix', 4, 'Growl'),
   q('perc', 0.8, 0, 1.5, 0.01, 'Mix', 5, 'Perc'), q('fx', 0.8, 0, 1.5, 0.01, 'Mix', 6, 'Air fx'),
@@ -95,7 +98,8 @@ export function makePsy({ core, mini }) {
   const m = mini.m || mini.mini
 
   // one bar of music; P = structural values, L = live knob patterns
-  function barPattern(bar, P, L) {
+  // hostRoot = detected track key pitch class (null when the track has no key)
+  function barPattern(bar, P, L, hostRoot = null) {
     const style = STYLES[Math.max(0, Math.min(5, Math.round(P.style)))]
     const sec = P.section >= 0 ? Math.round(P.section) % 16 : Math.floor(bar / 8) % 16
     const b = bar % 8
@@ -108,7 +112,10 @@ export function makePsy({ core, mini }) {
     }
     const pick = (list, ...a) => list[Math.floor(h(...a) * list.length)]
     const steps = (f) => seq(...Array.from({ length: 16 }, (_, i) => f(i)))
-    const ROOT = 24 + Math.round(P.key)
+    const keyRoot = P.follow >= 0.5 && hostRoot != null
+      ? ((Math.round(hostRoot) % 12) + 12) % 12
+      : Math.round(P.key)
+    const ROOT = 24 + keyRoot
     const sc = SCALES[style.sc[scI]]
     const deg = (d) => ROOT + sc[((d % 7) + 7) % 7] + 12 * Math.floor(d / 7)
     const tone = L.open.mul(L.dark.fmap((d) => 1.35 - d * 0.6))
@@ -206,9 +213,12 @@ export function makePsy({ core, mini }) {
     let acc = signal(() => ({}))
     for (const k of STRUCT) acc = acc.fmap((x) => (y) => ({ ...x, [k]: y })).appLeft(L[k])
     const cps = globalThis.strudelMirror?.repl?.scheduler?.cps || 150 / 240
+    const detectedRoot = (() => {
+      try { const k = detectKey(readTrackSource()); return k ? k.root : null } catch { return null }
+    })()
     // one event per bar; structural knobs are read at the bar line
     return m('1').withHap((hap) => hap.withValue(() => Math.floor(hap.whole.begin.valueOf() + 1e-9)))
-      .fmap((bar) => (P) => barPattern(bar, { ...P, cps }, L)).appLeft(acc).innerJoin()
+      .fmap((bar) => (P) => barPattern(bar, { ...P, cps }, L, detectedRoot)).appLeft(acc).innerJoin()
   }
   psy.params = PSY_PARAMS
   psy.defaults = DEFAULTS

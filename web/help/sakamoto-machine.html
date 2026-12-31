@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<!-- Generated from docs/help/pages; run npm run build:help after editing. -->
+
+<link rel="icon" type="image/svg+xml" href="/web/favicon.svg" />
+<link rel="stylesheet" href="/web/help.css" />
+<title>STRUDEX · Help</title>
+</head>
+<body data-nav="public">
+<div class="layout">
+  <aside class="sidebar"></aside>
+  <script src="/web/help-nav.js"></script>
+  <div class="wrap">
+
+<header>
+  <h1>STRUDEX · Help</h1>
+  <span class="spacer"></span>
+  <a class="btn" href="/">← Back to home</a>
+</header>
+
+<h1>Sakamoto Machine</h1>
+<p>An endless piano composer: suspended two-hand chords in fourths, ninths and seconds, long pauses and a few high answering notes, with a quiet haze, grains and tape noise behind them.</p>
+<h2>The composer</h2>
+<p>Every chord is one of 10 suspended voicings built in semitones above the bass — from open fifths and ninths to rubbing seconds (never a dominant seventh). The progression is chosen by voice leading, not by a scale walk: for each next chord the machine draws 40 candidates (a bass move of 1–4 semitones up or down, times a shape) and scores them:</p>
+<ul><li><strong>common tones</strong> — 2–3 notes held over from the previous chord score highest;</li><li><strong>near-still top voice</strong> — the highest note should move no more than a whole tone; bigger jumps lose points;</li><li><strong>new shape</strong> — repeating the same voicing scores less than changing it;</li><li><strong>no bass loops</strong> — a root heard in the last 6 chords is penalised;</li><li><strong>Stay in key</strong> — every candidate note outside ROOT's major scale costs points, scaled by the knob (see below).</li></ul>
+<p><strong>Tension</strong> does not add dissonance by itself — it skews the draw: low values pick open shapes (fifths, ninths), high values let seconds through. <strong>Chord bars</strong>: the harmony moves in 4-bar slots, each chord lasting Chord bars ± 1 slots (never shorter than 2 bars).</p>
+<p>The composer is deterministic: the same Seed (with the same Tension, Stay in key and Root) always yields the same endless progression — nothing is random at play time, and reloads and exports reproduce the same harmony. Turn Seed, Tension or Stay in key to get a different character.</p>
+<h2>Roles (Harmony Bus)</h2>
+<ul><li><strong>Auto</strong> (default): if nobody publishes on the Harmony bus, the machine leads; if there is a leader, it follows.</li><li><strong>Lead</strong>: publishes the bass root, all chord tones and the nearest mode (guessed from the chord: ionian / lydian / mixolydian / dorian / aeolian). Followers re-root to that chord and follow its mode.</li><li><strong>Follow</strong>: takes the leader's chord and lays its own voicings over it — only the shapes whose every note fits the leader's scale plus chord tones are allowed; if none fit exactly, foreign notes are dropped and the stack is filled up with octaves. That is how a plain F major turns into an Fmaj9 stacked in fourths. The piano re-strikes whenever the leader's chord signature (root + tones) changes, and holds until the next change.</li><li><strong>Free</strong>: plays its own progression and publishes nothing.</li></ul>
+<h2>Stay in key</h2>
+<p>A penalty inside the chord score: each candidate note outside ROOT's major scale costs <code>outside × keep × 2</code>. At 0 the harmony drifts freely across keys (good solo); at 1 the chords hug ROOT (good when playing with other instruments). In Follow mode it always fits the leader's scale anyway, so the knob matters mainly when the machine leads.</p>
+<h2>Controls</h2>
+<ul><li><strong>Role</strong>: Auto / Lead / Follow / Free (see above).</li><li><strong>Root</strong> and <strong>Seed</strong>: the key centre and the deterministic identity of the progression.</li><li><strong>Tension</strong>: from open fifths to rubbing seconds.</li><li><strong>Stay in key</strong>: keeps the chords closer to ROOT, useful with other instruments.</li><li><strong>Chord bars</strong>: how long a chord lasts.</li><li><strong>Arpeggios</strong>: the share of chords that are rolled; <strong>Arp speed</strong> sets how slowly.</li><li><strong>Answers</strong>: the chance of a high two-note answer between chords.</li><li><strong>Ring</strong>: piano fade-out in seconds.</li><li><strong>Bright</strong>, <strong>Space</strong>: piano low-pass and reverb size.</li><li><strong>Haze</strong>, <strong>Grains</strong>, <strong>Tape</strong>: set to zero to hear the piano alone.</li></ul>
+
+<div class="footer">
+  <a class="btn" href="/">← Back to home</a>
+  <span class="spacer"></span>
+  <a class="btn" href="https://strudel.cc/" target="_blank" rel="noreferrer">Strudel ↗</a>
+</div>
+
+  </div>
+</div>
+</body>
+</html>

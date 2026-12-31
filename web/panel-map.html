@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en" data-page-node-id="3z4WPsevhWN1bLWW3luRGx">
+<head data-page-node-id="TtycZc8wNYRUpJXbYGGAP3">
+<meta charset="UTF-8" data-page-node-id="EYbvKTOxb76Q1i4k5nT0sc">
+<meta name="viewport" content="width=device-width, initial-scale=1.0" data-page-node-id="WxcDtZtW3GiEabZwC02SQr">
+<title>STRUDEX · Panel Map</title>
+<style>
+  :root {
+    --bg: #131311; --panel: #1d1d1a; --panel2: #242420; --line: #3a3a34;
+    --text: #e8e8e2; --dim: #9a9a8f; --accent: #b3d80d; --accent-text: #e3f07a;
+    --amber: #ef9f27; --red: #e24b4a; --teal: #5dcaa5;
+  }
+  * { box-sizing: border-box; }
+  body { background: var(--bg); color: var(--text); font: 14px/1.6 -apple-system, "Segoe UI", sans-serif; margin: 0; padding: 40px 24px 80px; }
+  .wrap { max-width: 960px; margin: 0 auto; }
+  h1 { font-size: 22px; font-weight: 500; margin: 0 0 4px; }
+  h1 .lime { color: var(--accent); }
+  .sub { color: var(--dim); margin: 0 0 32px; }
+  h2 { font-size: 16px; font-weight: 500; color: var(--accent-text); margin: 44px 0 12px; padding-top: 18px; border-top: 1px solid var(--line); }
+  h3 { font-size: 14px; font-weight: 500; margin: 20px 0 8px; }
+  p { margin: 8px 0; }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 16px 18px; margin: 10px 0; }
+  table { border-collapse: collapse; width: 100%; font-size: 13px; margin: 10px 0; }
+  th { text-align: left; font-weight: 500; color: var(--dim); padding: 6px 10px; border-bottom: 1px solid var(--line); }
+  td { padding: 6px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  td:first-child { white-space: nowrap; }
+  .tag { display: inline-block; font-size: 10px; letter-spacing: .08em; text-transform: uppercase; padding: 2px 8px; border-radius: 10px; margin-left: 8px; vertical-align: 1px; }
+  .done { background: rgba(179,216,13,.15); color: var(--accent); }
+  .next { background: rgba(239,159,39,.15); color: var(--amber); }
+  .later { background: rgba(154,154,143,.15); color: var(--dim); }
+  .chip { display: inline-block; background: var(--panel2); border: 1px solid var(--line); border-radius: 7px; padding: 6px 12px; margin: 3px 4px 3px 0; font-size: 13px; }
+  .chip b { font-weight: 500; color: var(--accent-text); }
+  .chip span { color: var(--dim); }
+  .mono { font-family: ui-monospace, Menlo, monospace; font-size: 12px; color: var(--teal); }
+  .lead { color: var(--dim); }
+  .ok { color: var(--accent); } .no { color: var(--red); } .part { color: var(--amber); }
+  .arrow { color: var(--dim); padding: 0 6px; }
+  code { font-family: ui-monospace, Menlo, monospace; font-size: 12px; background: var(--panel2); padding: 1px 5px; border-radius: 4px; }
+</style>
+</head>
+<body data-page-node-id="OoiQsN2lg0BYH5Lw2s9lIw">
+<div class="wrap" data-page-node-id="EzZZ8Ln7V8cMq5M47PBJbf">
+  <h1 data-page-node-id="KH8BPRYA5UciTYxrXwA5AT">STRUDEX <span class="lime" data-page-node-id="zV6iLF5G6X2OSRox3TDiPr">·</span> Panel Map</h1>
+  <p class="sub" data-page-node-id="NeGZ56kJfwKqHOuuhFdyje">How the sound entities fit together — and what we are fixing. Working page, updated 2027-01-01. Source of truth: <span class="mono" data-page-node-id="UJjOvlCFhmrLo3zvoHJM5X">docs/PANEL-MAP.en.md</span>.</p>
+
+  <h2 data-page-node-id="c3aF7YJFFAaeOgUftjx3Lv">1 · The four layers</h2>
+  <p class="lead" data-page-node-id="PCl9WoGMipTX2h4EYyfrK9">Every sound passes through at most four layers. Each layer has one owner per lane/group. The Harmony bus is not audio — it is a data side-channel between sequencers.</p>
+  <div class="panel" data-page-node-id="amV1cthE0a4R11ZafIbtAo">
+    <p data-page-node-id="zWnJOpB2HezAwRUZkrjt40"><b data-page-node-id="qSQAq1EHOrg8nYCHAe7nHM">1 · Sequencer</b> — who decides the notes <span class="arrow" data-page-node-id="CFxvgCxVylpyQmZCDdZ1pE">→</span>
+      <span class="chip" data-page-node-id="an1FdISIVLSHGtIZk3isfu"><b data-page-node-id="8x6XBqoyWnCxO9DFpRICxu">FORM lane</b> <span data-page-node-id="SSDNgOG6g7iBueylMkTX6f">29 presets</span></span>
+      <span class="chip" data-page-node-id="gBD6zLrEgmCbECRuuhY7a6"><b data-page-node-id="WCvzjF7X9K7BB4sOoGYk3W">Brain</b> <span data-page-node-id="Bwl71jer8NZyGQTzmY5BqZ">arp · riff · jazz · listen — shells only</span></span>
+      <span class="chip" data-page-node-id="k6nEhJiULhW2AXe8Hc60uO"><b data-page-node-id="8B5g0IY4JPflCLunKPlQfD">Machine</b> <span data-page-node-id="r1VWoa2UoCAFSS3gtUNKnD">its own sequencer</span></span>
+      <span class="chip" data-page-node-id="zEq8USPDCeCgqDb2DaB7ya"><b data-page-node-id="Yec7irdEboAGJ0vbLydXyG">Phrase editor</b></span>
+    </p>
+    <p data-page-node-id="0C7rnFkO2uz1EwTDV0k8YC"><b data-page-node-id="3xEegAcNAGV8FfsQmYtjAq">2 · Voice</b> — what a note sounds like <span class="arrow" data-page-node-id="VNfMgDISQivm6Wll4lCUc5">→</span>
+      <span class="chip" data-page-node-id="pusrBf30uOkACjXI1HLYKJ"><b data-page-node-id="WsMe0kq1fgA7TK9pC5RBYV">Native osc</b></span>
+      <span class="chip" data-page-node-id="8QUnIPWvaSYtn9M8FL7N7l"><b data-page-node-id="E35CLMeKEP2v5j7eYFOvmC">Kabel worklet</b> <span data-page-node-id="BDHGVyidOoISoOtunbPOwt">moogd · bia · acid303</span></span>
+      <span class="chip" data-page-node-id="EEo9aII8qgDBgEHDu79SNR"><b data-page-node-id="Xe6B8F1GOvb4QGVkAGnWe2">WASM voice</b> <span data-page-node-id="LJoMNw8AsOCCLT1wULsOeE">braids · akkord · buchla259 · morph wave</span></span>
+      <span class="chip" data-page-node-id="iJGhWHHEPepKOr13mgn8Rm"><b data-page-node-id="9zTsaFsT8I2HPi54dZSipI">Samples</b></span>
+    </p>
+    <p data-page-node-id="SENRqBWFyEDbAjGKUfF58u"><b data-page-node-id="HB4zALOzn2QIF0HQTdwrCi">3 · FX</b> <span class="arrow" data-page-node-id="Vj1Sa09vx1j7owbFBCnZYE">→</span>
+      <span class="chip" data-page-node-id="ZgomBRuBXYZja79jE9OEDt"><b data-page-node-id="A7yOGQ7xapsoS8glNPy1lm">Native lane FX</b> <span data-page-node-id="P7Fmas7V4EyLagT3JRPUoh">phaser · delay · reverb · tremolo · pan</span></span>
+      <span class="chip" data-page-node-id="BDQVxw7A3xDsZaYI2AaKFb"><b data-page-node-id="ubMVFTWko7Lkhd7uD91itO">WASM SFX ×18</b> <span data-page-node-id="E1l6raqtA1tgSS7fo4yGvu">all processors, grouped Space / Texture / Mod / Color</span></span>
+    </p>
+    <p data-page-node-id="kgxQYuwQDyfJmxC3mDo1NG"><b data-page-node-id="vDqBFndBngTlPkPAAwKF36">4 · Master</b> <span class="arrow" data-page-node-id="St0HvImzHoU6e0EKTYsEgS">→</span> out</p>
+  </div>
+  <p class="lead" data-page-node-id="8a3zRKfC5mLhXP61XK0fbd">Rules: only lanes and shells accept notes from you. Machines are closed boxes with knobs. A voice without a FORM preset is invisible to non-coders. Every SFX is a processor — no input, no output.</p>
+
+  <h2 data-page-node-id="AuGXdpWNndvnqtVq4cmLTt">2 · Harmony bus — who plays in the track's key</h2>
+  <p class="lead" data-page-node-id="8ehyvrEX8DbXFEF7VK3PBb">A leader publishes key / scale / chord on <code data-page-node-id="m5Jfk2S8qV7IRKeBXwbwQw">Harmony.state</code> (or <code data-page-node-id="FHEqhVEBQSuxxXu849CffW">Jazz.state</code>); followers read it at a depth: <code data-page-node-id="DqOy88p0PGvVtsoVNSMriX">chord &gt; root &gt; key &gt; feel</code>. Track harmony (<code data-page-node-id="fknwLurZ2rs6nEesXI1ETw">const HARMONY</code>) is the default leader. Depth <b data-page-node-id="lbREccy7HSkckS7eEC2zZs">root</b> = "catch the track root and play in it".</p>
+  <table data-page-node-id="pv6RDIGYLOSUBQlIEkKUiy">
+    <tr data-page-node-id="WnARWDfY4JqByHuolehkQM"><th data-page-node-id="pEu210zHsGVyjf59fK9oNx">Machine / brain</th><th data-page-node-id="wG1lCwmQd0JkKEgdaJxVrZ">Follows track root</th><th data-page-node-id="IAGFP3DqjeUwujkDlcrvUQ">How</th></tr>
+    <tr data-page-node-id="7ifXYFsM14RYTQzDsQQ1o5"><td data-page-node-id="m58khYJY5FgKV4HY3nCXtx">Drone · Dark Drone</td><td class="ok" data-page-node-id="aoqX56PXKjSJYcGIYwRRw1">yes</td><td data-page-node-id="th9Jl0tILmtYaoZwdHeRTc">shared drone engine, Harmony bus (chord depth)</td></tr>
+    <tr data-page-node-id="b1iKj40tlAVbUtkEgpv3Xs"><td data-page-node-id="Z5ga4u0nOI91RooIgt5FQR">Aether Pads</td><td class="ok" data-page-node-id="xj3gEXLgqFZPuFEstqaUEX">yes</td><td data-page-node-id="DqPEWBmuC67WhNYuQBLbzk">Harmony bus (chord)</td></tr>
+    <tr data-page-node-id="7sBRwcUrzixGhBFm69jlEA"><td data-page-node-id="1P4niAfa9BrZc3aCrKnojt">Sakamoto · Minimalist</td><td class="ok" data-page-node-id="XBuScVeavyiJzX3eKwAlVz">yes</td><td data-page-node-id="73BDlFmGCFX0YYd1osK4Xo">Harmony bus (chord)</td></tr>
+    <tr data-page-node-id="KKYYx4KpGPOIwQnlibW1os"><td data-page-node-id="dV1agyWdpSMhSeLUq12qmE">Amon · Dub Machine</td><td class="ok" data-page-node-id="uWZNNX88YrAhsvluB4nE6k">yes</td><td data-page-node-id="VUoaj9QhbddDXgCGCuNT3n">Harmony bus (chord / root)</td></tr>
+    <tr data-page-node-id="OV30jWybniwDP7y8mTpDsH"><td data-page-node-id="iFLabA0Wsa3TRBDXonaFJD">Dubstep · Hakken · Rings · Benjolin · Morph Table · Marbles</td><td class="ok" data-page-node-id="cZbOoRVyVuqdmyAgF3IkH6">yes</td><td data-page-node-id="S0fwEYDqbCd6uXC0c7BQet"><code data-page-node-id="5CsqTE7KnkPO2CoXADeTJa">followRootScale</code>, Harmony bus (root / key)</td></tr>
+    <tr data-page-node-id="uspnBaf7T4g3LRHJEaJATr"><td data-page-node-id="ycfPRKus0R0MlWtKNHICqO">Techno Riff · FM6 brains (arp / riff / jazz)</td><td class="ok" data-page-node-id="iHvhAk6HyP141r7RBkCVD3">yes</td><td data-page-node-id="Y2eN5jf6Ikg059oDkkjcfv">track key detect + Harmony bus (root / key / chord)</td></tr>
+    <tr data-page-node-id="s4H7D4ABo0w4sukKLTG1Cy"><td data-page-node-id="CkXJAQPeRYiPIepyAU9zQ3">Techno Phrase</td><td class="ok" data-page-node-id="FFuAPck5Tz1ZKTEnaw4wcR">yes</td><td data-page-node-id="TH8DqvPMqmDRl5isw21QGm"><code data-page-node-id="lkobZTvtZeeG65rOWU2lrW">follow</code> knob — track key detect (root)</td></tr>
+    <tr data-page-node-id="IimxC4QHeYCeOzvEyHdG8B"><td data-page-node-id="ncp68rsY0PQqbZEviW9uiE">Windchimes</td><td class="ok" data-page-node-id="hxbRAriPgqtkxnTX58Jb0s">yes</td><td data-page-node-id="DPI9ZTS0ET98UY6TSnyX16">track key detect (key depth)</td></tr>
+    <tr data-page-node-id="u9XnXfFOntFckhvI6ZxsfG"><td data-page-node-id="0HI5nsu9myTJn4aPCYYLin">Gabber Machine</td><td class="ok" data-page-node-id="JaCcHiIrh7J0dRFoLC6hvd">yes</td><td data-page-node-id="LJ4CJourB7xakHxhpNkDZb"><span class="tag done" data-page-node-id="mNUXlR52rWR1VG2nEiXOkz">new</span> <code data-page-node-id="chCGgQ6xgm07VIGeXbIwAE">Follow key</code> knob — track key detect (root)</td></tr>
+    <tr data-page-node-id="0411CCyGM5i2Zizwb4q89B"><td data-page-node-id="DbeClBVeGH7fJiAG16uqnP">Psy Machine</td><td class="ok" data-page-node-id="CNTSVLvdtEYmbZRtUtOzmi">yes</td><td data-page-node-id="iZjrfBhq0FSFrSHwkF1eym"><span class="tag done" data-page-node-id="ugrqAQ2NYHKOyJr0b3EIHQ">new</span> <code data-page-node-id="eGfqOb8s4mstm0BVe1WYiU">Follow key</code> knob — track key detect (root)</td></tr>
+    <tr data-page-node-id="UCVpORHjDcFmBXJn6t9f8A"><td data-page-node-id="HHVGq9DLGrN93XOPfLrCHU">Birds · Insects</td><td class="part" data-page-node-id="l1442cRYdeOQy3qAqhESgq">n/a</td><td data-page-node-id="Bpyl6lsHpCgF1y6Gn7FvYn">nature soundscape — no tonal centre by design</td></tr>
+    <tr data-page-node-id="zghOYPXmCr7vePZjAdwfGP"><td data-page-node-id="ZyTwe6j8NhYB3qFJqYRrg9">9 drummers · Grids · Chopper</td><td class="part" data-page-node-id="PVJx1Qxd5qo11Mp8THk0sR">n/a</td><td data-page-node-id="o6uhTC9oZCdCOjY370qYFN">rhythm only</td></tr>
+    <tr data-page-node-id="6umeZ3pFs5ZvwE8d1hjesf"><td data-page-node-id="RdAGImR90CvvZlMFRjJxC2">Robot Works · Alien · Abyss · Test Signal · Granular</td><td class="part" data-page-node-id="kpU5ct4lrQUPb3tqQ1JNAV">n/a</td><td data-page-node-id="AtCSPOB01bPWTGSdpX6uuG">atonal texture by design</td></tr>
+    <tr data-page-node-id="aytsnBLziM3J4dv7dBsMdG"><td data-page-node-id="Jjzr4mWex6mhAnodAewete">FORM lanes (oscillators)</td><td class="no" data-page-node-id="1Lsp6t0hilRPjQuJ3TJEbc">not yet</td><td data-page-node-id="HDJYqCGP0BlzFoIZaNDPg5">planned: lane "follow bus root/key" switch</td></tr>
+  </table>
+
+  <h2 data-page-node-id="UfFaCioUPmtdCUaYkvCiMd">3 · Compatibility — what attaches to what</h2>
+  <table data-page-node-id="dDr21XG98CCARMg0CqGCsk">
+    <tr data-page-node-id="8oI8YIVGgqLX9lzfQiPETu"><th data-page-node-id="9aojy18cvCuPR0svXSD1zW">Entity</th><th data-page-node-id="cJzRZLkRVvJUfHwv5W08wH">Notes from you</th><th data-page-node-id="RGREioaHaK0wsHOAfvXBv2">Brain</th><th data-page-node-id="fTB7qo7A8mXfBemYGCPDHn">Voice swap</th><th data-page-node-id="t25F9ECJLZDdnp2ye5K78o">Native FX</th><th data-page-node-id="eJE2jHCMNKYOZQskeT1Nms">WASM SFX</th><th data-page-node-id="4Cyv0VklcFb0Iqihma8IVU">Harmony bus</th></tr>
+    <tr data-page-node-id="Hn4JeqnohezsC37chFB2tG"><td data-page-node-id="aTPWEE2nUXZK5E2nLHpmSw">FORM lane</td><td class="ok" data-page-node-id="U0Hq0Bk0g7fvaq6beqbSt9">draw</td><td class="no" data-page-node-id="En3DZgXIaOklmubalNXHxd">no</td><td class="no" data-page-node-id="bc4D72Z0mk3TP2w1BUwujF">fixed</td><td class="part" data-page-node-id="YCDmzSX6Ye41AzycnTSurS">superdough only</td><td class="ok" data-page-node-id="H7vzYMfvRZ17mxNdt2Qgp5">yes</td><td class="no" data-page-node-id="DDrUf8mn1id0lBdBJjhjnv">no</td></tr>
+    <tr data-page-node-id="7dq3P0nU43B3iKozHh7rst"><td data-page-node-id="xJ7xzSpnkA6IlGKGGjN35M">Techno Riff shell</td><td class="part" data-page-node-id="VLaxYusmONwcE7yB4mlSNe">brain plans</td><td class="ok" data-page-node-id="YmjMZ0oSp8hzuNkQW0iq4w">6 brains</td><td class="ok" data-page-node-id="vg1OQunddMJGlHbBe27Ewi">5 voice kits</td><td class="part" data-page-node-id="dtIKq6xv2egLzzRLADpuOS">per kit</td><td class="ok" data-page-node-id="sm3zxd47ZG1AoQWUjgh4D2">yes</td><td class="ok" data-page-node-id="3xgwfretxraOeTuEEAhx8T">root</td></tr>
+    <tr data-page-node-id="6k7II6vvZ4msbuOw9w4A8v"><td data-page-node-id="LP2KCVRV6bL2GYG2DM8eri">FM6 Synth shell</td><td class="part" data-page-node-id="5AD5HTbmSCnuSYkAVBicHw">brain plans</td><td class="ok" data-page-node-id="W3VbSzYL6BVboi6BiNH1iF">6 brains</td><td class="no" data-page-node-id="E1gGx758Fjbh2RBOqFseH9">fm6 fixed</td><td class="no" data-page-node-id="7F96TE5j6FVf6YPiv17tbe">no</td><td class="ok" data-page-node-id="w58xLNWwhDsIiPMQfJ1tbt">yes</td><td class="ok" data-page-node-id="SzPMcHLZy3yjwTGHEV7mmZ">key / chord</td></tr>
+    <tr data-page-node-id="PFNuzEuZ1xVIeNfVYYWgi4"><td data-page-node-id="7vT8ZHp8UK200UDfvm4pUq">Harmonic machine</td><td class="no" data-page-node-id="wBAiJCEyeFMzNPiBc5qMC6">own seq</td><td class="part" data-page-node-id="u4cYpgonmULuKAoiUq2dXH">built-in</td><td class="no" data-page-node-id="gbpLJq3GFHZRD87EikwAXx">no</td><td class="no" data-page-node-id="xJMmFxVJDa3A9HEDxJ4fzH">no</td><td class="ok" data-page-node-id="s2ftTMA4ewuM3vdelgHf7r">yes</td><td class="ok" data-page-node-id="1tGknq14WcgwDBKamkBOHx">lead + follow</td></tr>
+    <tr data-page-node-id="YzV1gNMYWl6UPk9D7HRWS9"><td data-page-node-id="IsJLWRxe3Ix0EXLothnoAt">Sound-only machine</td><td class="no" data-page-node-id="Q8JD80kaqRLJa7cFhcOHnb">own seq</td><td class="part" data-page-node-id="TPRIaVR71HSMslihFE12KF">built-in</td><td class="no" data-page-node-id="BrmXlqa3UeckgpAE434UMl">no</td><td class="no" data-page-node-id="fDfi3TlQvClVQKNnToUk5m">no</td><td class="ok" data-page-node-id="QlKMuagDH9q4QYX9wxfq94">yes</td><td class="no" data-page-node-id="ih7QlsM15jA1wdiMGDz4k0">no</td></tr>
+    <tr data-page-node-id="U7aH3WIJcxiK6oK9A8dhJG"><td data-page-node-id="98qXxmRnmxUedwOknDE7UR">Voice in a shell</td><td class="part" data-page-node-id="BqPcBb5mZWPk4KcSLJAikC">inherits</td><td class="part" data-page-node-id="wArrfWdCA1gsyWt6sf0Ka1">inherits</td><td class="ok" data-page-node-id="a6wjmrvXq4LMDWCIB3B7Aa">selector</td><td class="part" data-page-node-id="7ulG1GypnEdwdCdPZsAbyV">inherits</td><td class="ok" data-page-node-id="bdPcqCtfOaVeC4OsiVJlrC">yes</td><td class="part" data-page-node-id="REBuqEKjWhYOq1Nr8szH7f">inherits</td></tr>
+    <tr data-page-node-id="Qd6KPlhcBWFclFdTUiOAsc"><td data-page-node-id="7eJJsiyzrzNGfpxD2wgIIt">External instrument</td><td class="part" data-page-node-id="BKghKgas2eJoSMMbVTDbvx">own contract</td><td class="no" data-page-node-id="Jw18qysocGGB0ZJ9arvjMj">own</td><td class="no" data-page-node-id="mnqyJqlin9fEOJI6mbSwol">own</td><td class="no" data-page-node-id="GAp4gP3OuwnOG9gxwhUKSD">no</td><td class="part" data-page-node-id="GDOqMKcNTcV8pbJ0M2RxMt">wa hook</td><td class="no" data-page-node-id="oUAWhhiSmR7H2izRXd9oPA">no</td></tr>
+  </table>
+
+  <h2 data-page-node-id="s9K2Vb9URIv09VI8FkSQtE">4 · Where each entity is registered</h2>
+  <table data-page-node-id="NCPAu142XRK7bEdKGFvZYC">
+    <tr data-page-node-id="JAtgnRmgpg7JG1AO4lfW1M"><th data-page-node-id="35Gx7792rGksNx8Bako49Q">To add a…</th><th data-page-node-id="PD7ntwARfE1VAAjOymeXIB">Registry</th><th data-page-node-id="AH3P0pIMQ7c9rGK12cZO3u">Also</th></tr>
+    <tr data-page-node-id="bfxvOnk3cZOCMAyg8W6SqB"><td data-page-node-id="DRWRAxgd3jTamUyQGm8yPe">FORM oscillator preset</td><td class="mono" data-page-node-id="lGHjI1czyA1tjr5UhlUe91">web/rig-model.js · RIG_PRESETS</td><td data-page-node-id="UL1bQO90w5jCFHXnFMjCmy">menu builds itself</td></tr>
+    <tr data-page-node-id="NITmOqO7Xo9ShSGjuZjS29"><td data-page-node-id="4GKDzpd80jrmMX8DjGD6Jq">WASM synth voice</td><td class="mono" data-page-node-id="0h9vgvGchTaUkGOAH5wyYZ">manifest + web/strudex-voices.js VOICES</td><td data-page-node-id="BTbtD2eJLkDFFiC9dove87">RIG_PRESETS entry to expose in FORM</td></tr>
+    <tr data-page-node-id="CejHpzjA7JJi1DuEoJ3wMS"><td data-page-node-id="tlie3wHvf0SHKpvDeYnftF">Persistent WASM voice</td><td class="mono" data-page-node-id="Wz5laA1Hpoa9ihN4bfN68I">web/acid-voice.js pattern</td><td data-page-node-id="SZufSBQEs4O4TJ06IuokEq">voice kit for shell use</td></tr>
+    <tr data-page-node-id="8mPEhCi24Je6HTMvzXGvgw"><td data-page-node-id="4cuuNyZYnViAnS1Se15oS8">Voice kit (shells)</td><td class="mono" data-page-node-id="pQAk4tXEEyjDaxdRrEodoM">web/voice-kits/ + index.js</td><td data-page-node-id="VCALFd2DfvVKFVZxSinFpg">selector builds itself</td></tr>
+    <tr data-page-node-id="eMNnBA0qe9FelhDQrDs81M"><td data-page-node-id="BlsAdWTrwX72CII4WMiDRx">Brain</td><td class="mono" data-page-node-id="1w8rt3dfjUFhE0mRgIojuv">web/brain-registry.js</td><td data-page-node-id="575hlNnlV1vPAQhNjSz7tk">available to all shells</td></tr>
+    <tr data-page-node-id="Op2FykDR8Kf8BmDOwhr3ri"><td data-page-node-id="P8RBF1IgNjPmOYjM6kLRDx">Complex instrument</td><td class="mono" data-page-node-id="FEtaC541XRCIDTAAUzLsyU">web/&lt;name&gt;.js + panel.js wiring</td><td data-page-node-id="lO83liBnGEdZyzaUMEsKrC">HELPER_INSTRUMENTS · help · tests · COMPOSER hint</td></tr>
+    <tr data-page-node-id="X1ErmG3aDasmv0q9cPkeeF"><td data-page-node-id="Cnr7NkPrVvJRKJn0fmty6W">WASM effect</td><td class="mono" data-page-node-id="bsbsBAAEuB8gCLRDW51gwH">manifest effect + web/wasm-sfx.js EFFECTS</td><td data-page-node-id="01VX1q493JVyU2cuaqjKJc">EFFECT_GROUPS for the menu group</td></tr>
+  </table>
+
+  <h2 data-page-node-id="rfORIQJ5S0uF3XkcsMZjTn">5 · Blind spots and the fix plan</h2>
+  <div class="panel" data-page-node-id="FYSsa59yUHBqBsQ1Wy55CS">
+    <h3 data-page-node-id="XPnri90bBmJL3zIZ7lnZl4"><span class="tag done" data-page-node-id="lQ2LqueibZG8S9DHnwSpdC">done</span>Morph Table name collision</h3>
+    <p class="lead" data-page-node-id="Ao9r0Cb3Byh4Desu6Mislv">FORM WASM voice renamed to <b data-page-node-id="tJlTIrhwDakfIdAOVa5UEs">Morph Wave (WASM)</b>; the complex instrument keeps "Morph Table".</p>
+  </div>
+  <div class="panel" data-page-node-id="r7KoHepzWsFKbxYbVwFiMs">
+    <h3 data-page-node-id="NIRuaoodtxIACB2Qlxknhj"><span class="tag done" data-page-node-id="qccn4BQURBBeGEEaSUixJk">done</span>Gabber + Techno Phrase missing from COMPOSER</h3>
+    <p class="lead" data-page-node-id="uABJsACDJzUZuTYHzHfEDh">Both now resolve in the composer diagram: gabber (root follower), technophrase (root follower).</p>
+  </div>
+  <div class="panel" data-page-node-id="HDJGYXaKZuS7Ux7ubrv6qH">
+    <h3 data-page-node-id="B6PaH6TRjF6Rzm72oSZYrH"><span class="tag done" data-page-node-id="0J5arDiBjDP8d3R7LysMT0">done</span>SFX menu read like a generator list</h3>
+    <p class="lead" data-page-node-id="0DnzEFhxvwHq5leAgFN3Ny">Grouped by role: <b data-page-node-id="zahhQ0HbFPuBzkwVJfgML4">Space</b> / <b data-page-node-id="lnUEgZpbWBz3Gms4eGEY0N">Texture</b> / <b data-page-node-id="yQLfEb20WYfzpH3w7AfMGQ">Modulation</b> / <b data-page-node-id="5PDQ1clNMUWH4AEPhKLIRG">Color</b>. All 18 stay processors; generators never enter EFFECTS.</p>
+  </div>
+  <div class="panel" data-page-node-id="3MNgkCcASvsBaBrDLOsWJ3">
+    <h3 data-page-node-id="RCjR57NHynwgDxrY0OQQKl"><span class="tag done" data-page-node-id="EN1nEFTwkeY44p4pTGiIgO">done</span>Pitch machines that ignored the track root</h3>
+    <p class="lead" data-page-node-id="8CPsQeyu8QUG47MQIV6GuS">Psy Machine and Gabber Machine got a <b data-page-node-id="hcjUXkjxe3D2pznWWAInFL">Follow key</b> knob (default Track). Every pitch-carrying machine and brain now catches the track's root — see the audit table in section 2. Birds / drummers / texture machines stay atonal by design.</p>
+  </div>
+  <div class="panel" data-page-node-id="MjnT4AvmI6wqTdMEJtr0P9">
+    <h3 data-page-node-id="0uWZtZPbkSoiGQg8S8ctQY"><span class="tag done" data-page-node-id="23ZixZ373hEG4CFcr3SluY">done</span>No architecture page</h3>
+    <p class="lead" data-page-node-id="v9Fl21C1zdFtIOjyjNkDxb">This page. Later: folded into the help system.</p>
+  </div>
+  <div class="panel" data-page-node-id="ORznYkEDEMNJJGSbmvqY0M">
+    <h3 data-page-node-id="so69jThXOGUQG56I9BZVxz"><span class="tag next" data-page-node-id="o0uv6DXRoPnhtWd9V1Hogn">next</span>Harmony metadata scattered across four files</h3>
+    <p class="lead" data-page-node-id="ib9cEQyE61TnmFxEWk6B8J"><code data-page-node-id="95J7d0q068gEKHgjVvadlW">COMPOSER_HINTS</code> + <code data-page-node-id="RTNmNDDRsRUrPEfO72jjOA">SOUND_ONLY</code> + <code data-page-node-id="FTlxlAVOgajGL2Y6vMbvEW">HELPER_NAMES</code> + <code data-page-node-id="ZnvKBp5EDnx0ZU8kf3ePmB">FOLLOW_DEPTH</code> → one declaration per instrument, four consumers. Adding a machine must not require touching four registries.</p>
+  </div>
+  <div class="panel" data-page-node-id="9YS86Q7EEj4Kpq4rMnWPLI">
+    <h3 data-page-node-id="0i5UoDnX1Ujnd4zeehhooa"><span class="tag next" data-page-node-id="9OGiLUd1fgrBMGh3ntveYn">next</span>ADD COMPLEX categories are title regexes</h3>
+    <p class="lead" data-page-node-id="i7QK51Qia5XK4GtxjEi4JL">"module" = "not /drummer|machine/i". Move to an explicit <code data-page-node-id="xjDcEKqV7tJFwKn7i2863G">category</code> field in each entry.</p>
+  </div>
+  <div class="panel" data-page-node-id="9qRGBZasAHKJT9qHLKZOb3">
+    <h3 data-page-node-id="inioCOPOhCuY0QYwFPyEuO"><span class="tag later" data-page-node-id="3C8FGEzgHc8VZlrMGECHkt">later</span>FORM lanes are harmony-deaf</h3>
+    <p class="lead" data-page-node-id="oCC7tq1sPxwvgAr40Trqy2">The most-used sequencer cannot follow the bus. Plan: an optional lane switch "follow bus root/key" that transposes lane notes to the leader's root.</p>
+  </div>
+  <div class="panel" data-page-node-id="vueP9TWxiSOh6jjOwPmSFK">
+    <h3 data-page-node-id="3x6llrQTPHYZdK8ADZctbp"><span class="tag later" data-page-node-id="KLYt3P4jwnWkABBQHR5QXG">later</span>Voice kits and FORM presets duplicate engines</h3>
+    <p class="lead" data-page-node-id="hhKIvLgQ6rH1EsBRSdrTpF">bia / acid303 exist as both a Kabel FORM preset and a voice kit (separate code). Long-term: derive FORM presets from voice-kit descriptors. Machine voices stay fixed — machines are closed boxes.</p>
+  </div>
+  <div class="panel" data-page-node-id="Zu7jHnCd3PGpEaAJAAuQaZ">
+    <h3 data-page-node-id="aTlsQNVeFEf0gFpse7VWUc"><span class="tag later" data-page-node-id="Jo8BvwjNG76IKrEFGKbcV9">later</span>Same engine, several names</h3>
+    <p class="lead" data-page-node-id="ubFoOkdMPXmAEAxeriVy72">acid303 (Kabel) / acid303w (persistent WASM) / acid303 voice kit; 15 native <code data-page-node-id="bcgT3w3Lu0Fjm5mudQtRO3">plaits_*</code> presets vs WASM <code data-page-node-id="jUqCDGr9F0A81X0EyiA3Df">plaits</code>. Labels already disambiguate; a help table is pending.</p>
+  </div>
+
+  <h2 data-page-node-id="wgGdDWoM8F4H7zxcPn4yqB">6 · Conventions going forward</h2>
+  <div class="panel" data-page-node-id="zl8GuHGyiFjBzX0d9yKsHX">
+    <p data-page-node-id="dCafCVatWUBwFc7J5y6OWP">1. Generators never go into SFX — effects process, voices sound.</p>
+    <p data-page-node-id="BCI5Uln2gT7D3OqrrEqsFC">2. Every new <code data-page-node-id="4EtAmudVpLhO9vfsCCypxR">s('x')</code> voice ships with a FORM preset in the same change (Akkord was the counterexample).</p>
+    <p data-page-node-id="zjvf0SA0rbKL43ae8OJMtp">3. Every pitch-carrying machine catches the track root by default (<code data-page-node-id="ychkgxKaICoP3chTJV2DDK">follow</code> knob), with a Local override.</p>
+    <p data-page-node-id="upcmdWugumgKa7cXQjrduQ">4. Every complex instrument lands in the COMPOSER registry — harmonic or sound-only, one declaration.</p>
+    <p data-page-node-id="JAXetf4V23c5vikXnrrFiR">5. One name = one entity. Display suffixes: "(WASM)" / "(worklet)" for voices; machines have no suffix.</p>
+    <p data-page-node-id="4ApBgK0uqYJ5HoHXjHGGdZ">6. Generated files (<code data-page-node-id="dhC9WbEyPHL9NNxEn0GJFF">web/gabber-machine.js</code>) are edited in their source (<code data-page-node-id="Tj9aLzf1t4HNyvIMYztD1O">instruments/wasm/&lt;name&gt;/main.js</code>) and rebuilt — never hand-patched twice.</p>
+  </div>
+</div>
+</body>
+</html>

@@ -17,6 +17,18 @@ import { createCloudsViz, CLOUDS_MODES, MONSOON_MODES } from '/web/clouds-viz.js
 
 const EFFECTS = ['dubecho', 'clouds', 'monsoon', 'glitch', 'shred', 'scar', 'superverb', 'shimmer', 'afterneath', 'rainbow', 'avalanche', 'phase', 'phase12', 'chorus', 'envelope', 'filterbank', 'warps', 'beads'];
 
+// Menu grouping by role. All effects are PROCESSORS: no input, no output.
+//   Space      time/depth effects (echo, reverbs)
+//   Texture    granular / destructive mangling of the input
+//   Modulation phase / chorus / filter movement
+//   Color      spectral tone shaping
+const EFFECT_GROUPS = [
+  ['Space', ['dubecho', 'superverb', 'shimmer', 'afterneath']],
+  ['Texture', ['clouds', 'monsoon', 'beads', 'glitch', 'scar', 'shred']],
+  ['Modulation', ['phase', 'phase12', 'chorus', 'envelope', 'filterbank', 'warps']],
+  ['Color', ['rainbow', 'avalanche']],
+];
+
 let waRef = null;
 let coreRef = null;
 let bridgeRef = null;
@@ -1549,21 +1561,27 @@ function openSfxMenu(anchor, key) {
     menu.append(head);
     const targetSlots = slotsOfTarget(key);
     const used = new Set(targetSlots.map((a) => a.effect));
-    for (const name of EFFECTS) {
-      const def = schema?.[name];
-      if (!def) continue;
-      const b = document.createElement('button');
-      b.type = 'button';
-      b.className = 'sfx-menu-item';
-      const present = used.has(name);
-      const linked = present && targetSlots.some((a) => a.effect === name && a.shareKey);
-      b.textContent = `${present ? '✓ ' : '+ '}${def.title || name}`;
-      b.title = present ? (linked ? 'already in this chain (shared instance)' : 'already in this chain') : (def.description || '');
-      b.addEventListener('click', () => {
-        closeMenu();
-        if (!present) chooseEffect(key, name);
-      });
-      menu.append(b);
+    for (const [groupTitle, names] of EFFECT_GROUPS) {
+      const gh = document.createElement('div');
+      gh.className = 'sfx-menu-head sfx-menu-group';
+      gh.textContent = groupTitle;
+      menu.append(gh);
+      for (const name of names) {
+        const def = schema?.[name];
+        if (!def) continue;
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'sfx-menu-item';
+        const present = used.has(name);
+        const linked = present && targetSlots.some((a) => a.effect === name && a.shareKey);
+        b.textContent = `${present ? '✓ ' : '+ '}${def.title || name}`;
+        b.title = present ? (linked ? 'already in this chain (shared instance)' : 'already in this chain') : (def.description || '');
+        b.addEventListener('click', () => {
+          closeMenu();
+          if (!present) chooseEffect(key, name);
+        });
+        menu.append(b);
+      }
     }
     const rect = anchor.getBoundingClientRect();
     const w = menu.offsetWidth || 180;

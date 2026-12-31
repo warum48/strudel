@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<!-- Generated from docs/help/pages; run npm run build:help after editing. -->
+
+<link rel="icon" type="image/svg+xml" href="/web/favicon.svg" />
+<link rel="stylesheet" href="/web/help.css" />
+<title>STRUDEX · Help</title>
+</head>
+<body data-nav="public">
+<div class="layout">
+  <aside class="sidebar"></aside>
+  <script src="/web/help-nav.js"></script>
+  <div class="wrap">
+
+<header>
+  <h1>STRUDEX · Help</h1>
+  <span class="spacer"></span>
+  <a class="btn" href="/">← Back to home</a>
+</header>
+
+<h1>Birds</h1>
+<p>A seeded birdscape: songbirds singing and answering, distant calls, flocks crossing the sky, wings, predators and wind — from a quiet garden bed to a hostile sky. Native Strudel synths only: no samples, no worklets, nothing to load. Also usable as an external instrument (<code>INSTRUMENT</code> export).</p>
+<h2>The composer</h2>
+<p>Every bar is planned by a pure <code>planBar()</code> into 32 slots; events carry seconds, so calls and phrases keep their natural speed at any tempo. Everything is seeded — the same sliders (including Seed) plan the same birds, and the panel caches plans per slider state.</p>
+<ul><li><strong>Mood</strong> drives everything: in scene <strong>Auto</strong> it walks a pool of scenes from calm to terrifying (a new pick every 8 bars), and inside any scene it lowers the voices by up to 4 semitones, roughens the predators, raises the wind and brings a low dread tone over ~0.6.</li><li><strong>Scenes</strong> are mixing tables — weights for songbirds, calls, flock, wings and wind plus a preferred call and predator: Garden, Forest, Night owls, Lake mist, Seashore, Jungle, Dawn chorus, Crows gather, Attack, Giants.</li><li><strong>Songbirds</strong> (Nightingale, Blackbird, Tit, Sparrow, Warbler, Canary, Oriole, Parrot) are hand-written phrase generators: whistled notes then a run, fluty slides with vibrato, see-saw pairs, dry FM chirps, fast trills, rolling vibrato, liquid arcs, nasal sawtooth squawks. A phrase starts somewhere in the bar; <strong>Bird B</strong> may answer it at <code>answer</code> chance, slightly farther away.</li><li><strong>Calls</strong> are fixed natural patterns (cuckoo's two-note fall, owl hoots, dove coo, accelerating woodpecker drum, koel, loon wail). Auto picks the scene's preferred call most of the time.</li><li><strong>Flock</strong> scatters many tiny chirps across the bar; <strong>wings</strong> is a flapping noise swell that pans across the stereo field (slow heavy flaps in Giants).</li><li><strong>Predators</strong> (Crow, Raven, Eagle, Gull, Night shriek, Giant) are sawtooth throats with FM roughness and band-pass; <strong>rasp</strong> mixes in noise, <code>menace</code> adds repeats and pulls the distance closer. The nastier the mood, the more predator bars pass the dice.</li><li><strong>Distance</strong> moves a voice away the same way air does: −6.5 dB per far step, low-pass down to 3.5 kHz, more room. <strong>Wind</strong> is two pink-noise bands plus the dread drone.</li><li>Echo events hop to their own orbit, so <code>echo</code> can be automated separately.</li></ul>
+<h2>Controls</h2>
+<ul><li><code>mood</code> (the main knob), <code>scene</code>, <code>seed</code>, <code>dens</code>, <code>pitch</code> (±12 st), <code>distance</code>.</li><li>Songbirds: <code>bird_a</code> / <code>bird_b</code> pickers, <code>sing</code>, <code>answer</code>, <code>ornament</code>, <code>song_vol</code>.</li><li>Calls: <code>call</code> picker, <code>calls</code>, <code>call_vol</code>.</li><li>Flock: <code>flock</code>, <code>wings</code>, <code>flock_vol</code>.</li><li>Predators: <code>beast</code> picker, <code>menace</code>, <code>rasp</code>, <code>beast_vol</code>.</li><li>Sky: <code>wind</code>, <code>width</code>, <code>room</code>, <code>room_size</code>, <code>echo</code>, <code>vol</code>.</li></ul>
+
+<div class="footer">
+  <a class="btn" href="/">← Back to home</a>
+  <span class="spacer"></span>
+  <a class="btn" href="https://strudel.cc/" target="_blank" rel="noreferrer">Strudel ↗</a>
+</div>
+
+  </div>
+</div>
+</body>
+</html>

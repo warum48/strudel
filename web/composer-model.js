@@ -47,6 +47,18 @@ export const COMPOSER_HINTS = {
     desc: 'Sustained major chord (ionian, quality maj, [0,4,7], color [0,2,4,7,9,11]) built on ROOT (D by default) with slow harmonic drift.',
     tip: 'With nothing to follow it offers its major key + chord on Harmony.state; in Auto it follows the leader\'s chord at chord depth.',
   },
+  sakamoto: {
+    title: 'Sakamoto Machine', harmonic: true, canLead: true, canFollow: true,
+    bus: 'Harmony', outBus: 'Harmony', depth: 'chord',
+    desc: 'Suspended piano chords (fourths, ninths, seconds) chosen by voice leading; harmony changes every few bars.',
+    tip: 'Best as the leader: it publishes root, chord tones and the nearest mode. Following, it voices the leader\'s chord with shapes that fit its scale.',
+  },
+  minimalist: {
+    title: 'Minimalist Machine', harmonic: true, canLead: true, canFollow: true,
+    bus: 'Harmony', outBus: 'Harmony', depth: 'chord',
+    desc: 'Reich/Glass 12-note cells in eight voices (steady, drifter, builder, additive, arp, pulse, bass, swell) over slow chord pools; chords morph note by note.',
+    tip: 'Alone it publishes its chord pool and key on Harmony.state. Place Aether Pads above it and it takes their chords, morphing between them note by note.',
+  },
   darkDrone: {
     title: 'Dark Drone', harmonic: true, canLead: true, canFollow: true,
     bus: 'Harmony', outBus: 'Harmony', depth: 'chord',
@@ -129,6 +141,24 @@ export const COMPOSER_HINTS = {
     desc: 'On every subdivision reads the active leader\'s chord.root / chord.pcs (or key.root + mode), then picks the riddim root, chords, skank and hook from it.',
     tip: 'Pure consumer — publishes nothing. Follows Harmony (or a leading Jazz bus) to retune its riddim.',
   },
+  gabber: {
+    title: 'Gabber Machine', harmonic: true, canLead: false, canFollow: true,
+    bus: 'Harmony', outBus: '', depth: 'root',
+    desc: 'Dark WASM gabber engine: kick, rave stabs, hoover and hooks in phrygian on the key root. Follow key = Track tunes the root to the host track\'s detected key; = Local keeps the Key knob.',
+    tip: 'Pure consumer — publishes nothing. Follow key = Track locks the riff and drone bed to the track root; = Local plays the Key knob.',
+  },
+  psy: {
+    title: 'Psy Machine', harmonic: true, canLead: false, canFollow: true,
+    bus: 'Harmony', outBus: '', depth: 'root',
+    desc: 'Dark psytrance: kick, 3-layer bass, FM growl, Acid 303 and flying FX over 6 styles. Follow key = Track tunes bass / growl / acid to the host track\'s detected key; = Local uses the Key knob.',
+    tip: 'Pure consumer — publishes nothing. Follow key = Track locks every pitched layer to the track root; = Local keeps its own key.',
+  },
+  technoPhrase: {
+    title: 'Techno Phrase', harmonic: true, canLead: false, canFollow: true,
+    bus: 'Harmony', outBus: '', depth: 'root',
+    desc: 'Seeded 303 riff engine over Acid 303 W: metric-weighted motifs transformed by transposition / inversion / rotation, Thue-Morse bar order, fractal filter shape. Follow knob above 0.5 tunes the riff to the host track\'s detected key root; below, the local Root knob wins.',
+    tip: 'Pure consumer — publishes nothing. Raise follow to lock the riff to the track key (or a bus leader\'s root); drop it to play a fixed local root.',
+  },
 };
 
 // Drum machines & timbral helpers: no bus participation. Kept in a compact
@@ -150,8 +180,8 @@ const SOUND_ONLY = {
   inferno: 'Abyss Gate — dark 4-bar evolving texture. Timbre only: no harmony bus input or output.',
   testsignal: 'Test Signal — hum, clicks and signal generators. Timbre only: no harmony bus input or output.',
   granular: 'Granular Trio — three grain clouds from sample banks (window, overlap, pitch, scan). Timbre only: no harmony bus input or output.',
-  psy: 'Psy Machine — dark psytrance kick, 3-layer bass, FM growl, Acid 303 and flying FX. Local style/key/root knobs, no harmony bus input or output.',
   insects: 'Insect Planet — overlapping insect flight paths with Doppler pitch glides, pan and wing noise. Timbre only: no harmony bus input or output.',
+  birds: 'Birds — seeded birdscape: songbirds answering, calls, flocks and wings, predators and wind. Timbre only: no harmony bus input or output.',
 };
 
 for (const [call, desc] of Object.entries(SOUND_ONLY)) {

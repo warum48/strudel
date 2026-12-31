@@ -21,6 +21,7 @@ const PUBLIC_NAV = [
     section: 'OSCILLATORS',
     items: [
       { slug: 'dark-drone', label: 'Dark Drone', src: 'pages/instruments/dark-drone.md', dest: 'web/help/dark-drone.html' },
+      { slug: 'sakamoto-machine', label: 'Sakamoto Machine', src: 'pages/instruments/sakamoto-machine.md', dest: 'web/help/sakamoto-machine.html' },
       { slug: 'drone-machine', label: 'Drone Machine', src: 'pages/instruments/drone-machine.md', dest: 'web/help/drone-machine.html' },
       { slug: 'acid-303', label: 'Acid 303', src: 'pages/instruments/acid-303.md' },
       { slug: 'bia-strudel', label: 'BIA · Strudel', src: 'pages/instruments/bia-strudel.md' },
@@ -49,6 +50,8 @@ const PUBLIC_NAV = [
       { slug: 'thai-drummer', label: 'Thai Drummer', src: 'pages/instruments/thai-drummer.md' },
       { slug: 'techno-riff', label: 'Techno Riff', src: 'pages/instruments/techno-riff.md' },
       { slug: 'techno-phrase', label: 'Techno Phrase', src: 'pages/instruments/techno-phrase.md' },
+      { slug: 'minimalist-machine', label: 'Minimalist Machine', src: 'pages/instruments/minimalist-machine.md' },
+      { slug: 'birds', label: 'Birds', src: 'pages/instruments/birds.md' },
       { slug: 'aether-pads', label: 'Aether Pads', src: 'pages/instruments/aether-pads.md' },
       { slug: 'fm6-synth', label: 'FM6 Synth', src: 'pages/instruments/fm6-synth.md' },
       { slug: 'grids', label: 'Grids', src: 'pages/instruments/grids.md' },

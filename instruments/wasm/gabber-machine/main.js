@@ -1,6 +1,8 @@
 // GABBER MACHINE: dark WASM gabber engine + seeded sequencer. GENERATED FILE.
 // Source: instruments/wasm/gabber-machine/ (gm.c, worklet.js, main.js, build.mjs)
 // Works built-in or imported through the studio menu -> Instruments.
+// NOTE: the follow-key detect below is hand-added — keep it when rebuilding.
+import { detectKey, readTrackSource } from './key-detect.js'
 export const INSTRUMENT = { call: 'gabber', title: 'Gabber Machine', group: 'gabm', inst: 'machine' }
 const WASM_B64 = '__WASM__'
 const WORKLET = __WORKLET__
@@ -18,6 +20,7 @@ export const GABM_PARAMS = [
   P_('scene', 9, 0, 9, 1, 'Scene', SCENES),
   P_('seed', 7, 0, 64, 1, 'Seed'),
   P_('key', 0, 0, 11, 1, 'Key'),
+  P_('follow', 1, 0, 1, 1, 'Follow key', ['Local', 'Track']),
   P_('kit', 1, 0, 6, 1, 'Kick kit', KITS),
   P_('kick', 1, 0, 1.5, 0.01, 'Kick'),
   P_('tune', 0, -5, 5, 1, 'Kick tune'),
@@ -56,8 +59,12 @@ export function sceneAt(scene, bar) {
   for (const [id, len] of AUTO_FORM) { if (b < len) return { id, pos: b, len }; b -= len }
 }
 
-export function planBar(Pin = {}, bar = 0) {
+export function planBar(Pin = {}, bar = 0, hostRoot = null) {
   const P = { ...DEFAULTS, ...Pin }
+  // follow >= 0.5 tunes the key root to the host track's detected key pitch class
+  const key = P.follow >= 0.5 && hostRoot != null
+    ? ((Math.round(hostRoot) % 12) + 12) % 12
+    : Math.round(P.key)
   const steps = Array.from({ length: 16 }, () => [])
   const sc = sceneAt(Math.round(P.scene), bar)
   const id = sc.id, s = Math.round(P.seed), V = P.vol
@@ -95,7 +102,7 @@ export function planBar(Pin = {}, bar = 0) {
     if (euclid(a % 11, 2, 11) && rnd(9, phrase) < idm)
       add(i, { t: 4, n: 56 + 3 * (a % 5), g: 0.22 * idm, d: 2, x: rnd(10, a % 11), pan: (a % 3) * 0.5 - 0.5 })
     if (euclid(a % 13, 2, 13) && rnd(11, phrase) < idm * 0.8)
-      add(i, { t: 6, n: 57 + Math.round(P.key) + PHRYG[a % 4], g: 0.13 * idm, d: 4, x: rnd(12, a % 13), pan: 0.6 - (a % 7) / 5 })
+      add(i, { t: 6, n: 57 + key + PHRYG[a % 4], g: 0.13 * idm, d: 4, x: rnd(12, a % 13), pan: 0.6 - (a % 7) / 5 })
   }
   // buffer cuts on the music bus only, so the kick is never retriggered
   if (rnd(13, bar) < idm * (q % 4 === 3 ? 0.9 : 0.2)) {
@@ -105,7 +112,7 @@ export function planBar(Pin = {}, bar = 0) {
   function add16(i, e) { if (V > 0.001) steps[i].push(e) }
 
   // synth riff: 2-bar cell repeated, fourth phrase bar mutates
-  const root = 33 + Math.round(P.key)
+  const root = 33 + key
   const sy = P.synth * [1, 0, 0.55, 1, 0.8, 0.5, 0.9, 1.15, 0.35][id]
   const cell = q % 4 === 3 ? 2 : bar % 2
   const motif = Math.floor(bar / 16)
@@ -170,6 +177,9 @@ async function createEngine(ctx, wa) {
 export function makeGabber({ core, mini, wa }) {
   const { pure, stack, silence, signal } = core
   const m = mini.m || mini.mini
+  const detectedRoot = (() => {
+    try { const k = detectKey(readTrackSource()); return k ? k.root : null } catch { return null }
+  })()
   wa?.registerSound?.('gabm_engine', async (time, value, onended) => {
     const ctx = wa.getAudioContext()
     if (!engines.has(ctx)) engines.set(ctx, createEngine(ctx, wa).catch((e) => { engines.delete(ctx); throw e }))
@@ -201,7 +211,7 @@ export function makeGabber({ core, mini, wa }) {
     const slot = ({ bar, i }) => {
       const P = Object.fromEntries(Object.keys(DEFAULTS).map((k) => [k, at(k, bar)]))
       const par = ['kdrive', 'tail', 'rumble', 'drive', 'dark', 'space', 'duck', 'wall', 'vol', 'bdist', 'width'].map((k) => P[k])
-      const evs = planBar(P, bar).steps[i].map((gmev) => pure({ s: 'gabm_engine', gmev, gmpar: par }))
+      const evs = planBar(P, bar, detectedRoot).steps[i].map((gmev) => pure({ s: 'gabm_engine', gmev, gmpar: par }))
       return evs.length ? stack(...evs) : silence
     }
     return grid.fmap(slot).squeezeJoin().label(String(opts.label || 'gabm.machine'))
