@@ -2596,6 +2596,8 @@
   }
   #phrasePop #phDrumGen:hover { border-color: var(--accent); color: var(--accent); }
   #phrasePop:not(.drum-mode) #phDrumGen { display: none !important; }
+  #phrasePop.drum-mode .ph-gen-notes { display: none !important; }
+  #phrasePop.drum-mode #phGenInfo { flex: 1 1 100%; }
   #phrasePop .pop-close { position: absolute; top: 10px; right: 10px; }
   #phrasePop .ph-modes { display: inline-flex; gap: 2px; }
   #phrasePop .ph-modes button {
@@ -2743,7 +2745,6 @@
   #phrasePop.drum-mode #phLenLabel,
   #phrasePop.drum-mode #phPreviewLabel,
   #phrasePop.drum-mode #phChordLabel,
-  #phrasePop.drum-mode #phGen,
   #phrasePop.drum-mode .ph-oct,
   #phrasePop.drum-mode #phLayers,
   #phrasePop.drum-mode #phVoice { display: none !important; }

@@ -36,7 +36,6 @@ export const S = {
   phVoice: null,
   phChordMode: false,
   phViewBase: 48,
-  phGenPair: { bar: -1, side: 'A', A: null, B: null },
   phDrum: null,
   phDrumDrag: null,
   phDrumPicker: null,

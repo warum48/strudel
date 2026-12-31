@@ -6,7 +6,6 @@ import * as bars from './bars.js';
 import * as drafts from './drafts.js';
 import * as drumPicker from './drum-picker.js';
 import * as drumsView from './drums-view.js';
-import * as gen from './gen.js';
 import * as geometry from './geometry.js';
 import * as history from './history.js';
 import * as load from './load.js';
@@ -21,7 +20,6 @@ Object.assign(S.fn,
   drafts,
   drumPicker,
   drumsView,
-  gen,
   geometry,
   history,
   load,

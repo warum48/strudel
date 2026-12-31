@@ -1,7 +1,6 @@
 import { S, phScanDoc, phWinSize, phWinStartMax } from './state.js'
 import { $ } from '/web/dom.js'
 import { claimEditor } from '/web/editor-dock.js'
-import { GEN_KINDS, GEN_LABELS } from '/web/phrase-gen.js'
 import { closeButtonHTML } from '/web/ui-kit.js'
 
 
@@ -22,7 +21,6 @@ export function ensurePhrasePop() {
       <input id="phFilter" class="ph-filter" type="search" placeholder="filter" aria-label="filter phrases" />
       <label>steps <select id="phSteps"><option value="auto" selected>auto</option><option value="4">4</option><option value="8">8</option><option value="12">12</option><option value="16">16</option></select></label>
       <label id="phDrumBarsLabel" title="drum pattern length in bars">bars <input id="phDrumBars" type="number" min="1" max="8" step="1" value="1" /></label>
-      <button type="button" id="phDrumGen" title="generate a random groove from the track BPM">random</button>
       <label id="phLenLabel">len <select id="phLen"><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="6">6</option><option value="8">8</option></select></label>
       <label class="ph-prev" id="phPreviewLabel"><input type="checkbox" id="phPreview" /> preview</label>
       <label class="ph-prev ph-chord-label" id="phChordLabel"><input type="checkbox" id="phChord" /> chord</label>
@@ -35,16 +33,7 @@ export function ensurePhrasePop() {
       <span class="ph-hint" id="phHint"></span>
       ${closeButtonHTML({ id: 'phClose', label: 'close phrase editor' })}
     </div>
-    <div class="ph-gen" id="phGen">
-      <label>gen <select id="phGenKind"></select></label>
-      <label>steps <input id="phGenSteps" type="number" min="1" max="64" value="16" /></label>
-      <label>hits <input id="phGenHits" type="number" min="0" max="32" value="5" /></label>
-      <label>seed <input id="phGenSeed" type="number" min="0" max="999" value="7" /></label>
-      <label class="ph-prev"><input type="checkbox" id="phGenAll" /> all bars</label>
-      <button type="button" id="phGenMake" title="generate into this bar">generate</button>
-      <button type="button" id="phGenAB" title="switch between two generated variants">A/B</button>
-      <span class="ph-hint" id="phGenInfo"></span>
-    </div>
+    ${S.genPanelHTML()}
     <div class="ph-body" id="phBody"></div>
     <div class="ph-foot">
       <span class="ph-oct">
@@ -137,10 +126,10 @@ export function ensurePhrasePop() {
   $('phRedo').addEventListener('click', S.fn.phRedo);
   const genSel = $('phGenKind');
   if (genSel) {
-    for (const kind of GEN_KINDS) {
+    for (const kind of S.genKinds) {
       const opt = document.createElement('option');
       opt.value = kind;
-      opt.textContent = GEN_LABELS[kind];
+      opt.textContent = S.genLabels[kind];
       genSel.append(opt);
     }
   }

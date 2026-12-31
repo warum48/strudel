@@ -1,6 +1,6 @@
-import { S, phBarCount, phEdits, phScanDoc } from './state.js'
+import { S, phEdits, phScanDoc } from './state.js'
 import { $ } from '/web/dom.js'
-import { drumTokensText, formatDrumPhrase, generateDrumsForBpm, scanDrumPhrases } from '/web/drum-model.js'
+import { drumTokensText, formatDrumPhrase, scanDrumPhrases } from '/web/drum-model.js'
 import { composeBar as phComposeBar, scanPhrases as phScanPhrases, serializeTokens as phSerializeTokens } from '/web/phrase-parse.js'
 
 
@@ -56,59 +56,6 @@ export async function phApplyDrums() {
     S.fn.phSetStatus(e?.message || 'eval failed', true);
     S.onStatus(e?.message || 'eval failed', true);
   }
-}
-
-// ── drum sound picker: click a drum name to pick a kit variant ──────
-
-export function phBpmFromSource(src) {
-  const lines = String(src || '').split('\n').filter((l) => !/^\s*\/\//.test(l));
-  for (const line of lines) {
-    const m = /(?:const|let|var)\s+BPM\s*=\s*(\d+(?:\.\d+)?)/.exec(line);
-    if (m) return Number(m[1]);
-  }
-  const numExpr = (expr) => {
-    const s = String(expr || '').trim();
-    if (!/^[\d\s+\-*/().]+$/.test(s)) return 0;
-    try { return Number(Function(`"use strict"; return (${s});`)()); } catch { return 0; }
-  };
-  for (const line of lines) {
-    const cps = /\bsetcps\(\s*([^)]+)\)/.exec(line);
-    if (cps) {
-      const v = numExpr(cps[1]);
-      if (v > 0) return v * 240;
-    }
-    const cpm = /\bsetcpm\(\s*([^)]+)\)/.exec(line);
-    if (cpm) {
-      const v = numExpr(cpm[1]);
-      if (v > 0) return v * 4;
-    }
-  }
-  return 0;
-}
-
-export function phDrumGenerateRandom() {
-  if (!S.phSel || !S.phDrum) return;
-  const src = S.getMirror()?.editor?.state?.doc?.toString?.() ?? '';
-  let bpm = 0;
-  try { bpm = Number(S.getBpm()) || 0; } catch {}
-  if (!(bpm > 0)) bpm = phBpmFromSource(src);
-  const fallback = !(bpm > 0);
-  if (fallback) bpm = 120;
-  const steps = Math.max(4, Math.min(64, S.phBarSteps[0] || 16));
-  const bars = Math.max(1, Math.min(8, phBarCount()));
-  const seed = Math.floor(Math.random() * 90000) + 1;
-  const out = generateDrumsForBpm(bpm, { kitIds: S.phDrum.ids, steps, bars, seed });
-  S.fn.phPushUndo();
-  S.phDrum.rows = {};
-  for (const id of S.phDrum.ids) {
-    S.phDrum.rows[id] = (out.bars[id] || []).map((bar) => bar.slice());
-  }
-  S.phBarSteps = Array.from({ length: bars }, () => steps);
-  S.phActiveBar = 0;
-  S.fn.phSaveDraft();
-  S.fn.phRenderGrid();
-  const bpmTxt = Math.round(bpm * 10) / 10;
-  S.fn.phSetStatus(`random ${out.style.label} · ${bpmTxt} BPM${fallback ? ' (no BPM in code — used 120)' : ''} · ${out.active.length} lanes · seed ${seed} — Apply to code`);
 }
 
 export async function phApplyNotes() {

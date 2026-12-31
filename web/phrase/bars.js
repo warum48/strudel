@@ -54,10 +54,6 @@ export function phBarClear() {
   S.fn.curMode().clearBar(i);
 }
 
-// ── generator ──────────────────────────────────────────────────────────
-// Generate a bar with the pure helpers in phrase-gen.js, then run it through
-// the normal draft pipeline: undo, working bars, draft, grid, Apply to code.
-
 export function phBarCopy() {
   const i = phActiveIndex();
   if (i < 0 || S.fn.phLockedBar(i)) return;

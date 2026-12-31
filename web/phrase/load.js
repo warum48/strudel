@@ -39,7 +39,7 @@ export function phLoad(name) {
   S.phWinStart = 0;
   S.phActiveBar = 0;
   S.phClipboard = null;
-  S.phGenPair = { bar: -1, side: 'A', A: null, B: null };
+  S.fn.phGenReset?.();
   S.fn.curMode().load(name, prevName);
 }
 

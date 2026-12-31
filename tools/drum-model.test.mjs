@@ -24,10 +24,8 @@ import {
   DRUM_SOUNDS,
   DRUM_BANKS,
   drumVariantsFor,
-  DRUM_STYLES,
-  drumStyleForBpm,
-  generateDrumsForBpm,
 } from '../web/drum-model.js';
+import { DRUM_STYLES, drumStyleForBpm, generateDrumsForBpm } from '../web/gen/drum-gen.js';
 import { makeContext, execute } from './harness.mjs';
 import { wrapLabeled } from './strudel-env.mjs';
 
