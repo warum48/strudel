@@ -19,6 +19,7 @@ import { makeJungleDrummer } from '../web/jungle-drummer.js';
 import { makeDubstep } from '../web/dubstep.js';
 import { makePsy } from '../web/psy.js';
 import { makeGabber } from '../web/gabber.js';
+import { makeGabbermachine } from '../web/gabber-machine.js';
 import { makeChopper } from '../web/chopper.js';
 import { makeAmon } from '../web/amon.js';
 import { makeMorphTable } from '../web/morph-table.js';
@@ -63,6 +64,7 @@ export function panelHelpers(core, mini) {
     dubstep: makeDubstep({ core, mini }),
     psy: makePsy({ core, mini }),
     gabber: makeGabber({ core, mini }),
+    gabbermachine: makeGabbermachine({ core, mini }),
     chopper: makeChopper({ core, mini }),
     amon: makeAmon({ core, mini }),
     morphTable: makeMorphTable({ core, mini }),

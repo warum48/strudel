@@ -155,6 +155,10 @@
           "href": "/web/help/gabber-machine.html"
         },
         {
+          "label": "Gabber Machine",
+          "href": "/web/help/gabber-machine-v03.html"
+        },
+        {
           "label": "Morph Table",
           "href": "/web/help/morph-table.html"
         },

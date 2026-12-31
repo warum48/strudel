@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<!-- Generated from docs/help/pages; run npm run build:help after editing. -->
+
+<link rel="icon" type="image/svg+xml" href="/web/favicon.svg" />
+<link rel="stylesheet" href="/web/help.css" />
+<title>STRUDEX · Gabber Machine</title>
+</head>
+<body data-nav="public">
+<div class="layout">
+  <aside class="sidebar"></aside>
+  <script src="/web/help-nav.js"></script>
+  <div class="wrap">
+
+<header>
+  <h1>STRUDEX · Gabber Machine</h1>
+  <span class="spacer"></span>
+  <a class="btn" href="/">← Back to home</a>
+</header>
+
+<div class="lead"><p>A dark WASM gabber engine and a seeded 16-step sequencer in one instrument: one persistent stereo engine (voices, buses, OTT-style master wall), with kick kits, rumble, snare/hats, IDM glitch cuts, a riff synth and a dark drone. Same knobs replay the same track.</p></div>
+<h2>How it works</h2>
+<p><code>gabbermachine({...})</code> plans 16 steps per bar from a seeded hash and posts each event to a single <code>gabm-engine</code> AudioWorkletProcessor (one per AudioContext, not one per note). The kick samples load from Dirt Samples in the background; a synthesised kick covers the gap until they arrive. Everything is inside the panel tempo — 180 BPM in the demo (<code>setcpm(180 / 4)</code>).</p>
+<h2>Scenes and form</h2>
+<p><code>scene</code> selects a section: 0 Manual, 1 Intro, 2 Grind, 3 Gabber, 4 Glitch, 5 Void, 6 Build, 7 Peak, 8 Outro, 9 Auto (default). In Auto the 11-section <code>AUTO_FORM</code> runs across the whole track (each section 8–32 bars), so the same track has an intro, grind, peak and outro without automation. Pick 1–8 to loop one section while you dial in the sound.</p>
+<p><code>seed</code> (0–64) picks the variation; <code>key</code> (0–11, 0 = A) sets the root; <code>kit</code> (0–6) picks the kick kit (Amon Hard, Rotterdam, Zaag, Terror, Doom, ...).</p>
+<h2>Knobs</h2>
+<ul><li><strong>Volume</strong> — master level. At 0 the whole machine is silent.</li><li><strong>Kick group</strong>: <code>Kick</code>, <code>Kick tune</code>, <code>Kick kit</code>, <code>Kick drive</code>, <code>Kick tail</code>, <code>Rumble</code> (ducked sub cloud under the kick).</li><li><strong>Percussion</strong>: <code>Perc</code> (snare and hats), <code>IDM</code> (micro percussion, broken kicks, buffer cuts).</li><li><strong>Synth group</strong>: <code>Riff</code> voice (Reese / Metal / Pluck / Reese + Metal), <code>Synth</code> level, <code>Drone</code> (dark bed), <code>Bass dist</code> (Reese and rumble distortion).</li><li><strong>Master / space</strong>: <code>Bus drive</code>, <code>Dark</code> (closes filters), <code>Space</code> (room), <code>Duck</code> (kick pushes everything else down), <code>Wall</code> (glue compression, higher = denser), <code>Width</code> (stereo width, 0 = mono).</li></ul>
+<p>Structural knobs (<code>scene</code>, <code>seed</code>, <code>key</code>, <code>kit</code>, <code>riff</code>) are read on the next bar. The visualization shows the Auto form strip and the current bar's 16-step event grid coloured by voice.</p>
+<h2>CPU / voices</h2>
+<p>One WASM instance per AudioContext, so adding this machine does not multiply worklets per note. It is heavier than a native oscillator but stays flat across dense sections.</p>
+<h2>Adding it</h2>
+<p>Insert via <strong>ADD COMPLEX INSTRUMENT → machine → + Gabber Machine</strong>, or load the standalone <code>gabber-machine-v03.js</code> through <strong>☰ → Instruments</strong> (it exports <code>INSTRUMENT</code> and works as an external instrument too).</p>
+
+<div class="footer">
+  <a class="btn" href="/">← Back to home</a>
+  <span class="spacer"></span>
+  <a class="btn" href="https://strudel.cc/" target="_blank" rel="noreferrer">Strudel ↗</a>
+</div>
+
+  </div>
+</div>
+</body>
+</html>

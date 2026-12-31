@@ -90,6 +90,7 @@ import { createRingsViz } from '/web/rings-viz.js';
 import { createMarblesViz } from '/web/marbles-viz.js';
 import { createPsyViz } from '/web/psy-viz.js';
 import { createInsectsViz } from '/web/insects-viz.js';
+import { createGabberMachineViz } from '/web/gabber-machine-viz.js';
 import { createIdmDrummerViz } from '/web/idm-drummer-viz.js';
 import { createBaliDrummerViz } from '/web/bali-drummer-viz.js';
 import { createKhmerDrummerViz } from '/web/khmer-drummer-viz.js';
@@ -230,6 +231,13 @@ try {
   chopper = makeChopper({ core, mini });
 } catch (err) {
   console.warn('[chopper] setup failed', err);
+}
+let gabbermachine = null;
+try {
+  const { makeGabbermachine } = await import('/web/gabber-machine.js');
+  gabbermachine = makeGabbermachine({ core, mini, wa });
+} catch (err) {
+  console.warn('[gabber-machine] setup failed', err);
 }
 let amon = null;
 try {
@@ -1453,6 +1461,12 @@ const HELPER_INSTRUMENTS = {
     inst: 'machine',
     labels: { chopper: 'Chopper', 'chopper.machine': 'Chopper' },
   },
+  gabbermachine: {
+    group: 'gabm',
+    inst: 'machine',
+    instFor: (key) => (key === 'vol' ? 'machine' : /^(kit|kick|tune|kdrive|tail|rumble)$/.test(key) ? 'kick' : 'brain'),
+    labels: { gabm: 'Gabber Machine', 'gabm.machine': 'Gabber Machine', 'gabm.kick': 'Kick', 'gabm.brain': 'Brain' },
+  },
   amon: {
     group: 'amon',
     inst: 'machine',
@@ -1808,7 +1822,7 @@ function helperParamDef(path, key) {
   if (!Array.isArray(path) || path.length < 3) return null;
   const [group, inst] = path;
   const factories = {
-    windchimes, idmDrummer, baliDrummer, khmerDrummer, koreanDrummer, eweDrummer, thaiDrummer, dnbDrummer, jungleDrummer, dubstep, psy, robots, aliens, insects, inferno, dub, testsignal, gabber, amon, chopper, drone, darkDrone, morphTable, technoRiff, grids,
+    windchimes, idmDrummer, baliDrummer, khmerDrummer, koreanDrummer, eweDrummer, thaiDrummer, dnbDrummer, jungleDrummer, dubstep, psy, robots, aliens, insects, inferno, dub, testsignal, gabber, gabbermachine, amon, chopper, drone, darkDrone, morphTable, technoRiff, grids,
     benjolin, rings, marbles, aetherPads, fm6Synth, jazzPad, jazzBass, jazzSolo, jazzDrummer,
     glassHat, ghostWood, foleyBed, granular,
   };
@@ -3604,6 +3618,7 @@ let ringsVizInstances = [];
 let marblesVizInstances = [];
 let psyVizInstances = [];
 let insectsVizInstances = [];
+let gabberMachineVizInstances = [];
 let idmVizInstances = [];
 let baliVizInstances = [];
 let khmerVizInstances = [];
@@ -6265,7 +6280,7 @@ function appendParamRows(root, params, renderRow, openKey, style, skin) {
 function makeSectionItem(name, ctx) {
   const { byName, swByName, useStyle, skin } = ctx;
   const p = byName.get(name);
-  if (p) return makeRow(p, p.virtual && p.label ? p.label : paramLabel(p.name), { style: useStyle, skin });
+  if (p) return makeRow(p, p.label || paramLabel(p.name), { style: useStyle, skin });
   const sw = swByName.get(name);
   if (!sw) return null;
   const caps = switchCaps[sw.name] || [];
@@ -6446,6 +6461,8 @@ function renderTone(groups, internalSwitches = new Map(), sections = null, uiSki
   psyVizInstances = [];
   for (const viz of insectsVizInstances) viz.destroy();
   insectsVizInstances = [];
+  for (const viz of gabberMachineVizInstances) viz.destroy();
+  gabberMachineVizInstances = [];
   for (const viz of idmVizInstances) viz.destroy();
   idmVizInstances = [];
   for (const viz of baliVizInstances) viz.destroy();
@@ -6638,6 +6655,22 @@ function renderTone(groups, internalSwitches = new Map(), sections = null, uiSki
       });
       gbody.appendChild(viz.el);
       insectsVizInstances.push(viz);
+    }
+
+    if (g === 'gabm') {
+      const controls = () => {
+        const out = {};
+        for (const params of insts.values()) for (const p of params) out[p.name] = p.value;
+        return out;
+      };
+      const viz = createGabberMachineViz({
+        getNow: () => mirror?.repl?.scheduler?.now?.() ?? 0,
+        getCps: () => mirror?.repl?.scheduler?.cps ?? 1,
+        isPlaying: () => playing,
+        controls,
+      });
+      gbody.appendChild(viz.el);
+      gabberMachineVizInstances.push(viz);
     }
 
     if (g === 'aether') {
@@ -7020,9 +7053,9 @@ function renderTone(groups, internalSwitches = new Map(), sections = null, uiSki
         }
         // Additive: any knob not listed in sections still renders.
         const rest = own.filter((p) => !usedParams.has(p.name));
-        appendParamRows(body, rest, (p) => makeRow(p, p.virtual && p.label ? p.label : paramLabel(p.name), { style: useStyle, skin }), key, useStyle, skin);
+        appendParamRows(body, rest, (p) => makeRow(p, p.label || paramLabel(p.name), { style: useStyle, skin }), key, useStyle, skin);
       } else {
-        appendParamRows(body, own, (p) => makeRow(p, p.virtual && p.label ? p.label : paramLabel(p.name), { style: useStyle, skin }), key, useStyle, skin);
+        appendParamRows(body, own, (p) => makeRow(p, p.label || paramLabel(p.name), { style: useStyle, skin }), key, useStyle, skin);
       }
       const activeBrain = activeBrainIdForGroup(g);
       if (activeBrain) applyBrainVisibility(body, activeBrain);
@@ -9422,7 +9455,7 @@ async function boot() {
   showTrackInfo(track, code);
 
   // like loadModules() in strudel.cc: everything that must be visible in eval
-  await core.evalScope(core, mini, tonal, wa, cm, { sliderWithID, slider, windchimes, idmDrummer, baliDrummer, khmerDrummer, koreanDrummer, eweDrummer, thaiDrummer, dnbDrummer, jungleDrummer, dubstep, psy, robots, aliens, insects, inferno, dub, testsignal, gabber, amon, chopper, morphTable, breaksDrummer, jazzPad, jazzBass, jazzSolo, jazzDrummer, technoRiff, grids, benjolin, rings, marbles, marblesCv, aetherPads, fm6Synth, drone, darkDrone, granular, glassHat, ghostWood, foleyBed });
+  await core.evalScope(core, mini, tonal, wa, cm, { sliderWithID, slider, windchimes, idmDrummer, baliDrummer, khmerDrummer, koreanDrummer, eweDrummer, thaiDrummer, dnbDrummer, jungleDrummer, dubstep, psy, robots, aliens, insects, inferno, dub, testsignal, gabber, gabbermachine, amon, chopper, morphTable, breaksDrummer, jazzPad, jazzBass, jazzSolo, jazzDrummer, technoRiff, grids, benjolin, rings, marbles, marblesCv, aetherPads, fm6Synth, drone, darkDrone, granular, glassHat, ghostWood, foleyBed });
   registerInlineViz(); // _pianoroll / _spiral / ... на нашем Pattern.prototype
 
   const CDN = 'https://strudel.b-cdn.net';
@@ -10147,6 +10180,13 @@ function chopperBlock() {
   return lines.join('\n');
 }
 
+function gabberMachineBlock() {
+  const lines = ['setcpm(180 / 4)', '$: gabbermachine({', "  label: 'gabm.machine',"];
+  for (const q of gabbermachine?.params || []) lines.push(`  ${q.key}: slider(${q.def}, ${q.min}, ${q.max}, ${q.step}),`);
+  lines.push('})');
+  return lines.join('\n');
+}
+
 function amonBlock() {
   const lines = ['setcpm(92 / 4)', ...AMON_SAMPLES, '$: amon({', "  label: 'amon.machine',"];
   for (const q of amon?.params || []) lines.push(`  ${q.key}: slider(${q.def}, ${q.min}, ${q.max}, ${q.step}),`);
@@ -10319,6 +10359,12 @@ const COMPLEX_INSTRUMENTS = {
     call: 'chopper',
     available: () => !!chopper?.params?.length,
     block: () => chopperBlock(),
+  },
+  gabbermachine: {
+    title: 'Gabber Machine',
+    call: 'gabbermachine',
+    available: () => !!gabbermachine?.params?.length,
+    block: () => gabberMachineBlock(),
   },
   amon: {
     title: 'Amon Machine',
