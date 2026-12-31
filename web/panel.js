@@ -52,6 +52,8 @@ import { parseRig, RIG_PRESETS, rigAutomationLanes, rigParamTargets } from '/web
 import { parseHybrid } from '/web/hybrid-model.js';
 import { initSectionEditor, openSectionEditor, syncSectionEditor } from '/web/section.js';
 import { initAppMenu, openAppMenu } from '/web/menu.js';
+import { initComposer, refreshComposer } from '/web/composer.js';
+import { buildComposerGraph } from '/web/composer-model.js';
 import { initWavExport } from '/web/wav-export.js';
 import { initSavedTracks } from '/web/saved-tracks.js';
 import { initShare, readSharedCode } from '/web/share.js';
@@ -6096,6 +6098,7 @@ function paintHarmonyUi(force = false) {
   if (!force && nowMs - lastHarmonyPaint < 400) return;
   lastHarmonyPaint = nowMs;
   paintTrackHarmony();
+  refreshComposer(force);
   for (const el of document.querySelectorAll('[data-harmony-group]')) {
     const info = harmonyInfoCache.get(el.dataset.harmonyGroup);
     if (!info) continue;
@@ -8351,7 +8354,8 @@ function makeRow(k, label, opts = {}) {
       if (k.rigTarget && uiMode === 'live') setRigLiveOverride(k, v);
       else setKnob(k, v);
       if (k.name === 'harmonyRole') {
-        mirror?.evaluate?.().catch((err) => setStatus(err.message, true));
+        refreshComposer(); // live role already applied via setKnob
+        mirror?.evaluate?.().then(() => refreshComposer()).catch((err) => setStatus(err.message, true));
       }
     });
   } else {
@@ -9488,6 +9492,7 @@ async function boot() {
       syncDrawer(editorCode());
       refreshRigEditor();
       refreshPercPanel();
+      refreshComposer();
     },
   });
 
@@ -10230,36 +10235,7 @@ function jazzDrummerBlock() {
   return lines.join('\n');
 }
 
-function percHelperBlock(name, label) {
-  const params = (name === 'glassHat' ? glassHat : name === 'ghostWood' ? ghostWood : foleyBed)?.params || [];
-  const lines = [`$: ${name}({`, `  label: '${label}',`];
-  for (const p of params) lines.push(`  ${p.key}: slider(${p.def}, ${p.min}, ${p.max}, ${p.step}),`);
-  lines.push('})');
-  return lines.join('\n');
-}
-function glassHatBlock() { return percHelperBlock('glassHat', 'glassHat.hat'); }
-function ghostWoodBlock() { return percHelperBlock('ghostWood', 'ghostWood.ghost'); }
-function foleyBedBlock() { return percHelperBlock('foleyBed', 'foleyBed.bed'); }
-
 const COMPLEX_INSTRUMENTS = {
-  glasshat: {
-    title: 'Glass Hat',
-    call: 'glassHat',
-    available: () => !!glassHat?.params?.length,
-    block: () => glassHatBlock(),
-  },
-  ghostwood: {
-    title: 'Ghost Wood',
-    call: 'ghostWood',
-    available: () => !!ghostWood?.params?.length,
-    block: () => ghostWoodBlock(),
-  },
-  foleybed: {
-    title: 'Foley Bed',
-    call: 'foleyBed',
-    available: () => !!foleyBed?.params?.length,
-    block: () => foleyBedBlock(),
-  },
   windchimes: {
     title: 'Windchimes',
     call: 'windchimes',
@@ -10586,12 +10562,24 @@ function removeComplexInstrument(call, group) {
   setStatus(`removed ${group}`);
 }
 
+// The four ADD buttons in each TONE column share one menu, each showing an
+// alphabetised slice of COMPLEX_INSTRUMENTS. "env" holds ambient/environment
+// instruments by kind; "module" is the catch-all for everything else that is
+// not a drummer, a machine or an env (to be refined later).
+const ENV_KINDS = new Set(['robots', 'aliens', 'insects', 'inferno', 'testsignal']);
+const COMPLEX_CATEGORIES = {
+  module: (kind, title) => !ENV_KINDS.has(kind) && !/drummer|machine/i.test(title),
+  drummer: (kind, title) => /drummer/i.test(title),
+  machine: (kind, title) => /machine/i.test(title),
+  env: (kind) => ENV_KINDS.has(kind),
+};
+
 let complexMenu = null;
 function closeComplexMenu() {
   if (complexMenu) complexMenu.hidden = true;
 }
 
-function openComplexMenu(anchor, stack = 0) {
+function openComplexMenu(anchor, stack = 0, cat = 'module') {
   if (!complexMenu) {
     complexMenu = document.createElement('div');
     complexMenu.id = 'addComplexMenu';
@@ -10608,11 +10596,15 @@ function openComplexMenu(anchor, stack = 0) {
     });
   }
   complexMenu.innerHTML = '';
+  const matchCat = COMPLEX_CATEGORIES[cat] || COMPLEX_CATEGORIES.module;
   const head = document.createElement('div');
   head.className = 'sfx-menu-head';
-  head.textContent = 'Add complex instrument';
+  head.textContent = `Add ${cat}`;
   complexMenu.append(head);
-  for (const [kind, spec] of Object.entries(COMPLEX_INSTRUMENTS)) {
+  const entries = Object.entries(COMPLEX_INSTRUMENTS)
+    .filter(([kind, spec]) => matchCat(kind, spec.title))
+    .sort((a, b) => a[1].title.localeCompare(b[1].title, 'en', { sensitivity: 'base' }));
+  for (const [kind, spec] of entries) {
     const b = document.createElement('button');
     b.type = 'button';
     b.className = 'sfx-menu-item';
@@ -10666,16 +10658,18 @@ function openComplexMenu(anchor, stack = 0) {
 
 function bindAddComplex() {
   for (const [id, stack] of [['addComplex', 0], ['addComplex2', 1], ['addComplex3', 2]]) {
-    const btn = $(id);
-    if (!btn) continue;
-    btn.addEventListener('click', (e) => {
-      e.preventDefault();
-      if (complexMenu && !complexMenu.hidden) {
-        closeComplexMenu();
-        return;
-      }
-      openComplexMenu(btn, stack);
-    });
+    const bar = $(id)?.closest('.add-complex-bar');
+    if (!bar) continue;
+    for (const btn of bar.querySelectorAll('.add-complex')) {
+      btn.addEventListener('click', (e) => {
+        e.preventDefault();
+        if (complexMenu && !complexMenu.hidden) {
+          closeComplexMenu();
+          return;
+        }
+        openComplexMenu(btn, stack, btn.dataset.complexCat || 'module');
+      });
+    }
   }
 }
 
@@ -10830,6 +10824,35 @@ bindHeaderMenu();
 bindCopyCode();
 bindNewTrack();
 bindAddComplex();
+initComposer({
+  getGraph: () => {
+    const activeGroups = new Set();
+    for (const k of knobs) if (Array.isArray(k.path) && k.path[0]) activeGroups.add(k.path[0]);
+    const helperByGroup = {};
+    for (const [call, spec] of Object.entries(HELPER_INSTRUMENTS)) helperByGroup[spec.group] = call;
+    const now = mirror?.repl?.scheduler?.now?.() ?? 0;
+    const bar = Math.floor(now);
+    // Roles are derived LIVE from knobs on every call — harmonyInfoCache is
+    // only rebuilt by render(), which does not run on a harmonyRole change.
+    const hInfo = new Map();
+    for (const g of activeGroups) {
+      const info = harmonyGroupInfo(g);
+      if (info) hInfo.set(g, { ...info, status: harmonyStatusText(info) });
+    }
+    return buildComposerGraph({
+      activeGroups,
+      helperByGroup,
+      harmonyInfo: hInfo,
+      busState: {
+        Harmony: readActiveHarmony(bar, 'Harmony'),
+        HarmonyDirect: readHarmonyLeader('Harmony', bar),
+        Jazz: readHarmonyState('Jazz', bar),
+      },
+    });
+  },
+  bindParamTip,
+  hideParamTip,
+});
 // Which phrase constant is playing for an instrument in a section.
 // Detects `const pickVar = tlOr('key', …)` and `const LANE = pickVar.pick([PHRASE_A, …])`,
 // then maps the LANE name to the section value key (`ACID` → `acid`, `MEL` → `ghost`).

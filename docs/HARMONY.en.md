@@ -204,3 +204,38 @@ Jazz also publishes its existing flat fields (`Jazz.mood`, `Jazz.dens`,
   so they do not clash until Jazz Pad is configured to follow.
 - In TONE the status line always shows who is actually leading and which
   key/chord is effective; use it to spot an accidental bitonal setup.
+
+## COMPOSER diagram (panel)
+
+The treble-clef button in the header (left of CODE) opens **COMPOSER**, a
+top-pinned map of the harmony flow for the *modules currently in the track*
+(not the full catalog). The diagram is **bus-centered**, matching the engine's
+publish/subscribe design:
+
+    SOURCES · LEAD     --publish-->     [ Harmony.state | Jazz.state ]     --read-->     FOLLOWERS
+
+- Live bus cards show the current key / chord / publisher for `Harmony.state`
+  and `Jazz.state` (with a `← Jazz` fallback marker when only a Jazz Pad leads).
+  Arrows are one per publisher and one per reader, colored by follow depth
+  (`chord` / `root` / `key` / `feel`), plus a dashed bridge for Jazz Pad's
+  Harmony → Jazz hand-off or Jazz → Harmony fallback. Hovering any node lights
+  its whole path through the bus, so leader → readers stays visible without a
+  dense all-to-all web when many modules are added.
+- `SOUND ONLY` row holds rhythm/timbre modules with no bus link.
+- Hovering any node or bus card reuses the studio's shared `.param-tip` bubble
+  (`bindParamTip`) to explain what harmonic material that machine can generate
+  or consume, with the phrases and formulas from the instrument help pages.
+
+Roles are read **live** from `knobs` (`harmonyGroupInfo`) on every graph build —
+never from `harmonyInfoCache`, which is only rebuilt by `render()` and goes
+stale on a `harmonyRole` change. `refreshComposer()` is called directly on role
+change and on `afterEval`, so the diagram redraws even when playback is stopped
+(`activityTick` / `paintHarmonyUi` is skipped while not playing).
+
+- `web/composer-model.js` — pure `COMPOSER_HINTS` (copy for all 36 helpers) +
+  `buildComposerGraph()` (active groups + live roles → nodes, buses, edges) +
+  `formatBusLine()`.
+- `web/composer.js` — `initComposer()` / `refreshComposer()`: overlay, SVG
+  arrows, full-path hover highlight, shared tooltip. Bus text and arrows
+  repaint on every tick; node cards rebuild only when the structural signature
+  changes so hover tooltips stay stable.
