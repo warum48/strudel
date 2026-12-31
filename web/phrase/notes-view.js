@@ -1,4 +1,4 @@
-import { PH_BLACK, PH_VIEW_SPAN, S, phStepsText, phWinStartMax } from './state.js';
+import { PH_BLACK, PH_VIEW_SPAN, S, phStepsText } from './state.js';
 import { $ } from '/web/dom.js';
 import { midiLabel as phMidiLabel } from '/web/phrase-parse.js';
 import { buildGridHead } from './grid.js';

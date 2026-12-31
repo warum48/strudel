@@ -1,5 +1,4 @@
 import { S, phScanDoc } from './state.js'
-import { $ } from '/web/dom.js'
 import { drumVariantsFor } from '/web/drum-model.js'
 import { parseHybrid, setDrumInstrumentBank, setDrumInstrumentSound, writeHybrid } from '/web/hybrid-model.js'
 import { compileRig, parseRig } from '/web/rig-model.js'

@@ -1,4 +1,4 @@
-import { S, phBarCount, phStepsText, phWinStartMax } from './state.js'
+import { S, phBarCount, phStepsText } from './state.js'
 import { buildGridHead } from './grid.js'
 import { $ } from '/web/dom.js'
 import { DRUM_VEL_MAX, drumInstrumentLabel, drumNextToken, drumTokenBase, drumTokenVelocity, drumTokenWithVelocity } from '/web/drum-model.js'

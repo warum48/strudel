@@ -1,5 +1,4 @@
 import { S } from './state.js';
-import { $ } from '/web/dom.js';
 import { drumTokenBase, drumTokenVelocity } from '/web/drum-model.js';
 
 export function phPreviewNote(midi) {

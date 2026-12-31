@@ -7,7 +7,7 @@
   "scripts": {
     "verify": "node tools/verify.mjs",
     "test:arrange": "node --test tools/arrange-parse.test.mjs",
-    "test:phrase": "node --test tools/phrase-parse.test.mjs tools/phrase-gen.test.mjs",
+    "test:phrase": "node --test tools/phrase-parse.test.mjs tools/phrase-gen.test.mjs tools/phrase-ui.test.mjs",
     "test:rig": "node --test tools/rig-model.test.mjs",
     "test:drums": "node --test tools/drum-model.test.mjs",
     "test:perc": "node --test tools/perc-patterns.test.mjs",

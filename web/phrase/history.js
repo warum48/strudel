@@ -1,5 +1,4 @@
 import { S } from './state.js'
-import { $ } from '/web/dom.js'
 
 
 export function phResetHistory() {
