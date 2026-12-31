@@ -25,6 +25,7 @@ services:
       LOG_REQ: "${LOG_REQ:-}"
     volumes:
       - ../web:/app/web:ro
+      - ../instruments:/app/instruments:ro
       - ../tracks:/app/tracks:ro
       - ../docs:/app/docs:ro
       - ../samples:/app/samples:ro
