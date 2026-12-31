@@ -7,8 +7,9 @@ import { stock } from './stock.js'
 import { acid303 } from './acid303.js'
 import { bia } from './bia.js'
 import { fm6 } from './fm6.js'
+import { acid303w } from './acid303w.js'
 
-export const VOICE_KITS = [stock, acid303, bia, fm6]
+export const VOICE_KITS = [stock, acid303, bia, fm6, acid303w]
 
 export const VOICE_KIT_MAP = Object.fromEntries(VOICE_KITS.map((k) => [k.id, k]))
 

@@ -327,6 +327,13 @@ try {
 } catch (err) {
   console.warn('[technoRiff] setup failed', err);
 }
+let technoPhrase = null;
+try {
+  const { makeTechnoPhrase } = await import('/web/techno-phrase.js');
+  technoPhrase = makeTechnoPhrase({ core, mini });
+} catch (err) {
+  console.warn('[technoPhrase] setup failed', err);
+}
 let grids = null;
 try {
   const { makeGrids } = await import('/web/grids.js');
@@ -414,6 +421,13 @@ try {
   await setupPlaits({ core, wa });
 } catch (err) {
   console.warn('[plaits] setup failed', err);
+}
+// Persistent mono acid voice: s('acid303w').
+try {
+  const { setupAcidVoice } = await import('/web/acid-voice.js');
+  await setupAcidVoice({ core, wa });
+} catch (err) {
+  console.warn('[acid303w] setup failed', err);
 }
 // Strudex WASM voices: s('braids') and s('buchla259') (Braids/Buchla manifest).
 try {
@@ -1602,6 +1616,21 @@ const HELPER_INSTRUMENTS = {
       'riff.voice': 'Voice',
     },
   },
+  technoPhrase: {
+    group: 'tphrase',
+    inst: 'phrase',
+    instFor: (key) => {
+      if (key === 'vol') return 'phrase';
+      if (/^(style|seed|follow|root|oct|dens|variation|harm|slides|push|gate|move|fshape|engine|bars|sync)$/.test(key)) return 'brain';
+      return 'osc';
+    },
+    labels: {
+      tphrase: 'Techno Phrase',
+      'tphrase.phrase': 'Techno Phrase',
+      'tphrase.brain': 'Phrase Brain',
+      'tphrase.osc': 'Acid 303 W',
+    },
+  },
   grids: {
     group: 'grids',
     inst: 'drums',
@@ -1822,7 +1851,7 @@ function helperParamDef(path, key) {
   if (!Array.isArray(path) || path.length < 3) return null;
   const [group, inst] = path;
   const factories = {
-    windchimes, idmDrummer, baliDrummer, khmerDrummer, koreanDrummer, eweDrummer, thaiDrummer, dnbDrummer, jungleDrummer, dubstep, psy, robots, aliens, insects, inferno, dub, testsignal, hakken, gabber, amon, chopper, drone, darkDrone, morphTable, technoRiff, grids,
+    windchimes, idmDrummer, baliDrummer, khmerDrummer, koreanDrummer, eweDrummer, thaiDrummer, dnbDrummer, jungleDrummer, dubstep, psy, robots, aliens, insects, inferno, dub, testsignal, hakken, gabber, amon, chopper, drone, darkDrone, morphTable, technoRiff, technoPhrase, grids,
     benjolin, rings, marbles, aetherPads, fm6Synth, jazzPad, jazzBass, jazzSolo, jazzDrummer,
     glassHat, ghostWood, foleyBed, granular,
   };
@@ -9455,7 +9484,7 @@ async function boot() {
   showTrackInfo(track, code);
 
   // like loadModules() in strudel.cc: everything that must be visible in eval
-  await core.evalScope(core, mini, tonal, wa, cm, { sliderWithID, slider, windchimes, idmDrummer, baliDrummer, khmerDrummer, koreanDrummer, eweDrummer, thaiDrummer, dnbDrummer, jungleDrummer, dubstep, psy, robots, aliens, insects, inferno, dub, testsignal, hakken, gabber, amon, chopper, morphTable, breaksDrummer, jazzPad, jazzBass, jazzSolo, jazzDrummer, technoRiff, grids, benjolin, rings, marbles, marblesCv, aetherPads, fm6Synth, drone, darkDrone, granular, glassHat, ghostWood, foleyBed });
+  await core.evalScope(core, mini, tonal, wa, cm, { sliderWithID, slider, windchimes, idmDrummer, baliDrummer, khmerDrummer, koreanDrummer, eweDrummer, thaiDrummer, dnbDrummer, jungleDrummer, dubstep, psy, robots, aliens, insects, inferno, dub, testsignal, hakken, gabber, amon, chopper, morphTable, breaksDrummer, jazzPad, jazzBass, jazzSolo, jazzDrummer, technoRiff, technoPhrase, grids, benjolin, rings, marbles, marblesCv, aetherPads, fm6Synth, drone, darkDrone, granular, glassHat, ghostWood, foleyBed });
   registerInlineViz(); // _pianoroll / _spiral / ... на нашем Pattern.prototype
 
   const CDN = 'https://strudel.b-cdn.net';
@@ -10031,6 +10060,13 @@ function technoRiffBlock() {
   return lines.join('\n');
 }
 
+function technoPhraseBlock() {
+  const lines = ['$: technoPhrase({', "  label: 'tphrase.phrase',"];
+  for (const p of technoPhrase?.params || []) lines.push(`  ${p.key}: slider(${p.def}, ${p.min}, ${p.max}, ${p.step}),`);
+  lines.push('})');
+  return lines.join('\n');
+}
+
 function gridsBlock() {
   const params = grids?.params || [];
   const lines = ['$: grids({', "  label: 'grids.drums',"];
@@ -10419,6 +10455,12 @@ const COMPLEX_INSTRUMENTS = {
     call: 'technoRiff',
     available: () => !!technoRiff?.params?.length,
     block: () => technoRiffBlock(),
+  },
+  technophrase: {
+    title: 'Techno Phrase',
+    call: 'technoPhrase',
+    available: () => !!technoPhrase?.params?.length,
+    block: () => technoPhraseBlock(),
   },
   grids: {
     title: 'Grids',

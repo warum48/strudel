@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<!-- Generated from docs/help/pages; run npm run build:help after editing. -->
+
+<link rel="icon" type="image/svg+xml" href="/web/favicon.svg" />
+<link rel="stylesheet" href="/web/help.css" />
+<title>STRUDEX - Techno Phrase</title>
+</head>
+<body data-nav="public">
+<div class="layout">
+  <aside class="sidebar"></aside>
+  <script src="/web/help-nav.js"></script>
+  <div class="wrap">
+
+<header>
+  <h1>STRUDEX - Techno Phrase</h1>
+  <span class="spacer"></span>
+  <a class="btn" href="/">← Back to home</a>
+</header>
+
+<div class="lead"><p>A techno and breakbeat line generator built from hand written call-and-answer riffs, played by <strong>Acid 303 W</strong>, a persistent WASM voice with real slide.</p></div>
+<h2>Structure</h2>
+<p>Each 8-bar sentence is <code>A B A C | A B A' T</code>: theme, answer, theme, contrast, theme, answer, octave variation, turnaround. The theme holds for 16 bars.</p>
+<h2>Engine and loop length</h2>
+<ul><li><code>engine</code> 0 hand written riffs, 1 math.</li><li><code>bars</code> loop length, 1 to 16. 0 = auto: riffs play the 8 bar sentence, math picks 2, 4 or 8 by seed. The filter keeps moving over its own longer cycle.</li><li><code>sync</code> (math only) moves weight from strong to weak steps.</li></ul>
+<p>Math engine: a short seed motif on weighted metric positions, developed by transposition, inversion and rotation; bar order follows the Thue-Morse sequence; the best of 48 candidates is picked by a score. Same seed, same line.</p>
+<h2>Phrase Brain</h2>
+<ul><li><code>style</code> 0 acid, 1 rave, 2 breaks, 3 hypno, 4 dark.</li><li><code>seed</code> picks the material. <code>follow</code> takes the root from the track, else <code>root</code>.</li><li><code>dens</code> thins or adds ghost notes (0.5 = as written).</li><li><code>variation</code> octave changes and turnaround fills.</li><li><code>harm</code> chance of bass movement instead of a pedal note.</li><li><code>slides</code> glide chance, <code>push</code> accents, <code>gate</code> note length.</li><li><code>move</code> depth of the filter gesture; <code>fshape</code> 0 auto, 1 slow open, 2 swell, 3 talking steps, 4 closed then snap, 5 fractal (auto choice of the math engine).</li></ul>
+<h2>Acid 303 W</h2>
+<ul><li><code>cut</code>, <code>res</code>, <code>env</code>, <code>decay</code>, <code>accent</code>, <code>slide</code> (glide time).</li><li><code>drive</code> saturates only above the low band, with highs eased into the shaper and restored after it. <code>tone</code> softens the top of the driven signal.</li><li><code>body</code> keeps bass under resonance, <code>sub</code>, <code>beef</code>, <code>width</code>, <code>drift</code>.</li></ul>
+<p>The voice is also selectable as <strong>Acid 303 W</strong> in Techno Riff, and as <code>s('acid303w')</code> in a track. It needs the panel; stock strudel.cc and <code>npm run render</code> cannot play it.</p>
+
+<div class="footer">
+  <a class="btn" href="/">← Back to home</a>
+  <span class="spacer"></span>
+  <a class="btn" href="https://strudel.cc/" target="_blank" rel="noreferrer">Strudel ↗</a>
+</div>
+
+  </div>
+</div>
+</body>
+</html>

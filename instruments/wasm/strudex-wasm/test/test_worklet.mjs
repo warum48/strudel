@@ -18,7 +18,7 @@ const ctx = {
 vm.createContext(ctx);
 vm.runInContext(fs.readFileSync(path.join(dist, 'strudex-dsp-worklet.js'), 'utf8'), ctx);
 const manifest = JSON.parse(fs.readFileSync(path.join(dist, 'manifest.json'), 'utf8'));
-check('processors registered', ['strudex-clouds', 'strudex-braids', 'strudex-buchla259', 'strudex-morph'].every((n) => registry[n]), Object.keys(registry).join(','));
+check('processors registered', ['strudex-akkord', 'strudex-braids', 'strudex-buchla259', 'strudex-clouds', 'strudex-dubecho', 'strudex-morph'].every((n) => registry[n]), Object.keys(registry).join(','));
 
 const mods = {};
 for (const n of Object.keys(manifest)) mods[n] = await WebAssembly.compile(fs.readFileSync(path.join(dist, n + '.wasm')));
@@ -266,6 +266,45 @@ const rms = (a, s = 0, e = a.length) => { let t = 0; for (let i = s; i < e; i++)
   let peak = 0;
   for (let i = 0; i < hot[0].length; i++) peak = Math.max(peak, Math.abs(hot[0][i]));
   check('scar: extreme settings stay bounded', hot[0].every(Number.isFinite) && peak <= 1.0001, `peak ${peak.toFixed(4)}`);
+}
+// akkord: dub chord voice (one note in, whole chord out)
+{
+  const a = make('akkord');
+  const silent = a.run(10);
+  a.msg({ type: 'noteOn', note: 48, vel: 1, time: a.frame / 48000 });
+  const on = a.run(60);
+  check('akkord: silent before gate, chord sounds on noteOn', rms(silent[0]) < 1e-5 && rms(on[0], 4000, 7000) > 0.05, `gate rms ${rms(on[0], 4000, 7000).toFixed(3)}`);
+  check('akkord: output is stereo (width detune) and finite', on[0].every(Number.isFinite) && on[0][5000] !== on[1][5000]);
+  const c0 = make('akkord'); c0.state.chord = 0; c0.msg({ type: 'noteOn', note: 48, vel: 1 }); const o0 = c0.run(40);
+  const c4 = make('akkord'); c4.state.chord = 4; c4.msg({ type: 'noteOn', note: 48, vel: 1 }); const o4 = c4.run(40);
+  let cdiff = 0; for (let i = 1000; i < 4000; i++) cdiff += Math.abs(o0[0][i] - o4[0][i]);
+  check('akkord: chord switch changes the harmony', cdiff > 10, `sum abs diff ${cdiff.toFixed(0)}`);
+  a.msg({ type: 'noteOff', time: a.frame / 48000 });
+  a.state.release = 0.02;
+  const off = a.run(80);
+  check('akkord: noteOff releases to silence', rms(off[0], 7000, 10000) < 1e-4 && rms(off[0], 0, 100) > 0.01);
+}
+// dubecho: tempo-synced echo through the worklet glue
+{
+  let s = 24680; const rnd = () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296) * 2 - 1;
+  const nL = Float32Array.from({ length: 48000 }, () => 0.1 * rnd()), nR = Float32Array.from({ length: 48000 }, () => 0.1 * rnd());
+  const r = make('dubecho'); r.state.mix = 0;
+  const dry = r.run(48000 / 128, { input: [nL, nR] });
+  let maxd = 0; for (let i = 0; i < 48000; i++) maxd = Math.max(maxd, Math.abs(dry[0][i] - nL[i]));
+  check('dubecho: mix 0 through the worklet is the dry signal', maxd < 1e-4, `max diff ${maxd.toExponential(1)}`);
+  const w = make('dubecho'); w.state.mix = 0.8;
+  const wet = w.run(48000 / 128, { input: [nL, nR] });
+  let wdiff = 0; for (let i = 0; i < 48000; i++) wdiff += Math.abs(wet[0][i] - nL[i]);
+  check('dubecho: echo tail is audible and finite', wdiff > 100 && wet[0].every(Number.isFinite), `sum abs diff ${wdiff.toFixed(0)}`);
+  const t1 = make('dubecho'); t1.state.mix = 1; t1.state.time = 0; const o1 = t1.run(48000 / 128, { input: [nL, nR] });
+  const t2 = make('dubecho'); t2.state.mix = 1; t2.state.time = 3; const o2 = t2.run(48000 / 128, { input: [nL, nR] });
+  let tdiff = 0; for (let i = 4800; i < 48000; i++) tdiff += Math.abs(o1[0][i] - o2[0][i]);
+  check('dubecho: time switch changes the echo length', tdiff > 20, `sum abs diff ${tdiff.toFixed(0)}`);
+  const h = make('dubecho'); h.state.mix = 1.5; h.state.feedback = 1.15; h.state.drive = 1; h.state.wobble = 1;
+  const hot = h.run(48000 / 128, { input: [nL, nR] });
+  let peak = 0;
+  for (let i = 0; i < hot[0].length; i++) peak = Math.max(peak, Math.abs(hot[0][i]));
+  check('dubecho: extreme settings stay bounded', hot[0].every(Number.isFinite) && peak <= 1.0001, `peak ${peak.toFixed(4)}`);
 }
 // dispose
 { const b = make('braids'); b.msg({ type: 'dispose' }); check('dispose stops the processor', b.run(1) === null); }

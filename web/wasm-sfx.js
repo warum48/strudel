@@ -15,7 +15,7 @@ import { createGlitchViz } from '/web/glitch-viz.js';
 import { createWarpsViz } from '/web/warps-viz.js';
 import { createCloudsViz, CLOUDS_MODES, MONSOON_MODES } from '/web/clouds-viz.js';
 
-const EFFECTS = ['clouds', 'monsoon', 'glitch', 'shred', 'scar', 'superverb', 'shimmer', 'afterneath', 'rainbow', 'avalanche', 'phase', 'phase12', 'chorus', 'envelope', 'filterbank', 'warps', 'beads'];
+const EFFECTS = ['dubecho', 'clouds', 'monsoon', 'glitch', 'shred', 'scar', 'superverb', 'shimmer', 'afterneath', 'rainbow', 'avalanche', 'phase', 'phase12', 'chorus', 'envelope', 'filterbank', 'warps', 'beads'];
 
 let waRef = null;
 let coreRef = null;

@@ -19,7 +19,7 @@
 // for the next note. At most MAX_VOICES instances exist per voice name; if
 // all are busy the oldest sounding one is cut and reused (voice stealing).
 const LOADER_URL = '/instruments/wasm/strudex-wasm/dist/strudex-dsp.js';
-const VOICES = ['braids', 'buchla259', 'morph'];
+const VOICES = ['akkord', 'braids', 'buchla259', 'morph'];
 const FADE = 0.006;
 // 3 voices x 16 = 48 instances worst case, plus the few persistent SFX
 // modules — comfortably under Chrome's ~124 instance ceiling.

@@ -8,6 +8,221 @@
 //   braids.noteOn(60, 1, audioCtx.currentTime + 0.1);
 //   lfo.connect(braids.param('cv_timbre'));  // audio-rate modulation
 export const SCHEMA = {
+ "acid303": {
+  "title": "Acid 303 W",
+  "kind": "synth",
+  "description": "Persistent monophonic acid voice: slide, stacking accent, 4x oversampled ladder and split-band drive.",
+  "actions": [
+   "noteOn",
+   "noteOff"
+  ],
+  "params": [
+   {
+    "id": 0,
+    "name": "wave",
+    "label": "Wave",
+    "min": 0,
+    "max": 1,
+    "default": 0,
+    "type": "knob",
+    "rate": "k",
+    "step": 0.001,
+    "group": "Acid"
+   },
+   {
+    "id": 1,
+    "name": "cut",
+    "label": "Cutoff",
+    "min": 50,
+    "max": 12000,
+    "default": 420,
+    "type": "knob",
+    "rate": "k",
+    "step": 1,
+    "group": "Acid"
+   },
+   {
+    "id": 2,
+    "name": "res",
+    "label": "Resonance",
+    "min": 0,
+    "max": 1,
+    "default": 0.72,
+    "type": "knob",
+    "rate": "k",
+    "step": 0.001,
+    "group": "Acid"
+   },
+   {
+    "id": 3,
+    "name": "env",
+    "label": "Env amount",
+    "min": 0,
+    "max": 1,
+    "default": 0.55,
+    "type": "knob",
+    "rate": "k",
+    "step": 0.001,
+    "group": "Acid"
+   },
+   {
+    "id": 4,
+    "name": "decay",
+    "label": "Decay",
+    "min": 0.02,
+    "max": 2,
+    "default": 0.28,
+    "type": "knob",
+    "rate": "k",
+    "step": 0.001,
+    "group": "Acid"
+   },
+   {
+    "id": 5,
+    "name": "accent",
+    "label": "Accent",
+    "min": 0,
+    "max": 1,
+    "default": 0.65,
+    "type": "knob",
+    "rate": "k",
+    "step": 0.001,
+    "group": "Acid"
+   },
+   {
+    "id": 6,
+    "name": "slide",
+    "label": "Slide time",
+    "min": 0.01,
+    "max": 0.4,
+    "default": 0.07,
+    "type": "knob",
+    "rate": "k",
+    "step": 0.001,
+    "group": "Acid"
+   },
+   {
+    "id": 7,
+    "name": "drive",
+    "label": "Drive",
+    "min": 0,
+    "max": 1,
+    "default": 0.35,
+    "type": "knob",
+    "rate": "k",
+    "step": 0.001,
+    "group": "Acid"
+   },
+   {
+    "id": 8,
+    "name": "tone",
+    "label": "Tone",
+    "min": 0,
+    "max": 1,
+    "default": 0.7,
+    "type": "knob",
+    "rate": "k",
+    "step": 0.001,
+    "group": "Acid"
+   },
+   {
+    "id": 9,
+    "name": "body",
+    "label": "Body",
+    "min": 0,
+    "max": 1,
+    "default": 0.6,
+    "type": "knob",
+    "rate": "k",
+    "step": 0.001,
+    "group": "Acid"
+   },
+   {
+    "id": 10,
+    "name": "sub",
+    "label": "Sub",
+    "min": 0,
+    "max": 1,
+    "default": 0.3,
+    "type": "knob",
+    "rate": "k",
+    "step": 0.001,
+    "group": "Acid"
+   },
+   {
+    "id": 11,
+    "name": "beef",
+    "label": "Beef",
+    "min": 0,
+    "max": 1,
+    "default": 0.25,
+    "type": "knob",
+    "rate": "k",
+    "step": 0.001,
+    "group": "Acid"
+   },
+   {
+    "id": 12,
+    "name": "width",
+    "label": "Width",
+    "min": 0,
+    "max": 1,
+    "default": 0.25,
+    "type": "knob",
+    "rate": "k",
+    "step": 0.001,
+    "group": "Acid"
+   },
+   {
+    "id": 13,
+    "name": "attack",
+    "label": "Attack",
+    "min": 0.001,
+    "max": 0.08,
+    "default": 0.003,
+    "type": "knob",
+    "rate": "k",
+    "step": 0.001,
+    "group": "Acid"
+   },
+   {
+    "id": 14,
+    "name": "release",
+    "label": "Release",
+    "min": 0.01,
+    "max": 0.8,
+    "default": 0.06,
+    "type": "knob",
+    "rate": "k",
+    "step": 0.001,
+    "group": "Acid"
+   },
+   {
+    "id": 15,
+    "name": "drift",
+    "label": "Drift (cents)",
+    "min": 0,
+    "max": 15,
+    "default": 4,
+    "type": "knob",
+    "rate": "k",
+    "step": 0.001,
+    "group": "Acid"
+   },
+   {
+    "id": 16,
+    "name": "level",
+    "label": "Level",
+    "min": 0,
+    "max": 1.5,
+    "default": 0.8,
+    "type": "knob",
+    "rate": "k",
+    "step": 0.001,
+    "group": "Acid"
+   }
+  ]
+ },
  "clouds": {
   "title": "Clouds",
   "kind": "effect",
@@ -3218,6 +3433,484 @@ export const SCHEMA = {
     "rate": "a",
     "mod": 2,
     "group": "CV inputs"
+   }
+  ]
+ },
+ "akkord": {
+  "title": "Akkord",
+  "kind": "synth",
+  "description": "Dub chord voice: one note plays a chord, moving harmonics, filter with an envelope echo ladder.",
+  "actions": [
+   "noteOn",
+   "noteOff"
+  ],
+  "params": [
+   {
+    "id": 0,
+    "name": "chord",
+    "label": "Chord",
+    "min": 0,
+    "max": 6,
+    "default": 1,
+    "type": "switch",
+    "options": [
+     "min",
+     "m7",
+     "m9",
+     "7sus4",
+     "maj7",
+     "m11",
+     "5th"
+    ],
+    "rate": "k",
+    "group": "Chord"
+   },
+   {
+    "id": 1,
+    "name": "inversion",
+    "label": "Inversion",
+    "min": 0,
+    "max": 3,
+    "default": 0,
+    "type": "knob",
+    "rate": "k",
+    "step": 1,
+    "group": "Osc"
+   },
+   {
+    "id": 2,
+    "name": "detune",
+    "label": "Detune",
+    "min": 0,
+    "max": 40,
+    "default": 9,
+    "type": "knob",
+    "rate": "k",
+    "step": 0.1,
+    "group": "Osc"
+   },
+   {
+    "id": 3,
+    "name": "pulse",
+    "label": "Saw > pulse",
+    "min": 0,
+    "max": 1,
+    "default": 0.4,
+    "type": "knob",
+    "rate": "k",
+    "step": 0.01,
+    "group": "Osc"
+   },
+   {
+    "id": 4,
+    "name": "sub",
+    "label": "Sub",
+    "min": 0,
+    "max": 1,
+    "default": 0.25,
+    "type": "knob",
+    "rate": "k",
+    "step": 0.01,
+    "group": "Osc"
+   },
+   {
+    "id": 5,
+    "name": "noise",
+    "label": "Noise",
+    "min": 0,
+    "max": 1,
+    "default": 0.05,
+    "type": "knob",
+    "rate": "k",
+    "step": 0.01,
+    "group": "Osc"
+   },
+   {
+    "id": 6,
+    "name": "harm",
+    "label": "Harmonics",
+    "min": 0,
+    "max": 1,
+    "default": 0.35,
+    "type": "knob",
+    "rate": "k",
+    "step": 0.01,
+    "group": "Osc"
+   },
+   {
+    "id": 7,
+    "name": "hratio",
+    "label": "Harm ratio",
+    "min": 0.001,
+    "max": 4,
+    "default": 0.01,
+    "type": "knob",
+    "rate": "k",
+    "step": 0.001,
+    "group": "Osc"
+   },
+   {
+    "id": 23,
+    "name": "filter",
+    "label": "Filter",
+    "min": 0,
+    "max": 5,
+    "default": 0,
+    "type": "switch",
+    "options": [
+     "lp12",
+     "lp24",
+     "bandpass",
+     "highpass",
+     "notch",
+     "phaser"
+    ],
+    "rate": "k",
+    "group": "Filter"
+   },
+   {
+    "id": 24,
+    "name": "shaper",
+    "label": "Shaper",
+    "min": 0,
+    "max": 4,
+    "default": 0,
+    "type": "switch",
+    "options": [
+     "soft",
+     "hard",
+     "fold",
+     "asym",
+     "sine"
+    ],
+    "rate": "k",
+    "group": "Amp"
+   },
+   {
+    "id": 8,
+    "name": "cutoff",
+    "label": "Cutoff",
+    "min": 60,
+    "max": 12000,
+    "default": 500,
+    "type": "knob",
+    "rate": "k",
+    "step": 1,
+    "group": "Filter"
+   },
+   {
+    "id": 9,
+    "name": "resonance",
+    "label": "Resonance",
+    "min": 0,
+    "max": 1,
+    "default": 0.35,
+    "type": "knob",
+    "rate": "k",
+    "step": 0.01,
+    "group": "Filter"
+   },
+   {
+    "id": 10,
+    "name": "env_amt",
+    "label": "Env amount",
+    "min": 0,
+    "max": 1,
+    "default": 0.5,
+    "type": "knob",
+    "rate": "k",
+    "step": 0.01,
+    "group": "Filter"
+   },
+   {
+    "id": 11,
+    "name": "fdecay",
+    "label": "Filter decay",
+    "min": 0.02,
+    "max": 2,
+    "default": 0.22,
+    "type": "knob",
+    "rate": "k",
+    "step": 0.01,
+    "group": "Filter"
+   },
+   {
+    "id": 12,
+    "name": "ladder",
+    "label": "Echo ladder",
+    "min": 0,
+    "max": 0.95,
+    "default": 0.5,
+    "type": "knob",
+    "rate": "k",
+    "step": 0.01,
+    "group": "Filter"
+   },
+   {
+    "id": 13,
+    "name": "ladder_step",
+    "label": "Ladder step (s)",
+    "min": 0.02,
+    "max": 1,
+    "default": 0.333,
+    "type": "knob",
+    "rate": "k",
+    "step": 0.001,
+    "group": "Filter"
+   },
+   {
+    "id": 14,
+    "name": "pump",
+    "label": "Ladder > volume",
+    "min": 0,
+    "max": 1,
+    "default": 0,
+    "type": "knob",
+    "rate": "k",
+    "step": 0.01,
+    "group": "Filter"
+   },
+   {
+    "id": 15,
+    "name": "lfo",
+    "label": "Filter LFO",
+    "min": 0,
+    "max": 1,
+    "default": 0.15,
+    "type": "knob",
+    "rate": "k",
+    "step": 0.01,
+    "group": "Filter"
+   },
+   {
+    "id": 16,
+    "name": "attack",
+    "label": "Attack",
+    "min": 0.001,
+    "max": 2,
+    "default": 0.004,
+    "type": "knob",
+    "rate": "k",
+    "step": 0.001,
+    "group": "Amp"
+   },
+   {
+    "id": 17,
+    "name": "decay",
+    "label": "Decay",
+    "min": 0.02,
+    "max": 4,
+    "default": 0.5,
+    "type": "knob",
+    "rate": "k",
+    "step": 0.01,
+    "group": "Amp"
+   },
+   {
+    "id": 18,
+    "name": "sustain",
+    "label": "Sustain",
+    "min": 0,
+    "max": 1,
+    "default": 0.25,
+    "type": "knob",
+    "rate": "k",
+    "step": 0.01,
+    "group": "Amp"
+   },
+   {
+    "id": 19,
+    "name": "release",
+    "label": "Release",
+    "min": 0.02,
+    "max": 6,
+    "default": 0.6,
+    "type": "knob",
+    "rate": "k",
+    "step": 0.01,
+    "group": "Amp"
+   },
+   {
+    "id": 20,
+    "name": "drive",
+    "label": "Drive",
+    "min": 0,
+    "max": 1,
+    "default": 0.25,
+    "type": "knob",
+    "rate": "k",
+    "step": 0.01,
+    "group": "Amp"
+   },
+   {
+    "id": 21,
+    "name": "width",
+    "label": "Width",
+    "min": 0,
+    "max": 1,
+    "default": 0.7,
+    "type": "knob",
+    "rate": "k",
+    "step": 0.01,
+    "group": "Amp"
+   },
+   {
+    "id": 22,
+    "name": "level",
+    "label": "Level",
+    "min": 0,
+    "max": 1.5,
+    "default": 0.9,
+    "type": "knob",
+    "rate": "k",
+    "step": 0.01,
+    "group": "Amp"
+   }
+  ]
+ },
+ "dubecho": {
+  "title": "Dub Echo",
+  "kind": "effect",
+  "description": "Tempo-synced echo with high/low pass and saturation in the feedback loop.",
+  "actions": [],
+  "tempo": {
+   "switch": "tempo",
+   "bpm": "bpm",
+   "beatsPerCycle": 4
+  },
+  "params": [
+   {
+    "id": 0,
+    "name": "time",
+    "label": "Time",
+    "min": 0,
+    "max": 5,
+    "default": 2,
+    "type": "switch",
+    "options": [
+     "1/16",
+     "1/8",
+     "3/16",
+     "1/4",
+     "3/8",
+     "1/2"
+    ],
+    "rate": "k",
+    "group": "Echo"
+   },
+   {
+    "id": 1,
+    "name": "feedback",
+    "label": "Feedback",
+    "min": 0,
+    "max": 1.15,
+    "default": 0.62,
+    "type": "knob",
+    "rate": "k",
+    "step": 0.01,
+    "group": "Echo"
+   },
+   {
+    "id": 2,
+    "name": "hp",
+    "label": "Loop low cut",
+    "min": 20,
+    "max": 2000,
+    "default": 250,
+    "type": "knob",
+    "rate": "k",
+    "step": 1,
+    "group": "Echo"
+   },
+   {
+    "id": 3,
+    "name": "lp",
+    "label": "Loop high cut",
+    "min": 400,
+    "max": 14000,
+    "default": 2800,
+    "type": "knob",
+    "rate": "k",
+    "step": 10,
+    "group": "Echo"
+   },
+   {
+    "id": 4,
+    "name": "drive",
+    "label": "Drive",
+    "min": 0,
+    "max": 1,
+    "default": 0.3,
+    "type": "knob",
+    "rate": "k",
+    "step": 0.01,
+    "group": "Echo"
+   },
+   {
+    "id": 5,
+    "name": "wobble",
+    "label": "Wobble",
+    "min": 0,
+    "max": 1,
+    "default": 0.2,
+    "type": "knob",
+    "rate": "k",
+    "step": 0.01,
+    "group": "Echo"
+   },
+   {
+    "id": 6,
+    "name": "pingpong",
+    "label": "Stereo",
+    "min": 0,
+    "max": 1,
+    "default": 1,
+    "type": "switch",
+    "options": [
+     "straight",
+     "ping-pong"
+    ],
+    "rate": "k",
+    "group": "Echo"
+   },
+   {
+    "id": 7,
+    "name": "mix",
+    "label": "Echo level",
+    "min": 0,
+    "max": 1.5,
+    "default": 0.6,
+    "type": "knob",
+    "rate": "k",
+    "step": 0.01,
+    "group": "Echo"
+   },
+   {
+    "id": 8,
+    "name": "tempo",
+    "label": "Tempo",
+    "min": 0,
+    "max": 1,
+    "default": 0,
+    "type": "switch",
+    "options": [
+     "track",
+     "live"
+    ],
+    "rate": "k",
+    "group": "Echo"
+   },
+   {
+    "id": 9,
+    "name": "bpm",
+    "label": "BPM",
+    "min": 40,
+    "max": 300,
+    "default": 120,
+    "type": "knob",
+    "rate": "k",
+    "step": 1,
+    "group": "Echo"
    }
   ]
  },

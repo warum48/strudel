@@ -25,6 +25,7 @@ import { makeAmon } from '../web/amon.js';
 import { makeMorphTable } from '../web/morph-table.js';
 import { makeBreaksDrummer } from '../web/breaks-drummer.js';
 import { makeTechnoRiff } from '../web/techno-riff.js';
+import { makeTechnoPhrase } from '../web/techno-phrase.js';
 import { makeAetherPads } from '../web/complex-pads.js';
 import { makeFm6Synth } from '../web/fm6.js';
 import { makeDrone } from '../web/drone.js';
@@ -70,6 +71,7 @@ export function panelHelpers(core, mini) {
     morphTable: makeMorphTable({ core, mini }),
     breaksDrummer: makeBreaksDrummer({ core, mini }),
     technoRiff: makeTechnoRiff({ core, mini }),
+    technoPhrase: makeTechnoPhrase({ core, mini }),
     aetherPads: makeAetherPads({ core, mini }),
     fm6Synth: makeFm6Synth({ core, mini }),
     drone: makeDrone({ core, mini }),

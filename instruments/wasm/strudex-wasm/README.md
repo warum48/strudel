@@ -1,4 +1,4 @@
-# Strudex DSP - WASM effects and voices (Clouds, Monsoon, Glitch Master, Noise Shredder, Data Scar, Superverb, Shimmer, Warps, Beads, Braids, Buchla 259, Morph Table)
+# Strudex DSP - WASM effects and voices (Acid 303 W, Clouds, Monsoon, Glitch Master, Noise Shredder, Data Scar, Superverb, Shimmer, Warps, Beads, Braids, Akkord, Buchla 259, Morph Table, Dub Echo)
 
 > **AI agents adding a new `.wasm` effect or voice:** start with
 > [`docs/WASM-PLUGINS.en.md`](../../../docs/WASM-PLUGINS.en.md) — the playbook
@@ -165,10 +165,32 @@ can move from pure clicks to long sound chunks. Palettes: `data`, `voltage`,
 tilt and feedback delay. Deterministic RNG on reset, cold dynamic contrast with
 true zero gaps, no melodic/chiptune bleeps. Test: `test/test_scar.py`.
 
+## Acid 303 W, Akkord (voices) and Dub Echo (effect)
+
+`dist/acid303.wasm` is a persistent monophonic acid voice: slide carried across
+notes, stacking accent capacitor, 4x oversampled zero-delay ladder and
+split-band drive (lows stay clean). Registered as `s('acid303w')` through the
+persistent-voice wrapper `web/acid-voice.js` (one module per context + orbit,
+taps into the superdough chain so gain/room/delay/SFX keep working), as a voice
+kit (`web/voice-kits/acid303w.js`) and as the sound of the Techno Phrase
+generator (`web/techno-phrase.js`). Test: `test/test_acid303.mjs`.
+
+`dist/akkord.wasm` is a dub chord voice: one note plays a chord
+(min / m7 / m9 / 7sus4 / maj7 / m11 / 5th), moving harmonics via a modulated
+short delay and an envelope echo ladder on the filter. Registered as
+`s('akkord')` in `web/strudex-voices.js`; template
+`instruments/wasm/akkord/akkord-wasm-100.js`, pure Strudel version
+`instruments/strudel/akkord/akkord-100.js`.
+
+`dist/dubecho.wasm` is a tempo-synced stereo echo with HP/LP and saturation in
+the feedback loop (straight / ping-pong, wobble). It is `dubecho` in the SFX
+menu with tempo sync (`tempo` switch + `bpm`). Tests: `test/test_worklet.mjs`
+blocks `akkord:` and `dubecho:`.
+
 ## Files
 
-    dist/clouds.wasm  monsoon.wasm  glitch.wasm  shred.wasm  scar.wasm  superverb.wasm  shimmer.wasm  afterneath.wasm  warps.wasm  beads.wasm  braids.wasm  buchla259.wasm  morph.wasm  the DSP
-    dist/strudex-dsp-worklet.js                       AudioWorklet (registers strudex-clouds / -monsoon / -glitch / -shred / -scar / -superverb / -shimmer / -afterneath / -warps / -beads / -braids / -buchla259 / -morph)
+    dist/acid303.wasm  clouds.wasm  monsoon.wasm  glitch.wasm  shred.wasm  scar.wasm  superverb.wasm  shimmer.wasm  afterneath.wasm  warps.wasm  beads.wasm  braids.wasm  akkord.wasm  buchla259.wasm  morph.wasm  dubecho.wasm  the DSP
+    dist/strudex-dsp-worklet.js                       AudioWorklet (registers strudex-acid303 / -clouds / -monsoon / -glitch / -shred / -scar / -superverb / -shimmer / -afterneath / -warps / -beads / -braids / -akkord / -dubecho / -buchla259 / -morph)
     dist/strudex-dsp.js                               main-thread loader: createModule(ctx, name)
     dist/manifest.json                                parameter schema (build the panel sliders from this)
     demo.html                                         Braids / Buchla 259 -> Clouds playground

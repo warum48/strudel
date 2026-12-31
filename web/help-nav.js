@@ -107,6 +107,10 @@
           "href": "/web/help/techno-riff.html"
         },
         {
+          "label": "Techno Phrase",
+          "href": "/web/help/techno-phrase.html"
+        },
+        {
           "label": "Aether Pads",
           "href": "/web/help/aether-pads.html"
         },
