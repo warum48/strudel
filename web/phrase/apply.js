@@ -1,4 +1,4 @@
-import { S, phBarCount, phEdits, phIsDrums, phScanDoc } from './state.js'
+import { S, phBarCount, phEdits, phScanDoc } from './state.js'
 import { $ } from '/web/dom.js'
 import { drumTokensText, formatDrumPhrase, generateDrumsForBpm, scanDrumPhrases } from '/web/drum-model.js'
 import { composeBar as phComposeBar, scanPhrases as phScanPhrases, serializeTokens as phSerializeTokens } from '/web/phrase-parse.js'
@@ -31,7 +31,7 @@ export function phWriteDrumsToEditor() {
   return { ok: true, changed: true, reason: '' };
 }
 
-async function phApplyDrums() {
+export async function phApplyDrums() {
   if (!S.getMirror()?.editor || !S.phSel || !S.phDrum) return;
   const res = phWriteDrumsToEditor();
   if (!res.ok) {
@@ -87,7 +87,7 @@ export function phBpmFromSource(src) {
 }
 
 export function phDrumGenerateRandom() {
-  if (!S.phSel || !phIsDrums() || !S.phDrum) return;
+  if (!S.phSel || !S.phDrum) return;
   const src = S.getMirror()?.editor?.state?.doc?.toString?.() ?? '';
   let bpm = 0;
   try { bpm = Number(S.getBpm()) || 0; } catch {}
@@ -111,9 +111,8 @@ export function phDrumGenerateRandom() {
   S.fn.phSetStatus(`random ${out.style.label} · ${bpmTxt} BPM${fallback ? ' (no BPM in code — used 120)' : ''} · ${out.active.length} lanes · seed ${seed} — Apply to code`);
 }
 
-export async function phApply() {
+export async function phApplyNotes() {
   if (!S.getMirror()?.editor || !S.phSel || !S.fn.phCanApply()) return;
-  if (phIsDrums()) return phApplyDrums();
   const src = S.getMirror().editor.state.doc.toString();
   const info = phScanPhrases(src, S.getMini()).find((p) => p.name === S.phSel.name);
   if (!info || !info.strings.length) {
@@ -169,3 +168,6 @@ export async function phApply() {
     S.onStatus(e?.message || 'eval failed', true);
   }
 }
+
+// Shell entry point: dispatch Apply to the active mode.
+export const phApply = () => S.fn.curMode().apply();

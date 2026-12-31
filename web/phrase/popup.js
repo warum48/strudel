@@ -1,8 +1,7 @@
-import { S, phBarCount, phEdits, phIsDrums, phScanDoc, phWinSize, phWinStartMax } from './state.js'
+import { S, phScanDoc, phWinSize, phWinStartMax } from './state.js'
 import { $ } from '/web/dom.js'
 import { claimEditor } from '/web/editor-dock.js'
 import { GEN_KINDS, GEN_LABELS } from '/web/phrase-gen.js'
-import { resample as phResample } from '/web/phrase-parse.js'
 import { closeButtonHTML } from '/web/ui-kit.js'
 
 
@@ -187,69 +186,10 @@ export function ensurePhrasePop() {
   });
   $('phSteps').addEventListener('change', () => {
     if (!S.phSel) return;
-    const value = $('phSteps').value;
-    if (phIsDrums()) {
-      if (!S.phDrum) return;
-      if (value === 'auto') {
-        S.phGrid = 'auto';
-        S.fn.phEnsureDrumWorking();
-        S.fn.phSetStatus('auto grid restored');
-      } else {
-        const n = Math.max(1, Math.min(64, Number(value) || 16));
-        S.phDrum.rows = Object.fromEntries(Object.entries(S.phDrum.rows).map(([id, bars]) => [
-          id, bars.map((b) => phResample(b, n)),
-        ]));
-        S.phBarSteps = S.phBarSteps.map(() => n);
-        S.fn.phSetStatus(`re-grid ${n} — Apply to code`);
-      }
-      S.fn.phResetHistory();
-      S.fn.phSaveDraft();
-      S.fn.phRenderGrid();
-      return;
-    }
-    if (value === 'auto') {
-      S.phGrid = 'auto';
-      S.fn.phEnsureWorking();
-      S.fn.phSetStatus('auto grid restored');
-    } else {
-      const n = Number(value) || 16;
-      S.phGrid = n;
-      const saved = phEdits.get(`${S.phSel.name}#${n}`);
-      if (saved && saved.length === S.phSel.bars.length && saved.every((b) => b.length === n)) {
-        S.phWorkingBars = saved.map((b) => b.slice());
-      } else {
-        S.phWorkingBars = S.phWorkingBars.map((b) => phResample(b, n));
-      }
-      // Extra layers must follow the grid too, whichever branch restored the base.
-      S.phExtraView = S.phExtraView.map((layers) => layers.map((b) => phResample(b, n)));
-      S.phBarSteps = S.phWorkingBars.map((b) => b.length || n);
-      S.phKey = `${S.phSel.name}#${n}`;
-      phEdits.set(S.phKey, S.phWorkingBars.map((b) => b.slice()));
-      S.fn.phSetStatus(`re-grid ${n} — Apply to code`);
-    }
-    S.fn.phResetHistory();
-    S.fn.phSaveDraft();
-    S.fn.phRenderGrid();
-    S.fn.phCenterScroll();
+    S.fn.curMode().setGrid($('phSteps').value);
   });
   $('phDrumBars')?.addEventListener('change', () => {
-    if (!S.phSel || !phIsDrums() || !S.phDrum) return;
-    const raw = Math.round(Number($('phDrumBars').value));
-    const n = Math.max(1, Math.min(8, Number.isFinite(raw) ? raw : phBarCount()));
-    if (n === phBarCount()) { $('phDrumBars').value = String(n); return; }
-    S.fn.phPushUndo();
-    const oldSteps = S.phBarSteps.slice();
-    const fillSteps = oldSteps[oldSteps.length - 1] || 16;
-    for (const id of S.phDrum.ids) {
-      const bars = S.phDrum.rows[id];
-      while (bars.length < n) bars.push(new Array(fillSteps).fill('~'));
-      while (bars.length > n) bars.pop();
-    }
-    S.phBarSteps = Array.from({ length: n }, (_, i) => oldSteps[i] || fillSteps);
-    S.phActiveBar = Math.max(0, Math.min(S.phActiveBar, n - 1));
-    S.fn.phSaveDraft();
-    S.fn.phRenderGrid();
-    S.fn.phSetStatus(`drum pattern now ${n} bar${n === 1 ? '' : 's'} — Apply to code`);
+    S.fn.curMode().setBarCount(Math.round(Number($('phDrumBars').value)));
   });
   $('phApply').addEventListener('click', S.fn.phApply);
   $('phClose').addEventListener('click', closePhraseEditor);

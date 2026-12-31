@@ -1,4 +1,4 @@
-import { S, phBarCount, phIsDrums } from './state.js'
+import { S, phBarCount } from './state.js'
 import { $ } from '/web/dom.js'
 import { midiLabel as phMidiLabel, noteMidi as phNoteMidi, serializeTokens as phSerializeTokens } from '/web/phrase-parse.js'
 
@@ -65,7 +65,7 @@ export function phLayerDrop() {
 }
 
 export function phChordAllowed() {
-  return !phIsDrums() && phLayerCap() >= 2;
+  return S.fn.curMode().chordAllowed();
 }
 
 export function phSyncChordBox() {

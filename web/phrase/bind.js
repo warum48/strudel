@@ -10,6 +10,7 @@ import * as gen from './gen.js';
 import * as geometry from './geometry.js';
 import * as history from './history.js';
 import * as load from './load.js';
+import * as modes from './modes.js';
 import * as notesModel from './notes-model.js';
 import * as notesPointer from './notes-pointer.js';
 import * as notesView from './notes-view.js';
@@ -24,6 +25,7 @@ Object.assign(S.fn,
   geometry,
   history,
   load,
+  modes,
   notesModel,
   notesPointer,
   notesView,

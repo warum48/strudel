@@ -1,77 +1,14 @@
-import { PH_BLACK, PH_VIEW_SPAN, S, phIsDrums, phStepsText, phWinIndices, phWinStartMax } from './state.js';
+import { PH_BLACK, PH_VIEW_SPAN, S, phStepsText, phWinStartMax } from './state.js';
 import { $ } from '/web/dom.js';
 import { midiLabel as phMidiLabel } from '/web/phrase-parse.js';
+import { buildGridHead } from './grid.js';
 
 export function phRenderVoiceBadge() {
-  const el = $('phVoice');
-  if (!el) return;
-  if (phIsDrums()) {
-    el.hidden = true;
-    el.textContent = '';
-    el.title = '';
-    el.className = 'ph-voice';
-    return;
-  }
-  if (!S.phVoice || !S.phSel) {
-    el.hidden = true;
-    el.textContent = '';
-    el.title = '';
-    el.className = 'ph-voice';
-  } else {
-    const i = S.fn.phActiveIndex();
-    const layers = i >= 0 ? S.fn.phLayersOf(i).length : 0;
-    const cap = S.fn.phLayerCap();
-    const over = layers > cap;
-    const name = S.phVoice.name ? ` · ${S.phVoice.name}` : '';
-    el.hidden = false;
-    el.className = 'ph-voice ' + S.phVoice.polyphony + (over ? ' over' : '');
-    el.textContent = S.phVoice.polyphony === 'mono'
-      ? `MONO${name}${over ? ' · 1 layer plays' : ''}`
-      : `POLY ${cap}${name}${over ? ` · ${cap}/${layers} layers play` : ''}`;
-    el.title = over
-      ? `${S.phVoice.name || 'This voice'} plays only ${cap} of ${layers} layers in bar ${i + 1}; extra layers stay for voices sharing this pattern.`
-      : S.phVoice.polyphony === 'mono'
-        ? `${S.phVoice.name || 'voice'} is monophonic — chords collapse to the first layer on playback`
-        : `${S.phVoice.name || 'voice'} can play up to ${cap} simultaneous notes`;
-  }
-  S.fn.phSyncChordBox();
+  S.fn.curMode().renderVoiceBadge();
 }
 
 export function phRenderLayerTools() {
-  const wrap = $('phLayers');
-  if (!wrap) return;
-  if (phIsDrums()) { wrap.replaceChildren(); return; }
-  const i = S.fn.phActiveIndex();
-  if (i < 0) { wrap.replaceChildren(); return; }
-  const list = S.fn.phLayersOf(i);
-  const cap = S.fn.phLayerCap();
-  const caption = document.createElement('span');
-  caption.className = 'ph-layers-cap';
-  caption.textContent = 'layers';
-  const btns = list.map((layer, idx) => {
-    const b = document.createElement('button');
-    b.type = 'button';
-    b.textContent = 'L' + (idx + 1);
-    b.className = idx === 0 ? 'on layer-1' : `layer-${Math.min(idx + 1, 4)}`;
-    b.title = idx === 0 ? 'active layer' : `switch to layer ${idx + 1} (old active becomes a ghost)`;
-    if (idx > 0) b.addEventListener('click', () => S.fn.phSetLayer(idx));
-    return b;
-  });
-  const add = document.createElement('button');
-  add.type = 'button';
-  add.textContent = '+ layer';
-  add.title = cap === 1
-    ? 'mono voice: one layer only'
-    : cap === Infinity ? 'add a new empty layer and paint it' : `add a new layer (max ${cap})`;
-  add.disabled = S.fn.phLockedBar(i) || list.length >= cap;
-  add.addEventListener('click', S.fn.phLayerAdd);
-  const drop = document.createElement('button');
-  drop.type = 'button';
-  drop.textContent = '− layer';
-  drop.title = 'remove the active layer and return to the previous one';
-  drop.disabled = list.length < 2;
-  drop.addEventListener('click', S.fn.phLayerDrop);
-  wrap.replaceChildren(caption, ...btns, add, drop);
+  S.fn.curMode().renderLayerTools();
 }
 
 export function phSetStatus(text, err = false) {
@@ -85,8 +22,8 @@ export function phRenderGrid() {
   const body = $('phBody');
   if (!body) return;
   const pop = $('phrasePop');
-  pop?.classList.toggle('drum-mode', !!S.phSel && phIsDrums());
-  if (S.phSel && phIsDrums()) {
+  pop?.classList.toggle('drum-mode', !!S.phSel && S.fn.curMode().isDrumGrid);
+  if (S.phSel && S.fn.curMode().isDrumGrid) {
     S.fn.phRenderDrumGrid();
     return;
   }
@@ -120,47 +57,11 @@ export function phRenderGrid() {
     return;
   }
   if (octWrap) octWrap.hidden = false;
-  S.phWinStart = Math.min(Math.max(0, S.phWinStart), phWinStartMax());
-  const vis = phWinIndices();
-  if (vis.length && !vis.includes(S.phActiveBar)) S.phActiveBar = vis[0];
+  const { thead, vis } = buildGridHead('bar');
   const rows = S.fn.phPitchRows();
   const bars = S.phSel.bars.length;
   const table = document.createElement('table');
   table.className = 'ph';
-  const thead = document.createElement('thead');
-
-  const barRow = document.createElement('tr');
-  barRow.className = 'ph-bars';
-  const corner = document.createElement('th');
-  corner.className = 'ph-corner';
-  corner.rowSpan = 2;
-  corner.textContent = 'bar';
-  barRow.appendChild(corner);
-  for (const b of vis) {
-    const th = document.createElement('th');
-    th.className = 'ph-barhead';
-    th.colSpan = S.phBarSteps[b] || 1;
-    th.dataset.bar = String(b);
-    th.title = `select bar ${b + 1}`;
-    th.textContent = String(b + 1);
-    barRow.appendChild(th);
-  }
-  thead.appendChild(barRow);
-
-  const stepRow = document.createElement('tr');
-  stepRow.className = 'ph-steps';
-  for (const b of vis) {
-    const steps = S.phBarSteps[b] || 1;
-    for (let s = 0; s < steps; s++) {
-      const th = document.createElement('th');
-      th.className = 'ph-step'
-        + (s === 0 ? ' ph-bar' : '')
-        + (s % 4 === 0 ? ' ph-4' : '');
-      th.textContent = String(s + 1);
-      stepRow.appendChild(th);
-    }
-  }
-  thead.appendChild(stepRow);
   table.appendChild(thead);
 
   const tb = document.createElement('tbody');

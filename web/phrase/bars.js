@@ -1,6 +1,5 @@
-import { S, phBarCount, phIsDrums, phWinSize, phWinStartMax } from './state.js'
+import { S, phBarCount, phWinSize, phWinStartMax } from './state.js'
 import { $ } from '/web/dom.js'
-import { resample as phResample } from '/web/phrase-parse.js'
 
 
 export function phUpdateBarTools() {
@@ -24,9 +23,7 @@ export function phUpdateBarTools() {
     if (el) el.disabled = !!off;
   };
   const locked = total ? S.fn.phLockedBar(active) : false;
-  const pasteAvailable = phIsDrums()
-    ? S.phClipboard?.kind === 'drums'
-    : (S.phClipboard && S.phClipboard.kind !== 'drums');
+  const pasteAvailable = S.fn.curMode().pasteAvailable();
   set('phBarClear', !total || locked);
   set('phBarCopy', !total || locked);
   set('phBarPaste', !pasteAvailable || !total || locked);
@@ -54,24 +51,7 @@ export function phActiveIndex() {
 export function phBarClear() {
   const i = phActiveIndex();
   if (i < 0 || S.fn.phLockedBar(i)) return;
-  if (phIsDrums()) {
-    if (!S.phDrum) return;
-    S.fn.phPushUndo();
-    for (const id of S.phDrum.ids) {
-      S.phDrum.rows[id][i] = new Array(S.phBarSteps[i] || 1).fill('~');
-    }
-    S.fn.phSaveDraft();
-    S.fn.phRenderGrid();
-    S.fn.phSetStatus(`bar ${i + 1} cleared — Apply to code`);
-    return;
-  }
-  S.fn.phPushUndo();
-  S.phWorkingBars[i] = new Array(S.phBarSteps[i] || 1).fill('~');
-  S.phExtraView[i] = [];
-  S.fn.phSaveWorking();
-  S.fn.phSaveDraft();
-  S.fn.phRenderGrid();
-  S.fn.phSetStatus('bar cleared — Apply to code');
+  S.fn.curMode().clearBar(i);
 }
 
 // ── generator ──────────────────────────────────────────────────────────
@@ -81,71 +61,19 @@ export function phBarClear() {
 export function phBarCopy() {
   const i = phActiveIndex();
   if (i < 0 || S.fn.phLockedBar(i)) return;
-  if (phIsDrums()) {
-    if (!S.phDrum) return;
-    const rows = {};
-    for (const id of S.phDrum.ids) rows[id] = (S.phDrum.rows[id]?.[i] || []).slice();
-    S.phClipboard = { kind: 'drums', rows, steps: S.phBarSteps[i] || 16 };
-    S.fn.phSetStatus(`bar ${i + 1} copied`);
-    phUpdateBarTools();
-    return;
-  }
-  S.phClipboard = S.fn.phLayersOf(i).map((t) => t.slice());
-  S.fn.phSetStatus(`bar ${i + 1} copied`);
-  phUpdateBarTools();
+  S.fn.curMode().copyBar(i);
 }
 
 export function phBarPaste() {
   const i = phActiveIndex();
   if (i < 0 || !S.phClipboard || S.fn.phLockedBar(i)) return;
-  if (phIsDrums()) {
-    if (!S.phDrum || S.phClipboard.kind !== 'drums') return;
-    S.fn.phPushUndo();
-    const pasteSteps = S.phBarSteps[i] || 1;
-    for (const id of S.phDrum.ids) {
-      const src = S.phClipboard.rows?.[id] || new Array(S.phClipboard.steps || 16).fill('~');
-      S.phDrum.rows[id][i] = phResample(src, pasteSteps);
-    }
-    S.fn.phSaveDraft();
-    S.fn.phRenderGrid();
-    S.fn.phSetStatus(`bar ${i + 1} pasted — Apply to code`);
-    return;
-  }
-  if (S.phClipboard.kind === 'drums') return;
-  S.fn.phPushUndo();
-  const pasteSteps = S.phBarSteps[i] || 1;
-  S.phWorkingBars[i] = phResample(S.phClipboard[0] || [], pasteSteps);
-  S.phExtraView[i] = S.phClipboard.slice(1).map((t) => phResample(t, pasteSteps));
-  S.fn.phSaveWorking();
-  S.fn.phSaveDraft();
-  S.fn.phRenderGrid();
-  S.fn.phSetStatus(`bar ${i + 1} pasted — Apply to code`);
+  S.fn.curMode().pasteBar(i);
 }
 
 export function phBarDup() {
   const i = phActiveIndex();
   if (i < 0 || i + 1 >= phBarCount() || S.fn.phLockedBar(i) || S.fn.phLockedBar(i + 1)) return;
-  if (phIsDrums()) {
-    if (!S.phDrum) return;
-    S.fn.phPushUndo();
-    for (const id of S.phDrum.ids) {
-      S.phDrum.rows[id][i + 1] = (S.phDrum.rows[id]?.[i] || []).slice();
-    }
-    S.phActiveBar = i + 1;
-    S.fn.phSaveDraft();
-    S.fn.phRenderGrid();
-    S.fn.phSetStatus(`bar ${i + 1} duplicated to ${i + 2} — Apply to code`);
-    return;
-  }
-  S.fn.phPushUndo();
-  const dupSteps = S.phBarSteps[i + 1] || 1;
-  S.phWorkingBars[i + 1] = phResample(S.phWorkingBars[i] || [], dupSteps);
-  S.phExtraView[i + 1] = (S.phExtraView[i] || []).map((t) => phResample(t, dupSteps));
-  S.phActiveBar = i + 1;
-  S.fn.phSaveWorking();
-  S.fn.phSaveDraft();
-  S.fn.phRenderGrid();
-  S.fn.phSetStatus(`bar ${i + 1} duplicated to ${i + 2} — Apply to code`);
+  S.fn.curMode().dupBar(i);
 }
 
 export function phUpdatePager() {

@@ -1,4 +1,5 @@
-import { S, phBarCount, phStepsText, phWinIndices, phWinStartMax } from './state.js'
+import { S, phBarCount, phStepsText, phWinStartMax } from './state.js'
+import { buildGridHead } from './grid.js'
 import { $ } from '/web/dom.js'
 import { DRUM_VEL_MAX, drumInstrumentLabel, drumNextToken, drumTokenBase, drumTokenVelocity, drumTokenWithVelocity } from '/web/drum-model.js'
 import { attachRoundKnob } from '/web/round-knob.js'
@@ -142,45 +143,9 @@ export function phRenderDrumGrid() {
   const keptScroll = body.scrollTop;
   const octWrap = document.querySelector('#phrasePop .ph-oct');
   if (octWrap) octWrap.hidden = true;
-  S.phWinStart = Math.min(Math.max(0, S.phWinStart), phWinStartMax());
-  const vis = phWinIndices();
-  if (vis.length && !vis.includes(S.phActiveBar)) S.phActiveBar = vis[0];
+  const { thead, vis } = buildGridHead('drum');
   const table = document.createElement('table');
   table.className = 'ph ph-drum';
-  const thead = document.createElement('thead');
-
-  const barRow = document.createElement('tr');
-  barRow.className = 'ph-bars';
-  const corner = document.createElement('th');
-  corner.className = 'ph-corner';
-  corner.rowSpan = 2;
-  corner.textContent = 'drum';
-  barRow.appendChild(corner);
-  for (const b of vis) {
-    const th = document.createElement('th');
-    th.className = 'ph-barhead';
-    th.colSpan = S.phBarSteps[b] || 1;
-    th.dataset.bar = String(b);
-    th.title = `select bar ${b + 1}`;
-    th.textContent = String(b + 1);
-    barRow.appendChild(th);
-  }
-  thead.appendChild(barRow);
-
-  const stepRow = document.createElement('tr');
-  stepRow.className = 'ph-steps';
-  for (const b of vis) {
-    const steps = S.phBarSteps[b] || 1;
-    for (let s = 0; s < steps; s++) {
-      const th = document.createElement('th');
-      th.className = 'ph-step'
-        + (s === 0 ? ' ph-bar' : '')
-        + (s % 4 === 0 ? ' ph-4' : '');
-      th.textContent = String(s + 1);
-      stepRow.appendChild(th);
-    }
-  }
-  thead.appendChild(stepRow);
   table.appendChild(thead);
 
   const tb = document.createElement('tbody');

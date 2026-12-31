@@ -1,36 +1,10 @@
-import { PH_CELL_MIN, PH_DRUM_CELL_MIN, PH_DRUM_CHROME_H, PH_DRUM_ROW_DEFAULT, PH_DRUM_ROW_MAX, PH_DRUM_ROW_MIN, PH_GEO_KEY, PH_KEY_MIN, PH_MIN_H, PH_MIN_W, PH_VIEW_SPAN, S, phIsDrums, phVisibleSteps } from './state.js'
+import { PH_CELL_MIN, PH_DRUM_CELL_MIN, PH_DRUM_ROW_MAX, PH_DRUM_ROW_MIN, PH_GEO_KEY, PH_KEY_MIN, PH_MIN_H, PH_MIN_W, PH_VIEW_SPAN, S, phVisibleSteps } from './state.js'
 import { $, clamp } from '/web/dom.js'
 import { drumInstrumentLabel } from '/web/drum-model.js'
-import { noteMidi as phNoteMidi } from '/web/phrase-parse.js'
 
 
 export function phPhraseRange() {
-  if (phIsDrums()) return null;
-  const set = new Set();
-  if (S.phSel) {
-    for (const toks of S.phSel.tokens) {
-      for (const t of toks || []) {
-        const midi = phNoteMidi(t);
-        if (midi !== null) set.add(midi);
-      }
-    }
-  }
-  for (const bar of S.phWorkingBars) {
-    for (const t of bar) {
-      const midi = phNoteMidi(t);
-      if (midi !== null) set.add(midi);
-    }
-  }
-  for (const layers of S.phExtraView) {
-    for (const bar of layers) {
-      for (const t of bar) {
-        const midi = phNoteMidi(t);
-        if (midi !== null) set.add(midi);
-      }
-    }
-  }
-  if (!set.size) return null;
-  return { lo: Math.min(...set), hi: Math.max(...set) };
+  return S.fn.curMode().phraseRange();
 }
 
 // Keep the window at a fixed three octaves so the popup never changes height,
@@ -79,12 +53,7 @@ export function phDefaultGeo() {
   if (rr && rr.width >= 240) width = Math.round(rr.width);
   width = Math.max(PH_MIN_W, Math.min(vw - margin * 2, width));
   let height = Math.round((vh * 2) / 3);
-  if (S.phSel && phIsDrums()) {
-    // 16-lane kit: open tall enough that the whole grid fits without a
-    // vertical scrollbar; phPlace() shrinks rows further if the window is small.
-    const lanes = S.phDrum?.ids?.length || 16;
-    height = Math.max(height, lanes * PH_DRUM_ROW_DEFAULT + PH_DRUM_CHROME_H);
-  }
+  if (S.phSel) height = S.fn.curMode().defaultHeight(height);
   height = Math.max(PH_MIN_H, Math.min(vh - margin * 2, height));
   return {
     left: Math.max(margin, vw - width - margin),
@@ -157,7 +126,7 @@ export function phPlace() {
   const body = $('phBody');
   if (!body) return;
   const steps = Math.max(1, phVisibleSteps());
-  const isDrums = !!S.phSel && phIsDrums();
+  const isDrums = !!S.phSel && S.fn.curMode().isDrumGrid;
   const table = body.querySelector('table.ph');
   phFitGrid(el, body, table, isDrums, steps);
 }

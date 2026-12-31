@@ -111,20 +111,11 @@ export const phGroupOf = (name, kind) => (kind === 'drums'
   ? PH_DRUM_GROUP
   : (PH_GROUP_DEFS.find((g) => g.re && g.re.test(name)) || PH_GROUP_OTHER));
 
-export const phIsDrums = () => S.phSel?.kind === 'drums';
-
 export const phScanDoc = (src) => [...phScanPhrases(src, S.getMini()), ...scanDrumPhrases(src)];
 
 export const phGridKey = () => (S.phGrid === 'auto' ? 'auto' : String(S.phGrid));
 
-export const phBarCount = () => {
-  if (!S.phSel) return 0;
-  if (phIsDrums()) {
-    const first = S.phDrum?.ids?.[0];
-    return S.phDrum?.rows?.[first]?.length || S.phSel.barCount || 0;
-  }
-  return S.phSel.bars.length;
-};
+export const phBarCount = () => (S.phSel ? S.fn.curMode().barCount() : 0);
 
 export const phCloneDrumRows = (rows) => Object.fromEntries(Object.entries(rows || {}).map(([id, bars]) => [id, bars.map((b) => b.slice())]));
 

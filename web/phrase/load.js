@@ -1,7 +1,5 @@
-import { PH_GROUP_DEFS, PH_STORE_KEY, S, phBarCount, phEdits, phGridKey, phGroupOf, phLastByKind } from './state.js'
+import { PH_GROUP_DEFS, PH_STORE_KEY, S, phBarCount, phGroupOf, phLastByKind } from './state.js'
 import { $ } from '/web/dom.js'
-import { drumInstrumentLabel } from '/web/drum-model.js'
-import { barStepsFor, layersFromEvents, resampleForGrid } from '/web/phrase-parse.js'
 
 
 export function phEnsureDrumWorking() {
@@ -29,43 +27,7 @@ export function phEnsureDrumWorking() {
 
 export function phEnsureWorking() {
   if (!S.phSel) { S.phWorkingBars = []; S.phExtraView = []; S.phBarSteps = []; S.phKey = ''; S.phDrum = null; return; }
-  if (S.phSel.kind === 'drums') {
-    phEnsureDrumWorking();
-    return;
-  }
-  S.phDrum = null;
-  S.phKey = `${S.phSel.name}#${phGridKey()}`;
-  const supported = S.phSel.tokens.every((t) => t !== null);
-  const want = S.phSel.tokens.map((t, i) => {
-    if (t !== null) return barStepsFor(t, S.phGrid);
-    // barEvents() always queries rich bars on a 16-step grid (its default
-    // `steps = 16`). Deriving `want` from the last event's end ignores trailing
-    // rests (13 instead of 16), which truncates layers and makes Apply write
-    // weight-13 mini-notation; on rescan m() stretches 13 units over the whole
-    // cycle -> fractional positions -> layersFromEvents returns null -> grid
-    // disappears with "mini-notation accents". Keep rich bars on 16 steps.
-    return 16;
-  });
-  const saved = phEdits.get(S.phKey);
-  if (supported && saved && saved.length === S.phSel.bars.length && saved.every((b, i) => b.length === want[i])) {
-    S.phWorkingBars = saved.map((b) => b.slice());
-    S.phExtraView = S.phWorkingBars.map(() => []);
-    S.phBarSteps = want;
-    return;
-  }
-  S.phBarSteps = want;
-  S.phWorkingBars = [];
-  S.phExtraView = [];
-  for (let i = 0; i < S.phSel.bars.length; i++) {
-    if (S.phSel.tokens[i] !== null) {
-      S.phWorkingBars.push(resampleForGrid(S.phSel.tokens[i], S.phGrid));
-      S.phExtraView.push([]);
-      continue;
-    }
-    const layers = S.phSel.events?.[i] ? layersFromEvents(S.phSel.events[i], want[i]) : null;
-    S.phWorkingBars.push(layers?.[0] ? layers[0].slice() : new Array(want[i]).fill('~'));
-    S.phExtraView.push(layers ? layers.slice(1) : []);
-  }
+  S.fn.curMode().ensureWorking();
 }
 
 export function phLoad(name) {
@@ -78,81 +40,15 @@ export function phLoad(name) {
   S.phActiveBar = 0;
   S.phClipboard = null;
   S.phGenPair = { bar: -1, side: 'A', A: null, B: null };
-  if (S.phSel.kind === 'drums') {
-    S.phDrum = null;
-    S.phChordMode = false;
-    const drumDraft = S.fn.phReadDraft(name);
-    phEnsureDrumWorking();
-    if (drumDraft && S.phDrum) {
-      S.phBarSteps = drumDraft.steps.slice();
-      S.phDrum.rows = {};
-      for (const id of S.phDrum.ids) {
-        const src = drumDraft.rows[id];
-        S.phDrum.rows[id] = Array.from({ length: drumDraft.steps.length }, (_, b) => (
-          Array.isArray(src?.[b]) ? src[b].slice() : new Array(S.phBarSteps[b] || 16).fill('~')
-        ));
-      }
-      if (S.fn.phDirtyBars().length) {
-        S.fn.phResetHistory();
-        S.fn.phRenderGrid();
-        S.fn.phSetStatus('draft restored — unsaved');
-        return;
-      }
-      S.fn.phRemoveDraft(name);
-    }
-    S.phGrid = 'auto';
-    const drumSteps = $('phSteps');
-    if (drumSteps) drumSteps.value = 'auto';
-    S.fn.phResetHistory();
-    S.fn.phRenderGrid();
-    return;
-  }
-  const draft = S.fn.phReadDraft(name);
-  if (draft) {
-    S.phGrid = draft.grid;
-    S.phWorkingBars = draft.bars.map((b) => b.slice());
-    S.phExtraView = draft.extra.map((layers) => layers.map((l) => l.slice()));
-    S.phBarSteps = draft.steps.slice();
-    S.phKey = `${S.phSel.name}#${phGridKey()}`;
-    S.fn.phSaveWorking();
-    const draftSel = $('phSteps');
-    if (draftSel) draftSel.value = String(draft.grid);
-    if (S.fn.phDirtyBars().length) {
-      S.fn.phResetHistory();
-      if (S.phSel.name !== prevName) S.fn.phFitView();
-      S.fn.phRenderGrid();
-      S.fn.phCenterScroll();
-      S.fn.phSetStatus('draft restored — unsaved');
-      return;
-    }
-    S.fn.phRemoveDraft(name);
-  }
-  S.phGrid = 'auto';
-  const stepsSel = $('phSteps');
-  if (stepsSel) stepsSel.value = 'auto';
-  phEnsureWorking();
-  S.fn.phResetHistory();
-  if (S.phSel.name !== prevName) S.fn.phFitView();
-  S.fn.phRenderGrid();
-  S.fn.phCenterScroll();
+  S.fn.curMode().load(name, prevName);
 }
 
 export function phPhraseMeta(p) {
-  if (p.kind === 'drums') {
-    const steps = Math.max(1, p.steps || 16);
-    return `${p.barCount} bar${p.barCount === 1 ? '' : 's'} · ${steps} steps/bar · drum machine`;
-  }
-  const bars = p.bars.length;
-  const lengths = p.tokens.map((t) => (t ? t.length : 0));
-  const set = [...new Set(lengths)];
-  const steps = set.length === 1
-    ? `${set[0]} steps/bar`
-    : `${lengths.join('/')} steps`;
-  return `${bars} bar${bars === 1 ? '' : 's'} · ${steps}${p.reason ? ` · ${p.reason}` : ''}`;
+  return S.fn.modeFor(p).meta(p);
 }
 
 export function phModeOf(p) {
-  return p.kind === 'drums' ? 'drums' : 'notes';
+  return S.fn.modeFor(p).id;
 }
 
 export function phSyncModes() {
