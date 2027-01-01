@@ -3450,7 +3450,7 @@ export const SCHEMA = {
     "name": "chord",
     "label": "Chord",
     "min": 0,
-    "max": 6,
+    "max": 8,
     "default": 1,
     "type": "switch",
     "options": [
@@ -3460,7 +3460,9 @@ export const SCHEMA = {
      "7sus4",
      "maj7",
      "m11",
-     "5th"
+     "5th",
+     "maj",
+     "single"
     ],
     "rate": "k",
     "group": "Chord"
@@ -3470,7 +3472,7 @@ export const SCHEMA = {
     "name": "inversion",
     "label": "Inversion",
     "min": 0,
-    "max": 3,
+    "max": 4,
     "default": 0,
     "type": "knob",
     "rate": "k",

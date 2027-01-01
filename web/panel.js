@@ -98,6 +98,7 @@ import { createKoreanDrummerViz } from '/web/korean-drummer-viz.js';
 import { createEweDrummerViz } from '/web/ewe-drummer-viz.js';
 import { createThaiDrummerViz } from '/web/thai-drummer-viz.js';
 import { createHakkenViz } from '/web/hakken-viz.js';
+import { createAkkordViz } from '/web/akkord-viz.js';
 import { createChopperViz } from '/web/chopper-viz.js';
 import { createAmonViz } from '/web/amon-viz.js';
 import { createDnbDrummerViz } from '/web/dnb-drummer-viz.js';
@@ -404,6 +405,14 @@ try {
   sakamoto = makeSakamoto({ core, mini });
 } catch (err) {
   console.warn('[sakamoto] setup failed', err);
+}
+let akkordMachine = null;
+try {
+  const { makeAkkordMachine, AKKORD_PARAMS } = await import('/web/akkord-machine.js');
+  akkordMachine = makeAkkordMachine({ core, mini });
+  akkordMachine.params = AKKORD_PARAMS;
+} catch (err) {
+  console.warn('[akkordMachine] setup failed', err);
 }
 let darkDrone = null;
 try {
@@ -1725,6 +1734,11 @@ const HELPER_INSTRUMENTS = {
     },
     labels: { dubmachine: 'Dub Machine', 'dubmachine.machine': 'Dub Machine', 'dubmachine.riddim': 'Riddim', 'dubmachine.drums': 'Drums', 'dubmachine.bass': 'Bass', 'dubmachine.chords': 'Skank and Hook', 'dubmachine.desk': 'Desk' },
   },
+  akkordMachine: {
+    group: 'akkord',
+    inst: 'machine',
+    labels: { akkord: 'Akkord Machine', 'akkord.machine': 'Akkord Machine' },
+  },
   darkDrone: {
     group: 'dark',
     inst: 'machine',
@@ -1898,7 +1912,7 @@ function helperParamDef(path, key) {
   if (!Array.isArray(path) || path.length < 3) return null;
   const [group, inst] = path;
   const factories = {
-    sakamoto, windchimes, idmDrummer, baliDrummer, khmerDrummer, koreanDrummer, eweDrummer, thaiDrummer, dnbDrummer, jungleDrummer, dubstep, psy, robots, aliens, insects, inferno, dub, testsignal, hakken, gabber, amon, chopper, drone, darkDrone, morphTable, technoRiff, technoPhrase, grids,
+    sakamoto, windchimes, idmDrummer, baliDrummer, khmerDrummer, koreanDrummer, eweDrummer, thaiDrummer, dnbDrummer, jungleDrummer, dubstep, psy, robots, aliens, akkordMachine, insects, inferno, dub, testsignal, hakken, gabber, amon, chopper, drone, darkDrone, morphTable, technoRiff, technoPhrase, grids,
     benjolin, rings, marbles, aetherPads, fm6Synth, jazzPad, jazzBass, jazzSolo, jazzDrummer,
     glassHat, ghostWood, foleyBed, granular, minimalist, birds,
   };
@@ -6893,6 +6907,18 @@ function renderTone(groups, internalSwitches = new Map(), sections = null, uiSki
       hakkenVizInstances.push(viz);
     }
 
+    if (g === 'akkord') {
+      const viz = createAkkordViz({
+        getCode: () => mirror.editor.state.doc.toString(),
+        replaceCode: (from, to, insert) => mirror.editor.dispatch({ changes: { from, to, insert } }),
+        controls: () => Object.fromEntries([...insts.values()].flat().map((q) => [q.name, q.value])),
+        getNow: () => mirror?.repl?.scheduler?.now?.() ?? 0,
+        isPlaying: () => playing,
+      });
+      gbody.appendChild(viz.el);
+      amonVizInstances.push(viz);
+    }
+
     if (g === 'chopper') {
       const viz = createChopperViz({
         getCode: () => mirror.editor.state.doc.toString(),
@@ -9531,7 +9557,7 @@ async function boot() {
   showTrackInfo(track, code);
 
   // like loadModules() in strudel.cc: everything that must be visible in eval
-  await core.evalScope(core, mini, tonal, wa, cm, { sliderWithID, slider, minimalist, birds, sakamoto, windchimes, idmDrummer, baliDrummer, khmerDrummer, koreanDrummer, eweDrummer, thaiDrummer, dnbDrummer, jungleDrummer, dubstep, psy, robots, aliens, insects, inferno, dub, testsignal, hakken, gabber, amon, chopper, morphTable, breaksDrummer, jazzPad, jazzBass, jazzSolo, jazzDrummer, technoRiff, technoPhrase, grids, benjolin, rings, marbles, marblesCv, aetherPads, fm6Synth, drone, darkDrone, granular, glassHat, ghostWood, foleyBed });
+  await core.evalScope(core, mini, tonal, wa, cm, { sliderWithID, slider, akkordMachine, minimalist, birds, sakamoto, windchimes, idmDrummer, baliDrummer, khmerDrummer, koreanDrummer, eweDrummer, thaiDrummer, dnbDrummer, jungleDrummer, dubstep, psy, robots, aliens, insects, inferno, dub, testsignal, hakken, gabber, amon, chopper, morphTable, breaksDrummer, jazzPad, jazzBass, jazzSolo, jazzDrummer, technoRiff, technoPhrase, grids, benjolin, rings, marbles, marblesCv, aetherPads, fm6Synth, drone, darkDrone, granular, glassHat, ghostWood, foleyBed });
   registerInlineViz(); // _pianoroll / _spiral / ... на нашем Pattern.prototype
 
   const CDN = 'https://strudel.b-cdn.net';
@@ -10343,6 +10369,21 @@ function sakamotoBlock() {
   return lines.join('\n');
 }
 
+function akkordMachineBlock() {
+  const lines = ['$: akkordMachine({', "  label: 'akkord.machine',"];
+  lines.push("  p1: '...1.......1..4....1......1..6..',");
+  lines.push("  p2: '..1....1..1........4....4..3....',");
+  lines.push("  p3: '1.....1.......4.1.....1...5.....',");
+  lines.push("  p4: '....1.......6.......1.......7...',");
+  lines.push("  p5: '1..1..1.....4..4....3..3....5...',");
+  lines.push("  p6: '...a.......a..d....a.......f..d.',");
+  lines.push("  p7: '1...............6...............',");
+  lines.push("  p8: '..a...a...c...a...a...a...f...h.',");
+  for (const p of akkordMachine.params) lines.push(`  ${p.key}: slider(${p.def}, ${p.min}, ${p.max}, ${p.step}),`);
+  lines.push('})');
+  return lines.join('\n');
+}
+
 function darkDroneBlock() {
   const params = darkDrone?.params || [];
   const lines = ['$: darkDrone({', "  label: 'dark.machine',"];
@@ -10575,6 +10616,12 @@ const COMPLEX_INSTRUMENTS = {
     call: 'granular',
     available: () => !!granular?.params?.length,
     block: () => granularBlock(),
+  },
+  akkordmachine: {
+    title: 'Akkord Machine',
+    call: 'akkordMachine',
+    available: () => !!akkordMachine?.params?.length,
+    block: () => akkordMachineBlock(),
   },
   darkdrone: {
     title: 'Dark Drone',

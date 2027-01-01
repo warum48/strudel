@@ -489,8 +489,8 @@ const EXTRA_PRESETS = {
     starter: ['c3 ~ ~ ~ eb3 ~ ~ ~ g3 ~ ~ ~ c4 ~ ~ ~'],
     params: [
       vol(0.3),
-      { key: 'chord', label: 'Chord', def: 1, min: 0, max: 6, step: 1, options: ['min', 'm7', 'm9', '7sus4', 'maj7', 'm11', '5th'] },
-      { key: 'inversion', label: 'Inversion', def: 0, min: 0, max: 3, step: 1 },
+      { key: 'chord', label: 'Chord', def: 1, min: 0, max: 8, step: 1, options: ['min', 'm7', 'm9', '7sus4', 'maj7', 'm11', '5th', 'maj', 'single'] },
+      { key: 'inversion', label: 'Inversion', def: 0, min: 0, max: 4, step: 1 },
       { key: 'detune', label: 'Detune', def: 9, min: 0, max: 40, step: 0.1 },
       macro('pulse', 'Saw > pulse', 0.4),
       macro('sub', 'Sub', 0.25),

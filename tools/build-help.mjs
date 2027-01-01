@@ -20,6 +20,7 @@ const PUBLIC_NAV = [
   {
     section: 'OSCILLATORS',
     items: [
+      { slug: 'akkord-machine', label: 'Akkord Machine', src: 'pages/instruments/akkord-machine.md', dest: 'web/help/akkord-machine.html' },
       { slug: 'dark-drone', label: 'Dark Drone', src: 'pages/instruments/dark-drone.md', dest: 'web/help/dark-drone.html' },
       { slug: 'sakamoto-machine', label: 'Sakamoto Machine', src: 'pages/instruments/sakamoto-machine.md', dest: 'web/help/sakamoto-machine.html' },
       { slug: 'drone-machine', label: 'Drone Machine', src: 'pages/instruments/drone-machine.md', dest: 'web/help/drone-machine.html' },

@@ -147,6 +147,12 @@ export const COMPOSER_HINTS = {
     desc: 'Dark WASM gabber engine: kick, rave stabs, hoover and hooks in phrygian on the key root. Follow key = Track tunes the root to the host track\'s detected key; = Local keeps the Key knob.',
     tip: 'Pure consumer — publishes nothing. Follow key = Track locks the riff and drone bed to the track root; = Local plays the Key knob.',
   },
+  akkordMachine: {
+    title: 'Akkord Machine', harmonic: true, canLead: false, canFollow: true,
+    bus: 'Harmony', outBus: '', depth: 'root',
+    desc: '16-step dub chord stabs over the Akkord WASM voice: generator or step grid, dub tails, bass sub, echo and reverb sends. Follow key = Track tunes the chord root to the host track\'s detected key; = Local keeps the Key knob.',
+    tip: 'Pure consumer — publishes nothing. Follow key = Track locks the stabs to the track root; = Local plays the Key knob.',
+  },
   psy: {
     title: 'Psy Machine', harmonic: true, canLead: false, canFollow: true,
     bus: 'Harmony', outBus: '', depth: 'root',

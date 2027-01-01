@@ -414,8 +414,8 @@ export const MANIFEST = {
     description: 'Dub chord voice: one note plays a chord, moving harmonics, filter with an envelope echo ladder.',
     actions: ['noteOn', 'noteOff'],
     params: [
-      sw(0, 'chord', 'Chord', ['min', 'm7', 'm9', '7sus4', 'maj7', 'm11', '5th'], 1, { group: 'Chord' }),
-      knob(1, 'inversion', 'Inversion', 0, 3, 0, { step: 1, group: 'Osc' }),
+      sw(0, 'chord', 'Chord', ['min', 'm7', 'm9', '7sus4', 'maj7', 'm11', '5th', 'maj', 'single'], 1, { group: 'Chord' }),
+      knob(1, 'inversion', 'Inversion', 0, 4, 0, { step: 1, group: 'Osc' }),
       knob(2, 'detune', 'Detune', 0, 40, 9, { step: 0.1, group: 'Osc' }),
       knob(3, 'pulse', 'Saw > pulse', 0, 1, 0.4, { step: 0.01, group: 'Osc' }),
       knob(4, 'sub', 'Sub', 0, 1, 0.25, { step: 0.01, group: 'Osc' }),

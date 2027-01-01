@@ -10,6 +10,10 @@
       "section": "OSCILLATORS",
       "items": [
         {
+          "label": "Akkord Machine",
+          "href": "/web/help/akkord-machine.html"
+        },
+        {
           "label": "Dark Drone",
           "href": "/web/help/dark-drone.html"
         },

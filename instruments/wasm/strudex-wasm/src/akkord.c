@@ -5,9 +5,10 @@ enum { P_CHORD, P_INV, P_DETUNE, P_PULSE, P_SUB, P_NOISE, P_HARM, P_HRATIO,
        P_CUT, P_RES, P_ENV, P_FDEC, P_LADDER, P_STEP, P_PUMP, P_LFO,
        P_ATT, P_DEC, P_SUS, P_REL, P_DRIVE, P_WIDTH, P_LEVEL, P_FILTER, P_SHAPER, P_COUNT };
 static float prm[P_COUNT];
-static const int CH[7][5] = {
+static const int CH[9][5] = {
   {0,3,7,99,99}, {0,3,7,10,99}, {0,3,7,10,14}, {0,5,7,10,99},
-  {0,4,7,11,99}, {0,3,7,10,17}, {0,7,12,99,99} };
+  {0,4,7,11,99}, {0,3,7,10,17}, {0,7,12,99,99},
+  {0,4,7,99,99}, {0,99,99,99,99} };
 #define DL 2048
 static float ph[10], sph, hph, dl[2][DL], s1[2][3], s2[2][3], env, fenv, note, vel, lfo;
 static int gate, stage, wi, age, nxt, rep;
@@ -66,7 +67,7 @@ static inline float shape(int t, float x) {
 
 EXPORT(process) void process(int n) {
   if (n > MAXB) n = MAXB;
-  int c = (int)clampf(prm[P_CHORD] + .5f, 0, 6), inv = (int)(prm[P_INV] + .5f), nv = 0;
+  int c = (int)clampf(prm[P_CHORD] + .5f, 0, 8), inv = (int)(prm[P_INV] + .5f), nv = 0;
   float f[5];
   for (int k = 0; k < 5; k++) if (CH[c][k] < 99) {
     int st = CH[c][k] + (k < inv ? 12 : 0);

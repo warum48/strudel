@@ -32,6 +32,7 @@ import { makeAetherPads } from '../web/complex-pads.js';
 import { makeFm6Synth } from '../web/fm6.js';
 import { makeDrone } from '../web/drone.js';
 import { makeSakamoto } from '../web/sakamoto.js';
+import { makeAkkordMachine } from '../web/akkord-machine.js';
 import { makeDarkDrone } from '../web/dark-drone.js';
 import { makeGrids } from '../web/grids.js';
 import { makeBenjolin } from '../web/benjolin.js';
@@ -81,6 +82,7 @@ export function panelHelpers(core, mini) {
     fm6Synth: makeFm6Synth({ core, mini }),
     drone: makeDrone({ core, mini }),
     sakamoto: makeSakamoto({ core, mini }),
+    akkordMachine: makeAkkordMachine({ core, mini }),
     darkDrone: makeDarkDrone({ core, mini }),
     grids: makeGrids({ core, mini }),
     benjolin: makeBenjolin({ core, mini }),

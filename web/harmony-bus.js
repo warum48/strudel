@@ -278,7 +278,7 @@ function stripJsComments(src) {
 // the track annotation stale.
 const HELPER_NAMES = [
   'windchimes', 'idmDrummer', 'baliDrummer', 'khmerDrummer', 'koreanDrummer',
-  'eweDrummer', 'thaiDrummer', 'dnbDrummer', 'jungleDrummer', 'dubstep', 'hakken', 'gabber', 'amon',
+  'eweDrummer', 'thaiDrummer', 'dnbDrummer', 'jungleDrummer', 'dubstep', 'hakken', 'gabber', 'amon', 'akkordMachine',
   'morphTable', 'breaksDrummer', 'technoRiff', 'aetherPads', 'minimalist', 'birds', 'fm6Synth', 'drone', 'darkDrone', 'sakamoto', 'grids', 'benjolin',
   'rings', 'marbles', 'marblesCv', 'jazzPad', 'jazzBass', 'jazzSolo', 'jazzDrummer',
 ]
