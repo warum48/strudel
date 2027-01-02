@@ -10,7 +10,7 @@
 // the single source of truth for the Riff brain. web/brain-registry.js and
 // web/techno-riff.js both import it (keeps the module graph acyclic).
 
-import { canonicalMode, detectKey, parseKeyText, pcOf, readTrackSource } from './key-detect.js'
+import { canonicalMode, detectKey, parseKeyText, pcOf, readTrackSource, resolveTrackKey } from './key-detect.js'
 import { clamp, clampInt, hash4 } from './pure.js'
 
 export const STEPS = 16
@@ -63,7 +63,7 @@ const normRiffKey = (k) => {
 export const hostKey = (opts = {}) => {
   const explicit = normRiffKey(opts.key)
   if (explicit) return explicit
-  const detected = detectKey(readTrackSource())
+  const detected = resolveTrackKey()
   if (!detected) return null
   const mode = modeIndexOf(detected.mode)
   return mode >= 0 ? { root: detected.root, mode } : null

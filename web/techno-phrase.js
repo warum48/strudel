@@ -11,7 +11,7 @@
 // '!' accent, '~' slide into this note.
 import { labelParams } from './param-labels.js';
 
-import { detectKey, readTrackSource } from './key-detect.js'
+import { resolveTrackKey } from './key-detect.js'
 import { clamp, clampInt, hash4 } from './pure.js'
 import { acid303w } from './voice-kits/acid303w.js'
 import { mathBar, fractalFilter } from './techno-math.js'
@@ -207,7 +207,7 @@ export function planBar(params, barN, hostRoot = null) {
 }
 
 const hostRootPc = () => {
-  const k = detectKey(readTrackSource())
+  const k = resolveTrackKey()
   return k ? k.root : null
 }
 

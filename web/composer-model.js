@@ -148,10 +148,10 @@ export const COMPOSER_HINTS = {
     tip: 'Pure consumer — publishes nothing. Follow key = Track locks the riff and drone bed to the track root; = Local plays the Key knob.',
   },
   akkordMachine: {
-    title: 'Akkord Machine', harmonic: true, canLead: false, canFollow: true,
-    bus: 'Harmony', outBus: '', depth: 'root',
-    desc: '16-step dub chord stabs over the Akkord WASM voice: generator or step grid, dub tails, bass sub, echo and reverb sends. Follow key = Track tunes the chord root to the host track\'s detected key; = Local keeps the Key knob.',
-    tip: 'Pure consumer — publishes nothing. Follow key = Track locks the stabs to the track root; = Local plays the Key knob.',
+    title: 'Akkord Machine', harmonic: true, canLead: true, canFollow: true,
+    bus: 'Harmony', outBus: 'Harmony', depth: 'root',
+    desc: '16-step dub chord stabs over the Akkord WASM voice: generator or step grid, dub tails, bass sub, echo and reverb sends. Follow key = Track tunes the chord root to the session key; = Local keeps the Key knob.',
+    tip: 'Tier-1 leader: in Auto it publishes its minor key on Harmony.state and everyone else follows it. When another machine already leads, Follow key = Track adopts the session key so the tonality never jumps.',
   },
   psy: {
     title: 'Psy Machine', harmonic: true, canLead: false, canFollow: true,
@@ -188,13 +188,58 @@ const SOUND_ONLY = {
   granular: 'Granular Trio — three grain clouds from sample banks (window, overlap, pitch, scan). Timbre only: no harmony bus input or output.',
   insects: 'Insect Planet — overlapping insect flight paths with Doppler pitch glides, pan and wing noise. Timbre only: no harmony bus input or output.',
   birds: 'Birds — seeded birdscape: songbirds answering, calls, flocks and wings, predators and wind. Timbre only: no harmony bus input or output.',
+  marblesCv: 'Marbles CV — gates and X/Y control voltages on a named CV bus. Modulation only: no harmony bus input or output.',
+  glassHat: 'Glass Hat — bright metallic hat layer. Timbre only: no harmony bus input or output.',
+  ghostWood: 'Ghost Wood — wooden percussive ghost notes. Timbre only: no harmony bus input or output.',
+  foleyBed: 'Foley Bed — found-sound texture bed. Timbre only: no harmony bus input or output.',
 };
+
+// ── leader election ────────────────────────────────────────────────
+// Tier 1 = chord / harmony engines (they can define the whole harmony);
+// tier 2 = root / key providers (simple composers that lead until a tier-1
+// machine is present); tier 3 = follow-only receivers; tier 0 = sound only.
+// Within a tier the lowest `priority` wins. Explicit Lead roles always win
+// over Auto candidates, and among explicit Leads the same tier/priority order
+// applies. Keep this table the single source of truth for election metadata.
+const ELECTION = {
+  // tier 1 — chord / harmony engines
+  akkordMachine: { tier: 1, priority: 5 },
+  aetherPads: { tier: 1, priority: 10 },
+  sakamoto: { tier: 1, priority: 20 },
+  minimalist: { tier: 1, priority: 30 },
+  jazzPad: { tier: 1, priority: 40 },
+  darkDrone: { tier: 1, priority: 50 },
+  drone: { tier: 1, priority: 60 },
+  // tier 2 — root / key providers
+  fm6Synth: { tier: 2, priority: 5 },
+  technoRiff: { tier: 2, priority: 10 },
+  hakken: { tier: 2, priority: 20 },
+  dubstep: { tier: 2, priority: 30 },
+  morphTable: { tier: 2, priority: 40 },
+  benjolin: { tier: 2, priority: 50 },
+  rings: { tier: 2, priority: 60 },
+  marbles: { tier: 2, priority: 70 },
+  windchimes: { tier: 2, priority: 80 },
+  // tier 3 — follow-only receivers
+  jazzBass: { tier: 3, priority: 10 },
+  jazzSolo: { tier: 3, priority: 20 },
+  jazzDrummer: { tier: 3, priority: 30 },
+  amon: { tier: 3, priority: 40 },
+  dub: { tier: 3, priority: 50 },
+  gabber: { tier: 3, priority: 60 },
+  psy: { tier: 3, priority: 70 },
+  technoPhrase: { tier: 3, priority: 80 },
+};
+for (const [call, meta] of Object.entries(ELECTION)) {
+  if (COMPOSER_HINTS[call]) Object.assign(COMPOSER_HINTS[call], meta);
+}
 
 for (const [call, desc] of Object.entries(SOUND_ONLY)) {
   COMPOSER_HINTS[call] = {
     title: desc.split(' — ')[0],
     harmonic: false, canLead: false, canFollow: false,
     bus: '', outBus: '', depth: '',
+    tier: 0, priority: 999,
     desc,
     tip: 'Free to layer over any harmony leader — it neither reads nor writes key/chord.',
   };

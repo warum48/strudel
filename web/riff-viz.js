@@ -12,7 +12,7 @@
 
 import { BRAIN_LABELS, brainIdOf, brainPlan } from '/web/brain-registry.js';
 import { RIFF_BRAIN_RENAME, STEPS, PHRASE, noteName, degreeToMidi } from '/web/techno-riff.js';
-import { detectKey, readTrackSource } from '/web/key-detect.js';
+import { resolveTrackKey } from '/web/key-detect.js';
 import { clamp01, num } from '/web/pure.js';
 import { canObserve, createVizLoop } from '/web/viz-loop.js';
 
@@ -352,7 +352,7 @@ export function createRiffViz(opts) {
     const controls = readControls();
     const playing = !!opts.isPlaying?.();
     const follow = controls.follow == null ? 1 : Number(controls.follow);
-    const key = follow >= 0.5 ? detectKey(readTrackSource()) : null;
+    const key = follow >= 0.5 ? resolveTrackKey() : null;
     const brain = brainIdOf(controls.brain, 'riff');
     const cps = typeof opts.getCps === 'function' ? Number(opts.getCps()) : 0;
     const bpm = cps > 0 ? cps * 240 : 130;

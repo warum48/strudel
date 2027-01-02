@@ -3,6 +3,7 @@
 // near-still top voice, bass moving by seconds and thirds). Leads or follows
 // the Harmony Bus.
 import { HARMONY_BUS, ROLE_OPTIONS, mod12, readActiveHarmony, publishHarmonyState, initialNum, stepsForMode } from './harmony-bus.js'
+import { shouldLead } from './composer-election.js'
 import { getBus } from './cv-bus.js'
 
 const PIANO = 'https://raw.githubusercontent.com/felixroos/dough-samples/main/piano.json'
@@ -144,8 +145,8 @@ export function makeSakamoto({ core, mini }) {
     const owner = String(opts.label || 'sakamoto.machine')
     const role = initialNum(opts.harmonyRole, 0)
     const hasLeader = !!getBus(bus + '.state')
-    const leads = role === 1 || (role === 0 && !hasLeader)
-    const follows = role === 2 || (role === 0 && hasLeader)
+    const leads = shouldLead({ selfCall: 'sakamoto', role, hasLeader })
+    const follows = role === 2 || (role === 0 && !leads)
 
     let acc = signal(() => ({}))
     for (const { key, def } of SAKAMOTO_PARAMS) acc = acc.fmap((x) => (y) => ({ ...x, [key]: y })).appLeft(asPat(opts, key, def))

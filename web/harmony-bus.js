@@ -5,6 +5,8 @@
 // inputs to their own planners. There is no central scheduler or orchestrator.
 import { publishBus, readBus, getBus, getBusMeta } from './cv-bus.js'
 import { canonicalMode } from './key-detect.js'
+import { COMPOSER_HINTS } from './composer-model.js'
+import { rememberLeaderKey } from './session-key.js'
 
 export const HARMONY_BUS = 'Harmony'
 export const JAZZ_BUS = 'Jazz'
@@ -154,6 +156,7 @@ export function publishKeyHarmony({ core, grid, acc, bus = HARMONY_BUS, owner, s
   const statePat = grid.fmap((info) => (P) => {
     const k = keyAt(P, info.bar)
     if (!k) return pure(null)
+    if (k.key) rememberLeaderKey(source, k.key)
     return pure({
       bar: info.bar,
       key: k.key,
@@ -486,26 +489,12 @@ export function publishTrackHarmony({ core, mini, src, bus = HARMONY_BUS }) {
   return norm
 }
 
-// How deeply each composer follows a Harmony Bus leader. Add new helpers here
-// (and pass followDepth(name) to followRootScale) to extend the contract.
-export const FOLLOW_DEPTH = {
-  aetherPads: 'chord',
-  minimalist: 'chord',
-  fm6Synth: 'key',
-  drone: 'chord',
-  darkDrone: 'chord',
-  sakamoto: 'chord',
-  jazzPad: 'chord',
-  jazzBass: 'chord',
-  jazzSolo: 'chord',
-  jazzDrummer: 'feel',
-  technoRiff: 'root',
-  hakken: 'root',
-  dubstep: 'root',
-  windchimes: 'key',
-  rings: 'key',
-  marbles: 'key',
-  benjolin: 'key',
-  morphTable: 'key',
-}
+// How deeply each composer follows a Harmony Bus leader. Derived from the one
+// composer registry (`COMPOSER_HINTS[call].depth`) — add a helper there and its
+// follow depth exists here automatically.
+export const FOLLOW_DEPTH = Object.fromEntries(
+  Object.entries(COMPOSER_HINTS)
+    .filter(([, h]) => h && h.canFollow && h.depth)
+    .map(([call, h]) => [call, h.depth]),
+)
 export const followDepth = (source) => FOLLOW_DEPTH[source] || 'key'

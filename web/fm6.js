@@ -33,7 +33,8 @@ import {
   publishKeyHarmony,
   initialNum,
 } from './harmony-bus.js';
-import { publishBus } from './cv-bus.js';
+import { publishBus, getBus } from './cv-bus.js';
+import { shouldLead } from './composer-election.js';
 
 export const FM6_SOUND = 'fm6wasm';
 export const MAX_VOICES = 24;
@@ -426,7 +427,8 @@ export function makeFm6Synth({ core, mini, wa } = {}) {
     const initialDef = brainById(initialBrain);
     const publishesHarmony = !!(initialDef && initialDef.harmony);
     if (publishesHarmony) {
-      const leads = initialNum(o.jazz_follow, FM6_DEFAULTS.jazz_follow) < 0.5;
+      const leads = initialNum(o.jazz_follow, FM6_DEFAULTS.jazz_follow) < 0.5
+        && shouldLead({ selfCall: 'fm6Synth', role: 0, hasLeader: !!getBus(HARMONY_BUS + '.state'), soloLead: true });
       if (leads) {
         publishKeyHarmony({
           core,

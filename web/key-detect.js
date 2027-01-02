@@ -7,6 +7,8 @@
 // mixolydian, ionian, locrian, pentatonic, major-pentatonic, harmonic, blues.
 // Consumers map the ids onto the scales they support.
 
+import { readExplicitKey, readStickyKey } from './session-key.js'
+
 const NOTE_PC = { c: 0, d: 2, e: 4, f: 5, g: 7, a: 9, b: 11 }
 const KS_MAJOR = [6.35, 2.23, 3.48, 2.33, 4.38, 4.09, 2.52, 5.19, 2.39, 3.66, 2.29, 2.88]
 const KS_MINOR = [6.33, 2.68, 3.52, 5.38, 2.60, 3.53, 2.54, 4.75, 3.98, 2.69, 3.34, 3.17]
@@ -250,4 +252,17 @@ export function detectKey(src) {
   cacheSrc = src
   cacheVal = found
   return found
+}
+
+// The key a machine should actually play in: the key picked in the COMPOSER
+// popup wins over everything, then the key the current leader left in the
+// session (so a leadership handover keeps the tonality), then the key detected
+// from the track source.
+export function resolveTrackKey() {
+  const ex = readExplicitKey()
+  if (ex) return { root: ex.root, mode: ex.mode, source: 'ui' }
+  const st = readStickyKey()
+  if (st) return { root: st.root, mode: st.mode, source: 'session' }
+  const d = detectKey(readTrackSource())
+  return d ? { ...d, source: 'track' } : null
 }

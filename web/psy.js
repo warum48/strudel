@@ -3,7 +3,7 @@
 // style: 0 forest (default), 1 darkpsy, 2 night, 3 hitech, 4 swamp, 5 ritual
 // track: album track number (new notes and accents); section: -1 full form, 0..15 loop one
 // follow: 1 = tune the key root to the host track's detected key, 0 = local Key knob.
-import { detectKey, readTrackSource } from './key-detect.js'
+import { resolveTrackKey } from './key-detect.js'
 const ACID_SRC = [
   '(pat[0] === 1 ? pulse(sFreq * Math.pow(2, pat[13]/1200), 0.5) : saw(sFreq * Math.pow(2, pat[13]/1200)))',
   '  .add(saw(sFreq * Math.pow(2, pat[13]/1200) * 1.006).mul(pat[15] * 0.4))',
@@ -214,7 +214,7 @@ export function makePsy({ core, mini }) {
     for (const k of STRUCT) acc = acc.fmap((x) => (y) => ({ ...x, [k]: y })).appLeft(L[k])
     const cps = globalThis.strudelMirror?.repl?.scheduler?.cps || 150 / 240
     const detectedRoot = (() => {
-      try { const k = detectKey(readTrackSource()); return k ? k.root : null } catch { return null }
+      try { const k = resolveTrackKey(); return k ? k.root : null } catch { return null }
     })()
     // one event per bar; structural knobs are read at the bar line
     return m('1').withHap((hap) => hap.withValue(() => Math.floor(hap.whole.begin.valueOf() + 1e-9)))

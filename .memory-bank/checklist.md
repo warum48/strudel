@@ -1,6 +1,13 @@
 # Checklist
 
 ## Done (recent)
+- ✅ Shared module-header switch bar in TONE: generic `.grp-switches` line right
+  under the group title (visible even when collapsed), auto-derived from each
+  group's knobs — `HARM` (Auto/Lead/Follow/Free), live `ROOT · KEY` readout in
+  Auto/Follow/Lead, `STRDL` (WASM/stock Strudel), `ECO` on/off; moved controls
+  are removed from the body rows (no duplicates), harmony metadata added for
+  Akkord Machine and Minimalist Machine; `tools/header-switches.test.mjs`
+  (`npm run test:header`) 7/7, `test:helpers` 322/322, `test:phrase` 29/29.
 - ✅ External complex-instrument import: studio menu → **Instruments** tab
   (URL / pasted JS / local file), `web/external-instruments.js` loader with
   localStorage persistence, dynamic registration into ADD COMPLEX INSTRUMENT

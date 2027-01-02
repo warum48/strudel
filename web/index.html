@@ -108,7 +108,7 @@
      into a dropdown under the hamburger */
   #hdrMenu { display: contents; }
   #track { order: -1; }
-  #newTrack { order: -1; }
+  #newTrack, #newLive { order: -1; }
   /* dev-only: plays the intro list end to end (see panel.js "PLAYER") */
   #prevTrack, #nextTrack { order: -1; display: inline-flex; align-items: center; justify-content: center; padding: 0 6px; }
   #prevTrack svg, #nextTrack svg { width: 14px; height: 14px; display: block; }
@@ -588,6 +588,14 @@
   #composer .cp-title { color: var(--accent); font-size: 11px; letter-spacing: 0.16em; text-transform: uppercase; font-weight: 600; }
   #composer .cp-sub { color: var(--dim); font-size: 10px; letter-spacing: 0.04em; }
   #composer .cp-spacer { flex: 1; }
+  #composer .cp-keybar { display: flex; align-items: center; gap: 8px; padding: 7px 10px; background: #0f120d; border: 1px solid var(--line); border-radius: 5px; }
+  #composer .cp-key-cap { color: var(--accent); font-size: 9px; letter-spacing: 0.12em; text-transform: uppercase; }
+  #composer .cp-keybar select { background: #12160e; color: var(--text); border: 1px solid #303a28; border-radius: 4px; font-size: 11px; padding: 3px 6px; font-family: inherit; }
+  #composer .cp-keybar select:focus { outline: none; border-color: var(--accent); }
+  #composer .cp-key-auto { background: #12160e; color: var(--dim); border: 1px solid #303a28; border-radius: 4px; font-size: 10px; letter-spacing: 0.06em; padding: 3px 8px; cursor: pointer; font-family: inherit; }
+  #composer .cp-key-auto.on { color: var(--accent); border-color: var(--accent); }
+  #composer .cp-key-now { margin-left: auto; font-size: 10.5px; color: var(--text); }
+  #composer .cp-key-now.idle { color: var(--dim); }
   #composer .cp-buses { display: flex; flex-wrap: wrap; gap: 8px; }
   #composer .cp-bus-hub { display: flex; flex-wrap: wrap; gap: 10px; position: relative; z-index: 2; }
   #composer .cp-bus { flex: 1; min-width: 190px; padding: 8px 11px; background: #0f120d; border: 1px solid var(--line); border-radius: 5px; transition: border-color .12s, background .12s; }
@@ -1017,6 +1025,11 @@
   #timeline button.tl-block.hold { border-color: var(--warn); box-shadow: inset 0 0 0 1px var(--warn); background: #241d14; }
   /* LOOP: таймлайн и автоматика не работают — приглушаем и блокируем */
   #timeline.mode-locked > summary .tl-cap { opacity: 0.3; }
+  /* single-bar form (live session): transport row stays, timeline strip waits
+     until the form grows past one bar */
+  #timeline.tl-single > summary::before { content: ''; width: 0; }
+  #timeline.tl-single > summary { cursor: default; }
+  #timeline.tl-single .tl-body { display: none; }
   #timeline.mode-locked > summary { cursor: default; }
   #automation.mode-locked > summary { opacity: 0.3; cursor: default; }
   #timeline button.tl-block .nm { display: block; font-weight: 700; letter-spacing: 0.04em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -1615,47 +1628,73 @@
   .rows.knobs3d .rk-cell { width: auto; gap: 2px; }
   .rows.knobs3d .rk-label { max-width: 70px; color: #d8d5cc; font-size: 9.5px; }
   .rows.knobs3d .rk-cell:hover .rk-label { color: #fff; }
+  /* shared zone for text-heavy selects in 3D mode (one per section, no per-select borders) */
+  .rows.knobs3d > .kselect-zone {
+    grid-column: 1 / -1;
+    display: flex; flex-direction: column; gap: 5px;
+    padding: 8px 10px; margin-bottom: 6px;
+    border: 1px solid #000; border-radius: 4px;
+    background: #101113;
+    box-shadow: inset 0 2px 10px #000b, 0 1px 0 #ffffff10;
+  }
+  .kselect-zone .kselect-row { display: flex; align-items: center; gap: 8px; min-width: 0; font-size: 10px; }
+  .kselect-zone .kselect-name { flex: 0 0 84px; color: #8d928a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #tonelist .kselect-zone select.kselect,
+  #tonelist2 .kselect-zone select.kselect,
+  #tonelist3 .kselect-zone select.kselect {
+    appearance: none; -webkit-appearance: none;
+    flex: 1; min-width: 0;
+    border: 1px solid #282a2c; border-radius: 4px; box-shadow: none;
+    background-color: #111213;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'><path d='M1 1l4 4 4-4' fill='none' stroke='%23f4f4ef' stroke-opacity='0.85' stroke-width='1.5'/></svg>");
+    background-repeat: no-repeat; background-position: right 7px center;
+    padding: 3px 22px 3px 7px;
+    color: #e8e5dc; font: inherit; font-size: 10px; outline: none; cursor: pointer;
+    text-overflow: ellipsis;
+  }
+  #tonelist .kselect-zone select.kselect:focus,
+  #tonelist2 .kselect-zone select.kselect:focus,
+  #tonelist3 .kselect-zone select.kselect:focus { border-color: #44474a; }
+  #tonelist .kselect-zone select.kselect option,
+  #tonelist2 .kselect-zone select.kselect option,
+  #tonelist3 .kselect-zone select.kselect option { background: #111213; color: #e8e5dc; }
   .rk-3d {
     position: relative;
     width: 70px; height: 70px;
     cursor: ns-resize; touch-action: none; outline: 0;
   }
-  .rk-3d svg { opacity: .7; position: absolute; inset: 0; width: 70px; height: 70px; }
-  .rk-3d .body, .rk-3d .cap, .rk-3d .metal { position: absolute; border-radius: 50%; }
-  .rk-3d .body { inset: 9px; box-shadow: 4px 8px 9px #000d, 0 2px 1px #000, 0 0 0 1px #000; }
-  .rk-3d .cap { inset: 0; background: repeating-conic-gradient(#343436 0 4deg, #030303 7deg 10deg, #343436 12deg); }
-  .rk-3d .cap:after { content: ""; position: absolute; inset: 4px; border-radius: 50%; background: #101011; box-shadow: inset 0 0 2px #777; }
-  .rk-3d .cap i { position: absolute; z-index: 1; left: calc(50% - 1.5px); top: 2px; width: 3px; height: 12px; border-radius: 2px; background: #fff; }
-  .rk-3d .metal { inset: 12px;
-    background: repeating-radial-gradient(#0000 0 1px, #0002 1px 2px),
-      conic-gradient(from 20deg, #f4f4f4, #6d6d70, #cfcfd2, #fff, #85858a, #d8d8da, #5f5f63, #f4f4f4);
-    box-shadow: 0 0 0 1px #000, 0 2px 3px #000b, inset 0 1px 1px #fff; }
-  .rk-3d .body:after { content: ""; position: absolute; inset: 0; border-radius: 50%; background: linear-gradient(145deg, #fff4, #0000 42%, #0007); pointer-events: none; }
-  .rk-3d:focus-visible .body { outline: 2px solid #fff; }
-  /* stepped rotary switch: same knob width as the regular 3D dial (body inset 9px),
-     smooth skirt, smaller metallic centre hub, long white pointer */
-  .rk-3d.rk-stepped .skirt {
-    position: absolute; inset: 0; border-radius: 50%;
-    background: #1a1a1c;
-    box-shadow: inset 0 0 0 1px #000, inset 0 2px 3px #fff2, inset 0 -3px 4px #000a;
-  }
-  .rk-3d.rk-stepped .skirt:after {
-    content: ""; position: absolute; inset: 0; border-radius: 50%;
-    background: radial-gradient(circle at 50% 35%, #ffffff12, #0000 55%, #0006);
-    pointer-events: none;
-  }
-  .rk-3d.rk-stepped .hub {
-    position: absolute; inset: 18px; border-radius: 50%;
-    background: conic-gradient(from 20deg, #f4f4f4, #6d6d70, #cfcfd2, #fff, #85858a, #d8d8da, #5f5f63, #f4f4f4);
-    box-shadow: 0 0 0 1px #000, 0 2px 3px #000b, inset 0 1px 1px #fff;
-    cursor: ns-resize;
-  }
-  .rk-3d.rk-stepped .hub i {
-    position: absolute; z-index: 1; left: calc(50% - 1.5px); top: -21px;
-    width: 3px; height: 38px; border-radius: 2px; background: #fff;
-    box-shadow: 0 0 2px #000c, 0 0 5px #ffffff55;
-  }
-  .rk-3d.rk-stepped .body:after { display: none; }
+  .rk-3d>svg { opacity: .7; position: absolute; inset: 0; width: 70px; height: 70px; pointer-events: none; }
+  /* continuous 3D knob: fluted 4.9 (incoming/fluted-knob-v5.html), 52px body
+     inside the 70px dial so the existing white ticks stay outside it */
+  .rk-3d .fk { --s: 52px; position: absolute; left: 9px; top: 9px; width: 52px; height: 52px;
+    border-radius: 50%; pointer-events: none; }
+  .rk-3d .fk>*{ position: absolute; box-sizing: border-box; pointer-events: none; }
+  /* SHADOW: .rk-3d .fk svg -> drop-shadow(X Y blur color) */
+  .rk-3d .fk svg { inset: 0; width: 100%; height: 100%; overflow: visible;
+    filter: drop-shadow(calc(var(--s)*.05) calc(var(--s)*.08) calc(var(--s)*.06) #0007); }
+  .rk-3d .fk-cap { inset: 21%; border-radius: 50%;
+    background:
+      repeating-radial-gradient(#0000 0 1px,#ffffff1f 1px 1.6px,#0000001a 2.4px 3px),
+      conic-gradient(from 0deg,#d9dce0,#6f747a 45deg,#3f444a 75deg,#8d9298 105deg,#f4f6f8 140deg,#b9bdc2 170deg,#d9dce0 190deg,#6f747a 225deg,#454a50 255deg,#8d9298 285deg,#fff 320deg,#d9dce0);
+    box-shadow:0 0 0 calc(var(--s)*.012) #a9adb2,0 0 0 calc(var(--s)*.03) #050506,inset 0 1px 1px #fff,inset 0 -1px 2px #0007; }
+  .rk-3d:focus-visible .fk { outline: 2px solid #fff; outline-offset: 3px; }
+  /* stepped rotary switch: pointer knob 4.9 (incoming/pointer-knob-css-v6.html),
+     62px, no ticks, no outer shadow (inner shadows only) */
+  .rk-3d.rk-stepped>svg { display: none; }
+  .rk-3d.rk-stepped .pk { --s: 62px; position: absolute; left: 4px; top: 4px;
+    width: 62px; height: 62px; pointer-events: none; }
+  .rk-3d.rk-stepped .pk>*{ position: absolute; box-sizing: border-box; pointer-events: none; }
+  .rk-3d.rk-stepped .pk-skirt { inset: 0; border-radius: 50%;
+    background:
+      radial-gradient(closest-side,#000c 0 58%,#0000 72%,#0000 91%,#000 92.5%,#fff1 94%,#0000 97%,#000 100%),
+      conic-gradient(#08080a,#010102 90deg,#000 135deg,#2a2a30 155deg,#000 175deg,#010102 270deg,#1c1c21 292deg,#6b6b74 315deg,#1c1c21 338deg,#08080a);
+    box-shadow:inset 0 0 0 1px #000,inset 1px 1px 2px #fff3; }
+  .rk-3d.rk-stepped .pk-body { inset: 0; width: 100%; height: 100%; overflow: visible; }
+  .rk-3d.rk-stepped .pk-cap { inset: 36%; border-radius: 50%; z-index: 2;
+    background:repeating-radial-gradient(#0000 0 1px,#0000001c 1px 2px),
+      conic-gradient(from 35deg,#f6f6f6,#85868a,#d8d8da,#fff,#8e8f93,#e4e4e6,#717276,#f6f6f6);
+    box-shadow:0 0 0 calc(var(--s)*.006) #b9babd,0 0 0 calc(var(--s)*.009) #000,inset 0 1px 1px #fff,inset 0 -1px 2px #0006; }
+  .rk-3d.rk-stepped:focus-visible .pk-skirt { outline: 2px solid #fff; outline-offset: 3px; }
   .k3-val {
     position: static; inset: auto;
     display: block;
@@ -2263,6 +2302,7 @@
     list-style: none;
     display: flex;
     align-items: center;
+    flex-wrap: wrap;
     gap: 6px;
   }
   details > summary::-webkit-details-marker { display: none; }
@@ -2293,6 +2333,37 @@
   }
   .tone-ms button.on.m { background: var(--bad); border-color: var(--bad); color: #0d0f0c; font-weight: 700; }
   .tone-ms button.on.s { background: var(--warn); border-color: var(--warn); color: #0d0f0c; font-weight: 700; }
+  /* shared module-header switches: one compact line under the module title */
+  details.grp > summary .grp-switches {
+    order: 5; flex: 1 1 100%;
+    display: flex; align-items: center; gap: 5px; flex-wrap: nowrap;
+    overflow: hidden; padding: 4px 0 1px; margin: 1px 0 0;
+    border-top: 1px solid var(--line);
+    font-size: 9px; letter-spacing: 0.05em; text-transform: none; font-weight: 400;
+  }
+  .grp-switches .hs { display: inline-flex; align-items: center; gap: 3px; flex: none; }
+  .grp-switches .hs-cap { color: var(--dim); font-size: 8px; letter-spacing: 0.09em; font-weight: 600; }
+  .grp-switches select[data-hs="harmony"] {
+    padding: 1px 3px; background: var(--panel); color: var(--text);
+    border: 1px solid var(--line); border-radius: 3px;
+    font: inherit; font-size: 9px; letter-spacing: 0.04em; cursor: pointer;
+  }
+  .grp-switches .hs-seg { gap: 0; }
+  .grp-switches button {
+    padding: 1px 5px; font: inherit; font-size: 9px; letter-spacing: 0.05em;
+    color: var(--dim); border: 1px solid var(--line); border-radius: 3px;
+    background: transparent; cursor: pointer; white-space: nowrap;
+  }
+  .grp-switches .hs-seg button + button { border-left: 0; border-radius: 0 3px 3px 0; }
+  .grp-switches .hs-seg button:first-child { border-radius: 3px 0 0 3px; }
+  .grp-switches button.on {
+    background: #1b2117; border-color: var(--accent); color: var(--text); font-weight: 600;
+  }
+  .grp-switches .grp-harm-readout {
+    flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis;
+    white-space: nowrap; color: var(--warn); font-size: 9px; letter-spacing: 0.02em;
+    padding: 1px 4px; border-left: 1px solid var(--line);
+  }
   /* harmony role badge + live status line inside composer cards */
   .harmony-badge {
     flex: none; font-size: 8px; line-height: 1.3; letter-spacing: 0.06em;
@@ -2609,7 +2680,7 @@
     header.menu-open #hdrMenu { display: flex; }
     #hdrMenu .spacer { display: none; }
     #hdrMenu #track { order: 0; max-width: none; width: 100%; }
-    #hdrMenu #newTrack { order: 0; width: 100%; }
+    #hdrMenu #newTrack, #hdrMenu #newLive { order: 0; width: 100%; }
     #hdrMenu #prevTrack, #hdrMenu #nextTrack, #hdrMenu #playerBtn { order: 0; width: 100%; }
     #hdrMenu #help { width: 100%; text-align: center; }
     #hdrMenu #sampleStatus { max-width: none; white-space: normal; }
@@ -3629,7 +3700,8 @@
   <button id="menuBtn" type="button" class="menu-btn" aria-label="track menu" aria-expanded="false">☰</button>
   <div id="hdrMenu">
     <select id="track" title="track (any file from tracks/)"></select>
-    <button id="newTrack" type="button" class="ghost" title="load a blank starter track" aria-label="new track">+</button>
+    <button id="newTrack" type="button" class="ghost" title="new form" aria-label="new form">+</button>
+    <button id="newLive" type="button" class="ghost" title="new live session" aria-label="new live session">+</button>
     <button id="prevTrack" type="button" class="ghost" title="previous track on the intro list" aria-label="previous track"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3 5 8l5 5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
     <button id="nextTrack" type="button" class="ghost" title="next track on the intro list" aria-label="next track"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3l5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
     <button id="playerBtn" type="button" class="ghost" title="player — play the intro list one track after another" aria-pressed="false">PLAYER</button>

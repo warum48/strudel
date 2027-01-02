@@ -21,7 +21,7 @@
 
 import { labelParams } from './param-labels.js';
 
-import { analyzeTrackSource, canonicalMode, detectKey, pcOf, parseKeyText, readTrackSource } from './key-detect.js'
+import { analyzeTrackSource, canonicalMode, detectKey, pcOf, parseKeyText, readTrackSource, resolveTrackKey } from './key-detect.js'
 import { clamp, hash5, smooth } from './pure.js'
 import { HARMONY_BUS, ROLE_OPTIONS, followState, mod12, publishKeyHarmony, initialNum } from './harmony-bus.js'
 
@@ -98,6 +98,10 @@ const normKey = (k) => {
   return { root: ((Math.round(root) % 12) + 12) % 12, mode }
 }
 const keyFromTrack = (src) => {
+  const session = resolveTrackKey()
+  if (session && (session.source === 'ui' || session.source === 'session')) {
+    return { root: session.root, mode: windMode(session.mode) || 'aeolian' }
+  }
   const analyzed = analyzeTrackSource(src)
   if (analyzed) return analyzed
   const detected = detectKey(src)

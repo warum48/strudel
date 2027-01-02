@@ -53,6 +53,8 @@ import { parseHybrid } from '/web/hybrid-model.js';
 import { initSectionEditor, openSectionEditor, syncSectionEditor } from '/web/section.js';
 import { initAppMenu, openAppMenu } from '/web/menu.js';
 import { initComposer, refreshComposer } from '/web/composer.js';
+import { leaderLine } from '/web/composer-election.js';
+import { readExplicitKey, readStickyKey, setExplicitKey, resetSessionKey } from '/web/session-key.js';
 import { buildComposerGraph } from '/web/composer-model.js';
 import { initWavExport } from '/web/wav-export.js';
 import { initSavedTracks } from '/web/saved-tracks.js';
@@ -99,6 +101,7 @@ import { createEweDrummerViz } from '/web/ewe-drummer-viz.js';
 import { createThaiDrummerViz } from '/web/thai-drummer-viz.js';
 import { createHakkenViz } from '/web/hakken-viz.js';
 import { createAkkordViz } from '/web/akkord-viz.js';
+import { createMinimalistViz } from '/web/minimalist-viz.js';
 import { createChopperViz } from '/web/chopper-viz.js';
 import { createAmonViz } from '/web/amon-viz.js';
 import { createDnbDrummerViz } from '/web/dnb-drummer-viz.js';
@@ -1664,6 +1667,7 @@ const HELPER_INSTRUMENTS = {
   minimalist: {
     group: 'mini',
     inst: 'machine',
+    harmony: { roleKey: 'harmonyRole', roleDefault: 'auto', bus: 'Harmony', outBus: 'Harmony' },
     instFor: (key) => (/^(steady|drifter|builder|additive|arp|pulse|bass|swell)_/.test(key) ? key.split('_')[0] : 'machine'),
     labels: { mini: 'Minimalist Machine', 'mini.machine': 'Composer' },
   },
@@ -1737,6 +1741,7 @@ const HELPER_INSTRUMENTS = {
   akkordMachine: {
     group: 'akkord',
     inst: 'machine',
+    harmony: { roleKey: 'harmonyRole', roleDefault: 'auto', bus: 'Harmony', outBus: 'Harmony' },
     labels: { akkord: 'Akkord Machine', 'akkord.machine': 'Akkord Machine' },
   },
   darkDrone: {
@@ -4659,13 +4664,20 @@ function syncDetailDefaults() {
   const tl = $('timeline');
   const au = $('automation');
   const arc = $('arcStrip');
-  const hasTimeline = timeline.length > 0;
+  const totalBars = timeline.reduce((n, s) => n + (Number(s.length) || 0), 0);
+  // Live session / single-bar form: the timeline strip is meaningless while
+  // the whole form is one bar — keep the transport row, hide the strip until
+  // the form grows past a bar.
+  const singleBarForm = !!rigModelActive && !rigModelActive.hybrid
+    && timeline.length === 1 && totalBars <= 1;
+  const hasTimeline = timeline.length > 0 && !singleBarForm;
   const hasAutomation = automation.length > 0;
   // RIG tracks have an add-lane row even with zero lanes, so the block must
   // stay available instead of collapsing until the first lane exists.
   const hasRigAutoAdd = !!rigModelActive && rigParamTargets(rigModelActive).length > 0;
   const showAutomation = hasAutomation || hasRigAutoAdd;
   if (tl) {
+    tl.classList.toggle('tl-single', singleBarForm);
     tl.classList.toggle('has-tl', hasTimeline);
     tl.classList.toggle('has-auto', hasAutomation);
     if (!hasTimeline) tl.open = false;
@@ -6212,10 +6224,142 @@ function paintHarmonyUi(force = false) {
       el.textContent = info.role.toUpperCase();
       el.className = `harmony-badge ${info.role}`;
       el.title = text;
+    } else if (el.classList.contains('grp-harm-readout')) {
+      const head = harmonyHeaderText(info);
+      el.hidden = info.role === 'free' || !head;
+      if (el.textContent !== head) el.textContent = head;
+      el.title = text;
     } else if (el.textContent !== text) {
       el.textContent = text;
     }
   }
+}
+
+// ── Shared module-header switches ──────────────────────────────────────────
+// Common controls move out of the parameter rows into one compact line right
+// under the module title: HARM (Auto/Lead/Follow/Free), live root/key readout,
+// STRDL (WASM/stock Strudel), ECO (low CPU). Generic: any group with these
+// knobs gets the bar, no per-instrument wiring.
+const HEADER_ROLE_CAPS = ['AUTO', 'LEAD', 'FOLLOW', 'FREE'];
+
+function groupHeaderSwitches(g, insts) {
+  const all = [...insts.values()].flat().filter((p) => !p.virtual && p.path[0] === g);
+  const harmony = all.find((p) => p.name === 'harmonyRole' && Array.isArray(p.options) && p.options.length >= 3);
+  const engine = all.find((p) => p.name === 'engine'
+    && ((Array.isArray(p.options) && p.options.length === 2)
+      || (p.min === 0 && p.max === 1 && p.step === 1 && /wasm|strudel/i.test(p.label || ''))));
+  const eco = all.find((p) => p.name === 'eco' && p.min === 0 && p.max === 1);
+  if (!harmony && !engine && !eco) return null;
+  return { harmony, engine, eco, hidden: new Set([harmony, engine, eco].filter(Boolean)) };
+}
+
+function commitSelectKnob(k, v) {
+  setKnob(k, v);
+  if (k.name === 'harmonyRole') {
+    refreshComposer(); // live role already applied via setKnob
+    evaluatePreservingTransport().then(() => refreshComposer()).catch((err) => setStatus(err.message, true));
+    paintHarmonyUi(true);
+  }
+}
+
+function harmonyHeaderText(info) {
+  const bar = Math.floor(mirror?.repl?.scheduler?.now?.() ?? 0);
+  const st = info.role === 'lead'
+    ? (readHarmonyState(info.outBus, bar) || readActiveHarmony(bar, info.bus))
+    : readActiveHarmony(bar, info.bus);
+  if (!st || !st.key || !Number.isFinite(Number(st.key.root))) {
+    const rootKnob = knobs.find((k) => k.path[0] === info.group && /^(root|key)$/.test(k.name));
+    const root = rootKnob ? HARMONY_ROOT_NAMES[mod12(rootKnob.value)] : null;
+    return root ? `ROOT ${root} · local` : '';
+  }
+  const root = HARMONY_ROOT_NAMES[mod12(st.key.root)] || String(st.key.root);
+  const mode = String(st.key.mode || '').replace(/-/g, ' ');
+  let out = `ROOT ${root}${mode ? ' · ' + mode.toUpperCase() : ''}`;
+  if (st.chord && Number.isFinite(Number(st.chord.root))) {
+    const cr = HARMONY_ROOT_NAMES[mod12(st.chord.root)] || String(st.chord.root);
+    const q = st.chord.quality ? String(st.chord.quality) : '';
+    if (q) out += ` · ${cr}${q}`;
+  }
+  return out;
+}
+
+function buildGroupSwitches(g, spec, hInfo) {
+  const bar = document.createElement('div');
+  bar.className = 'grp-switches';
+  // The bar lives inside the draggable <summary>: never toggle the <details>
+  // or start a group drag when using a switch.
+  for (const ev of ['pointerdown', 'mousedown', 'click', 'dragstart', 'change']) {
+    bar.addEventListener(ev, (e) => e.stopPropagation());
+  }
+  if (spec.harmony) {
+    const k = spec.harmony;
+    const lab = document.createElement('label');
+    lab.className = 'hs hs-harm';
+    const cap = document.createElement('span');
+    cap.className = 'hs-cap';
+    cap.textContent = 'HARM';
+    cap.title = k.desc || 'How this module joins the Harmony Bus';
+    const sel = document.createElement('select');
+    sel.dataset.hs = 'harmony';
+    HEADER_ROLE_CAPS.forEach((txt, idx) => {
+      const o = document.createElement('option');
+      o.value = String(idx);
+      o.textContent = txt;
+      sel.appendChild(o);
+    });
+    sel.value = String(clamp(Math.round(Number(k.value) || 0), 0, 3));
+    sel.addEventListener('change', () => commitSelectKnob(k, Number(sel.value)));
+    lab.append(cap, sel);
+    bar.appendChild(lab);
+  }
+  if (hInfo && spec.harmony) {
+    const readout = document.createElement('span');
+    readout.className = 'grp-harm-readout';
+    readout.dataset.harmonyGroup = g;
+    readout.textContent = harmonyHeaderText(hInfo);
+    readout.title = harmonyStatusText(hInfo);
+    bar.appendChild(readout);
+  }
+  if (spec.engine) {
+    const k = spec.engine;
+    const box = document.createElement('span');
+    box.className = 'hs hs-seg';
+    box.dataset.hs = 'engine';
+    box.title = k.desc || 'Voice engine: WASM or stock Strudel';
+    ['WASM', 'STRDL'].forEach((txt, idx) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.dataset.val = String(idx);
+      b.textContent = txt;
+      b.classList.toggle('on', Math.round(Number(k.value) || 0) === idx);
+      b.addEventListener('click', () => {
+        commitSelectKnob(k, idx);
+        for (const other of box.querySelectorAll('button')) other.classList.toggle('on', other === b);
+      });
+      box.appendChild(b);
+    });
+    bar.appendChild(box);
+  }
+  if (spec.eco) {
+    const k = spec.eco;
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'hs hs-eco';
+    b.dataset.hs = 'eco';
+    b.title = k.desc || 'Eco (low CPU)';
+    const sync = () => {
+      const on = Number(k.value) >= 0.5;
+      b.classList.toggle('on', on);
+      b.textContent = on ? 'ECO ON' : 'ECO';
+    };
+    b.addEventListener('click', () => {
+      commitSelectKnob(k, Number(k.value) >= 0.5 ? 0 : 1);
+      sync();
+    });
+    sync();
+    bar.appendChild(b);
+  }
+  return bar;
 }
 
 // Native FX rows inside a TONE instrument card: the + buttons add an effect to
@@ -6611,8 +6755,9 @@ function renderTone(groups, internalSwitches = new Map(), sections = null, uiSki
     const helperCall = Object.keys(HELPER_INSTRUMENTS).find((c) => HELPER_INSTRUMENTS[c].group === g);
     const groupSpec = helperSpecForGroup(g);
     const hInfo = harmonyGroupInfo(g);
-    if (hInfo) {
-      harmonyInfoCache.set(g, hInfo);
+    const hs = groupHeaderSwitches(g, insts);
+    if (hInfo || hs?.harmony) harmonyInfoCache.set(g, hInfo);
+    if (hInfo && !hs?.harmony) {
       const badge = document.createElement('span');
       badge.className = `harmony-badge ${hInfo.role}`;
       badge.dataset.harmonyGroup = g;
@@ -6641,6 +6786,7 @@ function renderTone(groups, internalSwitches = new Map(), sections = null, uiSki
       });
       gs.appendChild(del);
     }
+    if (hs) gs.appendChild(buildGroupSwitches(g, hs, hInfo));
     gd.appendChild(gs);
     gd.dataset.group = g;
     bindGroupDrag(gd, gs, g);
@@ -6919,6 +7065,21 @@ function renderTone(groups, internalSwitches = new Map(), sections = null, uiSki
       amonVizInstances.push(viz);
     }
 
+    if (g === 'mini') {
+      const controls = () => {
+        const out = {};
+        for (const params of insts.values()) for (const q of params) out[q.name] = q.value;
+        return out;
+      };
+      const viz = createMinimalistViz({
+        getNow: () => mirror?.repl?.scheduler?.now?.() ?? 0,
+        isPlaying: () => playing,
+        controls,
+      });
+      gbody.appendChild(viz.el);
+      amonVizInstances.push(viz);
+    }
+
     if (g === 'chopper') {
       const viz = createChopperViz({
         getCode: () => mirror.editor.state.doc.toString(),
@@ -6977,7 +7138,7 @@ function renderTone(groups, internalSwitches = new Map(), sections = null, uiSki
     }
 
     for (const [inst, params] of insts) {
-      let own = params.filter((p) => p.path[2] !== 'vol');
+      let own = params.filter((p) => p.path[2] !== 'vol' && !hs?.hidden.has(p));
       if (voiceFilter) own = own.filter((p) => voiceFilter.has(p.name));
       const hasParamGroups = own.some((p) => p.groupMeta?.group);
       if (!hasParamGroups) {
@@ -7059,7 +7220,7 @@ function renderTone(groups, internalSwitches = new Map(), sections = null, uiSki
           body.appendChild(logo);
         }
       }
-      if (hInfo && hInfo.inst === key) {
+      if (hInfo && hInfo.inst === key && !hs?.harmony) {
         const line = document.createElement('div');
         line.className = 'harmony-line';
         line.dataset.harmonyGroup = g;
@@ -7104,9 +7265,12 @@ function renderTone(groups, internalSwitches = new Map(), sections = null, uiSki
       if (g === 'fm6' && inst === 'main') {
         body.appendChild(fm6PresetCard(g, inst, presetSel));
       }
+      const kSelects = useStyle === '3d' ? own.filter(isTextSelect) : [];
+      const renderOwn = kSelects.length ? own.filter((p) => !kSelects.includes(p)) : own;
+      if (kSelects.length) body.appendChild(makeSelectZone(kSelects));
       const secDefs = (Array.isArray(sections) ? sections : sections?.[key]) || null;
       const inner = internalSwitches.get(key) || [];
-      const byName = new Map([...own, ...params.filter((p) => p.path[2] === 'vol')].map((p) => [p.name, p]));
+      const byName = new Map([...renderOwn, ...params.filter((p) => p.path[2] === 'vol')].map((p) => [p.name, p]));
       const swByName = new Map(inner.map((k) => [k.name, k]));
       const usedSw = new Set();
       const usedParams = new Set();
@@ -7154,10 +7318,10 @@ function renderTone(groups, internalSwitches = new Map(), sections = null, uiSki
           }
         }
         // Additive: any knob not listed in sections still renders.
-        const rest = own.filter((p) => !usedParams.has(p.name));
+        const rest = renderOwn.filter((p) => !usedParams.has(p.name));
         appendParamRows(body, rest, (p) => makeRow(p, p.label || paramLabel(p.name), { style: useStyle, skin }), key, useStyle, skin);
       } else {
-        appendParamRows(body, own, (p) => makeRow(p, p.label || paramLabel(p.name), { style: useStyle, skin }), key, useStyle, skin);
+        appendParamRows(body, renderOwn, (p) => makeRow(p, p.label || paramLabel(p.name), { style: useStyle, skin }), key, useStyle, skin);
       }
       const activeBrain = activeBrainIdForGroup(g);
       if (activeBrain) applyBrainVisibility(body, activeBrain);
@@ -8432,6 +8596,40 @@ function releaseAllRigLive() {
   return any;
 }
 
+// In 3D mode, option-bearing controls with many named values (sound ids, break
+// names, filter/chord types) are grouped into one shared select zone at the top
+// of the section instead of becoming stepped rotary knobs.
+function isTextSelect(k) {
+  return k?.select !== false && Array.isArray(k.options) && k.options.length >= 5;
+}
+function makeSelectZone(knobs) {
+  const zone = document.createElement('div');
+  zone.className = 'kselect-zone';
+  for (const k of knobs) {
+    const row = document.createElement('div'); row.className = 'kselect-row';
+    const name = document.createElement('span'); name.className = 'kselect-name';
+    name.textContent = `${k.label || k.name}:`;
+    name.title = k.desc || '';
+    const sel = document.createElement('select');
+    sel.className = 'kselect';
+    sel.title = k.tip || k.desc || '';
+    k.options.forEach((opt, i) => {
+      const o = document.createElement('option'); o.value = String(i); o.textContent = String(opt);
+      sel.append(o);
+    });
+    sel.value = String(Math.max(0, Math.min(k.options.length - 1, Math.round(Number(k.value) || 0))));
+    sel.addEventListener('change', () => {
+      const v = Number(sel.value);
+      if (k.rigTarget && uiMode === 'live') setRigLiveOverride(k, v);
+      else commitSelectKnob(k, v);
+    });
+    row.append(name, sel);
+    zone.append(row);
+    knobByAnchor.set('slider_' + k.anchor, { input: sel, out: null, knob: k, rk: null });
+  }
+  return zone;
+}
+
 function makeRow(k, label, opts = {}) {
   if (k.voiceSelect) return makeVoiceSelectRow(k);
   const knobStyle = opts.style === 'flat' || opts.style === '3d' ? opts.style : null;
@@ -8487,11 +8685,7 @@ function makeRow(k, label, opts = {}) {
       const v = Number(input.value);
       out.textContent = k.options[v] ?? fmt(v);
       if (k.rigTarget && uiMode === 'live') setRigLiveOverride(k, v);
-      else setKnob(k, v);
-      if (k.name === 'harmonyRole') {
-        refreshComposer(); // live role already applied via setKnob
-        mirror?.evaluate?.().then(() => refreshComposer()).catch((err) => setStatus(err.message, true));
-      }
+      else commitSelectKnob(k, v);
     });
   } else {
     input = document.createElement('input');
@@ -9284,6 +9478,20 @@ function showTrackInfo(p, src) {
   $('sub').textContent = parts.join(' · ');
 }
 
+// Live sessions open with the FORM panel collapsed; leaving one restores it.
+function syncLiveFormDefault(src) {
+  const rp = $('rigPanel');
+  if (!rp) return;
+  const liveSession = /^\/\/\s*live session\b/m.test(String(src || ''));
+  if (liveSession) {
+    rp.open = false;
+    rp.dataset.liveCollapsed = '1';
+  } else if (rp.dataset.liveCollapsed) {
+    rp.open = true;
+    delete rp.dataset.liveCollapsed;
+  }
+}
+
 // `silent` skips the unsaved-changes prompt: the PLAYER already warned once
 // about that track (playerDirtyPrompt) and must never stop the set with a modal.
 async function loadTrack(p, opts = {}) {
@@ -9316,6 +9524,7 @@ async function loadTrack(p, opts = {}) {
   pendingSeek = null;
   $('tlLoop')?.classList.toggle('on', timelineLoop);
   timelineSel = -1;
+  resetSessionKey(); // a different track starts without a session key
   track = p;
   paramSlots = readMods(src); // unbake list comes from the track's @mods marker
   playerWarned = false; // a new track gets its own notice
@@ -9325,6 +9534,7 @@ async function loadTrack(p, opts = {}) {
   scenes = scanScenes(src, scanUI(src));
   renderScenes();
   mirror.setCode(src);
+  syncLiveFormDefault(src);
   showTrackInfo(p, src);
   // a different track uses different maps: reset the sample status
   const sOut = $('sampleStatus');
@@ -9555,6 +9765,7 @@ async function boot() {
   scenes = scanScenes(code);
   renderScenes();
   showTrackInfo(track, code);
+  syncLiveFormDefault(code);
 
   // like loadModules() in strudel.cc: everything that must be visible in eval
   await core.evalScope(core, mini, tonal, wa, cm, { sliderWithID, slider, akkordMachine, minimalist, birds, sakamoto, windchimes, idmDrummer, baliDrummer, khmerDrummer, koreanDrummer, eweDrummer, thaiDrummer, dnbDrummer, jungleDrummer, dubstep, psy, robots, aliens, insects, inferno, dub, testsignal, hakken, gabber, amon, chopper, morphTable, breaksDrummer, jazzPad, jazzBass, jazzSolo, jazzDrummer, technoRiff, technoPhrase, grids, benjolin, rings, marbles, marblesCv, aetherPads, fm6Synth, drone, darkDrone, granular, glassHat, ghostWood, foleyBed });
@@ -9758,6 +9969,26 @@ async function resume() {
   paused = false;
   $('pause')?.classList.remove('on');
   setStatus(`${knobs.length} knobs · playing`);
+}
+
+// Re-evaluate the document without waking the scheduler when the engine is
+// stopped or paused. Adding/removing an instrument must never start playback
+// from a stopped engine; afterEval still rebuilds knobs and the composer map.
+async function evaluatePreservingTransport({ viaPlay = false } = {}) {
+  if (!mirror) return;
+  if (playing && !paused) {
+    if (viaPlay) { await play(); return; }
+    await mirror.evaluate();
+    const err = mirror.repl?.state?.evalError;
+    if (err) throw err;
+    return;
+  }
+  await mirror.evaluate(false);
+  const err = mirror.repl?.state?.evalError;
+  if (err) throw err;
+  updateEditedFlag();
+  writeAutosave(track, editorCode());
+  setStatus(`${knobs.length} knobs · ${paused ? 'paused' : 'stopped'}`);
 }
 
 // A load replaces the document and stops the previous pattern. If the new code
@@ -10059,6 +10290,11 @@ function bindNewTrack() {
   $('newTrack')?.addEventListener('click', (e) => {
     e.preventDefault();
     window.__strudelPickTrack?.('/tracks/_selected/new-track.js')
+      .catch((err) => setStatus(err.message, true));
+  });
+  $('newLive')?.addEventListener('click', (e) => {
+    e.preventDefault();
+    window.__strudelPickTrack?.('/tracks/_selected/new-live.js')
       .catch((err) => setStatus(err.message, true));
   });
 }
@@ -10726,7 +10962,7 @@ async function addComplexInstrument(kind, stack = 0, presetName = '') {
   if (group) writeToneLayout();
   await new Promise((r) => setTimeout(r, 0));
   try {
-    await play();
+    await evaluatePreservingTransport({ viaPlay: true });
   } catch (err) {
     setStatus(err.message, true);
   }
@@ -10776,7 +11012,7 @@ function removeComplexInstrument(call, group) {
   writeToneLayout();
   const next = ed.state.doc.toString();
   if (/^\s*\$:/m.test(next)) {
-    mirror.evaluate?.().catch((err) => setStatus(err.message, true));
+    evaluatePreservingTransport().catch((err) => setStatus(err.message, true));
   } else {
     // Last lane gone: an empty track has no pattern to evaluate, so rebuild
     // the panel straight from the code instead of leaving the old widgets.
@@ -11075,6 +11311,24 @@ initComposer({
       },
     });
   },
+  getKey: () => {
+    const bar = Math.floor(mirror?.repl?.scheduler?.now?.() ?? 0);
+    const src = mirror?.editor?.state?.doc?.toString?.() ?? '';
+    const leader = leaderLine(src);
+    const explicit = readExplicitKey();
+    if (explicit) return { explicit, effective: explicit, source: 'set here', leader };
+    const act = readActiveHarmony(bar, 'Harmony');
+    if (act && act.key && Number.isFinite(Number(act.key.root))) {
+      return { explicit: null, effective: { root: act.key.root, mode: act.key.mode }, source: 'leader', leader };
+    }
+    const sticky = readStickyKey();
+    if (sticky) return { explicit: null, effective: { root: sticky.root, mode: sticky.mode }, source: 'session', leader };
+    return { explicit: null, effective: null, source: '', leader };
+  },
+  onKeyChange: (key) => {
+    setExplicitKey(key);
+    evaluatePreservingTransport().then(() => refreshComposer(true)).catch((err) => setStatus(err.message, true));
+  },
   bindParamTip,
   hideParamTip,
 });
@@ -11245,6 +11499,7 @@ if (panelFeature('formEditor')) {
     getMirror: () => mirror,
     status: (t, e) => setStatus(t, e),
     getModuleCatalog: () => rigModuleCatalog(),
+    isRunning: () => playing && !paused,
     setTimelineSelection: (i) => {
       if (i === timelineSel) return;
       timelineSel = i;
@@ -11523,6 +11778,7 @@ window.strudex = {
   },
   loadTrack: (p) => window.__strudelPickTrack(p),
   newTrack: () => window.__strudelPickTrack('/tracks/_selected/new-track.js'),
+  newLive: () => window.__strudelPickTrack('/tracks/_selected/new-live.js'),
   player: {
     on: () => setPlayer(true),
     off: () => setPlayer(false),

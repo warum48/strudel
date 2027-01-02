@@ -41,6 +41,7 @@
     "postinstall": "node tools/patch-strudel.mjs",
     "test:breaks": "node --test tools/breaks-drummer.test.mjs",
     "test:harmony": "node --test tools/harmony-bus.test.mjs tools/harmony-scan.test.mjs",
+    "test:header": "node --test tools/header-switches.test.mjs",
     "harmony": "node tools/harmony-scan.mjs"
   },
   "dependencies": {

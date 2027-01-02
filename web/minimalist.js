@@ -6,6 +6,7 @@
 import { labelParams } from './param-labels.js';
 
 import { HARMONY_BUS, publishHarmonyState, readActiveHarmony, initialNum } from './harmony-bus.js'
+import { shouldLead } from './composer-election.js'
 import { getBus } from './cv-bus.js'
 
 export const VOICES = ['steady', 'drifter', 'builder', 'additive', 'arp', 'pulse', 'bass', 'swell']
@@ -28,6 +29,51 @@ const KEYS = [
 ]
 
 const G = (key, def, min, max, step) => ({ key, def, min, max, step })
+// knob label, what it changes, one practical tip (shown on hover)
+const HINTS = {
+  vol: ['Volume', 'Master level of the whole machine.', 'Balance single voices with their own vol knobs first.'],
+  mix: ['Ac / El', 'Crossfade between the acoustic and the electric sound sets.', '0 is acoustic only, 1 electric only; in between every note plays twice.'],
+  mood: ['Mood', 'Built-in chord progression: 0 minor (Glass-like), 1 bright (Reich-like), 2 Dorian.', 'No effect while following another instrument.'],
+  seed: ['Seed', 'Picks the 12-note cell and the order in which notes arrive.', 'Change it when you want new material with the same settings.'],
+  trans: ['Transpose', 'Shifts the built-in progression by semitones.', 'No effect while following another instrument.'],
+  chordbars: ['Chord bars', 'Bars per chord, and the length of one breath.', 'While following, the leader picks the chords; this only sets the breathing.'],
+  morph: ['Morph', 'How long a new chord takes to arrive, one note at a time.', '0 switches all notes at once, 1 uses the whole chord.'],
+  mutate: ['Mutate', 'One note of the cell changes every this many cells.', '1 changes most, 32 barely, 0 is off.'],
+  lock: ['Phase hold', 'How long Drifter stays locked with Steady, in cells of 12 sixteenths.', 'Smaller values shift the pattern more often.'],
+  drift: ['Phase slide', 'How long Drifter takes to move one sixteenth ahead, in cells.', 'Small is a quick jump, large is a long smeared overlap.'],
+  human: ['Humanize', 'Uneven touch, timing and tuning, plus accents inside the cell.', '0 is machine-tight.'],
+  breath: ['Breathing', 'Slow swells in level and attack, once per chord.', 'Turn it down if quiet passages disappear.'],
+  auto: ['Come and go', 'Voices fade in and out on their own cycles (Steady always stays).', 'Switch it off to hear every voice while setting levels.'],
+  room: ['Room', 'Reverb send for all voices.', 'Less when all voices play.'],
+  delay: ['Echo', 'Echo send, timed to three sixteenths.', '0 keeps the pattern clearest.'],
+  harmonyRole: ['Harmony', '0 auto, 1 lead (shares its chords), 2 follow, 3 free.', 'To follow Aether Pads, put its block above this one.'],
+}
+const ABOUT = {
+  steady: ['Steady', 'the 12-note cell, played straight'],
+  drifter: ['Drifter', 'the same cell, slowly sliding ahead of Steady'],
+  builder: ['Builder', 'the cell filling up note by note, then thinning out'],
+  additive: ['Additive', 'a high figure that grows and shrinks'],
+  arp: ['Arp', 'a low three-against-two arpeggio'],
+  pulse: ['Pulse', 'repeated chord notes that swell and fade'],
+  bass: ['Bass', 'long root notes'],
+  swell: ['Swell', 'long held chord tones'],
+}
+const IDS = SOUNDS.map((n, i) => `${i} ${n}`).join(', ')
+function describe(p) {
+  const [voice, part] = p.key.split('_')
+  let row = HINTS[p.key]
+  if (!row) {
+    const [name, what] = ABOUT[voice]
+    row = {
+      vol: [`${name} vol`, `Level of ${name}: ${what}.`, '0 mutes this voice.'],
+      cut: [`${name} cut`, `Low-pass filter of ${name}; lower is darker.`, 'Acts on both sound sets. Near the top some sounds barely change.'],
+      ac: [`${name} ac`, `Acoustic sound of ${name}: ${IDS}.`, voice === 'bass' ? 'Bass uses this one while Ac / El is below 0.5.' : 'Heard on the acoustic side of Ac / El.'],
+      el: [`${name} el`, `Electric sound of ${name}: ${IDS}.`, voice === 'swell' ? 'Swell always uses this one.' : voice === 'bass' ? 'Bass uses this one from Ac / El 0.5 up.' : 'Heard on the electric side of Ac / El.'],
+    }[part]
+  }
+  const [label, desc, tip] = row
+  return { ...p, label, desc, tip }
+}
 export const MINIMALIST_PARAMS = labelParams([
   G('vol', 0.8, 0, 1.5, 0.01), G('mix', 0.5, 0, 1, 0.01), G('mood', 0, 0, 2, 1), G('seed', 7, 0, 999, 1),
   G('trans', 0, -6, 6, 1), G('chordbars', 6, 1, 16, 1), G('morph', 0.45, 0, 1, 0.01), G('mutate', 8, 0, 32, 1),
@@ -35,10 +81,10 @@ export const MINIMALIST_PARAMS = labelParams([
   G('auto', 1, 0, 1, 1), G('room', 0.3, 0, 1, 0.01), G('delay', 0.15, 0, 1, 0.01), G('harmonyRole', 0, 0, 3, 1),
   ...VOICES.flatMap((v, i) => [
     G(`${v}_vol`, LEVEL[i], 0, 1, 0.01), G(`${v}_cut`, 1, 0, 1, 0.01),
-    ...(v === 'swell' ? [] : [G(`${v}_ac`, AC[i], 0, SOUNDS.length - 1, 1)]),
-    G(`${v}_el`, EL[i], 0, SOUNDS.length - 1, 1),
+    ...(v === 'swell' ? [] : [{ ...G(`${v}_ac`, AC[i], 0, SOUNDS.length - 1, 1), options: SOUNDS.slice() }]),
+    { ...G(`${v}_el`, EL[i], 0, SOUNDS.length - 1, 1), options: SOUNDS.slice() },
   ]),
-])
+].map(describe))
 const DEFAULTS = Object.fromEntries(MINIMALIST_PARAMS.map((q) => [q.key, q.def]))
 
 function rnd(a, b = 0, c = 0) {
@@ -264,8 +310,8 @@ export function makeMinimalist({ core, mini }) {
     const bus = typeof o.harmonyBus === 'string' && o.harmonyBus ? o.harmonyBus : HARMONY_BUS
     const role = initialNum(o.harmonyRole, 0) // 0 auto, 1 lead, 2 follow, 3 free
     const hasLeader = !!getBus(bus + '.state')
-    const lead = role === 1 || (role === 0 && !hasLeader)
-    const follow = role === 2 || (role === 0 && hasLeader)
+    const lead = shouldLead({ selfCall: 'minimalist', role, hasLeader })
+    const follow = role === 2 || (role === 0 && !lead)
     let all = signal(() => ({}))
     for (const k of Object.keys(DEFAULTS)) {
       all = all.fmap((x) => (y) => ({ ...x, [k]: y })).appLeft(asPat(o[k], DEFAULTS[k]))

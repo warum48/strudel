@@ -5,6 +5,7 @@ import {
   compileRig,
   parseRig,
   starterRig,
+  starterLiveRig,
   addOscillator,
   removeOscillator,
   addSection,
@@ -100,6 +101,21 @@ test('starterRig compiles and parses back to the same model', () => {
   assert.match(src, /const instruments = \{/);
   assert.match(src, /note\(P1\)/);
   assert.doesNotMatch(src, /"/, 'no double-quoted strings: stock Strudel wraps them as mini-notation');
+  const back = parseRig(src);
+  assert.deepEqual(back, model);
+});
+
+test('starterLiveRig is a one-bar form with no instruments and compiles to silence', () => {
+  const model = starterLiveRig();
+  assert.equal(model.form.length, 1);
+  assert.equal(model.form[0].bars, 1);
+  assert.deepEqual(model.oscillators, []);
+  assert.deepEqual(model.modules, []);
+  assert.equal(model.drums, undefined);
+  const src = compileRig(model);
+  assert.match(src, /^\/\/ live session\b/);
+  assert.match(src, /\$: silence/);
+  assert.doesNotMatch(src, /note\(/);
   const back = parseRig(src);
   assert.deepEqual(back, model);
 });

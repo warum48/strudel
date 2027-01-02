@@ -7,6 +7,8 @@
 import { labelParams } from './param-labels.js';
 
 import { HARMONY_BUS, ROLE_OPTIONS, mod12, readActiveHarmony, publishHarmonyState, initialNum, stepsForMode } from './harmony-bus.js'
+import { shouldLead, resolveLeaderKey } from './composer-election.js'
+import { rememberLeaderKey } from './session-key.js'
 import { getBus } from './cv-bus.js'
 
 export const DRONE_ORBIT = 7
@@ -256,8 +258,10 @@ export function makeDroneEngine({ core, mini }, spec) {
     const owner = String(opts.label || `${spec.prefix}.machine`)
     const role = initialNum(opts.harmonyRole, 0)
     const hasLeader = !!getBus(bus + '.state')
-    const leads = role === 1 || (role === 0 && !hasLeader)
-    const follows = role === 2 || (role === 0 && hasLeader)
+    const selfCall = spec.prefix === 'drone' ? 'drone' : 'darkDrone'
+    const leads = shouldLead({ selfCall, role, hasLeader })
+    const follows = role === 2 || (role === 0 && !leads)
+    const leadKey = leads ? resolveLeaderKey(selfCall) : null
     const keys = {}
     for (const k of Object.keys(DEFAULTS)) keys[k] = asPat(opts, k, DEFAULTS[k])
     let acc = signal(() => ({}))
@@ -273,8 +277,9 @@ export function makeDroneEngine({ core, mini }, spec) {
         return h.withValue(() => ({ bar: Math.floor(b + 1e-9) }))
       })
       const statePat = barGrid.fmap((info) => (p) => {
-        const root = mod12(p.root)
+        const root = mod12(leadKey ? leadKey.root : p.root)
         const pcs = spec.chord.map((i) => mod12(root + i))
+        rememberLeaderKey(selfCall, { root, mode: spec.mode })
         return pure({
           bar: info.bar,
           key: { root, mode: spec.mode },
@@ -288,7 +293,10 @@ export function makeDroneEngine({ core, mini }, spec) {
     return grid.fmap((info) => (p) => {
       const cache = new Map()
       const harmonyOf = (bar) => {
-        if (!cache.has(bar)) cache.set(bar, droneHarmony(p, bar, follows ? readActiveHarmony(bar, bus) : null, spec))
+        if (!cache.has(bar)) {
+          const pp = leadKey ? { ...p, root: leadKey.root } : p
+          cache.set(bar, droneHarmony(pp, bar, follows ? readActiveHarmony(bar, bus) : null, spec))
+        }
         return cache.get(bar)
       }
       const notes = planDrone(p, info.bar, info.i, unit, barSec, harmonyOf, spec)

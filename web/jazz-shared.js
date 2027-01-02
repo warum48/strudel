@@ -4,7 +4,7 @@
 
 import { clamp } from './pure.js'
 import { publishBus, readBus } from './cv-bus.js'
-import { canonicalMode, detectKey, parseKeyText, pcOf, readTrackSource } from './key-detect.js'
+import { canonicalMode, detectKey, parseKeyText, pcOf, readTrackSource, resolveTrackKey } from './key-detect.js'
 import { JAZZ_FORMS } from './jazz-core.js'
 import { readActiveHarmony } from './harmony-bus.js'
 
@@ -36,7 +36,7 @@ export const normKey = (k) => {
 }
 
 export const detectHostKey = () => {
-  const found = detectKey(readTrackSource())
+  const found = resolveTrackKey()
   return found ? { root: found.root, minor: isMinorMode(found.mode) } : null
 }
 

@@ -239,3 +239,43 @@ change and on `afterEval`, so the diagram redraws even when playback is stopped
   arrows, full-path hover highlight, shared tooltip. Bus text and arrows
   repaint on every tick; node cards rebuild only when the structural signature
   changes so hover tooltips stay stable.
+
+## Session key and tiered leader election (2027-01)
+
+The session key is the one tonality every harmony machine agrees on. It is set
+**in the COMPOSER popup** (Key row: root + mode selects + `Auto`), not in code.
+State lives on `globalThis` (`web/session-key.js`) so it survives re-eval:
+
+- `__harmonyKey` — explicit key from the popup. Beats every bus, slider and
+  detected key (`resolveTrackKey()` in `web/key-detect.js`).
+- `__harmonySession` — sticky key of the current leader. When leadership passes
+  to another machine mid-track, the new leader adopts it (`adopted: true`), so
+  the tonality never jumps. `resetSessionKey()` runs on track change
+  (`loadTrack`), and nothing is remembered without a real track source.
+
+Leader election (`web/composer-election.js`) is **source-scanned, not
+first-come**: `scanComposerCalls(src)` finds every helper call and its live
+`harmonyRole`, and `electLeader` picks the winner by `tier` + `priority` from
+`COMPOSER_HINTS` (`ELECTION` table in `web/composer-model.js`):
+
+- tier 1 — chord / harmony engines: `akkordMachine` (5), `aetherPads` (10),
+  `sakamoto` (20), `minimalist` (30), `jazzPad` (40), `darkDrone` (50), `drone` (60)
+- tier 2 — root / key providers: `fm6Synth` (5), `technoRiff` (10), `hakken` (20),
+  `dubstep` (30), `morphTable` (40), `benjolin` (50), `rings` (60), `marbles` (70),
+  `windchimes` (80)
+- tier 3 — follow-only receivers (`jazzBass`, `jazzSolo`, `jazzDrummer`, `amon`,
+  `dub`, `gabber`, `psy`, `technoPhrase`); tier 0 — sound only
+
+Explicit `Lead` always wins over `Auto`; among candidates the lowest tier wins,
+then the lowest priority, then source order. Adding Akkord to a track makes it
+the leader like Aether Pads; a lone Techno Riff leads in its own key until a
+tier-1 machine arrives; Aether Pads first + Akkord appended later still elects
+Akkord. `shouldLead({ selfCall, role, hasLeader })` is the single question each
+machine asks at construction. When the source does not mention the helper
+(unit tests, programmatic use), the legacy rule stays: tier 1 Auto leads only
+when no bus leader exists, tier 2 only on explicit Lead.
+
+`FOLLOW_DEPTH` and the `HELPER_NAMES` strip list in `web/harmony-bus.js` are now
+**derived from `COMPOSER_HINTS`** — one registry, no second copy to drift.
+`Akkord Machine` is a real Harmony Bus leader (`harmonyRole` slider, publishes
+key + scale on `Harmony.state`, follows the session key otherwise).

@@ -249,7 +249,7 @@ const TRACK_GROUPS = {
 
 const MAX_AUTO_TRACKS = 0;
 
-const EXCLUDED_TRACKS = new Set(["/tracks/_selected/new-track.js"]);
+const EXCLUDED_TRACKS = new Set(["/tracks/_selected/new-track.js", "/tracks/_selected/new-live.js"]);
 
 // Green → yellow → orange → red → pink → purple → blue. The middle stops keep
 // the shades the intro used before; only the first one is the green accent.

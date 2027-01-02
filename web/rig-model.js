@@ -323,7 +323,6 @@ const EXTRA_PRESETS = {
     // Original Model D front-panel sections; emitted into the track's `UI.sections`
     // so FORM-built Moogs get the same visible grouping as the standalone tracks.
     sections: [
-      { title: 'Controllers', items: ['glide', 'vol'] },
       { title: 'Oscillator bank', columns: [
         { title: 'VCO 1', items: ['o1oct', 'o1wave', 't1'] },
         { title: 'VCO 2', items: ['o2oct', 'o2wave', 't2'] },
@@ -333,6 +332,7 @@ const EXTRA_PRESETS = {
       { title: 'Filter', items: ['cut', 'res', 'env'] },
       { title: 'Filter contour', items: ['fatt', 'fdec', 'fsus', 'frel'] },
       { title: 'Loudness contour', items: ['atk', 'dec', 'sus', 'rel'] },
+      { title: 'Controllers', items: ['glide', 'vol'] },
     ],
     // Controls follow the original Model D front panel: Controllers (Glide),
     // Oscillator bank (wave / range / tune per VCO), Mixer (3 osc + Noise),
@@ -1250,6 +1250,22 @@ export function starterRig() {
   };
   addOscillator(model, 'acid', { name: 'Acid' });
   return model;
+}
+
+// A blank live session: one bar of form, no instruments. The panel keeps the
+// timeline hidden until the form grows past a single bar.
+export function starterLiveRig() {
+  return {
+    header: '// live session · NEW LIVE SESSION\n// One-bar form, no instruments — add instruments from the TONE panel.',
+    bpm: 100,
+    oscillators: [],
+    patterns: {},
+    modules: [],
+    automation: [],
+    form: [
+      { name: 'A', bars: 1, cells: {} },
+    ],
+  };
 }
 
 // ── JS literal helpers ────────────────────────────────────────────

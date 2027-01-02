@@ -35,6 +35,8 @@ import { canonicalMode, detectKey, parseKeyText, readTrackSource } from './key-d
 import { HARMONY_BUS, ROLE_OPTIONS, roleName, mod12, scaleIndexFor, readActiveHarmony, publishHarmonyState, initialNum } from './harmony-bus.js'
 import { getBus } from './cv-bus.js'
 import { publishBrainState } from './brain-bus.js'
+import { shouldLead, resolveLeaderKey } from './composer-election.js'
+import { rememberLeaderKey, leaderOverrideKey } from './session-key.js'
 
 export const MODE_NAMES = ['Blocks', 'Blocks Led', 'Drift', 'Pedal Drift', 'Riff Chords']
 export const PRESET_NAMES = ['Juno Warm', 'Ice FM', 'Rhodes', 'Glass Organ', 'String Machine', 'Tape Haze', 'Air']
@@ -144,10 +146,11 @@ export const microtone = (midi, refPc, micro) => midi + microOffset(midi, refPc,
 let HOST_KEY = null
 export const getHostKey = () => HOST_KEY
 export const setHostKey = (k) => { HOST_KEY = k && Number.isFinite(k.root) ? k : null } // tests / tools
-// explicit `key: 'D dorian'` option, else the key found in the track source
+// explicit `key: 'D dorian'` option, else the session key (COMPOSER popup >
+// sticky leader key > key found in the track source)
 const resolveHostKey = (key) => {
   const parsed = typeof key === 'string' ? parseKeyText(key) : null
-  return parsed || detectKey(readTrackSource()) || null
+  return parsed || resolveLeaderKey('aetherPads') || detectKey(readTrackSource()) || null
 }
 
 // ── parameters -> harmony settings ───────────────────────────────────────
@@ -880,9 +883,9 @@ export function makeAetherPads({ core, mini }) {
     return PP
   }
 
-  const slotPattern = (info, P, hostKey, harmonyBus, followsBus) => {
+  const slotPattern = (info, P, hostKey, harmonyBus, followsBus, adopt) => {
     const PP = followP(P, info.bar, harmonyBus, followsBus)
-    const P2 = { ...PP, _hostKey: hostKey }
+    const P2 = { ...PP, _hostKey: hostKey, ...(adopt ? { follow: 1 } : {}) }
     const plan = planPad(P2, info.bar)
     const hits = plan.events.filter((e) => e.slot === info.i)
     if (!hits.length) return silence
@@ -899,8 +902,11 @@ export function makeAetherPads({ core, mini }) {
     const owner = String(o.label || 'aether.pads')
     const role0 = initialNum(o.harmonyRole, DEFAULTS.harmonyRole)
     const hasLeader = !!getBus(harmonyBus + '.state')
-    const publishOwn = role0 === 1 || (role0 === 0 && !hasLeader)
-    const followsBus = role0 === 2 || (role0 === 0 && hasLeader)
+    const publishOwn = shouldLead({ selfCall: 'aetherPads', role: role0, hasLeader })
+    const followsBus = role0 === 2 || (role0 === 0 && !publishOwn)
+    // A leader adopts the session key (COMPOSER key or the key left by the
+    // previous leader) instead of its own Root/Scale sliders.
+    const adopt = publishOwn ? !!leaderOverrideKey('aetherPads') : false
     const keys = {}
     for (const k of Object.keys(DEFAULTS)) keys[k] = asPat(o, k, DEFAULTS[k])
     let acc = signal(() => ({}))
@@ -918,7 +924,8 @@ export function makeAetherPads({ core, mini }) {
     })
     if (publishOwn) {
       const statePat = stateGrid.fmap((info) => (P) => {
-        const h = harmonyAt({ ...P, _hostKey: hostKey }, info.bar)
+        const h = harmonyAt({ ...P, _hostKey: hostKey, ...(adopt ? { follow: 1 } : {}) }, info.bar)
+        rememberLeaderKey('aetherPads', h.key)
         return pure({ ...h, owner, leader: true })
       }).appLeft(acc).squeezeJoin()
       publishHarmonyState(harmonyBus, statePat, { owner, role: 'lead', source: 'aether' })
@@ -928,7 +935,7 @@ export function makeAetherPads({ core, mini }) {
     const brainBus = typeof o.brainBus === 'string' && o.brainBus ? o.brainBus : 'Brain'
     const brainState = stateGrid.fmap((info) => (P) => {
       const PP = followP(P, info.bar, harmonyBus, followsBus)
-      const P2 = { ...PP, _hostKey: hostKey }
+      const P2 = { ...PP, _hostKey: hostKey, ...(adopt ? { follow: 1 } : {}) }
       const plan = planPad(P2, info.bar)
       const events = plan.events.map((e) => ({
         bar: info.bar,
@@ -940,7 +947,7 @@ export function makeAetherPads({ core, mini }) {
       return pure({ bar: info.bar, owner, source: 'aether', brain: 'aether', leader: true, events })
     }).appLeft(acc).squeezeJoin()
     publishBrainState(brainBus, owner, brainState, { owner, source: 'aether', brain: 'aether', leader: true })
-    return grid.fmap((info) => (P) => slotPattern(info, P, hostKey, harmonyBus, followsBus)).appLeft(acc).squeezeJoin()
+    return grid.fmap((info) => (P) => slotPattern(info, P, hostKey, harmonyBus, followsBus, adopt)).appLeft(acc).squeezeJoin()
       .label(owner)
   }
   aetherPads.defaults = DEFAULTS

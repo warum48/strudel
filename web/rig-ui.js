@@ -79,6 +79,7 @@ import { openPhraseByName } from '/web/phrase.js';
 let getMirror = () => null;
 let onStatus = () => {};
 let getModuleCatalog = () => [];
+let isRunning = () => true;
 let setTimelineSelection = () => {};
 let getSelectedTimeline = () => 0;
 let model = null;
@@ -130,7 +131,8 @@ async function commit(mutator, opts = {}) {
   mirror.editor.dispatch({ changes: { from: 0, to: src.length, insert: nextSrc } });
   await new Promise((r) => setTimeout(r, 0));
   try {
-    await mirror.evaluate();
+    // Never wake a stopped engine just because the FORM panel changed.
+    await mirror.evaluate(isRunning());
   } catch (err) {
     setStatus(err?.message || 'evaluation failed', true);
     render();
@@ -2070,6 +2072,7 @@ function initRigEditor(deps = {}) {
   if (typeof deps.getMirror === 'function') getMirror = deps.getMirror;
   if (typeof deps.status === 'function') onStatus = deps.status;
   if (typeof deps.getModuleCatalog === 'function') getModuleCatalog = deps.getModuleCatalog;
+  if (typeof deps.isRunning === 'function') isRunning = deps.isRunning;
   if (typeof deps.setTimelineSelection === 'function') setTimelineSelection = deps.setTimelineSelection;
   if (typeof deps.getSelectedTimeline === 'function') getSelectedTimeline = deps.getSelectedTimeline;
   if (initDone) return;

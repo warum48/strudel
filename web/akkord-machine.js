@@ -8,7 +8,11 @@
 // Akkord Machine: $: akkordMachine({ label: 'akkord.machine', vol: slider(0.8,0,1.5,0.01) })
 // 16-step chord sequencer for dub stabs. engine 0 = WASM voice 'akkord', 1 = stock Strudel.
 // follow = 1 tunes the key root to the host track's detected key (root depth).
-import { detectKey, readTrackSource } from './key-detect.js'
+import { resolveTrackKey } from './key-detect.js'
+import { HARMONY_BUS, ROLE_OPTIONS, initialNum, mod12, stepsForMode, publishHarmonyState } from './harmony-bus.js'
+import { getBus } from './cv-bus.js'
+import { shouldLead } from './composer-election.js'
+import { rememberLeaderKey } from './session-key.js'
 const P = (key, label, def, min, max, step, group) => ({ key, label, def, min, max, step, group })
 // 8 patterns of 32 steps (two bars of 16ths).
 // '.' rest, 1-7 minor-scale degree, a-l chromatic root (a = key, b = +1 ... l = +11)
@@ -58,6 +62,7 @@ export const AKKORD_PARAMS = [
   P('steps', 'Length', 32, 16, 64, 16, 'Sequencer'),
   P('key', 'Key', 0, 0, 11, 1, 'Chord'),
   P('follow', 'Follow key', 1, 0, 1, 1, 'Chord'),
+  P('harmonyRole', 'Harmony role', 0, 0, 3, 1, 'Chord'),
   P('type', 'Chord type', -1, -1, 8, 1, 'Chord'),
   P('voicing', 'Auto voicing', 1, 0, 1, 1, 'Chord'),
   P('inversion', 'Inversion', 0, 0, 4, 1, 'Chord'),
@@ -79,7 +84,7 @@ export const AKKORD_PARAMS = [
 const LAYOUT = [
   [null, null, 'vol engine eco'],
   [null, 'Generator', 'auto seed density variety evolve'],
-  [null, 'Sequencer', 'preset chain steps key follow type'],
+  [null, 'Sequencer', 'preset chain steps key follow type harmonyRole'],
   [null, 'Tone', 'cutoff res env ladder harm release'],
   [null, 'Space', 'echo feedback space'],
   [null, 'Layers', 'bass_on bass dub_on clicks_on wide_on'],
@@ -89,9 +94,10 @@ const LAYOUT = [
   ['Fine Tune', 'Motion', 'lfo_on lfo lfo_bars phaser_on phaser pan_on autopan'],
   ['Fine Tune', 'Layer detail', 'tails dark clicks echo_on verb_on'],
 ]
-const TIPS = {'vol': 'Machine volume', 'engine': '0 = WASM voice, 1 = stock Strudel', 'eco': '1 turns off the heavy layers to save CPU', 'auto': '1 = generated sequence, 0 = your grid', 'seed': 'Picks an idea; same seed, same result', 'density': 'How many stabs', 'variety': 'How many different chord degrees the generator uses', 'evolve': 'New idea every N bars, 0 keeps one', 'preset': 'Which pattern P1-P8 plays', 'chain': '1 walks through all eight patterns', 'steps': 'Pattern length in 16th steps', 'key': 'Root note, 0 = C, semitones up', 'follow': '1 = tune the key root to the host track key, 0 = local Key knob', 'type': 'Chord type for all steps, -1 = by degree. Per-step types win', 'cutoff': 'Filter brightness', 'res': 'Filter resonance', 'env': 'How far the envelope opens the filter', 'ladder': 'Repeating envelope echoes inside a note (WASM)', 'harm': 'Moving harmonics (WASM)', 'release': 'Tail after the note ends', 'echo': 'Delay send', 'feedback': 'Delay repeats', 'space': 'Reverb send', 'bass_on': 'Sine sub under each chord', 'bass': 'Sub level', 'dub_on': 'Extra repeats, each darker and thinner', 'clicks_on': 'Random crackle ticks', 'wide_on': 'Detuned double for width', 'sync': 'Push stabs to the off-beats', 'color': 'Chance of m9, sus and m11 chords', 'mutate': 'Small changes from bar to bar', 'breaks': 'Chance to cut the second half of a phrase', 'drift': 'Slow filter and ladder wandering', 'voicing': '1 keeps all chords in one register', 'inversion': 'Manual inversion when auto voicing is off', 'detune': 'Oscillator spread', 'filter': 'WASM: lp12, lp24, bp, hp, notch, phaser', 'shaper': 'Distortion curve', 'drive': 'Distortion amount', 'lfo_on': 'Slow filter sweep', 'lfo': 'Sweep depth', 'lfo_bars': 'Sweep period in bars', 'phaser_on': 'Phaser switch', 'phaser': 'Phaser depth', 'pan_on': 'Auto pan switch', 'autopan': 'Auto pan width', 'tails': 'Number of dub repeats', 'dark': 'Lower = darker repeats', 'clicks': 'Crackle level', 'echo_on': 'Delay switch', 'verb_on': 'Reverb switch'}
+const TIPS = {'vol': 'Machine volume', 'engine': '0 = WASM voice, 1 = stock Strudel', 'eco': '1 turns off the heavy layers to save CPU', 'auto': '1 = generated sequence, 0 = your grid', 'seed': 'Picks an idea; same seed, same result', 'density': 'How many stabs', 'variety': 'How many different chord degrees the generator uses', 'evolve': 'New idea every N bars, 0 keeps one', 'preset': 'Which pattern P1-P8 plays', 'chain': '1 walks through all eight patterns', 'steps': 'Pattern length in 16th steps', 'key': 'Root note, 0 = C, semitones up', 'follow': '1 = tune the key root to the session key, 0 = local Key knob', 'harmonyRole': 'Auto = lead when no stronger machine is present, Lead = always publish the key, Follow = read the bus, Free = ignore the bus', 'type': 'Chord type for all steps, -1 = by degree. Per-step types win', 'cutoff': 'Filter brightness', 'res': 'Filter resonance', 'env': 'How far the envelope opens the filter', 'ladder': 'Repeating envelope echoes inside a note (WASM)', 'harm': 'Moving harmonics (WASM)', 'release': 'Tail after the note ends', 'echo': 'Delay send', 'feedback': 'Delay repeats', 'space': 'Reverb send', 'bass_on': 'Sine sub under each chord', 'bass': 'Sub level', 'dub_on': 'Extra repeats, each darker and thinner', 'clicks_on': 'Random crackle ticks', 'wide_on': 'Detuned double for width', 'sync': 'Push stabs to the off-beats', 'color': 'Chance of m9, sus and m11 chords', 'mutate': 'Small changes from bar to bar', 'breaks': 'Chance to cut the second half of a phrase', 'drift': 'Slow filter and ladder wandering', 'voicing': '1 keeps all chords in one register', 'inversion': 'Manual inversion when auto voicing is off', 'detune': 'Oscillator spread', 'filter': 'WASM: lp12, lp24, bp, hp, notch, phaser', 'shaper': 'Distortion curve', 'drive': 'Distortion amount', 'lfo_on': 'Slow filter sweep', 'lfo': 'Sweep depth', 'lfo_bars': 'Sweep period in bars', 'phaser_on': 'Phaser switch', 'phaser': 'Phaser depth', 'pan_on': 'Auto pan switch', 'autopan': 'Auto pan width', 'tails': 'Number of dub repeats', 'dark': 'Lower = darker repeats', 'clicks': 'Crackle level', 'echo_on': 'Delay switch', 'verb_on': 'Reverb switch'}
 for (const p of AKKORD_PARAMS) p.desc = TIPS[p.key]
 AKKORD_PARAMS.find((p) => p.key === 'follow').options = ['Local', 'Track']
+AKKORD_PARAMS.find((p) => p.key === 'harmonyRole').options = ROLE_OPTIONS
 let order = 0
 for (const [parent, group, keys] of LAYOUT) {
   for (const key of keys.split(' ')) {
@@ -226,9 +232,28 @@ export function makeAkkordMachine({ core }) {
   return (opts = {}) => {
     // live edits from the grid; reset on every evaluation so the code stays the source
     const live = ((globalThis.__akkord ||= {})[opts.label || 'akkord.machine'] = {})
-    const detected = (() => {
-      try { const k = detectKey(readTrackSource()); return k ? k.root : null } catch { return null }
+    const harmonyBus = typeof opts.harmonyBus === 'string' && opts.harmonyBus ? opts.harmonyBus : HARMONY_BUS
+    const owner = String(opts.label || 'akkord.machine')
+    const role0 = initialNum(opts.harmonyRole, 0)
+    const hasLeader = !!getBus(harmonyBus + '.state')
+    const leads = shouldLead({ selfCall: 'akkordMachine', role: role0, hasLeader })
+    const detectedKey = (() => {
+      try { return resolveTrackKey() } catch { return null }
     })()
+    const detected = detectedKey ? detectedKey.root : null
+    if (leads) {
+      const root = mod12(detected != null ? detected : (Number(opts.key) || 0))
+      const mode = 'aeolian'
+      rememberLeaderKey('akkordMachine', { root, mode })
+      const state = {
+        bar: 0,
+        key: { root, mode },
+        scale: { id: mode, root, steps: stepsForMode(mode) },
+        chord: null,
+        source: 'akkordMachine', owner, leader: true,
+      }
+      publishHarmonyState(harmonyBus, core.pure(state), { owner, role: 'lead', source: 'akkordMachine' })
+    }
     let all = pure({})
     for (const p of AKKORD_PARAMS) {
       all = all.fmap((o) => (v) => ({ ...o, [p.key]: Number(v) })).appLeft(asPat(opts[p.key], p.def))

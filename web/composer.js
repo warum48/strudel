@@ -9,6 +9,7 @@
 
 import { closeButton } from '/web/ui-kit.js';
 import { formatBusLine } from '/web/composer-model.js';
+import { KEY_ROOTS, KEY_MODE_OPTIONS, keyLabel } from '/web/session-key.js';
 
 const NS = 'http://www.w3.org/2000/svg';
 const DEPTH_COLOR = {
@@ -22,6 +23,8 @@ let els = null;
 let bindTip = null;
 let hideTip = null;
 let getGraph = null;
+let getKeyInfo = null;
+let onKeyChange = null;
 let isOpen = () => false;
 let lastSig = '';
 let hotGroup = null;
@@ -229,11 +232,29 @@ function highlight(group) {
 
 let lastGraph = null;
 
+// Session key bar: the one place the tonality is set without touching code.
+function paintKeyBar() {
+  if (!els?.keyRoot) return;
+  const info = (getKeyInfo && getKeyInfo()) || {};
+  const eff = info.effective || null;
+  els.keyRoot.value = String(eff ? ((Number(eff.root) % 12) + 12) % 12 : 0);
+  els.keyMode.value = eff ? String(eff.mode || 'aeolian') : 'aeolian';
+  els.keyAuto.classList.toggle('on', !info.explicit);
+  els.keyAuto.setAttribute('aria-pressed', info.explicit ? 'false' : 'true');
+  const parts = [];
+  if (eff) parts.push(keyLabel(eff));
+  if (info.source) parts.push(info.source);
+  if (info.leader) parts.push(info.leader);
+  els.keyNow.textContent = parts.length ? parts.join(' · ') : 'no key yet';
+  els.keyNow.classList.toggle('idle', !eff);
+}
+
 function render(force = false) {
   if (!els || !isOpen()) return;
   const graph = getGraph();
   lastGraph = graph;
   paintBuses(graph); // live key/chord/leader — updates text only, never kills a tooltip
+  paintKeyBar();
   const sig = structuralSig(graph);
   const rebuilt = force || sig !== lastSig;
   if (rebuilt) {
@@ -269,11 +290,13 @@ export function refreshComposer(force = false) {
   render(force);
 }
 
-export function initComposer({ getGraph: graphFn, bindParamTip, hideParamTip, openCheck }) {
+export function initComposer({ getGraph: graphFn, bindParamTip, hideParamTip, openCheck, getKey, onKeyChange: keyCb }) {
   getGraph = graphFn;
   bindTip = bindParamTip;
   hideTip = hideParamTip;
   isOpen = openCheck || (() => !els?.root?.hidden);
+  getKeyInfo = getKey || null;
+  onKeyChange = keyCb || null;
 
   const btn = document.getElementById('composerBtn');
   if (!btn || els) return;
@@ -286,6 +309,13 @@ export function initComposer({ getGraph: graphFn, bindParamTip, hideParamTip, op
     + '<span class="cp-title">COMPOSER</span>'
     + '<span class="cp-sub">harmony flow · who leads, who follows</span>'
     + '<span class="cp-spacer"></span></div>'
+    + '<div class="cp-keybar">'
+    + '<span class="cp-key-cap">Key</span>'
+    + '<select class="cp-key-root" aria-label="session key root"></select>'
+    + '<select class="cp-key-mode" aria-label="session key mode"></select>'
+    + '<button type="button" class="cp-key-auto" aria-pressed="true" title="follow the leader / detected key">Auto</button>'
+    + '<span class="cp-key-now idle"></span>'
+    + '</div>'
     + '<div class="cp-empty" hidden>Add complex instruments to see their harmony connections.</div>'
     + '<div class="cp-diagram">'
     + '<div class="cp-tier"><div class="cp-col-head">SOURCES · LEAD</div><div class="cp-src"></div></div>'
@@ -298,8 +328,38 @@ export function initComposer({ getGraph: graphFn, bindParamTip, hideParamTip, op
   const head = root.querySelector('.cp-head');
   head.insertBefore(closeButton({ label: 'close composer', onClick: close }), root.querySelector('.cp-spacer'));
 
+  const keyRoot = root.querySelector('.cp-key-root');
+  const keyMode = root.querySelector('.cp-key-mode');
+  const keyAuto = root.querySelector('.cp-key-auto');
+  for (const name of KEY_ROOTS) {
+    const o = document.createElement('option');
+    o.value = String(KEY_ROOTS.indexOf(name));
+    o.textContent = name;
+    keyRoot.appendChild(o);
+  }
+  for (const mode of KEY_MODE_OPTIONS) {
+    const o = document.createElement('option');
+    o.value = mode;
+    o.textContent = mode.replace(/-/g, ' ');
+    keyMode.appendChild(o);
+  }
+  const fireKey = () => {
+    if (!onKeyChange) return;
+    onKeyChange({ root: Number(keyRoot.value) || 0, mode: keyMode.value });
+  };
+  keyRoot.addEventListener('change', fireKey);
+  keyMode.addEventListener('change', fireKey);
+  keyAuto.addEventListener('click', (e) => {
+    e.preventDefault();
+    onKeyChange?.(null);
+  });
+
   els = {
     root,
+    keyRoot,
+    keyMode,
+    keyAuto,
+    keyNow: root.querySelector('.cp-key-now'),
     box: root.querySelector('.cp-diagram'),
     hub: root.querySelector('.cp-bus-hub'),
     empty: root.querySelector('.cp-empty'),

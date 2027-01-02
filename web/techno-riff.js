@@ -25,6 +25,8 @@ import { labelParams } from './param-labels.js';
 import { clampInt, hash4 } from './pure.js'
 import { VOICE_KITS, voiceKit } from './voice-kits/index.js'
 import { HARMONY_BUS, ROLE_OPTIONS, followRootScale, followDepth, mod12, publishKeyHarmony, initialNum } from './harmony-bus.js'
+import { getBus } from './cv-bus.js'
+import { shouldLead } from './composer-election.js'
 import { STEPS, PHRASE, SCALES, noteName, modeName, rootName, degreeToMidi, hostKey, planBar } from './riff-core.js'
 import {
   BRAIN_BUS,
@@ -198,7 +200,11 @@ export function makeTechnoRiff({ core, mini, live = null }) {
       })
     }
 
-    if (initialNum(o.harmonyRole, DEFAULTS.harmonyRole) === 1) {
+    if (shouldLead({
+      selfCall: 'technoRiff',
+      role: initialNum(o.harmonyRole, DEFAULTS.harmonyRole),
+      hasLeader: !!getBus(harmonyBus + '.state'),
+    })) {
       publishKeyHarmony({
         core, grid: stateGrid, acc, bus: harmonyBus, owner, source: 'technoRiff',
         keyAt: (P, bar) => {
